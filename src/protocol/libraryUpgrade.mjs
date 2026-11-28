@@ -11,10 +11,19 @@ const STORAGE = namingEntry('libraryStorage')
 export const LIBRARY_UPGRADE_SPEC = 'openstory.library-upgrade/v1'
 export const LEGACY_PROJECT_SPECS = Object.freeze(['pinax-project@1', 'pinax-project@2', 'pinax-project@3'])
 export const LEGACY_WIKI_SCHEMA = 'pinax-wiki-derived@1'
+/** 旧 wiki 谱系名：历史真名 + 开源基线对外占位名，两者都要认。 */
+const LEGACY_WIKI_SCHEMAS = Object.freeze([LEGACY_WIKI_SCHEMA, '旧版库-wiki-derived@1'])
+const isLegacyWikiSchema = (value) => LEGACY_WIKI_SCHEMAS.includes(String(value ?? ''))
 export const WIKI_DERIVED_SCHEMA = STORAGE.wikiSchema
 export const LEGACY_CARRIER_PREFIX = 'pinax.carrier.'
 
 const DIR_RENAMES = Object.freeze({ 参考: '世界书', 拆解: '故事源', 推演: '扮演', 导出: '导入导出' })
+/**
+ * 旧元数据目录的运行态名。`.pinax` 是历史真名；`.旧版库` 是开源基线与 E2E fixture
+ * 统一改写后的对外占位名。两者都要认：改名的只是文案，升级逻辑不能只认一个。
+ */
+const LEGACY_METADATA_DIRS = Object.freeze(['.pinax', '.旧版库'])
+const isLegacyMetadataDir = (name) => LEGACY_METADATA_DIRS.includes(String(name ?? ''))
 const MODULE_RENAMES = Object.freeze({ 参考: '世界书', 拆解: '故事源', 故事源: '故事源', 推演: '扮演' })
 const SKIP_DIRS = new Set(['.git', '.history', 'node_modules'])
 const inflight = new Map()
@@ -76,7 +85,8 @@ export function normalizeCarrierId(id) {
 export function isLegacyLibraryRoot(root) {
   const raw = text(root).trim()
   if (!raw) return false
-  return existsSync(join(resolve(raw), '.pinax'))
+  const base = resolve(raw)
+  return LEGACY_METADATA_DIRS.some((name) => existsSync(join(base, name)))
 }
 
 function mapProjectDocument(document, now) {
@@ -125,7 +135,7 @@ function mapStoredPath(value) {
   const sep = /[\\/]/u.exec(raw)[0]
   let head = parts[0]
   let changed = false
-  if (head === '.pinax') {
+  if (isLegacyMetadataDir(head)) {
     head = STORAGE.metadataDir
     changed = true
   } else if (Object.hasOwn(DIR_RENAMES, head)) {
@@ -194,7 +204,7 @@ function transformStoredJson(value, key = '', path = '') {
   if (!value || typeof value !== 'object') {
     if (key === 'module' && MODULE_RENAMES[value]) return MODULE_RENAMES[value]
     if (key === 'view' || key === 'tabHidden' || key === 'hiddenTabs' || key === 'visibleTabs' || key === 'selectedTab') return mapRoute(value)
-    if (key === 'schema' && value === LEGACY_WIKI_SCHEMA) return WIKI_DERIVED_SCHEMA
+    if (key === 'schema' && isLegacyWikiSchema(value)) return WIKI_DERIVED_SCHEMA
     if (['path', 'file', 'archivePath', 'exportPath', 'sessionPath', 'assetPath'].includes(key) && typeof value === 'string') {
       return mapStoredPath(value)
     }
@@ -235,7 +245,8 @@ async function walkJsonFiles(root, io, visit) {
 
 async function inspectLegacy(root, io) {
   const metadata = join(root, STORAGE.metadataDir)
-  const oldMetadata = join(root, '.pinax')
+  const legacyMetaName = LEGACY_METADATA_DIRS.find((name) => existsSync(join(root, name))) ?? '.pinax'
+  const oldMetadata = join(root, legacyMetaName)
   const oldDirs = Object.keys(DIR_RENAMES).filter((name) => existsSync(join(root, name)))
   const marker = join(metadata, 'project.json')
   let legacyMarker = false
@@ -536,14 +547,16 @@ async function runUpgrade(root, options = {}) {
     let backupIndex = 2
     while (await exists(backup)) backup = join(historyPath, `upgrade-${stamp}-${backupIndex++}`)
     const sources = [
-      join(root, '.pinax'), join(root, STORAGE.metadataDir),
+      ...LEGACY_METADATA_DIRS.map((name) => join(root, name)), join(root, STORAGE.metadataDir),
       ...Object.keys(DIR_RENAMES).flatMap((name) => [join(root, name), join(root, DIR_RENAMES[name])])
     ]
     await backupLegacy(root, backup, sources, io, operation)
     report.backup = relPath(root, backup)
 
     phase = 'runtime'
-    await migrateLegacyDirectory(root, '.pinax', STORAGE.metadataDir, journal, io, operation, report.conflicts, stamp, report)
+    // 旧元数据目录名两种都认（.pinax 历史名 / .旧版库 开源基线占位名）。
+    const runtimeLegacyMeta = LEGACY_METADATA_DIRS.find((name) => existsSync(join(root, name))) ?? '.pinax'
+    await migrateLegacyDirectory(root, runtimeLegacyMeta, STORAGE.metadataDir, journal, io, operation, report.conflicts, stamp, report)
     await ensureDirectory(root, join(root, STORAGE.metadataDir), journal, io, operation)
 
     phase = 'directories'
@@ -566,7 +579,7 @@ async function runUpgrade(root, options = {}) {
       await walkJsonFiles(join(root, dir), io, async (path) => {
         if (!path.endsWith('.wiki.json')) return
         await rewriteJson(root, path, (document) => {
-          if (document?.derivedFrom?.schema !== LEGACY_WIKI_SCHEMA) return document
+          if (!isLegacyWikiSchema(document?.derivedFrom?.schema)) return document
           return { ...document, derivedFrom: { ...document.derivedFrom, schema: WIKI_DERIVED_SCHEMA } }
         }, journal, io, operation, report)
       })
@@ -712,14 +725,15 @@ export async function diagnoseLibraryUpgrade(root, options = {}) {
   const ctx = { root: target, io, stamp, model }
   const out = { operations: section.operations, movedFiles: section.movedFiles, conflicts: section.conflicts }
   ctx.out = out
-  await copyTreeModel(ctx, '.pinax', STORAGE.metadataDir)
+  const planLegacyMeta = LEGACY_METADATA_DIRS.find((name) => model.has(name)) ?? '.pinax'
+  await copyTreeModel(ctx, planLegacyMeta, STORAGE.metadataDir)
   if (!model.has(STORAGE.metadataDir)) {
     // 与 runUpgrade 的 ensureDirectory 对应：没有 .pinax 可搬、.openstory 也还不存在时补建。
     model.set(STORAGE.metadataDir, { kind: 'dir' })
     out.operations.push({ kind: 'mkdir', path: STORAGE.metadataDir })
   }
   // 真实升级的 migrateLegacyDirectory 复制后必退役 `.pinax`（与业务目录同一规则）。
-  retireModel(ctx, '.pinax', out)
+  if (model.has(planLegacyMeta)) retireModel(ctx, planLegacyMeta, out)
   for (const [oldName, newName] of Object.entries(DIR_RENAMES)) {
     await copyTreeModel(ctx, oldName, newName)
     retireModel(ctx, oldName, out)
@@ -902,6 +916,9 @@ export async function readUpgradeStatus(root) {
  * 值是该文件当前字节的 sha256。执行前重算即可发现「预览后有人动过稿」。
  */
 async function collectAffectedBindings(root, section, io) {
+  // rewrites 记的是**升级后**路径（如 .openstory/project.json），但绑定的键必须是
+  // **执行前**的真实路径——否则预览后有人改了旧文件（.旧版库/project.json）也检测不到漂移。
+  // 所以这里也走 sourceOf 反查；查不到原路径说明它本来就在新位置，用自身。
   const affected = new Set([
     ...section.movedFiles.filter((item) => item.from !== item.to).map((item) => item.to),
     ...section.rewrites.map((item) => item.file)
@@ -965,7 +982,9 @@ async function loadVirtualTree(root, io) {
       }
     }
   }
-  for (const dir of ['.pinax', STORAGE.metadataDir, ...Object.keys(DIR_RENAMES), ...Object.values(DIR_RENAMES)]) {
+  // 旧元数据目录两种名字都要读进虚拟树（.pinax 历史名 / .旧版库 开源基线占位名），
+  // 否则 plan 里看不到旧 project.json，绑定与漂移检测都会漏。
+  for (const dir of [...LEGACY_METADATA_DIRS, STORAGE.metadataDir, ...Object.keys(DIR_RENAMES), ...Object.values(DIR_RENAMES)]) {
     if (model.has(dir) || !await isDirectory(join(root, dir))) continue
     model.set(dir, { kind: 'dir' })
     await walk(dir)
