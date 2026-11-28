@@ -414,8 +414,10 @@ export async function providerProbe(ctx) {
   const loaded = await readProviderConfig(env)
   const ready = purposeReady(loaded.config, purpose)
   if (!ready.ok) return sendError(res, API_ERROR_CODES.PROVIDER_UNAVAILABLE, `provider 不可用：${ready.reason}`)
+  // 注意 maxTokens 要留够：带 reasoning 的模型会先花 token 思考，8 个 token 会
+  // 全被 reasoning 吃掉、content 变成空串（实测踩过）。
   const job = purpose === 'text'
-    ? runProviderTask({ purpose: 'text', label: 'provider 探活（文本）', input: { prompt: '只回一个词：ok', maxTokens: 8 } })
+    ? runProviderTask({ purpose: 'text', label: 'provider 探活（文本）', input: { prompt: '只回一个词：ok', maxTokens: 256 } })
     : runProviderTask({ purpose: 'embedding', label: 'provider 探活（向量）', input: { input: '探活' } })
   return sendJson(res, 200, { ok: true, jobId: job.id, async: true })
 }

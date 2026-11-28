@@ -59,9 +59,16 @@ export async function runTextOnce(input, env = process.env) {
     ...(input.system ? [{ role: 'system', content: text(input.system) }] : []),
     { role: 'user', content: text(input.prompt) }
   ]
+  // 部分网关要求每次请求带唯一 session 头（opencode 的 /zen/go 会回 400 MissingSessionID）；
+  // 无此要求的端点会忽略它，所以统一带上。
+  const sessionId = globalThis.crypto?.randomUUID?.() ?? `os-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
   const response = await fetchWithTimeout(endpoint, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
+    headers: {
+      'content-type': 'application/json',
+      'x-opencode-session': sessionId,
+      ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {})
+    },
     body: JSON.stringify({
       model,
       messages,
@@ -74,9 +81,13 @@ export async function runTextOnce(input, env = process.env) {
     throw Object.assign(new Error(`text provider HTTP ${response.status}`), { code: 'PROVIDER_UPSTREAM_ERROR', status: response.status })
   }
   const payload = await response.json()
-  const content = payload?.choices?.[0]?.message?.content
+  const message = payload?.choices?.[0]?.message ?? {}
+  const content = message.content
   if (typeof content !== 'string' || !content.trim()) {
-    throw Object.assign(new Error('text provider 返回空内容'), { code: 'PROVIDER_EMPTY_RESULT' })
+    // 带 reasoning 的模型会先花 token 思考：maxTokens 给得太小时 content 会是空串，
+    // 报错必须点明这一点，否则只会看到笼统的「空内容」。
+    const hint = message.reasoning_content ? '（本次只有 reasoning_content，content 为空——maxTokens 可能太小）' : ''
+    throw Object.assign(new Error(`text provider 返回空内容${hint}`), { code: 'PROVIDER_EMPTY_RESULT' })
   }
   return { text: content, model: text(payload.model || model), usage: payload.usage ?? null }
 }

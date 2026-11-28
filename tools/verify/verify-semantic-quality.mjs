@@ -191,7 +191,8 @@ async function run() {
       embeddingConfig: provider.embeddingConfig,
         llmModule: provider.llmModule,
         embeddingFactory: provider.factoryName,
-        llmFactory: provider.llmFactory
+        llmFactory: provider.llmFactory,
+        llmConfig: provider.llmConfig
       }, { runtime: { python: provider.python, worker: provider.worker }, deadlineMs: Number(process.env.OPENSTORY_EVAL_QUERY_TIMEOUT_MS) || 180_000 })
       if (!result.ok) {
         return blocked(`query 失败：${item.id}`, {
