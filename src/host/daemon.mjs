@@ -49,6 +49,9 @@ import { ensureLibraryUpgraded } from '../protocol/libraryUpgrade.mjs'
 import {
   resolveAgentRuntimeCapability, resolveFactCapability, resolveProseCapability, resolveStorageCapability
 } from './capabilityBindings.mjs'
+import { setProviderUpstreamRunner } from './providerTasks.mjs'
+/** provider 借用 agent.runtime 的句柄缓存（懒解析）。 */
+let providerRuntimeHandle = null
 // OS-232：官方样例库首次启动登记（只在清单缺失时播种，见模块内纪律说明）。
 import { seedOfficialSample } from '../modules/library/seedSample.mjs'
 
@@ -784,6 +787,41 @@ export function startDaemon({
         const stops = await startupHooks({ env, repoRoot: REPO_ROOT, logger })
         kbHealthStop = () => stops.forEach((stop) => stop())
       } catch { /* 不阻塞启动 */ }
+      // OS-234：把模型上游注入 provider——provider 自己不 import agent-runtime，
+      // 只借「一次请求一次响应」那条路（chatCompleteViaUpstream）。注不进去就如实降级：
+      // text provider 会报 upstream-runner-missing，不发假请求。
+      // provider 借用 agent 运行时的那条单发通道，需要**完整 host context**（尤其 runtimesDirs：
+      // 没有它就解析不到 dsh kit，resolveUpstreamSafe 返回 null——实测踩过）。
+      // 只取 provider 需要的几项（其余字段在 handler 闭包里，这里引用不到）：
+      // runtimesDirs 是解析 dsh kit 的关键，缺它 resolveUpstreamSafe 会返回 null。
+      const providerContext = {
+        port, currentPort: port,
+        // 这两个变量在别的函数作用域里，listen 回调取不到（实测报 ReferenceError）；
+        // 按同一口径就地重算：显式传的优先，默认走机器级路径与仓内 runtimes/。
+        agentConfigPath: agentConfigPath ?? defaultAgentConfigPath(env),
+        runtimesDirs: runtimesDirs ?? [join(REPO_ROOT, 'runtimes')],
+        env,
+        runtime: DAEMON_RUNTIME
+      }
+      // 懒注入：每次调用按需解析并缓存能力句柄，不依赖启动时序。
+      setProviderUpstreamRunner({
+        complete: async (input) => {
+          try {
+            if (!providerRuntimeHandle) {
+              const resolved = await resolveAgentRuntimeCapability('')
+              if (!resolved.ok) return { error: 'agent 运行时不可用' }
+              providerRuntimeHandle = resolved.capability
+            }
+            const upstream = await providerRuntimeHandle.resolveUpstreamSafe({
+              context: providerContext
+            })
+            if (!upstream) return { error: '模型上游不可用（检查设置 · 对话模型与运行时）' }
+            return await providerRuntimeHandle.chatCompleteViaUpstream({ upstream, ...input })
+          } catch (error) {
+            return { error: String(error?.message || error) }
+          }
+        }
+      })
       // OS-232：官方样例库首次启动登记——清单不存在才播种；已有清单一律不动。
       // **不 await**：listen 回调里任何长活都不能推迟 resolvePromise，
       // 否则 main() 回写 boundPort 被推后，单实例锁会短暂缺字段（实测 CLI 用例红）。

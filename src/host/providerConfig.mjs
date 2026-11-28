@@ -38,7 +38,9 @@ export function providerConfigPath(env = process.env) {
 export function defaultProviderConfig() {
   return {
     schema: 'openstory.provider@1',
-    text: { enabled: false, endpoint: '', model: '', apiKey: '', timeoutMs: 60_000 },
+    // backend：'http' → OpenAI 兼容 HTTP；'runtime' → 借用 agent 运行时的单发通道（同样一次一响应）。
+    // 两种都是一次请求一次响应，符合「单程短任务」定位；不带会话续接。
+    text: { enabled: false, backend: 'http', endpoint: '', model: '', apiKey: '', timeoutMs: 60_000 },
     embedding: { enabled: true, provider: 'local', endpoint: 'http://127.0.0.1:8808', model: 'Xenova/bge-small-zh-v1.5', dim: 512, timeoutMs: 30_000 },
     updatedAt: null
   }
@@ -49,6 +51,7 @@ function normalizeOne(value, fallback) {
   return {
     ...fallback,
     enabled: input.enabled === true,
+    ...(fallback.backend ? { backend: text(input.backend).trim() || fallback.backend } : {}),
     endpoint: text(input.endpoint).trim(),
     model: text(input.model).trim(),
     timeoutMs: Math.min(Number(input.timeoutMs) > 0 ? Number(input.timeoutMs) : fallback.timeoutMs, PROVIDER_SHORT_TASK_LIMIT_MS),
@@ -112,7 +115,9 @@ export function purposeReady(config, purpose) {
   if (!PROVIDER_PURPOSES.includes(purpose)) return { ok: false, reason: 'unknown-purpose' }
   const one = config?.[purpose]
   if (!one?.enabled) return { ok: false, reason: 'disabled' }
-  if (!one.endpoint) return { ok: false, reason: 'missing-endpoint' }
-  if (purpose === 'text' && !one.model) return { ok: false, reason: 'missing-model' }
+  // text 的 runtime 后端借用 agent 运行时（不收 endpoint）；http 后端才要求地址与模型。
+  const isRuntime = purpose === 'text' && one.backend === 'runtime'
+  if (!isRuntime && !one.endpoint) return { ok: false, reason: 'missing-endpoint' }
+  if (!isRuntime && purpose === 'text' && !one.model) return { ok: false, reason: 'missing-model' }
   return { ok: true, settings: one }
 }

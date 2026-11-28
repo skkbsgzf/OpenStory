@@ -60,12 +60,20 @@ def make_embedding(config: dict[str, Any] | None = None) -> dict[str, Any]:
     batch_size = max(1, int(config.get("batchSize") or 16))
     timeout = float(config.get("timeoutMs") or 60000) / 1000.0
 
-    def embed(texts):
+    async def embed(texts):
+        # 官方 EmbeddingFunc.__call__ 会 `await func(...)`，同步函数会报
+        # "object list can't be used in 'await' expression"；HTTP 调用放线程池避免堵事件循环。
+        import asyncio
+
         values = [str(item) for item in texts]
-        out: list[list[float]] = []
-        for start in range(0, len(values), batch_size):
-            out.extend(_post_embeddings(endpoint, model, values[start:start + batch_size], timeout))
-        return out
+
+        def _blocking() -> list[list[float]]:
+            out: list[list[float]] = []
+            for start in range(0, len(values), batch_size):
+                out.extend(_post_embeddings(endpoint, model, values[start:start + batch_size], timeout))
+            return out
+
+        return await asyncio.get_running_loop().run_in_executor(None, _blocking)
 
     return {
         "func": embed,

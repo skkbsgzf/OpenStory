@@ -135,6 +135,11 @@ export function createHandlers({ host, service, runtimeProvider = () => null, pr
     return sendJson(ctx.res, 200, { ok: true, libraryId: scanned.record.id, index, contentRevision: scanned.scanned.revision, runtime: { available: Boolean(runtime), version: runtimeVersion, health } })
   }
 
+  /**
+   * 索引同步＝**长任务**（几十次 LLM/embedding 调用），一律进后台任务中心。
+   * 与 provider 的分工：provider 只提供单次 LLM/向量能力（120s 上限），
+   * 这里负责编排——循环调用、进度上报、失败恢复，全在 jobCenter 里跑。
+   */
   async function knowledgeIndexSync(ctx) {
     if (ctx.request.confirm !== true) return sendError(ctx.res, 'CONFIRM_REQUIRED', '同步知识库索引必须明确确认')
     const scanned = await scanLibrary(ctx, ctx.request.libraryId)
@@ -143,14 +148,35 @@ export function createHandlers({ host, service, runtimeProvider = () => null, pr
     if (!runtime) return sendError(ctx.res, 'PLUGIN_DEGRADED', '知识库检索运行时未启用或不可用')
     const health = runtime.health?.()
     if (health?.ok === false) return sendError(ctx.res, 'RUNTIME_MISSING', text(health.message || '知识库运行时不可用'))
-    // 体验缺口 3：产品路径要把 provider（python/worker/embedding/llm）注入运行句柄，
-    // 否则设置页配了也用不上。providerOptions() 由模块激活时从配置组装。
-    const result = await runtime.insert(
-      { libraryId: scanned.record.id, root: scanned.record.realRoot, manifest: scanned.loaded.manifest, documents: scanned.scanned.files, contentRevision: scanned.scanned.revision },
-      providerOptions() || undefined
-    )
-    if (!result?.ok) return sendFailure(ctx.res, sendError, result)
-    return sendJson(ctx.res, 200, { ok: true, operationId: text(result.operationId), index: result.index || { status: 'fresh', contentRevision: scanned.scanned.revision, indexHash: text(result.indexHash) } })
+    // 预检 provider：缺配置就当场报，不建一个注定失败的任务。
+    const options = providerOptions() || undefined
+    if (!options?.embedding) {
+      return sendError(ctx.res, 'PROVIDER_UNAVAILABLE', 'embedding provider 未配置：先在「设置 · 能力 provider」里启用向量化')
+    }
+    const job = ctx.host?.submitJob?.({
+      kind: 'knowledge:index',
+      label: `建索引：${text(scanned.record.name || scanned.record.id)}`,
+      root: scanned.record.realRoot,
+      run: async ({ update }) => {
+        update(`开始建索引（${scanned.scanned.files.length} 篇文档）…`)
+        const tick = setInterval(() => update('索引构建中…'), 30_000)
+        try {
+          const result = await runtime.insert(
+            { libraryId: scanned.record.id, root: scanned.record.realRoot, manifest: scanned.loaded.manifest, documents: scanned.scanned.files, contentRevision: scanned.scanned.revision },
+            options
+          )
+          if (!result?.ok) {
+            const detail = result?.error?.message || result?.message || '未知原因'
+            update(`索引构建失败：${detail}`)
+            throw new Error(detail)
+          }
+          update('索引构建完成')
+          return { operationId: text(result.operationId), index: result.index || { status: 'fresh', contentRevision: scanned.scanned.revision } }
+        } finally { clearInterval(tick) }
+      }
+    })
+    if (!job?.id) return sendError(ctx.res, 'PLUGIN_DEGRADED', '任务中心不可用，无法提交索引任务')
+    return sendJson(ctx.res, 200, { ok: true, async: true, jobId: job.id, job })
   }
 
   return {

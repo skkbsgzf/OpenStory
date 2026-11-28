@@ -67,8 +67,10 @@ export const knowledgeBaseEndpoints = {
   },
   knowledgeIndexSync: {
     method: 'POST', path: '/api/knowledge/index/sync',
+    // OS-234：建索引是长任务（几十次 LLM/embedding 调用），提交到后台任务中心并立即返回 jobId；
+    // 进度与结果看任务球。provider 只提供单次能力，编排归宿主任务中心。
     request: { body: { libraryId: 'string', confirm: 'boolean' } },
-    response: { ok: 'true', operationId: 'string', index: 'object' },
-    errors: ['CONFIRM_REQUIRED', 'NOT_FOUND', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'RUNTIME_MISSING', 'RUNTIME_VERSION_MISMATCH', 'STALE_INDEX', 'INDEX_BUILD_TIMEOUT', 'REQUEST_CANCELLED', 'RUNTIME_CRASHED', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED']
+    response: { ok: 'true', async: 'boolean', jobId: 'string', job: 'object' },
+    errors: ['CONFIRM_REQUIRED', 'NOT_FOUND', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'RUNTIME_MISSING', 'PROVIDER_UNAVAILABLE', 'MODULE_DISABLED']
   }
 }

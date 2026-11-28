@@ -14,7 +14,7 @@
  *   node tools/verify/verify-semantic-quality.mjs --library <dir> --report out.json
  */
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,8 +40,14 @@ function providerStatus() {
   // 只有作者显式给了外部模块才用外部的。
   const factoryModule = String(process.env.OPENSTORY_EMBEDDING_MODULE || 'openstory_local_embedding').trim()
   const factoryName = String(process.env.OPENSTORY_EMBEDDING_FACTORY || 'make_embedding').trim()
-  const llmModule = String(process.env.OPENSTORY_LLM_MODULE || '').trim()
-  const llmFactory = String(process.env.OPENSTORY_LLM_FACTORY || '').trim()
+  // runtime 后端：worker 侧仍需要 llmModule（HyperGraphRAG 要为它建 llm_model_func），
+  // 所以默认指向 openstory_dsh_llm（它内部起 dsh 子进程）；env 可覆盖。
+  const llmModule = String(process.env.OPENSTORY_LLM_MODULE || 'openstory_dsh_llm').trim()
+  const llmFactory = String(process.env.OPENSTORY_LLM_FACTORY || 'make_llm').trim()
+  let llmConfig = {}
+  try { llmConfig = JSON.parse(process.env.OPENSTORY_LLM_CONFIG || '{}') } catch { llmConfig = {} }
+  // 索引构建时单次 LLM 调用可能逼近上限；这里是构建期上下文，不是交互期。
+  if (!Number.isFinite(Number(llmConfig.timeoutMs)) || Number(llmConfig.timeoutMs) <= 0) llmConfig.timeoutMs = 120000
   const missing = []
   if (!python) missing.push('OPENSTORY_HYPERGRAPH_PYTHON（固定 venv 的 python 绝对路径）')
   else if (!existsSync(python)) missing.push(`OPENSTORY_HYPERGRAPH_PYTHON 指向的文件不存在：${python}`)
@@ -52,6 +58,7 @@ function providerStatus() {
   return {
     ok: missing.length === 0, missing, python, worker,
     factoryModule, factoryName, llmModule, llmFactory,
+    llmConfig,
     embeddingConfig: {
       endpoint: String(process.env.OPENSTORY_EMBEDDING_ENDPOINT || 'http://127.0.0.1:8808'),
       model: String(process.env.OPENSTORY_EMBEDDING_MODEL || 'Xenova/bge-small-zh-v1.5')
@@ -78,6 +85,12 @@ if (!provider.ok) {
   await run()
 }
 
+function readRuntimeSource() {
+  try { return JSON.parse(readFileSync(join(REPO, 'tools', 'knowledge-runtime', 'runtime-source.json'), 'utf-8')) } catch { return {} }
+}
+function runtimeCommitOf() { return String(readRuntimeSource().commit || '') }
+function runtimeLockOf() { return String(readRuntimeSource().dependencyLockSha256 || '') }
+
 async function run() {
   const goldPath = join(libraryDir, 'gold.json')
   if (!existsSync(goldPath)) return blocked('找不到 gold.json', { goldPath })
@@ -88,22 +101,43 @@ async function run() {
   if (!scanned.ok) return blocked('知识库扫描失败', scanned)
 
   // 索引必须新鲜：stale 时按契约报 INDEX_NOT_READY，不拿旧索引冒充。
-  const indexDir = join(libraryDir, '.openstory-index')
+  // 走正式 staging 链路（createIndexStaging → insert(inputDir)），不绕过只读快照。
   const staged = await mkdtemp(join(tmpdir(), 'os230-eval-'))
+  const cacheRoot = join(staged, 'cache')
+  const operationId = `os230-eval-${Date.now().toString(36)}`
+  const created = await knowledgeRuntimeCapability['knowledge.retrieval'].createIndexStaging({
+    cacheRoot,
+    libraryId: gold.corpus || loaded.manifest.id,
+    operationId,
+    sourceRoot: libraryDir,
+    documents: await Promise.all(scanned.files.map(async (file) => ({
+      documentRef: file.ref,
+      contentHash: file.contentHash,
+      content: await readFile(join(libraryDir, file.ref), 'utf-8')
+    }))),
+    contentRevision: scanned.revision,
+    manifestHash: loaded.hash,
+    runtimeCommit: runtimeCommitOf(REPO),
+    runtimeLockSha256: runtimeLockOf(REPO),
+    engineVersion: 'hypergraphrag-eval',
+    // 空定制也要给一个确定 hash：indexHash 的契约要求它参与身份计算。
+    customizationHash: 'none'
+  })
+  if (!created.ok) return blocked('staging 创建失败', created)
+
+  const options = { runtime: { python: provider.python, worker: provider.worker } }
   try {
-    const inserted = await knowledgeRuntimeCapability['knowledge.retrieval'].insert({
-      libraryId: gold.corpus || loaded.manifest.id,
-      root: libraryDir,
-      documents: scanned.files.map((file) => ({ documentRef: file.ref, path: join(libraryDir, file.ref), contentHash: file.contentHash })),
-      contentRevision: scanned.revision,
-      outputDir: indexDir,
-      embeddingModule: provider.factoryModule,
-      embeddingConfig: provider.embeddingConfig,
-      llmModule: provider.llmModule,
-      embeddingFactory: provider.factoryName,
-      llmFactory: provider.llmFactory
-    }, { runtime: { python: provider.python, worker: provider.worker } })
-    if (!inserted.ok) return blocked('索引构建失败', inserted.error || inserted)
+  const inserted = await knowledgeRuntimeCapability['knowledge.retrieval'].insert({
+    inputDir: created.input,
+    outputDir: created.output,
+    embeddingModule: provider.factoryModule,
+    embeddingConfig: provider.embeddingConfig,
+    embeddingFactory: provider.factoryName,
+    llmModule: provider.llmModule,
+    llmFactory: provider.llmFactory,
+    llmConfig: provider.llmConfig
+  }, { ...options, deadlineMs: Number(process.env.OPENSTORY_EVAL_INSERT_TIMEOUT_MS) || 1_800_000 })
+  if (!inserted.ok) return blocked('索引构建失败', inserted.error || inserted)
 
     const rows = []
     for (const item of gold.queries || []) {

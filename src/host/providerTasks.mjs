@@ -21,6 +21,14 @@ function providerKind(purpose) {
   return `${PROVIDER_KIND_PREFIX}:${purpose}`
 }
 
+/**
+ * 模型上游由**调用方注入**（宿主经 agent.runtime 能力句柄取 chatCompleteViaUpstream 后注入）。
+ * provider 不静态依赖 agent-runtime，也不持有任何会话——只借「一次请求一次响应」那条路。
+ * 注入形状：{ complete: ({system,user,maxTokens,temperature}) => Promise<{text} | {error}> }
+ */
+let upstreamRunner = null
+export function setProviderUpstreamRunner(runner) { upstreamRunner = runner }
+
 /** 带超时的 fetch：超时即 abort，不重试（重试属于长任务编排，归 agent runtime）。 */
 async function fetchWithTimeout(url, init, timeoutMs) {
   const limit = Math.min(timeoutMs > 0 ? timeoutMs : 30_000, PROVIDER_SHORT_TASK_LIMIT_MS)
@@ -43,6 +51,9 @@ export async function runTextOnce(input, env = process.env) {
   if (!ready.ok) {
     throw Object.assign(new Error(`text provider 不可用：${ready.reason}`), { code: 'PROVIDER_UNAVAILABLE', reason: ready.reason })
   }
+  // runtime 后端：走宿主注入的模型上游（dsh-cli / cli / endpoint 三种都收敛在
+  // chatCompleteViaUpstream 里），一 run 一响应，不续接会话——同属「单程短任务」。
+  if (ready.settings.backend === 'runtime') return runTextViaAgentUpstream(input, ready.settings)
   const { endpoint, model, apiKey, timeoutMs } = ready.settings
   const messages = [
     ...(input.system ? [{ role: 'system', content: text(input.system) }] : []),
@@ -68,6 +79,29 @@ export async function runTextOnce(input, env = process.env) {
     throw Object.assign(new Error('text provider 返回空内容'), { code: 'PROVIDER_EMPTY_RESULT' })
   }
   return { text: content, model: text(payload.model || model), usage: payload.usage ?? null }
+}
+
+/**
+ * 用本地 `dsh` CLI 跑一次单发补全（短任务）。
+ * 每 run 起一个新进程、拿完结果即退；不传 resume_session_id，所以不碰 agent 会话。
+ */
+async function runTextViaAgentUpstream(input, settings) {
+  if (!upstreamRunner) {
+    throw Object.assign(new Error('模型上游未接入（provider 不静态依赖 agent-runtime）'), { code: 'PROVIDER_UNAVAILABLE', reason: 'upstream-runner-missing' })
+  }
+  const result = await upstreamRunner.complete({
+    system: text(input.system || ''),
+    user: text(input.prompt),
+    maxTokens: Number(input.maxTokens) > 0 ? Number(input.maxTokens) : 1024,
+    temperature: Number.isFinite(input.temperature) ? input.temperature : 0.2,
+    cwd: process.cwd()
+  })
+  if (!result || result.error) {
+    throw Object.assign(new Error(`模型单发失败：${result?.error || '未知原因'}`), { code: 'PROVIDER_UPSTREAM_ERROR' })
+  }
+  const content = text(result.text || '')
+  if (!content.trim()) throw Object.assign(new Error('模型返回空内容'), { code: 'PROVIDER_EMPTY_RESULT' })
+  return { text: content, model: settings.model || text(result.runtimeName || 'upstream'), usage: result.usage ?? null }
 }
 
 /**

@@ -277,11 +277,29 @@ def _official_runtime(source: Path, source_root: Path, snapshot: dict[str, Any])
         locations = {str(distribution.locate_file(item)) for item in files if _text(getattr(item, "name", "")).endswith(".py")}
         if not locations:
             fail("RUNTIME_VERSION_MISMATCH", "无法定位已安装官方源码")
-        package_root = Path(next(iter(locations))).parent
-        if package_root.name != "hypergraphrag":
-            package_root = package_root / "hypergraphrag"
+        # 从任一已安装 .py 的路径向上找名为 hypergraphrag 且含 operate.py 的包根。
+        # 不能直接取 parent：命中的若是 hypergraphrag/kg/xxx.py，parent 是 kg 目录，
+        # 再拼一次 hypergraphrag 就成了 kg/hypergraphrag/operate.py（不存在）。
+        package_root = None
+        for candidate in sorted(locations):
+            path = Path(candidate)
+            for ancestor in (path.parent, *path.parents):
+                if ancestor.name == "hypergraphrag" and (ancestor / "operate.py").is_file():
+                    package_root = ancestor
+                    break
+            if package_root is not None:
+                break
+        if package_root is None:
+            fail("RUNTIME_VERSION_MISMATCH", "已安装源码里找不到含 operate.py 的 hypergraphrag 包根")
         _verify_official_shape(package_root)
         inserted = False
+        # worker 以 `python -I` 启动，-I 会屏蔽 PYTHONPATH 与脚本目录：
+        # provider 模块（openstory_local_embedding / openstory_dsh_llm）与 worker.py 同目录，
+        # 必须显式把该目录放进 sys.path，否则 import 一律 ModuleNotFoundError。
+        worker_dir = str(Path(__file__).resolve().parent)
+        if worker_dir not in sys.path:
+            sys.path.insert(0, worker_dir)
+            inserted = True
         if str(package_root.parent) not in sys.path:
             sys.path.insert(0, str(package_root.parent))
             inserted = True
