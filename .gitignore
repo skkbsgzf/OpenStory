@@ -51,3 +51,4 @@ __pycache__/
 samples/**/.history/
 samples/**/*/.history/
 samples/**/*/*/.history/
+hypergraphrag.log

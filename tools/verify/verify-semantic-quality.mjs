@@ -109,6 +109,7 @@ async function run() {
     cacheRoot,
     libraryId: gold.corpus || loaded.manifest.id,
     operationId,
+    contentRevision: scanned.revision,
     sourceRoot: libraryDir,
     documents: await Promise.all(scanned.files.map(async (file) => ({
       documentRef: file.ref,
@@ -130,20 +131,59 @@ async function run() {
   const inserted = await knowledgeRuntimeCapability['knowledge.retrieval'].insert({
     inputDir: created.input,
     outputDir: created.output,
+    libraryId: gold.corpus || loaded.manifest.id,
+    operationId,
+    contentRevision: scanned.revision,
     embeddingModule: provider.factoryModule,
     embeddingConfig: provider.embeddingConfig,
     embeddingFactory: provider.factoryName,
     llmModule: provider.llmModule,
     llmFactory: provider.llmFactory,
-    llmConfig: provider.llmConfig
+    llmConfig: provider.llmConfig,
+    // 单进程 LLM 通道吞吐有限：保守并发 + 关 gleaning，chunk 放大以减少切分数量。
+    llmModelMaxAsync: Number(process.env.OPENSTORY_EVAL_LLM_ASYNC) || 4,
+    entityExtractMaxGleaning: Number(process.env.OPENSTORY_EVAL_GLEANING) || 0,
+    chunkTokenSize: Number(process.env.OPENSTORY_EVAL_CHUNK) || 3000
   }, { ...options, deadlineMs: Number(process.env.OPENSTORY_EVAL_INSERT_TIMEOUT_MS) || 1_800_000 })
   if (!inserted.ok) return blocked('索引构建失败', inserted.error || inserted)
+  // query 只能读**已发布**索引（要有 index.json）。构建完先 publish，再按指针取路径。
+  const published = await knowledgeRuntimeCapability['knowledge.retrieval'].publishIndex({
+    cacheRoot,
+    libraryId: gold.corpus || loaded.manifest.id,
+    operationId,
+    contentRevision: scanned.revision,
+    indexHash: created.indexHash,
+    manifestHash: loaded.hash,
+    customizationHash: 'none',
+    runtimeCommit: runtimeCommitOf(),
+    runtimeLockSha256: runtimeLockOf(),
+    engineVersion: 'hypergraphrag-eval',
+    stagingRoot: created.output
+  })
+  if (!published.ok) return blocked('索引发布失败', published.error || published)
+  // insert 期间改过 sys.path（插 package_root），复用同一 sidecar 会让后续
+  // importlib.metadata 定位失败（实测 query 报「固定 venv 未安装官方 dist」）。
+  // 构建完显式停掉，让 query 起一个干净进程。
+  try { await knowledgeRuntimeCapability['knowledge.retrieval'].stop() } catch { /* 停不掉也继续 */ }
+  const pointer = await knowledgeRuntimeCapability['knowledge.retrieval'].readIndex({
+    cacheRoot,
+    libraryId: gold.corpus || loaded.manifest.id,
+    contentRevision: scanned.revision
+  })
+  if (!pointer.ok) return blocked('读索引指针失败', pointer.error || pointer)
+  // readIndex 返回的 indexPath 已是绝对路径（published），不要再拼 cacheRoot。
+  const indexPath = pointer.indexPath
 
     const rows = []
     for (const item of gold.queries || []) {
+      // 每条 query 用独立 sidecar：复用同一进程时第二次加载官方运行时会因
+      // sys.path 已被前一次改写而找不到 distribution（实测 q1 过、q2 报 RUNTIME_MISSING）。
+      try { await knowledgeRuntimeCapability['knowledge.retrieval'].stop() } catch { /* ignore */ }
       const result = await knowledgeRuntimeCapability['knowledge.retrieval'].query({
         libraryId: gold.corpus || loaded.manifest.id,
-        root: libraryDir,
+        indexPath,
+        contentRevision: scanned.revision,
+        indexHash: pointer.indexHash,
         query: item.query,
         topK: 5,
         embeddingModule: provider.factoryModule,
@@ -152,10 +192,16 @@ async function run() {
         llmModule: provider.llmModule,
         embeddingFactory: provider.factoryName,
         llmFactory: provider.llmFactory
-      }, { runtime: { python: provider.python, worker: provider.worker } })
-      if (!result.ok) return blocked(`query 失败：${item.id}`, result.error || result)
+      }, { runtime: { python: provider.python, worker: provider.worker }, deadlineMs: Number(process.env.OPENSTORY_EVAL_QUERY_TIMEOUT_MS) || 180_000 })
+      if (!result.ok) {
+        return blocked(`query 失败：${item.id}`, {
+          ...result.error || result,
+          _diag: { python: provider.python, worker: provider.worker, indexPath, indexHash: pointer.indexHash, libraryId: gold.corpus || loaded.manifest.id }
+        })
+      }
       const hits = Array.isArray(result.hits) ? result.hits : Array.isArray(result.result?.hits) ? result.result.hits : []
       const hitRefs = hits.slice(0, 5).map((hit) => String(hit.documentRef || hit.ref || hit.provenance?.documentRef || ''))
+      if (process.env.DEBUG_HITS) console.error('[hits]', item.id, JSON.stringify(hits.slice(0, 3).map((h) => ({ keys: Object.keys(h), ref: h.documentRef || h.provenance?.documentRef }))))
       const expected = new Set(item.expected || [])
       const negative = item.negative === true
       // 正查询：expected 必须命中前 5；负查询：命中任何已登记文档都算误命中。

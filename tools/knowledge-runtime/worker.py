@@ -72,6 +72,16 @@ def _source() -> dict[str, Any]:
     return raw
 
 
+def _official_md5_id(content: str, prefix: str = "doc-") -> str:
+    """官方 compute_mdhash_id 的等价实现（内容 strip 后取 md5）。"""
+    try:
+        from hypergraphrag.utils import compute_mdhash_id
+        return compute_mdhash_id(content, prefix=prefix)
+    except Exception:  # noqa: BLE001
+        import hashlib
+        return prefix + hashlib.md5(content.strip().encode("utf-8")).hexdigest()
+
+
 def _safe_ref(value: Any) -> bool:
     ref = _text(value).replace("\\", "/")
     return bool(ref) and not ref.startswith("/") and "://" not in ref and not ref.startswith("..") and "\x00" not in ref and all(part not in ("", ".", "..") for part in ref.split("/"))
@@ -418,6 +428,14 @@ async def _query_async(rag: Any, payload: dict[str, Any]) -> dict[str, Any]:
             if not units:
                 fail("INDEX_NOT_READY", "官方 text units 为空，拒绝空 hits 冒充无资料")
             docs = _document_map(Path(payload["_snapshotRoot"]))
+            # 官方 full_doc_id 是正文 strip 后的 MD5，不是 documentRef——建反查表（与 insert 同一口径）。
+            snapshot_root = Path(payload["_snapshotRoot"])
+            ref_by_doc_id: dict[str, str] = {}
+            for ref in docs:
+                try:
+                    ref_by_doc_id[_official_md5_id((snapshot_root / ref).read_text(encoding="utf-8").strip())] = ref
+                except Exception:  # noqa: BLE001
+                    continue
             chunk_map = {_text(row.get("id")): row for row in units}
             official_chunks = await asyncio.gather(*(rag.text_chunks.get_by_id(chunk_id) for chunk_id in chunk_map))
             hits = []
@@ -428,9 +446,10 @@ async def _query_async(rag: Any, payload: dict[str, Any]) -> dict[str, Any]:
                 chunk_order = official["chunk_order_index"]
                 if not isinstance(chunk_order, int):
                     fail("RUNTIME_VERSION_MISMATCH", "chunk_order_index 不是整数")
-                document = docs.get(doc_id)
+                ref_of_doc = ref_by_doc_id.get(doc_id)
+                document = docs.get(ref_of_doc) if ref_of_doc else None
                 if document is None:
-                    fail("INDEX_NOT_READY", "text_chunks.full_doc_id 不在只读快照 manifest")
+                    fail("INDEX_NOT_READY", f"text_chunks.full_doc_id 不在只读快照 manifest（{doc_id}）")
                 if official["content"] != unit["content"]:
                     fail("RUNTIME_VERSION_MISMATCH", "官方选中 text unit 与 text_chunks 内容不一致")
                 chunk_id = f"{doc_id}#chunk-{chunk_order}"
@@ -438,14 +457,16 @@ async def _query_async(rag: Any, payload: dict[str, Any]) -> dict[str, Any]:
                     "contentRevision": payload["contentRevision"],
                     "indexHash": payload["indexHash"],
                     "engineVersion": ENGINE_VERSION,
-                    "documentRef": doc_id,
+                    "documentRef": ref_of_doc,
                     "chunkId": chunk_id,
                     "locator": f"{doc_id}:{chunk_order}",
                     "documentHash": document["documentHash"],
                 }
                 hits.append({
                     "libraryId": payload["libraryId"],
-                    "ref": doc_id,
+                    # ref 必须是**库内相对路径**（documentRef），不是官方内部 MD5——
+                    # 上层 gold/去重/来源判定都按 documentRef 对齐。
+                    "ref": ref_of_doc,
                     "title": document["title"],
                     "text": official["content"],
                     "score": 1.0,
@@ -482,16 +503,48 @@ async def insert_async(payload: dict[str, Any]) -> dict[str, Any]:
         chunk_token_size=int(payload.get("chunkTokenSize") or 1200),
         chunk_overlap_token_size=int(payload.get("chunkOverlapTokenSize") or 100),
         addon_params={"language": _text(payload.get("language") or "Chinese")},
+        # 单进程 LLM 通道（dsh 子进程）吞吐有限：官方默认 16 并发 + 每 chunk 3 次抽取
+        # （initial + 2 gleaning），串行化后单批要 100s+，直接顶到超时。
+        # 这里把并发与 gleaning 都降到可配置、默认保守，同时保留 completeness 由调用方决定。
+        llm_model_max_async=int(payload.get("llmModelMaxAsync") or 4),
+        entity_extract_max_gleaning=int(payload.get("entityExtractMaxGleaning") or 0),
     )
     await rag.ainsert(texts)
     stored = await asyncio.gather(*(rag.text_chunks.get_by_id(key) for key in await rag.text_chunks.all_keys()))
+    # 官方 text_chunks 的 full_doc_id 是**正文 MD5**（形如 doc-<md5>），不是 documentRef。
+    # 直接拿 ref 去比会永远对不上（实测报「未产生 docs/index.md 的 text_chunks」）。
+    # 按同一公式建 ref→doc_id 反查表，再用它统计每篇的 chunk 覆盖。
+    # 官方用 compute_mdhash_id(content.strip(), prefix='doc-') 算 full_doc_id——
+    # 注意是 **strip 之后** 的正文（实测原文件 MD5 与官方值差一个 strip）。
+    try:
+        from hypergraphrag.utils import compute_mdhash_id as _official_doc_id
+    except Exception:  # noqa: BLE001——版本没有该 helper 时退回等价实现
+        import hashlib as _hashlib
+
+        def _official_doc_id(content: str, prefix: str = "doc-") -> str:
+            return prefix + _hashlib.md5(content.strip().encode("utf-8")).hexdigest()
+
+    ref_by_doc_id: dict[str, str] = {}
+    # 官方 ainsert 收到的 texts 就是这里 read_text().strip() 后的正文——反查表必须用同一份，
+    # 不能拿文件原文（frontmatter 未剥、首尾空白未去）去算，否则永远对不上（实测差一个 strip）。
+    for (ref, _meta), text_body in zip(docs.items(), texts):
+        if text_body:
+            ref_by_doc_id[_official_doc_id(text_body, prefix="doc-")] = ref
     by_doc: dict[str, list[int]] = {}
     for chunk in stored:
         if _plain(chunk) and "full_doc_id" in chunk and "chunk_order_index" in chunk:
-            by_doc.setdefault(_text(chunk["full_doc_id"]), []).append(int(chunk["chunk_order_index"]))
+            doc_id = _text(chunk["full_doc_id"])
+            ref = ref_by_doc_id.get(doc_id, doc_id)
+            by_doc.setdefault(ref, []).append(int(chunk["chunk_order_index"]))
     for ref in docs:
         if ref not in by_doc:
-            fail("INDEX_NOT_READY", f"官方插入未产生 {ref} 的 text_chunks")
+            # 报出实际收到的 doc_id 与算出的反查表，避免只能看到「缺」而不知道差在哪。
+            fail(
+                "INDEX_NOT_READY",
+                f"官方插入未产生 {ref} 的 text_chunks（stored={len(stored)}, "
+                f"doc_ids={sorted({_text(c.get('full_doc_id')) for c in stored if _plain(c)})}, "
+                f"expected_ids={sorted(ref_by_doc_id)[:3]}）",
+            )
     index = {
         "schema": "hypergraphrag-index@1",
         "schemaVersion": 1,

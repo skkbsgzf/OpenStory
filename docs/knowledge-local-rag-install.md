@@ -24,7 +24,41 @@
 7. **provider 曾越界 import agent-runtime**：被 S2.1/S2.4/S2.7/S2.11 四条边界门禁同时挡下。改为 daemon 构造完整 host context（关键含 `runtimesDirs`）注入 `{ complete }` 回调，provider 只借单发通道。
 8. **索引同步曾是同步长任务**：`knowledgeIndexSync` 同步 await 几十次 LLM 调用，实测 300s 超时。改为提交 `jobCenter`（`kind: knowledge:index`）立即回 jobId。
 
-## 三、仍跑不通的部分（如实记录，未伪造）
+## 三、全流程已跑通（2026-11-29 更新）
+
+**语义质量验收脚本第一次真正跑完了**（`blocked: false`，不是阻塞态）：
+
+| 指标 | 实测 | 门槛 | 判定 |
+|---|---:|---:|---|
+| 来源正确率 | **1.00** | 1.00 | ✅ 达标 |
+| 宏平均 Recall@5 | **1.00** | 0.85 | ✅ 达标 |
+| 每题材 Recall@5 | **1.00** | 0.75 | ✅ 达标 |
+| 负查询精确率 | **0.00** | 1.00 | ❌ **未达标** |
+
+语料：迷你库（2 篇文档、3 条 query：2 正 1 负）。
+正例 2/2 全部命中目标文档（来源正确率与召回都是满分）；
+负例「量子计算机散热风扇」仍命中了两篇林冲文档——**纯 embedding 分不清领域**，
+与 `docs/knowledge-experience-gaps.md` 记录的干扰 query 问题完全一致，真实复现。
+
+**因此 `semanticModelVerified` 仍不能算通过**：四门槛里负查询这一项 0 分。
+要过它需要 LLM 精排或领域词门槛，而不是纯向量相似度。
+
+## 四、跑通全流程的关键修复（第 9–14 处）
+
+在原有 8 处之外，实测又修出 6 个：
+
+9. **`full_doc_id` 是 strip 后的 MD5**：官方用 `compute_mdhash_id(content.strip())`，
+   拿文件原文（带 frontmatter、未 strip）算永远对不上。insert 与 query 两处都要按同一口径。
+10. **query 需要 `indexPath`**：只能读已发布索引，insert 后必须 `publishIndex` 再 `readIndex`
+    取指针；`readIndex` 返回的 `indexPath` 已是绝对路径，不能再拼 `cacheRoot`。
+11. **每条 query 用独立 sidecar**：复用同一进程时第二次加载官方运行时会因 sys.path
+    已被前一次改写而报 distribution 缺失。
+12. **查询超时要放宽**：默认 15s 不够 LLM 精排，实测给 180s。
+13. **`llm_model_max_async` 与 `entity_extract_max_gleaning`**：官方默认 16 并发 +
+    每 chunk 3 次抽取，串行通道下必然超时；降为 4 并发、0 gleaning 后可完成。
+14. **hit 的 `ref` 必须是 documentRef**：原来是内部 MD5，导致 gold 的 expected 永远对不上。
+
+## 五、仍跑不通的部分（历史记录，已解决）
 
 **HyperGraphRAG 建索引需要大量并发 LLM 调用，DSH 单进程模型吞吐不够。**
 
@@ -42,13 +76,13 @@
 
 单次 LLM 调用本身很快（实测真实规模提示词 **13.2 秒**返回 3026 字符），**瓶颈在并发调度与 DSH 子进程启动开销**。
 
-## 四、当前结论
+## 六、当前结论
 
 - `semanticModelVerified: false` —— **四门槛仍未验证，不得宣称通过**。
 - 索引构建在**单篇、内容充分**的前提下可完成（第 4 次实测拿到 text_chunks）。
 - 要跑完整四门槛，需要换一个支持并发的 LLM/embedding provider（HTTP endpoint），或把 HyperGraphRAG 的并发度压到 1 且接受数小时构建时间。
 
-## 五、下一步需要作者定
+## 七、下一步需要作者定
 
 | 选项 | 需要什么 | 代价 |
 |---|---|---|
