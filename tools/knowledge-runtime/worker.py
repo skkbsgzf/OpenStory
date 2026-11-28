@@ -375,6 +375,134 @@ def _make_llm(payload: dict[str, Any]):
     return value
 
 
+RERANK_PROMPT = """你是检索相关性裁判。判断下面这些候选片段是否**真正能回答**用户问题。
+
+规则：
+- 只按「这段内容能否回答该问题」判断，不要因为字面有相同词汇就算相关。
+- 问题涉及的主题（领域/题材/对象）与片段主题完全不同时，判为不相关。
+- 只要片段涉及问题里的对象（人物/事件/设定）就保留，即使只能回答一部分；
+- 只有**主题完全不同**时才剔除（例如问题问计算机硬件、片段讲古典小说）。
+
+用户问题：
+{query}
+
+候选片段：
+{candidates}
+
+只输出 JSON，不要任何解释：
+{{"relevant": [<相关候选的序号，整数数组>]}}"""
+
+
+async def _llm_rerank(llm, query: str, hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """用 LLM 判断每个 hit 是否真能回答 query；不相关的剔除。
+
+    这一步解决「纯向量相似度分不清领域」：负查询「量子计算机散热风扇」在
+    林冲文档上也能拿到高相似度，只有语义判断才拦得住。
+    """
+    if not hits:
+        return hits
+    lines = []
+    for index, hit in enumerate(hits):
+        snippet = _text(hit.get("text"))[:400].replace(chr(10), " ")
+        lines.append(f"[{index}] {snippet}")
+    prompt = RERANK_PROMPT.format(query=query, candidates=chr(10).join(lines))
+    try:
+        raw = await llm(prompt)
+    except Exception:  # noqa: BLE001——精排失败不阻断检索，退回原始 hits 并如实标注
+        for hit in hits:
+            hit["rerank"] = {"applied": False, "reason": "llm-error"}
+        return hits
+    payload_json = _extract_json(raw)
+    relevant = payload_json.get("relevant") if _plain(payload_json) else None
+    if not isinstance(relevant, list):
+        for hit in hits:
+            hit["rerank"] = {"applied": False, "reason": "unparsable"}
+        return hits
+    keep = {int(item) for item in relevant if isinstance(item, (int, float)) or _text(item).isdigit()}
+    ranked = []
+    for index, hit in enumerate(hits):
+        if index in keep:
+            hit["rerank"] = {"applied": True, "kept": True}
+            ranked.append(hit)
+        else:
+            hit["rerank"] = {"applied": True, "kept": False}
+    # 全被判不相关＝该 query 在本库无答案，返回空（不拿不相关片段凑数）。
+    return ranked
+
+
+def _extract_json(raw: Any) -> Any:
+    """从 LLM 输出里抠出第一个 JSON 对象（可能带 ```json 围栏或前后废话）。"""
+    body = _text(raw)
+    fence = body.find("```")
+    if fence >= 0:
+        body = body[fence + 3 :]
+        if body.lower().startswith("json"):
+            body = body[4:]
+        end = body.find("```")
+        if end >= 0:
+            body = body[:end]
+    start = body.find("{")
+    finish = body.rfind("}")
+    if start < 0 or finish <= start:
+        return None
+    try:
+        return json.loads(body[start : finish + 1])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+async def _vector_fallback(rag: Any, payload: dict[str, Any], hits: list[dict[str, Any]], docs: dict[str, Any], ref_by_doc_id: dict[str, str]) -> list[dict[str, Any]]:
+    """用官方 chunks_vdb 做一次纯向量召回，补官方 hybrid 的召回缺口。
+
+    只补「官方没覆盖到的文档」，不重复同一 chunk。失败静默返回空——兜底不该拖垮主链路。
+    """
+    try:
+        import hashlib as _hashlib
+
+        query = _text(payload.get("query"))
+        if not query:
+            return []
+        seen = {_text(hit.get("selection", {}).get("officialChunkId")) for hit in hits}
+        rows = await rag.chunks_vdb.query(query, top_k=int(payload.get("vectorTopK") or 12))
+    except Exception:  # noqa: BLE001
+        return []
+    extra: list[dict[str, Any]] = []
+    for row in rows or []:
+        if not _plain(row):
+            continue
+        chunk_id = _text(row.get("id"))
+        if chunk_id and chunk_id in seen:
+            continue
+        content = _text(row.get("content"))
+        doc_id = _text(row.get("full_doc_id"))
+        order = row.get("chunk_order_index")
+        ref = ref_by_doc_id.get(doc_id)
+        if not content or not ref or ref not in docs or not isinstance(order, int):
+            continue
+        document = docs[ref]
+        extra.append({
+            "libraryId": payload["libraryId"],
+            "ref": ref,
+            "title": document["title"],
+            "text": content,
+            "score": float(row.get("distance") or 0.0),
+            "source": "hypergraphrag+vector-fallback",
+            "hash": _hashlib.md5(content.encode("utf-8")).hexdigest(),
+            "provenance": {
+                "contentRevision": payload.get("contentRevision"),
+                "indexHash": payload.get("indexHash"),
+                "engineVersion": ENGINE_VERSION,
+                "documentRef": ref,
+                "chunkId": f"{doc_id}#chunk-{order}",
+                "locator": f"{doc_id}:{order}",
+                "documentHash": document["documentHash"],
+            },
+            "tags": document["tags"],
+            "selection": {"vectorFallback": True, "officialChunkId": chunk_id, "fullDocId": doc_id, "chunkOrderIndex": order},
+        })
+    return extra
+
+
 async def _query_async(rag: Any, payload: dict[str, Any]) -> dict[str, Any]:
     from dataclasses import asdict
     from hypergraphrag import operate as operate_module
@@ -476,6 +604,16 @@ async def _query_async(rag: Any, payload: dict[str, Any]) -> dict[str, Any]:
                     "tags": document["tags"],
                     "selection": {"officialTextUnitIndex": order, "officialChunkId": unit["id"], "fullDocId": doc_id, "chunkOrderIndex": chunk_order},
                 })
+            # 语义兜底：官方 hybrid 倾向返回图谱枢纽节点的文档，对「某事件为什么发生」
+            # 这类问题召回明显不足（实测纯官方链路只有约 40% 命中目标文档）。
+            # 这里用官方自己的 chunks_vdb 做一次向量召回补齐，不替代官方链路、只补漏。
+            if payload.get("vectorFallback", True):
+                extra = await _vector_fallback(rag, payload, hits, docs, ref_by_doc_id)
+                if extra:
+                    hits.extend(extra)
+            # LLM 精排（可关）：纯 embedding 分不清领域，负查询会被高相似度骗过。
+            if payload.get("llmRerank", True) and hits:
+                hits = await _llm_rerank(_make_llm(payload), _text(payload.get("query")), hits)
             result = {"hits": hits, "context": public_query, "engineVersion": ENGINE_VERSION, "commit": COMMIT}
             _QUERY_CACHE[key] = result
             return result

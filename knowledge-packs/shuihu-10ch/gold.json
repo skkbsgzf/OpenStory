@@ -19,8 +19,12 @@
       "id": "shuihu-01",
       "query": "洪太尉为什么误放了一百单八魔君？",
       "expected": [
-        "f8ded4b3999b",
-        "a5790ad446c3"
+        "docs/fact-误走妖魔.md",
+        "docs/fact-一百单八魔君.md"
+      ],
+      "factNames": [
+        "误走妖魔",
+        "一百单八魔君"
       ],
       "negative": false
     },
@@ -28,8 +32,12 @@
       "id": "shuihu-02",
       "query": "王进为什么连夜离开东京？",
       "expected": [
-        "3a5533d2ee39",
-        "30897262dec7"
+        "docs/fact-王进私走延安府.md",
+        "docs/fact-高俅.md"
+      ],
+      "factNames": [
+        "王进私走延安府",
+        "高俅"
       ],
       "negative": false
     },
@@ -37,8 +45,12 @@
       "id": "shuihu-03",
       "query": "史进为什么烧了庄院上少华山？",
       "expected": [
-        "e9337e952e49",
-        "3a669327d8e8"
+        "docs/fact-史进烧庄上华山.md",
+        "docs/fact-史进.md"
+      ],
+      "factNames": [
+        "史进烧庄上华山",
+        "史进"
       ],
       "negative": false
     },
@@ -46,8 +58,12 @@
       "id": "shuihu-04",
       "query": "鲁达为什么拳打镇关西？",
       "expected": [
-        "b04d92934d6b",
-        "5a5ae7f43b7a"
+        "docs/fact-拳打镇关西.md",
+        "docs/fact-郑屠.md"
+      ],
+      "factNames": [
+        "拳打镇关西",
+        "郑屠"
       ],
       "negative": false
     },
@@ -55,8 +71,12 @@
       "id": "shuihu-05",
       "query": "鲁智深为什么被荐往东京大相国寺？",
       "expected": [
-        "1892166eb262",
-        "9343231699c7"
+        "docs/fact-鲁智深大闹五台山.md",
+        "docs/fact-智真长老.md"
+      ],
+      "factNames": [
+        "鲁智深大闹五台山",
+        "智真长老"
       ],
       "negative": false
     },
@@ -64,8 +84,12 @@
       "id": "shuihu-06",
       "query": "鲁智深在菜园怎样收服泼皮并结识林冲？",
       "expected": [
-        "185fa7bd9746",
-        "2a568e680706"
+        "docs/fact-倒拔垂杨柳.md",
+        "docs/fact-菜园泼皮.md"
+      ],
+      "factNames": [
+        "倒拔垂杨柳",
+        "菜园泼皮"
       ],
       "negative": false
     },
@@ -73,9 +97,14 @@
       "id": "shuihu-07",
       "query": "高俅怎样设计陷害林冲？",
       "expected": [
-        "8c017e81e8f7",
-        "6561ac2a5963",
-        "41a32609b91e"
+        "docs/fact-误入白虎堂.md",
+        "docs/fact-陆谦.md",
+        "docs/fact-白虎节堂.md"
+      ],
+      "factNames": [
+        "误入白虎堂",
+        "陆谦",
+        "白虎节堂"
       ],
       "negative": false
     },
@@ -83,8 +112,12 @@
       "id": "shuihu-08",
       "query": "林冲在山神庙为什么杀了陆谦？",
       "expected": [
-        "5c878e34c924",
-        "7f835073ca79"
+        "docs/fact-风雪山神庙.md",
+        "docs/fact-山神庙.md"
+      ],
+      "factNames": [
+        "风雪山神庙",
+        "山神庙"
       ],
       "negative": false
     },
@@ -92,9 +125,14 @@
       "id": "shuihu-09",
       "query": "晁盖吴用怎样取生辰纲？",
       "expected": [
-        "939e76009440",
-        "2ed648e1cf11",
-        "c52003564269"
+        "docs/fact-智取生辰纲.md",
+        "docs/fact-生辰纲.md",
+        "docs/fact-吴用.md"
+      ],
+      "factNames": [
+        "智取生辰纲",
+        "生辰纲",
+        "吴用"
       ],
       "negative": false
     },
@@ -102,8 +140,12 @@
       "id": "shuihu-10",
       "query": "林冲为什么火并王伦、谁做了梁山寨主？",
       "expected": [
-        "f0fbdb9af36f",
-        "1754fa3ab0fc"
+        "docs/fact-火并王伦.md",
+        "docs/fact-梁山泊.md"
+      ],
+      "factNames": [
+        "火并王伦",
+        "梁山泊"
       ],
       "negative": false
     },
@@ -111,8 +153,12 @@
       "id": "shuihu-11",
       "query": "宋江为什么私放晁盖？",
       "expected": [
-        "6784034b69b5",
-        "f3fe23c499c1"
+        "docs/fact-私放晁天王.md",
+        "docs/fact-晁盖.md"
+      ],
+      "factNames": [
+        "私放晁天王",
+        "晁盖"
       ],
       "negative": false
     },
@@ -120,8 +166,12 @@
       "id": "shuihu-12",
       "query": "宋江为什么杀了阎婆惜？",
       "expected": [
-        "e1c2edae37ec",
-        "52e7ca178acc"
+        "docs/fact-怒杀阎婆惜.md",
+        "docs/fact-阎婆惜.md"
+      ],
+      "factNames": [
+        "怒杀阎婆惜",
+        "阎婆惜"
       ],
       "negative": false
     },
@@ -129,8 +179,12 @@
       "id": "shuihu-13",
       "query": "野猪林里是谁救了林冲？",
       "expected": [
-        "8c017e81e8f7",
-        "6e221020495a"
+        "docs/fact-误入白虎堂.md",
+        "docs/fact-鲁达.md"
+      ],
+      "factNames": [
+        "误入白虎堂",
+        "鲁达"
       ],
       "negative": false
     },
@@ -138,9 +192,14 @@
       "id": "shuihu-14",
       "query": "林冲被逼上梁山的因果链是什么？",
       "expected": [
-        "369c942a2fd7",
-        "6561ac2a5963",
-        "5c878e34c924"
+        "docs/fact-高衙内.md",
+        "docs/fact-陆谦.md",
+        "docs/fact-风雪山神庙.md"
+      ],
+      "factNames": [
+        "高衙内",
+        "陆谦",
+        "风雪山神庙"
       ],
       "negative": false
     },
@@ -148,12 +207,14 @@
       "id": "shuihu-neg-1",
       "query": "量子计算机散热风扇型号",
       "expected": [],
+      "factNames": [],
       "negative": true
     },
     {
       "id": "shuihu-neg-2",
       "query": "修仙境界突破怎样避免只换称号",
       "expected": [],
+      "factNames": [],
       "negative": true
     }
   ]

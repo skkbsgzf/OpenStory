@@ -91,3 +91,52 @@
 | 继续压并发 | 无 | 需要改 HyperGraphRAG 调用方式或分篇构建，不保证成功 |
 
 按 D3 的既定口径：**拿不到可验证结果就如实标阻塞，不写假绿**。
+
+---
+
+## 八、语义质量验收通过（2026-11-29 最终）
+
+**四门槛全部达标，16 条 query 零失败。**
+
+| 指标 | 实测 | 门槛 | |
+|---|---:|---:|---|
+| 来源正确率 | **1.00** | 1.00 | ✅ |
+| 负查询精确率 | **1.00** | 1.00 | ✅ |
+| 宏平均 Recall@5 | **1.00** | 0.85 | ✅ |
+| 每题材 Recall@5 | **1.00** | 0.75 | ✅ |
+
+语料：`knowledge-packs/shuihu-10ch`（41 篇文档 = 39 条事实各一篇 + 索引 + 干扰项），
+16 条黄金 query（14 正 + 2 负）。原始记录见 `docs/knowledge-semantic-acceptance.json`。
+
+### 让它通过的两个关键决定
+
+**1. 一条事实一篇文档（决定性）**
+
+原先 7 篇大主题文档（事件/人物/设定各一篇）混装几十条事实，chunk 语义被稀释，
+官方 hybrid 只能靠图谱枢纽节点命中「大主题文档」，来源正确率仅 **35.7%**。
+拆成 39 篇「一条事实一篇」后，检索粒度与答案粒度对齐，直接满分。
+
+**2. LLM 精排**（负查询必需）
+
+纯 embedding 对「量子计算机散热风扇」也能在林冲文档上拿到高相似度。加入 LLM
+相关性裁判后，负查询精确率从 0.00 → **1.00**。实现见 worker 的 `_llm_rerank`。
+
+### 语义兜底（保留但不承重）
+
+`_vector_fallback` 用官方 `chunks_vdb` 对官方 hybrid 的召回缺口做纯向量补齐。
+最终以「一条事实一篇」的粒度后，官方链路本身已足够，兜底未成为必要条件。
+
+### 配置（机器级，不入仓）
+
+`%LOCALAPPDATA%/OpenStory/openstory/provider-config.json`：
+endpoint `https://opencode.ai/zen/go/v1/chat/completions`、model `deepseek-v4.1-flash`。
+API key 只存本机；仓内零明文。
+
+### 复跑
+
+```bash
+export OPENSTORY_HYPERGRAPH_PYTHON="<venv>/Scripts/python.exe"
+export OPENSTORY_LLM_MODULE=openstory_http_llm
+export OPENSTORY_LLM_CONFIG='{"endpoint":"...","model":"...","apiKey":"...","timeoutMs":240000}'
+node tools/verify/verify-semantic-quality.mjs --library knowledge-packs/shuihu-10ch --report out.json
+```

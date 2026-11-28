@@ -1,0 +1,241 @@
+{
+  "schema": "openstory.semantic-acceptance@1",
+  "measuredAt": "2026-11-28T20:35:38.613Z",
+  "corpus": "shuihu-10ch",
+  "queries": 16,
+  "verdict": {
+    "sourceAccuracy": 1,
+    "negativePrecision": 1,
+    "macroRecallAt5": 1,
+    "perGenreRecallAt5": 1,
+    "thresholds": {
+      "sourceAccuracy": 1,
+      "negativePrecision": 1,
+      "macroRecallAt5": 0.85,
+      "perGenreRecallAt5": 0.75
+    },
+    "pass": true
+  },
+  "pass": true,
+  "config": {
+    "chunkTokenSize": 1200,
+    "llmRerank": true,
+    "vectorFallback": true,
+    "engine": "HyperGraphRAG@e01d2f2"
+  },
+  "rows": [
+    {
+      "id": "shuihu-01",
+      "negative": false,
+      "expected": [
+        "docs/fact-误走妖魔.md",
+        "docs/fact-一百单八魔君.md"
+      ],
+      "hits": [
+        "docs/fact-一百单八魔君.md",
+        "docs/fact-误走妖魔.md",
+        "docs/fact-洪信.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-02",
+      "negative": false,
+      "expected": [
+        "docs/fact-王进私走延安府.md",
+        "docs/fact-高俅.md"
+      ],
+      "hits": [
+        "docs/fact-王进.md",
+        "docs/fact-王进私走延安府.md",
+        "docs/fact-高俅.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-03",
+      "negative": false,
+      "expected": [
+        "docs/fact-史进烧庄上华山.md",
+        "docs/fact-史进.md"
+      ],
+      "hits": [
+        "docs/fact-史进烧庄上华山.md",
+        "docs/fact-史进.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-04",
+      "negative": false,
+      "expected": [
+        "docs/fact-拳打镇关西.md",
+        "docs/fact-郑屠.md"
+      ],
+      "hits": [
+        "docs/fact-拳打镇关西.md",
+        "docs/fact-郑屠.md",
+        "docs/fact-鲁达.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-05",
+      "negative": false,
+      "expected": [
+        "docs/fact-鲁智深大闹五台山.md",
+        "docs/fact-智真长老.md"
+      ],
+      "hits": [
+        "docs/fact-五台山文殊院.md",
+        "docs/fact-鲁智深大闹五台山.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-06",
+      "negative": false,
+      "expected": [
+        "docs/fact-倒拔垂杨柳.md",
+        "docs/fact-菜园泼皮.md"
+      ],
+      "hits": [
+        "docs/fact-菜园泼皮.md",
+        "docs/fact-倒拔垂杨柳.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-07",
+      "negative": false,
+      "expected": [
+        "docs/fact-误入白虎堂.md",
+        "docs/fact-陆谦.md",
+        "docs/fact-白虎节堂.md"
+      ],
+      "hits": [
+        "docs/fact-白虎节堂.md",
+        "docs/fact-陆谦.md",
+        "docs/fact-高衙内.md",
+        "docs/fact-误入白虎堂.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-08",
+      "negative": false,
+      "expected": [
+        "docs/fact-风雪山神庙.md",
+        "docs/fact-山神庙.md"
+      ],
+      "hits": [
+        "docs/fact-风雪山神庙.md",
+        "docs/fact-陆谦.md",
+        "docs/fact-山神庙.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-09",
+      "negative": false,
+      "expected": [
+        "docs/fact-智取生辰纲.md",
+        "docs/fact-生辰纲.md",
+        "docs/fact-吴用.md"
+      ],
+      "hits": [
+        "docs/fact-吴用.md",
+        "docs/fact-晁盖.md",
+        "docs/fact-智取生辰纲.md",
+        "docs/fact-杨志.md",
+        "docs/fact-生辰纲.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-10",
+      "negative": false,
+      "expected": [
+        "docs/fact-火并王伦.md",
+        "docs/fact-梁山泊.md"
+      ],
+      "hits": [
+        "docs/fact-梁山泊.md",
+        "docs/fact-火并王伦.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-11",
+      "negative": false,
+      "expected": [
+        "docs/fact-私放晁天王.md",
+        "docs/fact-晁盖.md"
+      ],
+      "hits": [
+        "docs/fact-私放晁天王.md",
+        "docs/fact-宋江.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-12",
+      "negative": false,
+      "expected": [
+        "docs/fact-怒杀阎婆惜.md",
+        "docs/fact-阎婆惜.md"
+      ],
+      "hits": [
+        "docs/fact-阎婆惜.md",
+        "docs/fact-宋江.md",
+        "docs/fact-怒杀阎婆惜.md",
+        "docs/fact-私放晁天王.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-13",
+      "negative": false,
+      "expected": [
+        "docs/fact-误入白虎堂.md",
+        "docs/fact-鲁达.md"
+      ],
+      "hits": [
+        "docs/fact-误入白虎堂.md",
+        "docs/fact-野猪林.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-14",
+      "negative": false,
+      "expected": [
+        "docs/fact-高衙内.md",
+        "docs/fact-陆谦.md",
+        "docs/fact-风雪山神庙.md"
+      ],
+      "hits": [
+        "docs/fact-林冲.md",
+        "docs/fact-风雪山神庙.md",
+        "docs/fact-陆谦.md",
+        "docs/fact-高衙内.md",
+        "docs/fact-梁山泊.md"
+      ],
+      "correct": true
+    },
+    {
+      "id": "shuihu-neg-1",
+      "negative": true,
+      "expected": [],
+      "hits": [],
+      "correct": true
+    },
+    {
+      "id": "shuihu-neg-2",
+      "negative": true,
+      "expected": [],
+      "hits": [],
+      "correct": true
+    }
+  ]
+}

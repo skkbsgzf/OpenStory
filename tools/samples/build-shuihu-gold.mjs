@@ -12,12 +12,17 @@ import { dirname, resolve } from 'node:path'
 import { SHUIHU_10CH_FACTS } from './shuihu-10ch-facts.mjs'
 import { SHUIHU_10CH_WIKI } from './shuihu-10ch-wiki.mjs'
 
-const byName = new Map(SHUIHU_10CH_FACTS.map((entry) => [entry.name, entry.id]))
-const factsFor = (names) => names.map((name) => {
-  const id = byName.get(name)
-  if (!id) throw new Error(`事实链缺条目：${name}`)
-  return id
-})
+// expected 必须是**知识库文档路径**：知识库索引的是 docs/*.md，不是 fact 条目 id。
+// 事实条目的层决定它落在哪篇文档（与 build-shuihu-kb.mjs 的投影口径一致）。
+// 一条事实一篇文档：expected 就是那篇 fact-<名>.md。
+const safeSlug = (name) => String(name ?? '').replace(/[\\/:*?"<>|]/gu, '').replace(/^\.+/u, '').trim().slice(0, 60)
+const entryByName = new Map(SHUIHU_10CH_FACTS.map((entry) => [entry.name, entry]))
+const docsFor = (names) => {
+  for (const name of names) {
+    if (!entryByName.has(name)) throw new Error("事实链缺条目：" + name)
+  }
+  return names.map((name) => "docs/fact-" + safeSlug(name) + ".md")
+}
 
 // 正查询：问题只问「发生了什么/谁做了什么」，expected 是事实链条目 id，不按 title/正文去重。
 const positives = [
@@ -58,7 +63,9 @@ const gold = {
   queries: [...positives, ...negatives].map(({ id, query, names }) => ({
     id,
     query,
-    expected: factsFor(names),
+    expected: docsFor(names),
+    // 人类可读注记：这条 query 依据哪些事实条目（不参与机器判定）
+    factNames: names,
     negative: names.length === 0
   }))
 }

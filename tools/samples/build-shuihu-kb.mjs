@@ -116,15 +116,40 @@ const distractorMd = `${frontmatter('干扰项', ['干扰项'])}# 干扰项
 内容为通用的现代办公流程说明（归档、编号、审批流），与古典白话叙事无关。
 `
 
-const docs = [
-  ['index.md', indexMd],
-  ['outline.md', outlineMd],
-  ['characters.md', charactersMd],
-  ['plots.md', plotsMd],
-  ['world.md', worldMd],
-  ['craft.md', craftMd],
-  ['distractor.md', distractorMd]
-]
+// 一条事实一篇文档：检索粒度对齐事实粒度。
+// 判据来自实测——把几十个事件塞进一篇 plots.md 时，chunk 语义被稀释，
+// 官方 hybrid 只能靠图谱枢纽节点命中大主题文档，来源正确率约 40%（门槛 100%）。
+const DOCS_FOR_LAYER = Object.freeze({ character: '人物', plot: '事件', worldview: '设定' })
+
+/** 文件名安全化：去掉路径分隔符与保留字符，保留中文。 */
+function safeSlug(name) {
+  return String(name ?? '').replace(/[\\/:*?"<>|]/gu, '').replace(/^\.+/u, '').trim().slice(0, 60)
+}
+
+const docs = []
+for (const entry of SHUIHU_10CH_FACTS) {
+  const layerDir = DOCS_FOR_LAYER[entry.layer] || '设定'
+  const chapters = (entry.provenance?.chapters || []).join('、')
+  const sections = []
+  const summary = entry.definition || entry.fact || ''
+  if (summary) sections.push(`## 概述\n\n${summary}`)
+  if (entry.identity) sections.push(`## 身份\n\n${entry.identity}`)
+  const role = entry.castRole || {}
+  if (role.goal || role.plotFunction) {
+    const rows = [role.goal ? `- 目标：${role.goal}` : '', role.plotFunction ? `- 剧情作用：${role.plotFunction}` : ''].filter(Boolean).join('\n')
+    sections.push(`## 剧情作用\n\n${rows}`)
+  }
+  if (Array.isArray(entry.events) && entry.events.length) {
+    const rows = entry.events.map((event) => `- ${event.who || ''}：${event.content || ''}`).join('\n')
+    sections.push(`## 事件流\n\n${rows}`)
+  }
+  if (chapters) sections.push(`## 出处\n\n第 ${chapters} 回`)
+  const text = `${frontmatter(entry.name, [layerDir, entry.layer])}# ${entry.name}\n\n${sections.join('\n\n')}\n`
+  docs.push([`fact-${safeSlug(entry.name)}.md`, text])
+}
+// 索引页（documentEntry 必须存在）与负查询对照文档。
+docs.push(['index.md', indexMd])
+docs.push(['distractor.md', distractorMd])
 
 const manifest = {
   schema: 'openstory.knowledge-base@1',

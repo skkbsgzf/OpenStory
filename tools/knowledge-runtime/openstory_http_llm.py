@@ -21,6 +21,24 @@ DEFAULT_TIMEOUT_MS = 120_000
 MAX_TIMEOUT_MS = 300_000
 
 
+def _post_with_retry(endpoint: str, api_key: str, model: str, prompt: str, timeout: float, extra: dict[str, Any]) -> str:
+    """网络层瞬时错误（SSL EOF / 连接重置）重试一次；业务错误直接抛。"""
+    import time
+
+    last: Exception | None = None
+    for attempt in range(2):
+        try:
+            return _post(endpoint, api_key, model, prompt, timeout, extra)
+        except RuntimeError as error:
+            message = str(error)
+            transient = any(token in message for token in ("UNEXPECTED_EOF", "端点不可达", "Connection reset", "timed out"))
+            if not transient or attempt == 1:
+                raise
+            last = error
+            time.sleep(1.5)
+    raise last if last else RuntimeError("LLM 调用失败")
+
+
 def _post(endpoint: str, api_key: str, model: str, prompt: str, timeout: float, extra: dict[str, Any]) -> str:
     body = {
         "model": model,
@@ -55,11 +73,12 @@ def _post(endpoint: str, api_key: str, model: str, prompt: str, timeout: float, 
     content = message.get("content")
     if isinstance(content, str) and content.strip():
         return content
-    # content 为空但 reasoning 很长的情形：多半是 max_tokens 被思考吃掉。
-    # 提高预算重试一次（仍是一次请求一次响应，不是重试风暴）。
-    if message.get("reasoning_content") and int(body["max_tokens"]) < 16384:
-        body["max_tokens"] = 16384
-        request = urllib.request.Request(
+    # content 为空但 reasoning 很长：逐级翻倍预算重试（最多 2 次，仍是单程请求）。
+    for budget in (16384, 32768):
+        if int(body["max_tokens"]) >= budget:
+            continue
+        body["max_tokens"] = budget
+        req = urllib.request.Request(
             endpoint,
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
             headers={
@@ -71,14 +90,14 @@ def _post(endpoint: str, api_key: str, model: str, prompt: str, timeout: float, 
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
                 payload = json.loads(response.read().decode("utf-8"))
-            message = (payload.get("choices") or [{}])[0].get("message") or {}
-            content = message.get("content")
-            if isinstance(content, str) and content.strip():
-                return content
         except (urllib.error.HTTPError, urllib.error.URLError):
-            pass
+            continue
+        message = (payload.get("choices") or [{}])[0].get("message") or {}
+        content = message.get("content")
+        if isinstance(content, str) and content.strip():
+            return content
     hint = "（只有 reasoning_content，max_tokens 可能太小）" if message.get("reasoning_content") else ""
     raise RuntimeError(f"LLM 返回空内容{hint}")
 
@@ -99,7 +118,7 @@ def make_llm(config: dict[str, Any] | None = None) -> Callable[..., Any]:
         del args, kwargs
         return await asyncio.get_running_loop().run_in_executor(
             None,
-            lambda: _post(endpoint, api_key, model, str(prompt), timeout_ms / 1000.0, config),
+            lambda: _post_with_retry(endpoint, api_key, model, str(prompt), timeout_ms / 1000.0, config),
         )
 
     llm_model_func.__name__ = "openstory_http_llm_model_func"
