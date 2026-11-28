@@ -27,7 +27,7 @@ from typing import Any, Callable
 DEFAULT_DSH = "dsh"
 DEFAULT_PROFILE = "openstory"
 DEFAULT_TIMEOUT_MS = 60_000
-MAX_TIMEOUT_MS = 120_000  # 单程短任务硬上限，与 provider 层一致；索引构建属长任务，由调用方给更长 deadline
+MAX_TIMEOUT_MS = 300_000  # 单次调用的硬上限（仍是「一次请求一次响应」，不因更长而变成长任务编排）
 
 
 def _model_selection(value: str) -> dict[str, str] | None:
@@ -174,23 +174,30 @@ def make_llm(config: dict[str, Any] | None = None) -> Callable[..., Any]:
     timeout_ms = int(config.get("timeoutMs") or DEFAULT_TIMEOUT_MS)
     cwd = config.get("cwd") or None
 
+    # HyperGraphRAG 建索引时会并发发多个 LLM 请求（官方源码里 14 处 asyncio.gather）。
+    # 每个请求起一个 dsh 子进程会互相抢资源并把单次耗时推到超时——实测 1 篇短文也超 120s。
+    # 这里串行化：同一 worker 进程内同时只允许一个 dsh 在跑，其余排队。
+    _gate = threading.Semaphore(1)
+
     async def llm_model_func(prompt: str, *args: Any, **kwargs: Any) -> str:
         # 官方 llm_model_func 会被 `await`（同步函数会报 object str can't be used in 'await'）；
         # 子进程调用放线程池，避免堵事件循环。
         import asyncio
 
         del args, kwargs
-        return await asyncio.get_running_loop().run_in_executor(
-            None,
-            lambda: _run_dsh_once(
-                dsh_cmd=dsh_cmd,
-                profile=profile,
-                prompt=str(prompt),
-                model=model,
-                timeout_ms=timeout_ms,
-                cwd=str(cwd) if cwd else None,
-            ),
-        )
+
+        def _guarded() -> str:
+            with _gate:
+                return _run_dsh_once(
+                    dsh_cmd=dsh_cmd,
+                    profile=profile,
+                    prompt=str(prompt),
+                    model=model,
+                    timeout_ms=timeout_ms,
+                    cwd=str(cwd) if cwd else None,
+                )
+
+        return await asyncio.get_running_loop().run_in_executor(None, _guarded)
 
     llm_model_func.__name__ = "openstory_dsh_llm_model_func"
     return llm_model_func
