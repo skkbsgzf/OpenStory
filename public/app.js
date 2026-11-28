@@ -290,6 +290,7 @@ const state = {
   kbMsg: '', tabHidden: {},
   knowledgeBase: { loaded: false, loading: false, error: '', libraries: [], activeLibraryId: '', documents: [], tags: [], activeRef: '', activeTag: '', treeQuery: '', document: null, backlinks: { linked: [], unlinked: [] }, documentLoading: false, graph: null, graphLoading: false, graphError: '', view: 'detail', picked: null, query: '', hits: [], searching: false, searchError: '', indexStatus: 'never-indexed', runtimeAvailable: false, form: null },
   knowledgeRuntime: { loaded: false, loading: false, error: '', status: null, plan: null }, // OS-233 本地 RAG（机器级；读写在 settingsViews）
+  provider: { loaded: false, loading: false, error: '', notice: '', config: null, ready: null, shortTaskLimitMs: 120000 }, // OS-234 能力 provider（短任务上游，与 agent runtime 分开）
   ssJump: null,
   // 产物驳回记录（OS-51）：msgHtml index → true。会话级，不落档
   rejectedMsgs: {},
@@ -458,7 +459,7 @@ function rememberError(error) {
  * 作者口径：所有插件的长任务（生图/识图/enrich/导入）都该在一个地方看到进度，
  * 切走页面回来不丢状态。这里是一个悬浮球 + 可展开面板，跨模块共用。
  */
-const JOB_KIND_LABEL = { image: '生图', vision: '识图', enrich: '语义富化', import: '导入', screenplay: '剧本' }
+const JOB_KIND_LABEL = { image: '生图', vision: '识图', enrich: '语义富化', import: '导入', screenplay: '剧本', 'provider:text': '能力·文本', 'provider:embedding': '能力·向量' }
 const JOB_STATE_LABEL = { queued: '排队', running: '进行中', done: '完成', failed: '失败', cancelled: '已取消' }
 
 /** 确保轮询在跑（有活跃任务时 3s 一次，全静默时 15s 一次）。 */
@@ -8782,6 +8783,14 @@ document.addEventListener('click', (event) => {
       <div class="ops"><button class="btn-ghost" data-action="modal-close">知道了</button></div>`)
   } else if (action === 'knowledge-save') {
     saveKbConfig()
+  } else if (action === 'provider-save') {
+    settingsViews?.saveProviderConfig(state.provider).then(() => render())
+  } else if (action === 'provider-refresh') {
+    state.provider.loaded = false; settingsViews?.loadProviderConfig(state.provider).then(() => render())
+  } else if (action === 'provider-probe') {
+    api('/api/provider/probe', { method: 'POST', body: JSON.stringify({ purpose: target.dataset.providerPurpose }) })
+      .then(() => { state.provider.notice = '已提交探活任务，进度看左下角任务球（provider 任务）。'; render() })
+      .catch((error) => { state.provider.error = text(error?.message || error); render() })
   } else if (action === 'kb-runtime-refresh') {
     state.knowledgeRuntime.loaded = false; settingsViews?.loadKnowledgeRuntime(state.knowledgeRuntime).then(() => render())
   } else if (action === 'knowledge-test') {

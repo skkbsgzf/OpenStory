@@ -58,6 +58,9 @@ export const API_ERROR_CODES = Object.freeze({
   MIGRATION_FAILED: 'MIGRATION_FAILED',
   // 回退保护（OS-197）：数据已是新格式、路由却回落到旧供给者——拒绝静默误读
   DATA_VERSION_AHEAD: 'DATA_VERSION_AHEAD',
+  // OS-234：能力 provider 未启用/缺 endpoint 或 model；配置坏档单独报 PROVIDER_CONFIG_CORRUPT
+  PROVIDER_UNAVAILABLE: 'PROVIDER_UNAVAILABLE',
+  PROVIDER_CONFIG_CORRUPT: 'PROVIDER_CONFIG_CORRUPT',
   LIBRARY_UPGRADE_FAILED: 'LIBRARY_UPGRADE_FAILED',
   // 迁移观测（OS-221）：坏 journal／缺备份／备份哈希不符／备份路径非法／回滚未完成
   // 必须类型化点名，不许静默当健康。只读状态与备份校验共用这五个码。

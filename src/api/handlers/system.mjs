@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url'
 import { API_ERROR_CODES, isPlainObject, validateResponse } from '../contracts.mjs'
 import { sendError, sendJson, text } from '../../host/http.mjs'
 import { runtimeStatus, runtimeInstallPlan, readRuntimeConfig, writeRuntimeConfig } from '../../host/knowledgeRuntimeManager.mjs'
+import { PROVIDER_PURPOSES, PROVIDER_SHORT_TASK_LIMIT_MS, publicProviderConfig, purposeReady, readProviderConfig, writeProviderConfig } from '../../host/providerConfig.mjs'
+import { runProviderTask } from '../../host/providerTasks.mjs'
 import { authorizeRoot, RESERVED_LIB_DIRS } from '../../host/authorize.mjs'
 import { loadGenres, readBrief, writeBrief } from '../../services/genres.mjs'
 import { listJobs, cancelJob, clearSettled, activeCount } from '../../host/jobCenter.mjs'
@@ -357,6 +359,67 @@ function runtimeRepoRoot() {
   return join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 }
 
+/* ---------- OS-234：能力 provider（短任务上游；与 agent runtime 并列）---------- */
+
+/** provider 配置读：apiKey 掩码 + 两条用途各自能不能用。 */
+export async function providerConfigGet(ctx) {
+  const { res, context } = ctx
+  const env = context?.env ?? process.env
+  const loaded = await readProviderConfig(env)
+  if (!loaded.ok && loaded.code === 'PROVIDER_CONFIG_CORRUPT') {
+    return sendError(res, loaded.code, loaded.message)
+  }
+  const config = loaded.config
+  const ready = {}
+  for (const purpose of PROVIDER_PURPOSES) ready[purpose] = purposeReady(config, purpose)
+  return sendJson(res, 200, {
+    ok: true,
+    config: publicProviderConfig(config),
+    path: loaded.path || '',
+    ready,
+    shortTaskLimitMs: PROVIDER_SHORT_TASK_LIMIT_MS
+  })
+}
+
+/** provider 配置写：只覆盖传入字段；apiKey 空串＝清除。 */
+export async function providerConfigPut(ctx) {
+  const { res, request, context } = ctx
+  const env = context?.env ?? process.env
+  const current = await readProviderConfig(env)
+  const next = { ...current.config }
+  for (const purpose of PROVIDER_PURPOSES) {
+    if (!isPlainObject(request[purpose])) continue
+    const patch = { ...request[purpose] }
+    // 掩码值回传时保持原 key 不变（前端拿到的是 ***）
+    if (patch.apiKey === '***') delete patch.apiKey
+    if (patch.apiKey === '') patch.apiKey = ''
+    next[purpose] = { ...next[purpose], ...patch }
+  }
+  const written = await writeProviderConfig(next, env)
+  if (!written.ok) return sendError(res, written.code ?? API_ERROR_CODES.WRITE_PROTOCOL_IO_FAILED, written.message)
+  return sendJson(res, 200, { ok: true, config: publicProviderConfig(written.config), path: written.path })
+}
+
+/**
+ * provider 探活：发一次最小请求。
+ * 作者前提 2：探活同样是 provider 任务，必须进任务中心——所以这里只提交 job，不等结果。
+ */
+export async function providerProbe(ctx) {
+  const { res, request, context } = ctx
+  const env = context?.env ?? process.env
+  const purpose = text(request.purpose).trim()
+  if (!PROVIDER_PURPOSES.includes(purpose)) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, `purpose 必须是 ${PROVIDER_PURPOSES.join('/')}`)
+  }
+  const loaded = await readProviderConfig(env)
+  const ready = purposeReady(loaded.config, purpose)
+  if (!ready.ok) return sendError(res, API_ERROR_CODES.PROVIDER_UNAVAILABLE, `provider 不可用：${ready.reason}`)
+  const job = purpose === 'text'
+    ? runProviderTask({ purpose: 'text', label: 'provider 探活（文本）', input: { prompt: '只回一个词：ok', maxTokens: 8 } })
+    : runProviderTask({ purpose: 'embedding', label: 'provider 探活（向量）', input: { input: '探活' } })
+  return sendJson(res, 200, { ok: true, jobId: job.id, async: true })
+}
+
 /** system 域端点 → handler 注册表片段（registry.mjs 聚合）。 */
 export const handlers = {
 
@@ -364,6 +427,9 @@ export const handlers = {
   knowledgeRuntimeStatusGet,
   knowledgeRuntimeInstallPlanGet,
   knowledgeRuntimeConfigPut,
+  providerConfigGet,
+  providerConfigPut,
+  providerProbe,
   configGet,
   configPut,
   configProbe,

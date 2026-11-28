@@ -86,8 +86,11 @@ export function submitJob({ kind = 'task', label = '', root = '', run } = {}) {
   // 异步执行（不 await——提交即返回）
   Promise.resolve()
     .then(() => run?.({ id, update, setResult, fail, signal: controller.signal }))
-    .then(() => {
+    .then((returned) => {
       if (job.state === 'cancelled') return
+      // 执行器用 return 交回结果时也要落到 job.result（此前只有显式 setResult 才写，
+      // 导致 provider 探活这类「返回即结果」的任务 result 恒 null）。
+      if (job.result == null && returned !== undefined) job.result = returned
       job.state = 'done'
       job.endedAt = new Date().toISOString()
       listeners.size && notify(job)

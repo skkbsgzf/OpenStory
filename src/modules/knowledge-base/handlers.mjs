@@ -15,7 +15,7 @@ function runtimeHealth(runtime) {
   try { return runtime?.health?.() ?? null } catch (error) { return { ok: false, code: error?.code || 'RUNTIME_MISSING', message: error?.message || 'runtime health failed' } }
 }
 
-export function createHandlers({ host, service, runtimeProvider = () => null }) {
+export function createHandlers({ host, service, runtimeProvider = () => null, providerOptions = () => null }) {
   const { sendError, sendJson, text } = host
 
   async function activeLibrary(ctx, libraryId) {
@@ -143,7 +143,12 @@ export function createHandlers({ host, service, runtimeProvider = () => null }) 
     if (!runtime) return sendError(ctx.res, 'PLUGIN_DEGRADED', '知识库检索运行时未启用或不可用')
     const health = runtime.health?.()
     if (health?.ok === false) return sendError(ctx.res, 'RUNTIME_MISSING', text(health.message || '知识库运行时不可用'))
-    const result = await runtime.insert({ libraryId: scanned.record.id, root: scanned.record.realRoot, manifest: scanned.loaded.manifest, documents: scanned.scanned.files, contentRevision: scanned.scanned.revision })
+    // 体验缺口 3：产品路径要把 provider（python/worker/embedding/llm）注入运行句柄，
+    // 否则设置页配了也用不上。providerOptions() 由模块激活时从配置组装。
+    const result = await runtime.insert(
+      { libraryId: scanned.record.id, root: scanned.record.realRoot, manifest: scanned.loaded.manifest, documents: scanned.scanned.files, contentRevision: scanned.scanned.revision },
+      providerOptions() || undefined
+    )
     if (!result?.ok) return sendFailure(ctx.res, sendError, result)
     return sendJson(ctx.res, 200, { ok: true, operationId: text(result.operationId), index: result.index || { status: 'fresh', contentRevision: scanned.scanned.revision, indexHash: text(result.indexHash) } })
   }

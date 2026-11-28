@@ -13,7 +13,19 @@ export const activate = workbenchEntry({
     let runtime = null
     try { runtime = context.resolve('knowledge.retrieval', { min: 1, maxExclusive: 2 }) } catch { runtime = null }
     activeService = new KnowledgeSearchService({ env: context.host?.env, host: context.host, resolveCapability: () => runtime })
-    return createHandlers({ host: context.host, service: activeService, runtimeProvider: () => runtime })
+    // OS-234 体验缺口 3：把「设置页配置」变成能力句柄 options——检索调用才真的用得上 provider。
+    // 工作台不 import src/host/**，只经 context.host 只读取。
+    const providerOptions = () => {
+      try {
+        const cfg = context.host?.readProviderConfig?.()
+        const embed = cfg?.config?.embedding
+        if (!embed?.enabled || !embed.endpoint) return null
+        return {
+          embedding: { endpoint: embed.endpoint, model: embed.model, dim: embed.dim }
+        }
+      } catch { return null }
+    }
+    return createHandlers({ host: context.host, service: activeService, runtimeProvider: () => runtime, providerOptions })
   },
   hooks: {
     promptContext: {

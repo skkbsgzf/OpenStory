@@ -573,11 +573,102 @@ async function loadKnowledgeRuntime(rt) {
   } finally { rt.loading = false }
 }
 
+
+/** OS-234：读 provider 配置（apiKey 已掩码）+ 两条用途的可用性。 */
+async function loadProviderConfig(box) {
+  if (!box || box.loading) return
+  box.loading = true
+  try {
+    const payload = await api('/api/provider/config')
+    box.config = payload?.config || null
+    box.ready = payload?.ready || null
+    box.shortTaskLimitMs = payload?.shortTaskLimitMs || 120000
+    box.error = ''
+  } catch (error) {
+    box.error = text(error?.message || error)
+  } finally { box.loading = false }
+}
+
+/** OS-234：保存 provider 配置——只提交界面上出现过的字段；apiKey 为 *** 表示不改。 */
+async function saveProviderConfig(box) {
+  if (!box) return
+  const body = {}
+  for (const purpose of ['text', 'embedding']) {
+    const patch = {}
+    const toggle = document.querySelector(`[data-provider-toggle="${purpose}"]`)
+    if (toggle) patch.enabled = toggle.checked
+    for (const el of document.querySelectorAll(`[data-provider-field^="${purpose}."]`)) {
+      const key = el.dataset.providerField.split('.')[1]
+      const value = el.type === 'checkbox' ? el.checked : el.value
+      if (key === 'apiKey' && value === '***') continue
+      patch[key] = key === 'dim' ? Number(value) || 0 : value
+    }
+    if (Object.keys(patch).length) body[purpose] = patch
+  }
+  try {
+    const payload = await api('/api/provider/config', { method: 'PUT', body: JSON.stringify(body) })
+    box.config = payload?.config || box.config
+    box.notice = 'provider 配置已保存。'
+    box.error = ''
+    await loadProviderConfig({ ...box, loading: false })
+  } catch (error) {
+    box.error = text(error?.message || error)
+    box.notice = ''
+  }
+}
+
 /**
  * OS-233：本地 RAG 运行时（HyperGraphRAG）——机器级，一处装好所有库共用。
  * 状态 + 安装前置检查 + embedding 默认本地。安装不代跑（torch 约 2GB），
  * 给出可复制命令；embedding 用仓内 transformers.js，不另下模型权重。
  */
+
+/**
+ * OS-234：能力 provider——**短任务上游**，与 agent runtime 并列且互不混用。
+ * 两条前提用文案讲清：① 只做单程短任务（硬上限 120s），不做多轮/不跑 skill/不记会话；
+ * ② 所有 provider 任务都进后台任务中心（任务球可见），绝不进 agent runtime。
+ */
+function settingsProviderSectionHtml() {
+  const p = state.provider || {}
+  if (!p.loaded && !p.loading) { p.loaded = true; loadProviderConfig(p).then(() => { if (state.view === 'settings') render() }) }
+  const cfg = p.config
+  if (!cfg) return `<div class="step"><h3>能力 provider</h3><p class="sub">${esc(p.error || '正在读取 provider 配置…')}</p></div>`
+  const one = (purpose, title, hint, fields) => {
+    const v = cfg[purpose] || {}
+    const ready = p.ready?.[purpose]
+    const reason = ready?.reason === 'disabled' ? '未启用' : ready?.reason === 'missing-endpoint' ? '缺地址' : ready?.reason === 'missing-model' ? '缺模型' : '不可用'
+    const badge = ready?.ok ? '<span class="pill ok">可用</span>' : `<span class="pill">${esc(reason)}</span>`
+    return `<div class="kb-form" style="margin-top:var(--ui-gap-sm)">
+      <h3>${esc(title)}<span class="sub">${esc(hint)}</span>${badge}</h3>
+      <label>启用<input type="checkbox" data-provider-toggle="${purpose}"${v.enabled ? ' checked' : ''}></label>
+      ${fields}
+      <div class="uikit-toolbar"><span class="uikit-toolbar-left"></span><span class="uikit-toolbar-right">
+        <button type="button" class="uikit-btn uikit-btn-ghost" data-action="provider-probe" data-provider-purpose="${purpose}"${ready?.ok ? '' : ' disabled'}>测试连接（进任务球）</button>
+      </span></div>
+    </div>`
+  }
+  return `<div class="step">
+    <h3>能力 provider <span class="sub">单程短任务上游（关键词抽取 / 精排 / 向量化）；与 agent 运行时不是一回事</span></h3>
+    <p class="sub">这里只做「一次请求一次响应」的短活：单次硬上限 ${esc(String(p.shortTaskLimitMs ? Math.round(p.shortTaskLimitMs / 1000) : 120))} 秒，不做多轮对话、不跑技能、不记会话。
+      经这里下发的每个任务都会出现在左下角任务球（<code>provider:text</code> / <code>provider:embedding</code>），但<b>不会</b>出现在 Agent 栏的会话里。
+      多轮对话与技能编排请用上面的「对话模型与运行时」。</p>
+    ${p.notice ? `<div class="ok-note">${esc(p.notice)}</div>` : ''}
+    ${p.error ? `<div class="error-box">${esc(p.error)}</div>` : ''}
+    ${one('text', '文本补全', '单次生成（OpenAI 兼容 /v1/chat/completions）', `
+      <label>端点<input data-provider-field="text.endpoint" value="${esc(cfg.text?.endpoint || '')}" placeholder="http://127.0.0.1:1234/v1/chat/completions"></label>
+      <label>模型<input data-provider-field="text.model" value="${esc(cfg.text?.model || '')}" placeholder="模型 id"></label>
+      <label>API Key<input data-provider-field="text.apiKey" type="password" value="${esc(cfg.text?.apiKeySet ? '***' : '')}" placeholder="${cfg.text?.apiKeySet ? '已配置；留空不改' : '不需要可留空'}"></label>`)}
+    ${one('embedding', '向量化', '单次向量化（OpenAI 兼容 /v1/embeddings）；默认走本机 transformers.js', `
+      <label>端点<input data-provider-field="embedding.endpoint" value="${esc(cfg.embedding?.endpoint || '')}" placeholder="http://127.0.0.1:8808"></label>
+      <label>模型<input data-provider-field="embedding.model" value="${esc(cfg.embedding?.model || '')}" placeholder="Xenova/bge-small-zh-v1.5"></label>
+      <label>维度<input data-provider-field="embedding.dim" type="number" min="1" value="${esc(cfg.embedding?.dim ?? 512)}"></label>`)}
+    <div class="uikit-toolbar"><span class="uikit-toolbar-left"></span><span class="uikit-toolbar-right">
+      <button type="button" class="uikit-btn uikit-btn-primary" data-action="provider-save">保存 provider 配置</button>
+      <button type="button" class="uikit-btn uikit-btn-ghost" data-action="provider-refresh">重新检测</button>
+    </span></div>
+  </div>`
+}
+
 function settingsKnowledgeRuntimeSectionHtml() {
   const rt = state.knowledgeRuntime || {}
   // 首次渲染自取一次（懒加载）；「重新检测」按钮清掉 loaded 后同样会再取。
@@ -731,7 +822,8 @@ function settingsCombinedEnginesHtml() {
   return [
     section('对话模型与运行时', 'Agent 走哪条通道、用哪个模型', strip(settingsModelsSectionHtml())),
     ...(moduleOn('knowledge') ? [section('知识库', 'WeKnora 连接、分库与测试', degradedNoticeHtml('knowledge') || strip(settingsKbSectionHtml()))] : []),
-    section('本地 RAG', '语义检索运行时与本地 embedding；不装则知识库只能浏览', settingsKnowledgeRuntimeSectionHtml()),
+    section('能力 provider', '单程短任务上游（关键词/精排/向量化）；与 agent 运行时分开', settingsProviderSectionHtml()),
+    section('本地 RAG', '语义检索运行时与 embedding；不装则知识库只能浏览', settingsKnowledgeRuntimeSectionHtml()),
     section('本机路径与导入', '货架位置、库清单、导入稿件', strip(settingsCombinedDataSectionHtml()))
   ].join('')
 }
@@ -896,5 +988,5 @@ function settingsHtml() {
     })
   }
 
-  return { loadKnowledgeRuntime, settingsModulesSectionHtml, SETTINGS_HELP, navLabel: settingsNavLabel, RUNTIME_STATUS_LABEL, runtimeCard, settingsRuntimeSectionHtml, dshDepthFieldHtml, cfgBadgeHtml, dshModelValue, dshModelOptionsHtml, dshModelFieldHtml, settingsModelsSectionHtml, skinCardsHtml, settingsAppearanceSectionHtml, settingsTypographySectionHtml, settingsWritingSectionHtml, settingsDiscoverSectionHtml, settingsCombinedDataSectionHtml, settingsSyncSectionHtml, settingsDataSectionHtml, settingsAboutSectionHtml, settingsKbSectionHtml, settingsCombinedAppearanceHtml, settingsCombinedEnginesHtml, settingsLocalModulesSectionHtml, settingsHtml }
+  return { loadKnowledgeRuntime, loadProviderConfig, saveProviderConfig, settingsModulesSectionHtml, SETTINGS_HELP, navLabel: settingsNavLabel, RUNTIME_STATUS_LABEL, runtimeCard, settingsRuntimeSectionHtml, dshDepthFieldHtml, cfgBadgeHtml, dshModelValue, dshModelOptionsHtml, dshModelFieldHtml, settingsModelsSectionHtml, skinCardsHtml, settingsAppearanceSectionHtml, settingsTypographySectionHtml, settingsWritingSectionHtml, settingsDiscoverSectionHtml, settingsCombinedDataSectionHtml, settingsSyncSectionHtml, settingsDataSectionHtml, settingsAboutSectionHtml, settingsKbSectionHtml, settingsCombinedAppearanceHtml, settingsCombinedEnginesHtml, settingsLocalModulesSectionHtml, settingsHtml }
 }

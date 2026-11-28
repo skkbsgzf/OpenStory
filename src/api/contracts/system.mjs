@@ -302,5 +302,35 @@ export const systemEndpoints = {
     request: { body: { embedding: 'object?', llm: 'object?' } },
     response: { ok: 'true', config: 'object', path: 'string' },
     errors: ['INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED', 'NO_COURTYARD']
+  },
+
+  /* ---------- OS-234：能力 provider（短任务上游，与 agent runtime 并列且互不混用）---------- */
+
+  providerConfigGet: {
+    method: 'GET',
+    path: '/api/provider/config',
+    // 两条用途：text（单次补全）/ embedding（向量化）。apiKey 一律掩码，只回配没配。
+    // 与 agent-config.json 完全分离：provider 不做多轮会话、不跑 skill、不写 agent sessions。
+    request: { query: {} },
+    response: { ok: 'true', config: 'object', path: 'string', ready: 'object', shortTaskLimitMs: 'integer' },
+    errors: ['PROVIDER_CONFIG_CORRUPT']
+  },
+
+  providerConfigPut: {
+    method: 'PUT',
+    path: '/api/provider/config',
+    // 只改传入的字段；未传字段保留。只落机器级院子，不进任何库。
+    request: { body: { text: 'object?', embedding: 'object?' } },
+    response: { ok: 'true', config: 'object', path: 'string' },
+    errors: ['INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED', 'NO_COURTYARD']
+  },
+
+  providerProbe: {
+    method: 'POST',
+    path: '/api/provider/probe',
+    // 发一次最小请求验连通。**同样进任务中心**（作者前提 2）：探活也是 provider 任务。
+    request: { body: { purpose: 'string' } },
+    response: { ok: 'true', jobId: 'string', async: 'boolean' },
+    errors: ['INVALID_ENTRY', 'PROVIDER_UNAVAILABLE']
   }
 }
