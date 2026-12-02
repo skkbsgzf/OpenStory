@@ -117,8 +117,12 @@ const workbench = [
     assertions: ['登记表单与确认边界可见']
   }),
   page('knowledge-base-empty', 'knowledge-base', '知识库空态', {
-    // 知识库进页会 load() 并 await 真实数据，会把造好的空态覆盖回去——用 loading=true 挡住这次加载
-    entry: [evaluate("state.knowledgeBase.libraries=[]; state.knowledgeBase.activeLibraryId=''; state.knowledgeBase.loaded=true; state.knowledgeBase.loading=true; state.knowledgeBase.documents=[]; render()"), wait('#view .empty')],
+    // 先显式进页（不依赖矩阵里前一页留下的页签状态，单页跑也要成立）；
+    // 知识库进页会 load() 并 await 真实数据，会把造好的空态覆盖回去——用 loading=true 挡住这次加载。
+    // 视图的空态只看「库数为零」：首屏加载另有分支，已加载后的后台刷新不许把空态顶掉。
+    entry: [click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),
+      evaluate("state.knowledgeBase.libraries=[]; state.knowledgeBase.catalogLibraries=[]; state.knowledgeBase.category=''; state.knowledgeBase.loaded=true; state.knowledgeBase.loading=true; state.knowledgeBase.documents=[]; render()"),
+      wait('#view .empty')],
     requiredApi: [...baseApi],
     dom: ['#view', '.empty'],
     assertions: ['空知识库态可见']

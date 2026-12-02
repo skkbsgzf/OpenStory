@@ -46,7 +46,8 @@ export function knowledgeBaseHtml(state = {}) {
   if (state.loading && !state.loaded) return '<div class="topic-workspace kb-workspace"><div class="topic-main"><div class="loading">正在读取全局文档…</div></div></div>'
   if (state.error) return `<div class="topic-workspace kb-workspace"><div class="topic-main"><div class="error-box">${esc(state.error)}</div></div></div>`
   const libraries = state.libraries || []
-  if (!libraries.length && !state.loading) return `<div class="topic-workspace kb-workspace"><div class="topic-main"><header class="kb-toolbar"><div><h1>知识库</h1><p class="kb-global-summary">全局参考文档</p></div><span class="sp"></span>${searchPanelHtml(state)}</header>${registrationHtml(state)}<div class="empty">还没有知识库。登记一个已有目录，或新建空库。</div></div></div>`
+  // 首屏加载已在上一行单独处理；这里不再看 loading——否则「已加载、后台刷新中、零个库」会落进正常布局，空态消失。
+  if (!libraries.length) return `<div class="topic-workspace kb-workspace"><div class="topic-main"><header class="kb-toolbar"><div><h1>知识库</h1><p class="kb-global-summary">全局参考文档</p></div><span class="sp"></span>${searchPanelHtml(state)}</header>${registrationHtml(state)}<div class="empty">还没有知识库。登记一个已有目录，或新建空库。</div></div></div>`
   const documents = state.documents || []
   const categories = [...new Set(libraries.map(primaryCategoryOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
   const needle = String(state.documentQuery || '').trim().toLowerCase()
