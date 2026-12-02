@@ -75,11 +75,11 @@
 
 ## 三、工单表
 
-`允许改动范围`是硬约束（越界＝返工）。每单默认附带：`test/**`、`ARCHITECTURE.md`、`docs/number-anchors.json`、`docs/ACCEPTANCE.md`、`docs/PUBLISHING.md`（数字回写面），下表不再重复。
+`允许改动范围`是硬约束（越界＝返工）。每单默认附带：`test/**`、`ARCHITECTURE.md`、`docs/number-anchors.json`、`docs/ACCEPTANCE.md`、`docs/PUBLISHING.md`、`README.md`（仅当前实测那一行的数字）、`AGENTS.md`（仅 `npm test` 注释里的测试数）、本单工单文件——后两个是数字回写面，OS-275 实录：漏了会让数字锚门禁必红。下表不再重复。
 
 | 工单 | 标题 | 依赖 | 允许改动范围（除默认附带） | 风险 | 做完判据 |
 |---|---|---|---|---|---|
-| **OS-263** | 因果契约、hypothesis 收束与 factGraph 投影 | 无 | `src/modules/fact/**`、`src/modules/deduce/engine/{factGraph.mjs,settle.mjs,fronts.mjs,sceneContext.mjs}`、`src/modules/deduce/module.manifest.json`、`src/protocol/capabilityImplementations.mjs`、`test/fixtures/**` | 高（fact 写路径） | TEST-001 §8.3 五拍 trace 固化为夹具→投影出图：事件／时钟链／悬空／幽灵／五类边要素齐；收束函数被结算路径调用（贴调用点）；无环与种收对账有单测 |
+| **OS-263** | 因果契约、hypothesis 收束与 factGraph 投影 | 无 | `src/modules/fact/**`、`src/modules/deduce/engine/{factGraph.mjs,settle.mjs,fronts.mjs,sceneContext.mjs,index.mjs}`、`src/modules/deduce/{index.mjs,deduceCapability.mjs,module.manifest.json}`、`src/protocol/capabilityImplementations.mjs`、`test/fixtures/**`、`docs/FACT-FIRST.md`（新增可选键的说明） | 高（fact 写路径） | TEST-001 §8.3 五拍 trace 固化为夹具→投影出图：事件／时钟链／悬空／幽灵／五类边要素齐；收束函数被结算路径调用（贴调用点）；无环与种收对账有单测 |
 | **OS-264** | 问答管线 ask（一个管线三个消费面） | 无 | `src/modules/knowledge-base/**`、`src/api/contracts/knowledgeBase.mjs`、`src/host/mcp.mjs`、`src/services/systemPrompt.mjs`、`public/views/knowledgeBase*.mjs`、`public/index.html`、`docs/mcp/**`、`docs/DEMO.md` | 中 | 「三品官员的老婆该叫什么」→ 含「淑人」＋引用官爵速查；引用可点开原文；空命中明说无据、不凭记忆答；模型不可用回类型化错误 |
 | **OS-265** | 备课包 compose v1（大纲格＋世界书格＋前情格） | 无 | `src/modules/prose/**`、`src/protocol/capabilityImplementations.mjs`、`src/api/contracts/chapters.mjs`、`src/api/handlers/chapters.mjs`、`src/host/mcp.mjs`、`docs/mcp/**`、`docs/DEMO.md` | 中 | 水浒第 5 章 `view=writer` 出三格，每格在预算内；同章 `view=author` 世界书格条目不同；超限裁剪不报错 |
 | **OS-266** | 因果图视图：章 × 线头泳道 DAG、手连边、时钟压力条、写作前沿线 | 275、276、277 | `public/views/**`（新渲染件）、`public/index.html`、`public/app.js`（只减不增）、`public/views/registry.mjs`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`src/host/mcp.mjs`、`public/views/workbenchViews.mjs`、`test/helpers/pageMatrix.mjs`、`docs/mcp/**`、`docs/DEMO.md` | 中高 | 水浒库进故事源「看结构 · 因果」出图（节点数与 OS-277 样本一致、有边）；叙事／因果两布局切换有位移动画；点 A 点 B 连一条边→fact 多出 `causes` 且 log 有 diff；675px 档退化为因果卡片可读 |

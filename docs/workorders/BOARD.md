@@ -14,7 +14,7 @@
 | 已交付待作者验收 | OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施 |
 | 排在前面 | **OS-263～277 质量三面＋备课包＋剧情因果图**（已定稿待派，见下）——作者 2026-12-02 定「往上迭代创作能力」；同日追加盘点：故事源数据本体与 DAG 前端（275～277） |
 | 排在其后 | OS-248～250 三形态合一余量 · OS-258 B3/B4 · OS-236～242 知识库 Release/Local（未批准施工） |
-| 已知未闭环 | ① 水浒演示报告写死「3 库 45 文档」（`tools/verify/knowledge-shuihu-demo.mjs:16`），夹具分支只登记水浒一库（`test/helpers/tempDaemon.mjs:198`）——OS-255 尾巴；② OS-247 看板行与 `edfa2f4` 的实际路线不一致，待监督线核定；③ `AGENTS.md` 的模块清单仍列 13 个 workbench（含剧本），实为 11 |
+| 已知未闭环 | ① 水浒演示报告写死「3 库 45 文档」（`tools/verify/knowledge-shuihu-demo.mjs:16`），夹具分支只登记水浒一库（`test/helpers/tempDaemon.mjs:198`）——OS-255 尾巴；② OS-247 看板行与 `edfa2f4` 的实际路线不一致，待监督线核定；③ `AGENTS.md` 的模块清单仍列 13 个 workbench（含剧本），实为 11；④ 本机检出没有 `.zcode/`（`run-gate.mjs`／`os-batch-runner.mjs` 不存在），测试直接走 `npm test`。已闭环：知识库空态页在页面矩阵里的既有红（OS-255 尾巴）已修，页面矩阵 36/36 |
 
 ## 已验收（第二批开工前）
 
@@ -444,7 +444,7 @@ OS-244 是知识库插件完整闭环工单，状态待作者验收；OS-235 预
 
 | 工单 | 内容 | 依赖 | 风险 | 状态 | 做完判据 |
 |---|---|---|---|---|---|
-| [OS-263](OS-263-273-quality-causal-plan.md) | 因果契约（`causes`／hypothesis 时间锚）＋**唯一收束函数**＋factGraph 投影＋无环与种收对账 | 无 | 高 | 待派 | 赐宴五拍 trace 夹具→投影出图要素齐 |
+| [OS-263](OS-263-causal-contract-fact-graph.md) | 因果契约（`causes`／hypothesis 时间锚）＋**唯一收束函数**＋factGraph 投影＋无环与种收对账 | 无 | 高 | 施工中 | 赐宴五拍 trace 夹具→投影出图要素齐 |
 | OS-264 | 问答管线 ask：端点＋MCP `openstory_ask`＋面板「问」模式＋Agent 消费 | 无 | 中 | 待派 | 「淑人」问答含引用；空命中不凭记忆答 |
 | OS-265 | 备课包 compose v1：大纲格＋世界书格＋前情格，`prose.compose@1`，`view=writer/author` | 无 | 中 | 待派 | 水浒第 5 章三格在预算内 |
 | OS-266 | 因果图视图：章 × 线头泳道 DAG（SVG）、点 A 点 B 手连边、时钟压力条、写作前沿线、MCP `openstory_fact_graph` | 275、276、277 | 中高 | 待派 | 水浒库出图且有边；两布局切换有位移动画；手连边落账且有 diff log |
