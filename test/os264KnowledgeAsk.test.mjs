@@ -157,10 +157,11 @@ test('端到端：/api/knowledge/ask 走真实处理器——wait 模式出答�
     assert.equal(asked.payload.async, false)
     assert.match(asked.payload.answer, /淑人/u)
     assert.ok(Array.isArray(asked.payload.citations) && asked.payload.citations.length >= 1, '答案必须带引用')
-    // 夹具会预置通用库（page-kb-one/two），全局检索可能命中其中任一个——断言「引用指向真实命中的库」，
-    // 不钉死具体库 id。
-    assert.ok(typeof asked.payload.citations[0].libraryId === 'string' && asked.payload.citations[0].libraryId.length > 0)
-    assert.ok(typeof asked.payload.citations[0].documentRef === 'string' && asked.payload.citations[0].documentRef.length > 0)
+    // 引用必须落在本次 evidence 的命中集合里，且能回到具体文档段（不是「随便一个非空字符串」）。
+    const evidenceRefs = new Set((asked.payload.evidence || []).map((item) => `${item.libraryId} ${item.documentRef}`))
+    const cited = asked.payload.citations[0]
+    assert.ok(evidenceRefs.has(`${cited.libraryId} ${cited.documentRef}`), '引用必须指向本次检索命中的文档')
+    assert.equal(cited.documentRef, 'docs/index.md', '假上游固定回 [1]，必须落在 evidence 第 1 段')
     // 断言模型确实被调用过（且是本夹具的假上游）：upstreamRequests>0 才证明走的是生产链路
     assert.ok(fixture.upstreamRequests() >= 1, '问答必须真的调用注入的模型端口')
 

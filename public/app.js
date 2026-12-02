@@ -406,8 +406,6 @@ loadAnalysisModules()
 let mdReady = false
 loadMd().then(() => { mdReady = true; if (state.view === 'chapters') render() }).catch(() => {})
 
-
-
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/gu, (char) => ({
     '&': '&amp;',
@@ -421,8 +419,6 @@ function esc(value) {
 function text(value) {
   return String(value ?? '')
 }
-
-
 
 
 function truncate(value, max = 110) {
@@ -783,8 +779,6 @@ function libraryHtml() {
     ${empty}
   </div>`
 }
-
-
 
 
 function needLibraryHtml() {
@@ -6918,6 +6912,7 @@ async function openLibrary(path) {
   agent.lastError = null
   agent.pendingContext = null
   agent.forceNewSession = false
+  Object.assign(state.knowledgeBase, { askMode: false, asking: false, ask: null, askError: '', query: '', searchedQuery: '', hits: [], searchOpen: false, searching: false, searchError: '' }) // 问答/搜索是上一库的产物（答案带库身份），换库必清
   // 先体检：形态不对（空地/有稿无标记/缺主模块/坏档）不进空工作台，摆修复卡（A-5 同口径）。
   try {
     const diagnosed = await api(`/api/library/diagnose?root=${encodeURIComponent(path)}`)
@@ -8367,6 +8362,8 @@ document.addEventListener('input', (event) => {
 })
 
 document.addEventListener('keydown', (event) => {
+  // 知识库 Enter：控制器负责 preventDefault 与发问／搜索（旧代码未接线，回车触发原生提交整页重载）。
+  if (event.target?.id === 'kb-global-query' && knowledgeBaseController?.keydown?.(event.target, event)) return
   if (event.key === 'Enter' && event.target.id === 'chapter-new-title') {
     event.preventDefault()
     createChapterFlow()

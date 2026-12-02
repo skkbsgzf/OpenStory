@@ -98,6 +98,31 @@ test('OS-264 MCP：openstory_ask 固定等结果、缺 query 拒绝、不可用�
   })
 })
 
+// OS-264：openstory_ask 的成功路径——脚本化检索 + 假上游 + wait 真调，必须回答案本体与引用。
+test('OS-264 MCP：openstory_ask 成功路径返回答案与引用（不依赖真实模型）', async () => {
+  await withTempDaemon(async (fx) => {
+    const { previewKnowledgeLibrary: preview, updateKnowledgeLibraryIndex: markIndex } = await import('../src/modules/knowledge-base/knowledgeLibraryStore.mjs')
+    const source = await fixtureKb(fx.base)
+    const pv = await preview({ root: source }, fx.env)
+    assert.equal(pv.ok, true, JSON.stringify(pv))
+    const reg = await import('../src/modules/knowledge-base/knowledgeLibraryStore.mjs').then((m) => m.registerKnowledgeLibrary({ previewId: pv.previewId, confirm: true }, fx.env))
+    assert.equal(reg.ok, true, JSON.stringify(reg))
+    const marked = await markIndex('mcp-kb', { status: 'fresh', contentRevision: reg.library.contentRevision, indexHash: 'fixture-mcp-kb', runtimeVersion: 'demo-fixture', builtAt: new Date().toISOString(), error: null }, fx.env)
+    assert.equal(marked.ok, true, JSON.stringify(marked))
+    const mcp = startMcp(fx.daemon.port, fx.env)
+    try {
+      const asked = payload(await call(mcp, 'openstory_ask', { root: fx.root, query: 'MCP 知识在哪里？', scope: 'global' }))
+      assert.equal(asked.ok, true, JSON.stringify(asked))
+      assert.equal(asked.async, false, 'MCP 必须等结果，不回 jobId')
+      assert.match(asked.answer, /淑人|测试上游|索引/u)
+      assert.ok(Array.isArray(asked.citations) && asked.citations.length >= 1, '答案必须带引用')
+      assert.equal(typeof asked.citations[0].libraryId, 'string')
+      // 假上游真被调用过（证明走的是生产问答链路，不是空壳）
+      assert.ok(fx.upstreamRequests() >= 1, '问答必须真的调用模型端口')
+    } finally { await mcp.close() }
+  }, { knowledge: true, scriptedRetrieval: true, upstream: true })
+})
+
 test('OS-229 MCP：知识库 list/read 成功；search 在 runtime 未就绪时类型化降级', async () => {
   await withTempDaemon(async (fx) => {
     const source = await fixtureKb(fx.base)

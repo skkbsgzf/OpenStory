@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-02T19:41:45.913Z",
+  "at": "2026-12-02T20:11:20.556Z",
   "modules": [
     {
       "id": "agent-runtime",

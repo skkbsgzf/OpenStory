@@ -168,6 +168,11 @@ export function createHandlers({ host, service }) {
     const categories = Array.isArray(request.categories) ? request.categories : undefined
     const libraryIds = Array.isArray(request.libraryIds) ? request.libraryIds : undefined
     const libraryId = text(request.libraryId).trim() || undefined
+    // 显式 active 与单库参数互斥：search 的 active 分支只认活动库、会忽略 libraryIds，
+    // 两者同发会「答成活动库」。宁可拒绝，也不给静默答错库的机会。
+    if (scope === 'active' && (libraryId || libraryIds)) {
+      return sendError(ctx.res, 'INVALID_ENTRY', "scope:'active' 不能与 libraryId／libraryIds 同用；要指定库请用 scope:'global'")
+    }
     // root 必须先过库清单授权：否则任意可写目录都能被写入草稿，且未授权 root 会让模块停用闸失效。
     let root = ''
     const requestedRoot = text(request.root).trim()
