@@ -32,10 +32,12 @@ test('FACT_EMPTY：前端判定只认码，前后端同值', () => {
   assert.equal(isFactEmptyError(''), false)
 })
 
-test('app.js 接线：空库走引导空态（isFactEmptyError 分流），错误条只给真错误', () => {
-  const src = readFileSync(join(REPO, 'public/app.js'), 'utf-8')
+test('故事源视图接线（OS-275 迁出）：空库走引导空态（isFactEmptyError 分流），错误条只给真错误', () => {
+  const src = readFileSync(join(REPO, 'public/views/storySourceViews.mjs'), 'utf-8')
   assert.match(src, /!ssModule\.isFactEmptyError\(fv\.entriesError\)/u, '空库码必须从错误条里分流出去')
   assert.match(src, /还没有故事源/u, '引导空态文案复用既有出口（不新增第二份）')
+  const appSrc = readFileSync(join(REPO, 'public/app.js'), 'utf-8')
+  assert.match(appSrc, /storySourceController\?\.html\(\)/u, 'app.js 必须经 storySourceController 渲染故事源')
 })
 
 test('OS-150b：FACT_UNREADABLE 与空库是两回事——告警分支只认码，细节逐本带上', () => {
@@ -53,11 +55,11 @@ test('OS-150b：FACT_UNREADABLE 与空库是两回事——告警分支只认码
   assert.equal(factUnreadableText(error), '拆解档读不出来（碎档：Unexpected token）')
   assert.equal(factUnreadableText({ code: 'FACT_UNREADABLE', message: '拆解档读不出来' }), '拆解档读不出来')
 
-  // 页面接线：坏档码有独立告警分支，且该分支先于「还没有故事源」空态
-  const src = readFileSync(join(REPO, 'public/app.js'), 'utf-8')
+  // 页面接线（OS-275 已迁 views/storySourceViews.mjs）：坏档码有独立告警分支，且该分支先于「还没有故事源」空态
+  const src = readFileSync(join(REPO, 'public/views/storySourceViews.mjs'), 'utf-8')
   const warnAt = src.indexOf('ssModule.isFactUnreadableError(fv.entriesError)')
   const emptyAt = src.indexOf('empty-state"><h2>还没有故事源')
-  assert.ok(warnAt >= 0, 'app.js 必须有 FACT_UNREADABLE 的告警分支')
+  assert.ok(warnAt >= 0, 'storySourceViews.mjs 必须有 FACT_UNREADABLE 的告警分支')
   assert.ok(emptyAt > warnAt, '告警分支必须先于「还没有故事源」空态')
   assert.match(src, /warn-box/u, '坏档用告警样式，不用引导空态')
 })

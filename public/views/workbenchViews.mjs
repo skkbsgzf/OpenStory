@@ -79,8 +79,8 @@ export function habitsViewHtml({ current, habits, fields, uiKit, errorBox = '', 
     ${logHtml}`
 }
 
-/* ---------- 故事源（storysource，OS-161）纯 HTML 构造函数 ----------
-   ssModuleBodyHtml 因调用 analyzeModulesFor/mod.run（装载与副作用）按工单留在 app.js；
+/* ---------- 故事源（storysource，OS-161/275）纯 HTML 构造函数 ----------
+   ssModuleBodyHtml 已随 OS-275 迁入 views/storySourceViews.mjs（由 storySourceController 注入模块并转交）；
    下面四个纯函数只吃入参出 HTML，state.factView.graph 由调用方显式传 graph。 */
 
 

@@ -153,21 +153,12 @@ test('ssChartFallbackHtml：金样——三种图种表格稳定 HTML', () => {
   }
 })
 
-test('纯度：故事源渲染函数本体不在 app.js（薄壳转交）', () => {
-  const src = readFileSync(join(REPO, 'public/app.js'), 'utf-8')
+test('纯度：故事源渲染函数本体不在 app.js（OS-275 整体迁出，由 storySourceController 转交 workbenchViews）', () => {
+  const appSrc = readFileSync(join(REPO, 'public/app.js'), 'utf-8')
+  const ctrlSrc = readFileSync(join(REPO, 'public/views/storySourceController.mjs'), 'utf-8')
   for (const name of ['ssTableHtml', 'ssOutlineSideHtml', 'ssTraceHtml', 'ssChartFallbackHtml']) {
-    const start = src.indexOf(`function ${name}(`)
-    assert.ok(start >= 0, `${name} 薄壳应仍在 app.js 供调用点用`)
-    const open = src.indexOf('{', start)
-    let depth = 0
-    let close = open
-    for (; close < src.length; close++) {
-      if (src[close] === '{') depth++
-      else if (src[close] === '}' && --depth === 0) break
-    }
-    const shell = src.slice(open + 1, close)
-    assert.ok(shell.length < 500, `${name} 应是薄壳（<500 字符），实际 ${shell.length}`)
-    assert.ok(shell.includes(`workbenchViews.${name}`), `${name} 必须转交 views`)
+    assert.equal(appSrc.indexOf(`function ${name}(`), -1, `${name} 已迁出，不应留在 app.js`)
+    assert.ok(ctrlSrc.includes(`wbViews()?.${name}`), `${name} 必须经 storySourceController 转交 workbenchViews`)
   }
 })
 

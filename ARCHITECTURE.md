@@ -63,15 +63,15 @@
 | 服务 | `src/services/` | 7 | 1,910 |
 | 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 63 | 3,359 |
 | 设计令牌 | `design-system/` | 3 | 145 |
-| 前端 | `public/` | 44 | 24,174 |
+| 前端 | `public/` | 46 | 24,280 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
 
 | 附加指标 | 实测 |
 |---|---:|
-| `public/app.js` 行数 | 9,996 |
-| `public/views/*.mjs` 文件数 | 26 |
+| `public/app.js` 行数 | 9,139 |
+| `public/views/*.mjs` 文件数 | 28 |
 | 契约端点数（`ENDPOINTS` 键数） | 141 |
-| 测试文件数（`test/*.test.mjs`） | 146 |
+| 测试文件数（`test/*.test.mjs`） | 147 |
 
 **模块清单（由 `src/modules/*/module.manifest.json` 自动生成）**
 
@@ -101,7 +101,7 @@
 
 合计 21 份 manifest（8 kernel + 11 workbench + 2 host-composition）；60 个模块独占端点，81 个宿主自有端点，端点覆盖 141/141。
 kernel 能力声明：agent.runtime@1 / deduce.engine@1 / fact.store@3 / fact.pack@1 / fact.enrich@1 / fact.engine@1 / fact.books@1 / fact.write@1 / fact.domain@1 / knowledge.retrieval@1 / media.generate@1 / media.describe@1 / prose.write@1 / storage.roots@1 / library.list@1 / storage.scaffold@1 / storage.inventory@1 / text.analyze@1。
-`app.js` 当前上限 10,500 行（只降不升），当前实测 9,996 行。
+`app.js` 当前上限 10,500 行（只降不升），当前实测 9,139 行。
 <!-- arch-stats:end -->
 
 ## 底座 `src/host/` ＋ `src/kernel/`

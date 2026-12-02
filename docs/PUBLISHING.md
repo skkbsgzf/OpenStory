@@ -23,8 +23,8 @@
 失败日志、页面 manifest、console/pageerror 记录与截图上传为 artifact，保留 7 天。
 
 **C6／D 批当前审计快照（与 `docs/number-anchors.json` 同源）**：全量单测
-`1132 tests / 1129 pass / 3 skip / 0 fail`）；验收门禁 33 项；
-契约端点 141；`app.js` 9,996 行（上限 10,500）；测试 146 文件。最终结果以本次任务回报与
+`1135 tests / 1132 pass / 3 skip / 0 fail`）；验收门禁 33 项；
+契约端点 141；`app.js` 9,139 行（上限 10,500）；测试 147 文件。最终结果以本次任务回报与
 `docs/number-anchors.json` 为准，上面 OS-170 历史记录不得冒充当前通过。
 
 ## 一、推送前必过检查单
