@@ -96,7 +96,9 @@ export async function makeTempDaemon({ defaultRoot = true, clearUi = true, sampl
         upstreamRequests += 1
         if (req.url !== '/v1/chat/completions') { res.writeHead(404).end(); return }
         res.writeHead(200, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: '测试上游已响应。' } }] }))
+        // 假上游：知识库问答（OS-264）要求「只依据资料、句末标引用」，所以给一个带 [1] 的固定答案；
+        // 其它调用方（agent 会话等）拿到同一句也无害。断言「模型真被调用」靠 upstreamRequests()。
+        res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: '三品官员的正妻封淑人[1]。' } }] }))
       })
     })
     await new Promise((done, fail) => { upstreamServer.once('error', fail); upstreamServer.listen(0, '127.0.0.1', done) })
@@ -105,6 +107,24 @@ export async function makeTempDaemon({ defaultRoot = true, clearUi = true, sampl
       endpoint: `http://127.0.0.1:${upstreamServer.address().port}/v1/chat/completions`,
       model: 'page-test-stub', apiKey: '', runtime: '', reasoningEffort: '', chineseReasoning: true
     } }), 'utf-8')
+    // OS-264：provider 短任务通道（知识库问答等）读的是 provider-config.json，不是 agent-config.json。
+    // 不写这份，模块会回落到 process.env 指向的真实本机配置——测试就跑到作者真模型上了（实测事故）。
+    // provider 配置解析走 courtyardPath(env, 'provider-config.json')＝<LOCALAPPDATA>/OpenStory/provider-config.json
+    // （没有 openstory/ 子层；与 agent-config.json 的路径不同）。
+    const providerConfigPath = join(appData, 'OpenStory', 'provider-config.json')
+    await writeFile(providerConfigPath, JSON.stringify({
+      schema: 'openstory.provider@1',
+      text: {
+        enabled: true,
+        backend: 'http',
+        endpoint: `http://127.0.0.1:${upstreamServer.address().port}/v1/chat/completions`,
+        model: 'page-test-stub',
+        apiKey: '',
+        timeoutMs: 30000
+      },
+      embedding: { enabled: true, provider: 'local', endpoint: 'http://127.0.0.1:9', model: 'stub', dim: 512, timeoutMs: 5000 },
+      updatedAt: new Date().toISOString()
+    }, null, 2), 'utf-8')
   }
   let runtimeOverrides = {}
   let scriptedQueries = 0

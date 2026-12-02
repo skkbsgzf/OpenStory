@@ -17,11 +17,30 @@ function primaryCategoryOf(library) {
   return String(library?.classification?.category || '').trim()
 }
 
+/** 「问」模式的答案卡：答案 + 可点开的引用；无依据时明说，不硬凑（OS-264）。 */
+function askResultHtml(state) {
+  if (state.asking) return '<div class="loading" role="status">正在检索依据并作答…</div>'
+  if (state.askError) return `<div class="error-box" role="alert">${esc(state.askError)}</div>`
+  const ask = state.ask
+  if (!ask) return '<div class="kb-search-note">提问后只使用知识库里的资料作答；资料不足时会明说没有依据，不凭记忆编。</div>'
+  const citations = Array.isArray(ask.citations) ? ask.citations : []
+  const diagnostics = Array.isArray(ask.diagnostics) ? ask.diagnostics : []
+  const head = `<div class="kb-answer-head"><h3>答案</h3>${ask.cached ? '<span class="kb-answer-flag">复用上次结果</span>' : ''}${ask.noEvidence ? '<span class="kb-answer-flag">无依据</span>' : ''}</div>`
+  const body = `<p class="kb-answer-text">${esc(ask.answer)}</p>`
+  const list = citations.length
+    ? `<div class="kb-answer-citations"><h4>引用</h4>${citations.map((citation) => `<button type="button" class="kb-citation" data-action="kb-open-hit" data-kb-hit-ref="${esc(citation.documentRef)}" data-kb-hit-library="${esc(citation.libraryId)}">[${esc(citation.index)}] ${esc(citation.title || citation.documentRef)} · ${esc(citation.libraryId)}</button>`).join('')}</div>`
+    : ''
+  const diag = diagnostics.length
+    ? `<div class="kb-search-diagnostics">${diagnostics.map((item) => `<span>${esc(item.code)}：${esc(item.message)}</span>`).join('')}</div>`
+    : ''
+  return `<article class="kb-answer">${head}${body}${list}${diag}</article>`
+}
+
 function searchPanelHtml(state) {
   if (!state.searchOpen) return `<button class="kb-global-search-trigger" type="button" data-action="kb-search-open" aria-expanded="false"><span aria-hidden="true">⌕</span><span>搜索全部文档</span></button>`
   const diagnostics = state.searchDiagnostics || []
   const failed = diagnostics.filter((item) => item.ok === false)
-  return `<section id="kb-global-search" class="kb-global-search" aria-label="搜索全部知识库文档"><div class="kb-global-search-head"><div><h2>搜索全部文档</h2><p>全局 RAG 检索 · 可随时按知识库或内容分类缩小范围</p></div><button class="kb-search-close" type="button" data-action="kb-search-close" aria-label="关闭搜索">×</button></div><form class="kb-global-search-form" data-kb-search-form><label class="sr-only" for="kb-global-query">搜索全部知识库文档</label><input id="kb-global-query" type="search" data-kb-query placeholder="输入问题，例如：林冲为什么被逼上梁山？" value="${esc(state.query || '')}" autocomplete="off"><button class="btn-primary" type="submit" data-action="kb-search"${state.searching ? ' disabled' : ''}>搜索</button></form>${state.searching ? '<div class="loading" role="status">正在检索全部知识库…</div>' : state.searchError ? `<div class="error-box" role="alert">${esc(state.searchError)}</div>` : (state.hits || []).length ? `<div class="kb-hit-list">${state.hits.map((hit) => {
+  return `<section id="kb-global-search" class="kb-global-search" aria-label="搜索全部知识库文档"><div class="kb-global-search-head"><div><h2>搜索全部文档</h2><p>全局 RAG 检索 · 可随时按知识库或内容分类缩小范围</p></div><button class="kb-search-close" type="button" data-action="kb-search-close" aria-label="关闭搜索">×</button></div><div class="kb-search-mode" role="group" aria-label="问答或搜索"><button type="button" class="kb-mode-btn${state.askMode ? '' : ' on'}" data-action="kb-ask-toggle" aria-pressed="${state.askMode ? 'false' : 'true'}">搜索</button><button type="button" class="kb-mode-btn${state.askMode ? ' on' : ''}" data-action="kb-ask-toggle" aria-pressed="${state.askMode ? 'true' : 'false'}">问</button></div><form class="kb-global-search-form" data-kb-search-form><label class="sr-only" for="kb-global-query">${state.askMode ? '向全部知识库提问' : '搜索全部知识库文档'}</label><input id="kb-global-query" type="search" data-kb-query placeholder="${state.askMode ? '输入问题，例如：三品官员的老婆该叫什么？' : '输入关键词或问题，例如：林冲'}" value="${esc(state.query || '')}" autocomplete="off"><button class="btn-primary" type="button" data-action="${state.askMode ? 'kb-ask' : 'kb-search'}"${state.searching || state.asking ? ' disabled' : ''}>${state.askMode ? (state.asking ? '正在作答…' : '问') : '搜索'}</button></form>${state.askMode ? askResultHtml(state) : ''}${state.searching ? '<div class="loading" role="status">正在检索全部知识库…</div>' : state.searchError ? `<div class="error-box" role="alert">${esc(state.searchError)}</div>` : (state.hits || []).length ? `<div class="kb-hit-list">${state.hits.map((hit) => {
     const ref = String(hit.ref || hit.provenance?.documentRef || '')
     const libraryId = String(hit.libraryId || '')
     const revision = String(hit.provenance?.contentRevision || '').slice(0, 8)

@@ -134,7 +134,11 @@ export async function saveDraft(root, { module, id, text: body = '', meta = null
   const draftId = safeId(id)
   if (!mod) return { ok: false, code: 'INVALID_ENTRY', message: 'module 必填' }
   const abs = draftAbs(root, mod, draftId)
-  const previous = existsSync(abs) ? JSON.parse(await readFile(abs, 'utf-8')) : null
+  // 坏档不许让保存失败：读不出来就当没有旧版本（覆盖写），否则作者会永久卡在 500。
+  let previous = null
+  if (existsSync(abs)) {
+    try { previous = JSON.parse(await readFile(abs, 'utf-8')) } catch { previous = null }
+  }
   const record = {
     module: mod,
     id: draftId,

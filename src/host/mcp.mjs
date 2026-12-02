@@ -1505,6 +1505,33 @@ const tools = [
     }
   },
   {
+    name: 'openstory_ask',
+    title: '问知识库',
+    description: '知识库问答：检索已启用且索引新鲜的库 → 组装依据 → 模型单次 → 返回【答案＋引用】。引用带库名与文档，可用 openstory_knowledge_read 打开原文。检索为空时明说没有依据，不凭模型记忆作答；知识库不可用或模型不可用回类型化错误，不返回空答案。适合需要「有出处的结论」而不是裸片段时使用。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string', description: '所属库根；给了才把答案落草稿目录并参与缓存' },
+        query: { type: 'string', description: '要问的问题' },
+        libraryId: { type: 'string', description: '只问某一个库' },
+        libraryIds: { type: 'array', items: { type: 'string' }, description: '限定到若干库（不能与 libraryId 同用）' },
+        scope: { type: 'string', enum: ['global', 'active'], description: '默认全局' },
+        categories: { type: 'array', items: { type: 'string' }, description: '按内容分类限定' }
+      },
+      required: ['query'], additionalProperties: false
+    },
+    async run(args) {
+      if (!text(args.query).trim()) throw invalidArgs('query')
+      // 固定 wait:true——MCP 调用方要的是答案本体，不是 jobId。
+      const result = await daemon('/api/knowledge/ask', {
+        method: 'POST',
+        // libraryId 折进 libraryIds 由服务侧精确匹配；不要带 scope:'active'——active 分支只认活动库、会忽略 libraryIds。
+        body: cleanBody({ ...args, wait: true, scope: args.scope ?? 'global' })
+      })
+      return result
+    }
+  },
+  {
     name: 'openstory_knowledge_read',
     title: '读知识库文档',
     description: '按 libraryId/documentRef 读取已登记知识库源文档与反链；源文件只读。',

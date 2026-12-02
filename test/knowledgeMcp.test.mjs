@@ -74,6 +74,30 @@ test('OS-229 MCP：search 暴露 scope/libraryIds/categories，并原样转发�
   })
 })
 
+// OS-264：openstory_ask 必须是「真能问出答案」的工具——固定 wait:true，返回答案本体而不是 jobId；
+// 知识库不可用时回类型化错误（不是空答案）。
+test('OS-264 MCP：openstory_ask 固定等结果、缺 query 拒绝、不可用时类型化报错', async () => {
+  await withTempDaemon(async (fx) => {
+    const source = await fixtureKb(fx.base)
+    const preview = await previewKnowledgeLibrary({ root: source }, fx.env)
+    assert.equal(preview.ok, true)
+    const mcp = startMcp(fx.daemon.port, fx.env)
+    try {
+      const listed = await mcp.request('tools/list', {})
+      const askTool = listed.result.tools.find((tool) => tool.name === 'openstory_ask')
+      assert.ok(askTool, 'tools/list 必须含 openstory_ask')
+      assert.equal(askTool.inputSchema.required.includes('query'), true)
+      // 缺 query：参数校验拒绝（不是空答案）
+      const invalid = await mcp.request('tools/call', { name: 'openstory_ask', arguments: {} })
+      assert.equal(invalid.error.code, -32602)
+      // 命中不可用（索引未就绪/无 runtime）：类型化错误，不许伪装成空答案
+      const unavailable = await call(mcp, 'openstory_ask', { query: '三品官员的老婆该叫什么' })
+      assert.equal(unavailable.isError, true)
+      assert.match(unavailable.content[0].text, /NOT_FOUND|PLUGIN_DEGRADED|RUNTIME_MISSING|RUNTIME_CRASHED|INDEX_NOT_READY|STALE_INDEX|PROVIDER_UNAVAILABLE/u)
+    } finally { await mcp.close() }
+  })
+})
+
 test('OS-229 MCP：知识库 list/read 成功；search 在 runtime 未就绪时类型化降级', async () => {
   await withTempDaemon(async (fx) => {
     const source = await fixtureKb(fx.base)

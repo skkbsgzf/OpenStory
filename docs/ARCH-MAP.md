@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-01T17:26:58.981Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-02T19:41:45.913Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -10,17 +10,17 @@
 
 | 指标 | 值 |
 |---|---|
-| 模块 | 22（12 工作台 / 8 内核件 / 2 宿主组合面） |
-| 契约端点 | 141 |
+| 模块 | 21（11 工作台 / 8 内核件 / 2 宿主组合面） |
+| 契约端点 | 142 |
 | 交付完备度（D/B/F/E/T） | **97%** |
-| 交互覆盖（U） | 81%（5/12 个工作台有交互 flow） |
+| 交互覆盖（U） | 86%（5/11 个工作台有交互 flow） |
 | 全局完备度 | **96%**（六维均值，非质量分） |
 | D 维度均值 | 100% |
 | B 维度均值 | 100% |
 | F 维度均值 | 100% |
-| E 维度均值 | 95% |
-| U 维度均值 | 81% |
-| T 维度均值 | 91% |
+| E 维度均值 | 94% |
+| U 维度均值 | 86% |
+| T 维度均值 | 90% |
 | 待办工单 | 1 |
 
 > 完备度是覆盖度，不是质量分。B4 停用隔离 ／ B5 端点存活（需 `--http`）与 U2 交互通过（需 `--ui`）要起真 daemon／浏览器，**不计入本图**；这三项看 `tools/plugin-test` 的验收报告。
@@ -47,7 +47,7 @@
 │ 分析·67%　·　产物·92%　·　故事·100%
 │ 导入导出·100%　·　习惯·100%　·　生图与识图·100%
 │ 知识库(knowledge)·100%　·　知识库(knowledge-base)·100%　·　扮演·92%
-│ 剧本·92%　·　故事源·70%　·　世界书·100%
+│ 故事源·70%　·　世界书·100%
 └────────────────────────────────────────────────────────────────┘
         ▲  依赖方向：上层只经「能力句柄 / 端点分派 / 契约」取下层，不许反向 import
 ┌─ L2 底座能力（kernel 模块）　src/modules/<kernel>/ ────────────┐
@@ -77,7 +77,7 @@
 | 层 | 路径 | 职责 | 上层不许做的事 |
 |---|---|---|---|
 | L6 前端工作台 | `public/` | 装配壳只减不增；视图在 views/；颜色/字号/间距只走令牌；窄面板 675/420 双档自查 | 不许在页面里写死字号/颜色/页签名单 |
-| L5 契约层 | `src/api/` | 形状唯一真源：141 端点；双端校验 validateRequest / validateResponse | 不许绕过契约直连 handler |
+| L5 契约层 | `src/api/` | 形状唯一真源：142 端点；双端校验 validateRequest / validateResponse | 不许绕过契约直连 handler |
 | L4 宿主 | `src/host/` | node:http 手写路由 127.0.0.1:8807；MCP stdio；单实例锁＋stamp＋generation；本机模块四道门 | 不许私接模块内部实现 |
 | L3 工作台插件 | `src/modules/<workbench>/` | 13 个工作台：页签 / 右栏 / 设置区 / 宿主动作；停用即页签、端点、钩子一起消失；只能经能力句柄与端点分派取别家东西 | 不许 import 别的工作台内部；不许直引内核 |
 | L2 底座能力（kernel 模块） | `src/modules/<kernel>/` | 8 个内核件：能力句柄供全仓，零端点零页面；插件「依附」的工作面在这里 | 不许有端点/页面/设置项 |
@@ -90,18 +90,18 @@
 | 能力 | 提供者 | 消费者 | 实现/端点 | 测试 | 完备度 |
 |---|---|---|---|---|---|
 | `agent.runtime` | agent-runtime | agentbar、deduce、knowledge、worldbook | 能力句柄 | 8 个文件 | 100% |
-| `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 6 个文件 | 100% |
-| `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、script、storysource、worldbook | 能力句柄 | 14 个文件 | 100% |
-| `fact.pack` | fact | deduce、prose | 能力句柄 | 14 个文件 | 100% |
-| `fact.enrich` | fact | storysource | 能力句柄 | 14 个文件 | 100% |
-| `fact.engine` | fact | — | 能力句柄 | 14 个文件 | 100% |
-| `fact.books` | fact | — | 能力句柄 | 14 个文件 | 100% |
-| `fact.write` | fact | — | 能力句柄 | 14 个文件 | 100% |
-| `fact.domain` | fact | exchange | 能力句柄 | 14 个文件 | 100% |
+| `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 7 个文件 | 100% |
+| `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook | 能力句柄 | 15 个文件 | 100% |
+| `fact.pack` | fact | deduce、prose | 能力句柄 | 15 个文件 | 100% |
+| `fact.enrich` | fact | storysource | 能力句柄 | 15 个文件 | 100% |
+| `fact.engine` | fact | — | 能力句柄 | 15 个文件 | 100% |
+| `fact.books` | fact | — | 能力句柄 | 15 个文件 | 100% |
+| `fact.write` | fact | — | 能力句柄 | 15 个文件 | 100% |
+| `fact.domain` | fact | exchange | 能力句柄 | 15 个文件 | 100% |
 | `knowledge.retrieval` | knowledge-runtime | — | 能力句柄 | 1 个文件 | 100% |
 | `media.generate` | media | imagegen、worldbook | 能力句柄 | 2 个文件 | 100% |
 | `media.describe` | media | imagegen | 能力句柄 | 2 个文件 | 100% |
-| `prose.write` | prose | chapters、exchange、roleplay、script | 能力句柄 | 3 个文件 | 100% |
+| `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 3 个文件 | 100% |
 | `storage.roots` | storage | agentbar、artifacts、exchange、library | 能力句柄 | 8 个文件 | 100% |
 | `library.list` | storage | library | 能力句柄 | 8 个文件 | 100% |
 | `storage.scaffold` | storage | library | 能力句柄 | 8 个文件 | 100% |
@@ -114,14 +114,13 @@
 |---|---|---|---|---|---|---|---|---|---|
 | 分析（analysis） | 右栏 | 0 | analysis | text.analyze | 0 | n/a | 静态 · pass | 67% | 无专属测试 |
 | 产物（artifacts） | 页签 | 3 | artifacts | storage.roots、storage.inventory | 5 | flow 通过 | http＋ui＋静态 · pass | 92% | 端点 1/3 被测试调用 |
-| 故事（chapters） | 页签 | 7 | chapters | prose.write、fact.store | 10 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
+| 故事（chapters） | 页签 | 9 | chapters | prose.write、fact.store | 14 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
 | 导入导出（exchange） | 宿主动作 | 2 | exchange | fact.store、fact.domain、storage.roots、prose.write | 2 | n/a | 静态 · pass | 100% | — |
 | 习惯（habits） | 页签 | 2 | habits | text.analyze | 4 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
 | 生图与识图（imagegen） | 设置 | 2 | imagegen | deduce.engine、media.generate、media.describe | 1 | n/a | 静态 · pass | 100% | — |
-| 知识库（knowledge） | 设置 | 4 | knowledge | agent.runtime | 14 | n/a | 静态 · pass | 100% | — |
-| 知识库（knowledge-base） | 页签/宿主动作 | 12 | knowledge-base | base.write | 9 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
-| 扮演（roleplay） | 页签 | 18 | roleplay | deduce.engine、fact.store、prose.write、text.analyze | 15 | 仅冒烟 | 静态 · pass | 92% | 前端仅冒烟，无交互 flow |
-| 剧本（script） | 页签 | 2 | script | prose.write、fact.store | 5 | 仅冒烟 | 静态 · pass | 92% | 前端仅冒烟，无交互 flow |
+| 知识库（knowledge） | 设置 | 4 | knowledge | agent.runtime | 15 | n/a | 静态 · pass | 100% | — |
+| 知识库（knowledge-base） | 页签/宿主动作 | 13 | knowledge-base | base.write | 11 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
+| 扮演（roleplay） | 页签 | 18 | roleplay | deduce.engine、fact.store、prose.write、text.analyze | 16 | 仅冒烟 | 静态 · pass | 92% | 前端仅冒烟，无交互 flow |
 | 故事源（storysource） | 页签 | 0 | storysource | fact.store、fact.enrich | 0 | 仅冒烟 | 静态 · pass | 70% | 前端仅冒烟，无交互 flow；无专属测试 |
 | 世界书（worldbook） | 页签 | 8 | worldbook | fact.store、media.generate、agent.runtime | 7 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
 
@@ -140,7 +139,6 @@
 | storysource | ✓ | ✓ | ✓ | – | ◐ | × | 70% |
 | artifacts | ✓ | ✓ | ✓ | ◐ | ✓ | ✓ | 92% |
 | roleplay | ✓ | ✓ | ✓ | ✓ | ◐ | ✓ | 92% |
-| script | ✓ | ✓ | ✓ | ✓ | ◐ | ✓ | 92% |
 | agent-runtime | ✓ | ✓ | – | – | – | ✓ | 100% |
 | agentbar | ✓ | ✓ | – | – | – | ✓ | 100% |
 | chapters | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 100% |

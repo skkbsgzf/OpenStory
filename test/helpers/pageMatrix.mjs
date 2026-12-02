@@ -91,6 +91,24 @@ const workbench = [
     checksAfter: [assertEval("document.querySelector('#view .kb-document-reader')?.innerText.includes('三拍法')", 'RAG 命中必须能打开对应原文')],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
+  // OS-264：「问」模式——切到问 → 提问 → 出答案卡与可点引用（走脚本化检索＋假上游，不依赖真实模型）
+  page('knowledge-base-ask', 'knowledge-base', '知识库问答', {
+    entry: [
+      click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),
+      click('#knowledge-global-search-trigger'), wait('#view #kb-global-search'),
+      evaluate("Array.from(document.querySelectorAll('[data-action=\"kb-ask-toggle\"]')).find((node) => node.textContent.trim() === '问').click()"),
+      evaluate("document.querySelector('#kb-global-query').value='三品官员的老婆该叫什么'; document.querySelector('#kb-global-query').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-action=\"kb-ask\"]').click()"),
+      wait('#view .kb-answer', 30000)
+    ],
+    requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents'), api('POST', '/api/knowledge/ask')],
+    dom: ['#view', '.kb-answer'],
+    assertions: ['问模式切换可用', '答案卡可见', '答案带可点引用', '无横向溢出'],
+    checks: [
+      assertEval("document.querySelector('#view .kb-answer-text')?.textContent.length > 0", '答案正文不能为空'),
+      assertEval("document.querySelectorAll('#view .kb-citation').length >= 1", '答案必须带至少一条引用')
+    ],
+    viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
+  }),
   page('knowledge-base-shuihu-demo', 'knowledge-base', '水浒知识库演示', {
     entry: [
       click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),

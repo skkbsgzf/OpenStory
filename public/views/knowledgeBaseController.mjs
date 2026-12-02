@@ -4,6 +4,7 @@ export function createKnowledgeBaseController(scope) {
   const kb = () => state.knowledgeBase
   let catalogGeneration = 0
   let searchGeneration = 0
+  let askGeneration = 0
   let documentGeneration = 0
 
   const failureText = (error) => `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
@@ -143,6 +144,9 @@ export function createKnowledgeBaseController(scope) {
       current.searchedQuery = query
       current.searching = true
       current.searchError = ''
+      // 换问题时清掉上一次的问答结果，避免新旧答案混在一起
+      current.ask = null
+      current.askError = ''
       render()
       try {
         const payload = await api('/api/knowledge/search', { method: 'POST', body: JSON.stringify({ scope: 'global', categories: current.category ? [current.category] : [], query }) })
@@ -152,6 +156,46 @@ export function createKnowledgeBaseController(scope) {
         }
       } catch (error) { if (generation === searchGeneration) current.searchError = failureText(error) } finally {
         if (generation === searchGeneration) current.searching = false
+      }
+      render()
+    },
+    /**
+     * 「问」模式（OS-264）：检索 → 模型单次 → 答案＋引用。
+     * 答案进 state.ask；引用可点开原文（复用 kb-open-hit 的落点）。
+     */
+    async ask() {
+      const current = kb()
+      const query = String(current.query || '').trim()
+      if (!query || current.asking) return
+      const generation = ++askGeneration
+      current.asking = true
+      current.askError = ''
+      current.ask = null
+      render()
+      try {
+        const payload = await api('/api/knowledge/ask', {
+          method: 'POST',
+          body: JSON.stringify({
+            query,
+            wait: true,
+            // 库清单记录里的字段是 path（不是 root）；不发 root 会导致问答不落草稿、不进缓存。
+            ...(state.current?.path ? { root: state.current.path } : {}),
+            categories: current.category ? [current.category] : []
+          })
+        })
+        if (generation !== askGeneration) return
+        current.ask = {
+          answer: String(payload.answer || ''),
+          citations: Array.isArray(payload.citations) ? payload.citations : [],
+          evidence: Array.isArray(payload.evidence) ? payload.evidence : [],
+          noEvidence: payload.noEvidence === true,
+          diagnostics: Array.isArray(payload.diagnostics) ? payload.diagnostics : [],
+          cached: payload.cached === true
+        }
+      } catch (error) {
+        if (generation === askGeneration) current.askError = failureText(error)
+      } finally {
+        if (generation === askGeneration) current.asking = false
       }
       render()
     },
@@ -207,15 +251,17 @@ export function createKnowledgeBaseController(scope) {
     },
     async keydown(target, event) {
       if (event?.key === 'Escape' && target?.closest?.('#kb-global-search')) { controller.closeSearch(); return true }
-      if (target?.id === 'kb-global-query' && event?.key === 'Enter') { event.preventDefault(); await controller.search(); return true }
+      if (target?.id === 'kb-global-query' && event?.key === 'Enter') { event.preventDefault(); if (kb().askMode) await controller.ask(); else await controller.search(); return true }
       return false
     },
     async click(target) {
       const current = kb()
       const action = target.dataset.action
       if (action === 'kb-search-open') { controller.openSearch(); return true }
+      if (action === 'kb-ask-toggle') { kb().askMode = !kb().askMode; render(); return true }
       if (action === 'kb-search-close') { controller.closeSearch(); return true }
       if (action === 'kb-search') { await controller.search(); return true }
+      if (action === 'kb-ask') { await controller.ask(); return true }
       if (action === 'kb-open-document') { await controller.openDocument(target.dataset.kbRef, target.dataset.kbLibrary); return true }
       if (action === 'kb-open-hit') { await controller.openHit(target.dataset); return true }
       if (target.hasAttribute('data-kb-category')) { controller.setCategory(target.dataset.kbCategory); return true }

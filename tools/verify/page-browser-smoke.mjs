@@ -168,7 +168,15 @@ try {
     browser = await launchCdpBrowser()
     for (const item of pages) await runPage(browser, item)
     return null
-  }, { defaultRoot: pages.some((item) => item.scope === 'library'), localModule: pages.some((item) => item.setup === 'local-module'), knowledge: pages.some((item) => item.id.startsWith('knowledge-base')), scriptedRetrieval: pages.some((item) => item.id.startsWith('knowledge-base')), shuihuKnowledge: shuihuDemo })
+  }, {
+    defaultRoot: pages.some((item) => item.scope === 'library'),
+    localModule: pages.some((item) => item.setup === 'local-module'),
+    knowledge: pages.some((item) => item.id.startsWith('knowledge-base')),
+    scriptedRetrieval: pages.some((item) => item.id.startsWith('knowledge-base')),
+    // OS-264：问答页要真的调模型，所以这些页需要夹具自带的假上游（临时 provider-config 指向它）。
+    upstream: pages.some((item) => item.id === 'knowledge-base-ask'),
+    shuihuKnowledge: shuihuDemo
+  })
 } catch (error) {
   browserError = String(error?.message ?? error)
   console.error(`✗ 浏览器 smoke 启动/执行失败：${browserError}`)

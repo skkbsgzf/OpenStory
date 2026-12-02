@@ -322,7 +322,7 @@ const state = {
   kbStatus: null,
   kbConfig: null,
   kbMsg: '', tabHidden: {},
-  knowledgeBase: { loaded: false, loading: false, error: '', libraries: [], catalogLibraries: [], activeLibraryId: '', documents: [], category: '', documentQuery: '', activeRef: '', documentLibraryId: '', documentLibrary: null, document: null, documentHash: '', documentHashWarning: '', documentLoading: false, documentError: '', query: '', searchedQuery: '', hits: [], searching: false, searchError: '', searchOpen: false, searchDiagnostics: [], scanErrors: [], scanWarnings: [], indexJobId: '', form: null, notice: '' },
+  knowledgeBase: { loaded: false, loading: false, error: '', libraries: [], catalogLibraries: [], activeLibraryId: '', documents: [], category: '', documentQuery: '', activeRef: '', documentLibraryId: '', documentLibrary: null, document: null, documentHash: '', documentHashWarning: '', documentLoading: false, documentError: '', query: '', searchedQuery: '', hits: [], searching: false, searchError: '', searchOpen: false, askMode: false, asking: false, ask: null, askError: '', searchDiagnostics: [], scanErrors: [], scanWarnings: [], indexJobId: '', form: null, notice: '' },
   knowledgeRuntime: { loaded: false, loading: false, error: '', status: null, plan: null }, // OS-233 本地 RAG（机器级；读写在 settingsViews）
   provider: { loaded: false, loading: false, error: '', notice: '', config: null, ready: null, shortTaskLimitMs: 120000 }, // OS-234 能力 provider（短任务上游，与 agent runtime 分开）
   ssJump: null,

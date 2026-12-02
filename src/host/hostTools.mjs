@@ -15,6 +15,7 @@ import { authorizeRoot, resolveInsideRoot } from './authorize.mjs'
 import { suiteValue } from '../services/suites.mjs'
 import { submitJob } from './jobCenter.mjs'
 import { readProviderConfig, providerConfigForModules } from './providerConfig.mjs'
+import { runTextOnce } from './providerTasks.mjs'
 import { runtimeStatus, knowledgeRuntimeOptions } from './knowledgeRuntimeManager.mjs'
 
 export const HOST_TOOLS = Object.freeze({
@@ -35,5 +36,10 @@ export const HOST_TOOLS = Object.freeze({
   readProviderConfig,
   runtimeStatus,
   providerConfigForModules,
-  knowledgeRuntimeOptions
+  knowledgeRuntimeOptions,
+  // OS-264：模块要「单次问模型」（知识库问答），但不能 import src/host/**。
+  // runTextOnce 是 provider 短任务通道的既有单发入口，经工具袋转供，不另造一套。
+  // 注意：调用方必须把宿主环境传进来（runText({..., env: host.env})）——daemon 的
+  // context.env 是本次进程的真实环境（测试里是临时 LOCALAPPDATA），不能退回 process.env。
+  runText: runTextOnce
 })

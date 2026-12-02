@@ -51,8 +51,44 @@
 
 ## 施工回报
 
-（编排器归档）
+**2026-12-03 监督线代做**（原子 agent 撞 5 小时使用限额、零代码退出；限额 02:37 重置。带写路径的单本应由施工方做，见 LIMITATIONS 第 6 条）
+
+- 新增 `src/modules/knowledge-base/askService.mjs`：检索 → 编号依据 → 模型单次 → 答案＋引用；纯组合、零 I/O，检索与模型都注入。
+- `knowledgeAsk` 端点（`POST /api/knowledge/ask`，knowledge-base 模块自有；manifest `endpoints` 加一项）；两种模式：`wait:true` 等结果、缺省回 `jobId` 走任务球（`kind: 'provider:text'`）。
+- 宿主工具袋加 `runText`（唯一新增成员）；MCP 加 `openstory_ask`（固定 `wait:true`，回答案本体）。
+- 前端知识库面板加「搜索／问」模式切换与答案卡（引用可点开原文）；`app.js` 零增长。
+- 文档：`docs/mcp/knowledge.md`、`OVERVIEW.md`、`DEMO.md`、`skills/build-project/SKILL.md`（该技能要求逐名声明全部非升级工具）。
+
+**独立复核（2026-12-03，只读子 agent）总判「需返工」**，列 6 项必修：
+
+| 项 | 问题 | 处置 |
+|---|---|---|
+| P0 | `knowledgeAsk` 的 `root` **未过 `authorizeRoot`**：任意可写目录都能被写入草稿；未授权 root 还让「模块停用」闸失效 | 入口先授权，失败回 `NO_LIBRARY` |
+| P0 | **`host.runText` 读 `process.env` 而非 `host.env`**；夹具没写临时 `provider-config.json`，测试读到本机真实 provider 配置、E2E 可能向作者真模型发过请求（复核员也撞上同一现象） | `runText({...}, host.env)`；夹具在 `upstream:true` 时写临时 `provider-config.json`（路径是 `<LOCALAPPDATA>/OpenStory/provider-config.json`，**无 `openstory/` 子层**）；假上游回带 `[1]` 的答案；断言 `upstreamRequests()>=1`（真调用）与空命中 `===0`（不调用）。**隔离 `LOCALAPPDATA` 下 8/8 复验** |
+| P1 | MCP 单库问答答成活动库（`active` 分支忽略 `libraryIds`）；问答默认继承检索的 active、却把结果写进 global 缓存键 | MCP 统一 `global`+`libraryIds`；ask 默认 `global`，`scopeKeyOf` 与 `search` 同一 effectiveScope |
+| P1 | 面板用不存在的 `state.current.root`，从不带 root → 草稿与缓存主消费面失效 | 改 `state.current.path` |
+| P1 | 覆盖缺口：无页面矩阵问答 flow、异步任务结果未断言、E2E 未断言不调模型 | 新增 `knowledge-base-ask` 页（三档视口）；`pageApiSmoke` 补 ask 成功用例；`knowledgeMcp` 新增真调用用例 |
+| P2 | 坏草稿让 `saveDraft` 抛 500；空 query 点按钮触发原生表单提交整页重载 | `saveDraft` 写前解析加 try/catch；按钮改 `type="button"` |
 
 ## 验收记录
 
-（监督线填）
+监督线 2026-12-03，对七条验收点逐条给结论：
+
+| # | 验收点 | 结论 | 证据 |
+|---|---|---|---|
+| 1 | 「淑人」问答含引用；脚本化假上游、不依赖真实模型 | **通过** | `test/os264KnowledgeAsk.test.mjs` 端到端（临时 daemon＋临时 `LOCALAPPDATA`＋假上游）；隔离 `LOCALAPPDATA` 下 8/8 |
+| 2 | 空命中不调模型；不可用回类型化错误 | **通过** | 单测 `llmCalls` 计数；E2E 断言 `upstreamRequests()===0`；检索失败／模型失败各回原错误码 |
+| 3 | 引用越界被丢弃；引用可点开原文 | **通过** | `parseAnswer` 单测；页面矩阵 `knowledge-base-ask`（37/37，三档视口） |
+| 4 | 测试经过生产处理器 | **通过** | `POST /api/knowledge/ask` 两种模式；`pageApiSmoke` 补成功用例；任务球断言 `kind` |
+| 5 | MCP `tools/list` 69 个工具；文档同步；隔离链路 | **通过** | 68→69；`knowledgeMcp` 新增真调用用例；`docs/mcp/*`、`DEMO.md` 同步 |
+| 6 | 模块不 import `src/host/**`；`HOST_TOOLS` 只多 `runText` | **通过** | 复核员核 diff；工具袋仍 `Object.freeze` |
+| 7 | 范围与硬门禁 | **通过** | 单测 1152 例 1149 过／3 跳过／0 挂；验收 33／0／0（全量）；数字锚／架构／架构图／CI 结构一致；隔离 E2E 全绿；页面矩阵 37/37 |
+
+**限制（如实记录，不当已解决）**
+
+1. **句级「答案—依据」对应缺失**：`parseAnswer` 只校验引用编号是否存在，不校验「这句话是否真的由那一段支撑」。模型可写一句与依据无关的话并标 `[1]`，仍会作为带引用答案返回。真正修复需逐句依据对齐（或约束解码），属后续单。
+2. **零引用不降级**：模型通篇不写编号时返回 `ok:true, citations:[]`（有答案、零出处），未降级为 `noEvidence`。
+3. **缓存命中响应形状与新鲜结果不完全一致**：`libraries` 退化为 `[{libraryId}]`、`diagnostics` 清空、`queriedAt/scopeKey` 丢失。
+4. **`wait` 模式无显式超时上限**：`DEFAULT_WAIT_MS` 是死常量，实际只受 provider 自身 `timeoutMs` 约束。
+5. **`openstory_ask` 记为 `read`**（唯一写入是库内草稿，与「未保存编辑草稿」同类）；外部 agent 可无额外确认触发库内写入，已在语义表注释说明。
+6. **本单由监督线本人施工**：第一道验证只有独立复核，没有施工方自验。复核抓出 P0 两项（授权缺口、测试寄生真实配置）——流程起作用，但带写路径的单不应由验收方兼施工方；后续 267／268／272 坚持派子 agent。

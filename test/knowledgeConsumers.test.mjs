@@ -205,8 +205,15 @@ test('systemPrompt 参考行：显示库名/ref/版本/修订，不抹掉来源'
   assert.match(line, /同源正文。/u)
 })
 
-test('知识库契约：搜索范围与全局 catalog 形状可校验，不新增端点', async () => {
-  assert.equal(Object.keys(knowledgeBaseEndpoints).length, 12)
+test('知识库契约：搜索范围与全局 catalog 形状可校验（OS-264 起 13 个端点，含问答）', async () => {
+  assert.equal(Object.keys(knowledgeBaseEndpoints).length, 13)
+  // OS-264 新增 knowledgeAsk：问答请求/响应形状可校验（等待模式与任务球模式共用响应）
+  const askRequest = validateRequest('knowledgeAsk', { query: '三品官员的老婆该叫什么', wait: true, scope: 'global' })
+  assert.equal(askRequest.ok, true, JSON.stringify(askRequest.errors))
+  const askResponse = validateResponse('knowledgeAsk', { ok: true, answer: '淑人[1]', citations: [], evidence: [], libraries: [], noEvidence: false, diagnostics: [], async: false })
+  assert.equal(askResponse.ok, true, JSON.stringify(askResponse.errors))
+  const askJob = validateResponse('knowledgeAsk', { ok: true, async: true, jobId: 'job-1' })
+  assert.equal(askJob.ok, true, JSON.stringify(askJob.errors))
   const searchRequest = validateRequest('knowledgeSearch', { query: 'x', scope: 'global', libraryIds: ['consumers'], categories: ['写作'] })
   assert.equal(searchRequest.ok, true, JSON.stringify(searchRequest.errors))
   const response = validateResponse('knowledgeSearch', { ok: true, scope: 'global', hits: [], libraries: [], provider: 'fixture' })

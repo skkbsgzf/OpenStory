@@ -39,7 +39,12 @@ async function requestApi(fx, method, path, knowledgeIds) {
   const options = { method }
   if (method !== 'GET') {
     options.headers = { 'content-type': 'application/json' }
-    options.body = JSON.stringify(path === '/api/knowledge/search' ? { libraryId: knowledgeIds[0], query: '测试' } : {})
+    // 知识库两件读侧端点都要 query：search 走单库、ask 走全局等待模式（无命中也会 200 + noEvidence）
+    options.body = JSON.stringify(path === '/api/knowledge/search'
+      ? { libraryId: knowledgeIds[0], query: '测试' }
+      : path === '/api/knowledge/ask'
+        ? { query: '测试', wait: true, scope: 'global' }
+        : {})
   }
   const response = await fetch(url, options)
   const payload = await response.json().catch(() => null)

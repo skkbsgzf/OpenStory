@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-01T17:26:58.981Z",
+  "at": "2026-12-02T19:41:45.913Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -587,6 +587,16 @@
           "id": "draftGet",
           "path": "/api/draft",
           "method": "GET"
+        },
+        {
+          "id": "scriptToFact",
+          "path": "/api/script/to-fact",
+          "method": "POST"
+        },
+        {
+          "id": "scriptFromFact",
+          "path": "/api/script/from-fact",
+          "method": "POST"
         }
       ],
       "capabilities": [],
@@ -598,10 +608,14 @@
         "test/chapters.test.mjs",
         "test/e2eFactFirst.test.mjs",
         "test/historyRetention.test.mjs",
+        "test/importScan.test.mjs",
         "test/libraryManage.test.mjs",
         "test/os211WriteBoundaries.test.mjs",
+        "test/os214ScriptFactEndpoints.test.mjs",
+        "test/os214SharedStaticModules.test.mjs",
         "test/pageApiSmoke.test.mjs",
         "test/pageNecessaryApi.test.mjs",
+        "test/script-fact.test.mjs",
         "test/suites.test.mjs",
         "test/workbenchViews.test.mjs",
         "test/writeEndpoints.test.mjs"
@@ -642,13 +656,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 89ca69942d5c…"
+          "detail": "sha256 78262d344af9…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "7 端点 / 0 能力"
+          "detail": "9 端点 / 0 能力"
         },
         {
           "id": "D5",
@@ -666,7 +680,7 @@
           "id": "B1",
           "ok": true,
           "title": "激活成功",
-          "detail": "activated · 3 项依赖已解析"
+          "detail": "activated · 4 项依赖已解析"
         },
         {
           "id": "B2",
@@ -678,7 +692,7 @@
           "id": "B3",
           "ok": true,
           "title": "端点 handler 齐备",
-          "detail": "7 个 handler 就绪"
+          "detail": "9 个 handler 就绪"
         },
         {
           "id": "F1",
@@ -708,7 +722,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "10 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
+          "detail": "14 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
         }
       ]
     },
@@ -737,7 +751,8 @@
         "test/deduceDeterminism.test.mjs",
         "test/deduceEngine.test.mjs",
         "test/deduceSession.test.mjs",
-        "test/deduceTurn.test.mjs"
+        "test/deduceTurn.test.mjs",
+        "test/os263CausalFactGraph.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -841,7 +856,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "9 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "10 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },
@@ -1022,6 +1037,7 @@
         "test/kernelTransfer.test.mjs",
         "test/os211WriteBoundaries.test.mjs",
         "test/os213McpBuildPrimitives.test.mjs",
+        "test/os263CausalFactGraph.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
         "test/script-fact.test.mjs",
         "test/writeEndpoints.test.mjs"
@@ -1128,7 +1144,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "20 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+          "detail": "21 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
         }
       ]
     },
@@ -1466,6 +1482,7 @@
         "test/knowledgeMcp.test.mjs",
         "test/knowledgeSearchService.test.mjs",
         "test/moduleSettingsConsumers.test.mjs",
+        "test/os264KnowledgeAsk.test.mjs",
         "test/pageNecessaryApi.test.mjs"
       ],
       "ui": "n/a",
@@ -1570,7 +1587,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "15 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
+          "detail": "16 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
         }
       ]
     },
@@ -1640,6 +1657,11 @@
           "method": "POST"
         },
         {
+          "id": "knowledgeAsk",
+          "path": "/api/knowledge/ask",
+          "method": "POST"
+        },
+        {
           "id": "knowledgeIndexStatusGet",
           "path": "/api/knowledge/index/status",
           "method": "GET"
@@ -1663,6 +1685,8 @@
         "test/knowledgeMcp.test.mjs",
         "test/knowledgeSearchService.test.mjs",
         "test/knowledgeWorkbench.test.mjs",
+        "test/numberAnchors.test.mjs",
+        "test/os264KnowledgeAsk.test.mjs",
         "test/pageApiSmoke.test.mjs"
       ],
       "ui": "flow 通过",
@@ -1701,13 +1725,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 29a246e4f8fc…"
+          "detail": "sha256 7ae7f0b3e8c1…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "12 端点 / 0 能力"
+          "detail": "13 端点 / 0 能力"
         },
         {
           "id": "D5",
@@ -1737,7 +1761,7 @@
           "id": "B3",
           "ok": true,
           "title": "端点 handler 齐备",
-          "detail": "12 个 handler 就绪"
+          "detail": "13 个 handler 就绪"
         },
         {
           "id": "F1",
@@ -1767,7 +1791,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "9 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+          "detail": "11 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
         }
       ]
     },
@@ -2403,6 +2427,7 @@
         "test/factEntriesImport.test.mjs",
         "test/os214SharedStaticModules.test.mjs",
         "test/os217AssetWriteEndpoint.test.mjs",
+        "test/os263CausalFactGraph.test.mjs",
         "test/roleplay.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
         "test/sampleConfig.test.mjs",
@@ -2513,152 +2538,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "15 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
-        }
-      ]
-    },
-    {
-      "id": "script",
-      "name": "剧本",
-      "version": "0.1.0",
-      "kind": "workbench",
-      "builtin": "builtin",
-      "description": "剧本工作面：剧本文件走 chapters 的 chapter 通道；剧本↔fact 互转走本模块独占端点 POST /api/script/to-fact 与 /api/script/from-fact（纯结构映射、不写盘、不调模型；写入另走 /api/fact/entries/import）",
-      "pages": [
-        "script"
-      ],
-      "slots": [
-        "tab"
-      ],
-      "endpoints": [
-        {
-          "id": "scriptToFact",
-          "path": "/api/script/to-fact",
-          "method": "POST"
-        },
-        {
-          "id": "scriptFromFact",
-          "path": "/api/script/from-fact",
-          "method": "POST"
-        }
-      ],
-      "capabilities": [],
-      "requires": [
-        "prose.write",
-        "fact.store"
-      ],
-      "tests": [
-        "test/importScan.test.mjs",
-        "test/os211WriteBoundaries.test.mjs",
-        "test/os214ScriptFactEndpoints.test.mjs",
-        "test/os214SharedStaticModules.test.mjs",
-        "test/script-fact.test.mjs"
-      ],
-      "ui": "仅冒烟",
-      "lastCheck": {
-        "at": "2026-11-30T03:25:27.605Z",
-        "mode": {
-          "http": false,
-          "ui": false
-        },
-        "verdict": "pass"
-      },
-      "score": {
-        "D": 1,
-        "B": 1,
-        "F": 1,
-        "E": 1,
-        "U": 0.5,
-        "T": 1
-      },
-      "total": 92,
-      "gaps": [
-        "前端仅冒烟，无交互 flow"
-      ],
-      "results": [
-        {
-          "id": "D1",
-          "ok": true,
-          "title": "manifest 形状合法",
-          "detail": "openstory-module@2"
-        },
-        {
-          "id": "D2",
-          "ok": true,
-          "title": "身份字段齐备",
-          "detail": "workbench · v0.1.0"
-        },
-        {
-          "id": "D3",
-          "ok": true,
-          "title": "摘要与内容一致",
-          "detail": "sha256 239d54d78c27…"
-        },
-        {
-          "id": "D4",
-          "ok": true,
-          "title": "后端声明面可解析",
-          "detail": "2 端点 / 0 能力"
-        },
-        {
-          "id": "D5",
-          "ok": true,
-          "title": "前端声明面自洽",
-          "detail": "1 页面 / 1 页签位"
-        },
-        {
-          "id": "D6",
-          "ok": true,
-          "title": "依赖闭包可解析",
-          "detail": "2 项硬依赖可解析"
-        },
-        {
-          "id": "B1",
-          "ok": true,
-          "title": "激活成功",
-          "detail": "activated · 3 项依赖已解析"
-        },
-        {
-          "id": "B2",
-          "ok": true,
-          "title": "贡献不越声明",
-          "detail": "贡献与声明一致"
-        },
-        {
-          "id": "B3",
-          "ok": true,
-          "title": "端点 handler 齐备",
-          "detail": "2 个 handler 就绪"
-        },
-        {
-          "id": "F1",
-          "ok": true,
-          "title": "视图实现可解析",
-          "detail": "1 个页签视图可解析"
-        },
-        {
-          "id": "F2",
-          "ok": true,
-          "title": "视图不在装配壳里",
-          "detail": "视图均在 public/views/ 或宿主白名单"
-        },
-        {
-          "id": "F3",
-          "ok": null,
-          "title": "令牌纪律",
-          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
-        },
-        {
-          "id": "F4",
-          "ok": true,
-          "title": "设置项有归属",
-          "detail": "0 项设置 / 指路 无"
-        },
-        {
-          "id": "T1",
-          "ok": true,
-          "title": "专属测试存在",
-          "detail": "6 个专属测试：importScan.test.mjs、os211WriteBoundaries.test.mjs、os214ScriptFactEndpoints.test.mjs"
+          "detail": "16 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
         }
       ]
     },

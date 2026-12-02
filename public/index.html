@@ -3039,6 +3039,19 @@ border-left: 2px solid var(--accent); padding: var(--ui-gap-xs) var(--ui-gap-md)
 .kb-search-close { border: 0; background: transparent; color: var(--muted); font-size: var(--ui-fs-lg); }
 .kb-global-search-form { display: flex; gap: var(--ui-gap-xs); flex-wrap: wrap; }
 .kb-global-search-form input { flex: 1; min-width: 220px; }
+/* OS-264 问答：搜索/问 模式切换与答案卡（只用令牌） */
+.kb-search-mode { display: inline-flex; gap: var(--ui-gap-3xs); padding: var(--ui-gap-3xs); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-card); }
+.kb-mode-btn { border: 0; background: transparent; color: var(--muted); font-size: var(--ui-fs-sm); padding: var(--ui-row-py) var(--ui-ctl-px); border-radius: var(--radius); }
+.kb-mode-btn.on { background: var(--accent); color: var(--surface-card); }
+.kb-answer { margin-top: var(--ui-gap-sm); padding: var(--ui-gap-md); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-card); box-shadow: var(--shadow-card); }
+.kb-answer-head { display: flex; align-items: center; gap: var(--ui-gap-xs); }
+.kb-answer-head h3 { margin: 0; font-size: var(--ui-fs-md); }
+.kb-answer-flag { font-size: var(--ui-fs-2xs); color: var(--muted); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 var(--ui-gap-2xs); }
+.kb-answer-text { margin: var(--ui-gap-xs) 0 0; font-size: var(--ui-fs-base); line-height: var(--ui-lh-loose); white-space: pre-wrap; }
+.kb-answer-citations { margin-top: var(--ui-gap-sm); display: flex; flex-direction: column; gap: var(--ui-gap-3xs); }
+.kb-answer-citations h4 { margin: 0 0 var(--ui-gap-3xs); font-size: var(--ui-fs-xs); color: var(--muted); }
+.kb-citation { text-align: left; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: var(--ui-fs-sm); padding: var(--ui-row-py) var(--ui-ctl-px); border-radius: var(--radius); }
+.kb-citation:hover { border-color: var(--accent); }
 .kb-search-note { font-size: var(--ui-fs-sm); color: var(--muted); line-height: 1.6; }
 .kb-search-diagnostics { display: flex; flex-wrap: wrap; gap: var(--ui-gap-xs); font-size: var(--ui-fs-xs); color: var(--warn-ink); }
 .kb-category-bar { display: flex; gap: var(--ui-gap-xs); flex-wrap: wrap; }

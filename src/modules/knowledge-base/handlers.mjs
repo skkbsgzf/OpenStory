@@ -1,4 +1,5 @@
 /** 知识库工作台端点；handler 只做 HTTP/模块边界，业务留在同一个激活 service。 */
+import { createHash } from 'node:crypto'
 import {
   createEmptyKnowledgeLibrary, previewKnowledgeLibrary, publicKnowledgeLibrary,
   readKnowledgeLibraries, registerKnowledgeLibrary, setKnowledgeLibraryState
@@ -6,6 +7,22 @@ import {
 import { loadKnowledgeManifest, scanKnowledgeDocuments } from './knowledgeScanner.mjs'
 import { resolveKnowledgeDocument } from './knowledgePaths.mjs'
 import { deriveKnowledgeIndexState } from './knowledgeIndexState.mjs'
+import { askKnowledge } from './askService.mjs'
+// 草稿落盘走底座契约（模块允许 import src/protocol/**）：与「未保存编辑草稿」同一位置与同一写通道。
+import { saveDraft, loadDraft } from '../../protocol/libState.mjs'
+
+/**
+ * 问答结果作为「已产生未采纳」的内容落草稿目录。
+ * 模块名取命名表里的概念 id（`knowledge-base` 的 logModule 是 null——它是全局库、不落库内日志），
+ * 不另造中文正名：`drafts/` 的目录名沿用概念 id，与其它模块同一口径。
+ */
+const ASK_DRAFT_MODULE = 'knowledge-base'
+/** 等结果模式的默认上限：与 provider 短任务上限同量级（问答是十秒级单次调用）。 */
+const DEFAULT_WAIT_MS = 60_000
+
+function askDraftId(query, scopeKey) {
+  return `ask-${createHash('sha256').update(`${scopeKey}\u0000${query}`).digest('hex').slice(0, 24)}`
+}
 
 function sendFailure(res, sendError, failure) {
   return sendError(res, failure.code || 'INVALID_ENTRY', failure.message || '知识库操作失败', failure.details)
@@ -136,6 +153,123 @@ export function createHandlers({ host, service }) {
     return result.ok ? sendJson(ctx.res, 200, result) : sendFailure(ctx.res, sendError, result)
   }
 
+  /**
+   * 问答（OS-264）：检索 → 组装 → 模型单次 → 答案＋引用。
+   * 两种模式：wait:true 等任务结束直接回结果；缺省立刻回 jobId，前端走任务球。
+   * 空命中不调模型；检索不可用/模型不可用都回类型化错误，不回空答案。
+   */
+  async function knowledgeAsk(ctx) {
+    const request = ctx.request && typeof ctx.request === 'object' ? ctx.request : {}
+    const query = text(request.query).trim()
+    if (!query) return sendError(ctx.res, 'INVALID_ENTRY', 'query 必填')
+    // 范围口径统一：问答默认全局（与知识库「全局文档」定位一致）；给了 libraryId 就只问那一个库。
+    // 不能沿用检索的「什么都不传＝active」默认——那会让 active 的结果写进 global 的缓存键。
+    const scope = text(request.scope).trim() || 'global'
+    const categories = Array.isArray(request.categories) ? request.categories : undefined
+    const libraryIds = Array.isArray(request.libraryIds) ? request.libraryIds : undefined
+    const libraryId = text(request.libraryId).trim() || undefined
+    // root 必须先过库清单授权：否则任意可写目录都能被写入草稿，且未授权 root 会让模块停用闸失效。
+    let root = ''
+    const requestedRoot = text(request.root).trim()
+    if (requestedRoot) {
+      const authorized = host.authorizeRoot(ctx.allowlist, requestedRoot)
+      if (!authorized.ok) return sendError(ctx.res, authorized.code, authorized.message, authorized.details)
+      root = authorized.root
+    }
+    const wait = request.wait === true
+    // runText 是宿主注入的单发模型端口（provider 短任务通道）。
+    if (typeof host.runText !== 'function') return sendError(ctx.res, 'PROVIDER_UNAVAILABLE', '宿主未提供文本模型通道')
+    // env 必须用宿主环境（测试注入的临时 LOCALAPPDATA），不许回落 process.env。
+    const llm = async (prompt) => host.runText({ prompt, maxTokens: 1600 }, host.env)
+
+    // 范围键只有一个来源：catalog 的库 revision 快照。问答侧不再自己拼一套
+    // （首版两侧算法不同，二次提问永远不命中缓存）。
+    const scopeKeyOf = async () => {
+      const selection = libraryId ? { libraryIds: [libraryId] } : libraryIds ? { libraryIds } : {}
+      const catalog = await service.catalog({ scope, ...(categories ? { categories } : {}), ...selection })
+      const libraries = catalog?.ok
+        ? (Array.isArray(catalog.libraries) ? catalog.libraries : []).map((item) => [item.libraryId || item.id, item.contentRevision || '']).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+        : []
+      return { scopeKey: JSON.stringify({ scope, categories: categories || [], libraryIds: libraryId ? [libraryId] : libraryIds || [], libraries }), libraries }
+    }
+
+    const runAsk = async () => {
+      const out = await askKnowledge({ service, query, scope, categories, libraryIds: libraryId ? [libraryId] : libraryIds, llm })
+      if (!out.ok) return out
+      const scopeKey = (await scopeKeyOf()).scopeKey
+      const payload = { ...out, queriedAt: new Date().toISOString(), scopeKey }
+      if (root) {
+        const draftId = askDraftId(query, scopeKey)
+        const saved = await saveDraft(root, {
+          module: ASK_DRAFT_MODULE,
+          id: draftId,
+          text: out.answer,
+          meta: { ask: true, query, scopeKey, citations: out.citations, evidence: out.evidence, noEvidence: out.noEvidence }
+        })
+        if (saved.ok) payload.draftId = draftId
+      }
+      return payload
+    }
+
+    // 缓存：同一 root + 同一范围 + 同一问题，且各库 revision 未变 → 命中上一次的草稿。
+    if (root) {
+      const { scopeKey, libraries } = await scopeKeyOf()
+      const probe = await askKnowledgeCacheProbe({ query, scopeKey, libraries, root })
+      if (probe.hit) return sendJson(ctx.res, 200, { ...probe.hit, cached: true, async: false })
+    }
+
+    if (wait) {
+      const result = await runAsk()
+      if (!result.ok) return sendFailure(ctx.res, sendError, result)
+      return sendJson(ctx.res, 200, { ...result, async: false })
+    }
+
+    const job = host.submitJob({
+      kind: 'provider:text',
+      label: `知识库问答：${query.slice(0, 24)}`,
+      root,
+      run: async ({ update }) => {
+        update('正在检索知识库')
+        const result = await runAsk()
+        // 失败要抛：jobCenter 只有 catch 到才把任务标成 failed。若 return {ok:false}，
+        // 任务会显示成「完成」而结果里才是失败——任务球上读不出来（OS-264 自审发现）。
+        if (!result.ok) {
+          update('问答失败')
+          throw Object.assign(new Error(result.message || '问答失败'), { code: result.code })
+        }
+        update(result.noEvidence ? '没有找到依据' : '已生成答案与引用')
+        return result
+      }
+    })
+    if (!job?.id) return sendError(ctx.res, 'PLUGIN_DEGRADED', '任务中心不可用，无法提交问答任务')
+    return sendJson(ctx.res, 200, { ok: true, async: true, jobId: job.id, job })
+  }
+
+  /**
+   * 缓存探测：同一 root + 同一范围 + 同一问题，且**各库 contentRevision 未变** → 复用上次答案。
+   * 只读 catalog 拿 revision，不触发检索与模型；范围或 revision 变了就当没有缓存。
+   */
+  async function askKnowledgeCacheProbe({ query, scopeKey, libraries, root }) {
+    if (!root) return { hit: null }
+    const draftId = askDraftId(query, scopeKey)
+    const loaded = await loadDraft(root, ASK_DRAFT_MODULE, draftId)
+    if (!loaded?.ok || !loaded.draft) return { hit: null }
+    const meta = loaded.draft.meta
+    if (!meta || meta.ask !== true || meta.scopeKey !== scopeKey) return { hit: null }
+    return {
+      hit: {
+        ok: true,
+        answer: text(loaded.draft.text),
+        citations: Array.isArray(meta.citations) ? meta.citations : [],
+        evidence: Array.isArray(meta.evidence) ? meta.evidence : [],
+        libraries: libraries.map(([libraryId]) => ({ libraryId })),
+        noEvidence: meta.noEvidence === true,
+        diagnostics: [],
+        draftId
+      }
+    }
+  }
+
   async function knowledgeIndexStatusGet(ctx) {
     const scanned = await scanLibrary(ctx, ctx.request.libraryId)
     if (!scanned.ok) return sendFailure(ctx.res, sendError, scanned)
@@ -177,6 +311,6 @@ export function createHandlers({ host, service }) {
   return {
     knowledgeLibrariesGet, knowledgeLibraryPreview, knowledgeLibraryRegister, knowledgeLibraryCreate,
     knowledgeLibraryStatePut, knowledgeLibraryCustomizationPut, knowledgeDocumentsGet,
-    knowledgeDocumentGet, knowledgeGraphGet, knowledgeSearch, knowledgeIndexStatusGet, knowledgeIndexSync
+    knowledgeDocumentGet, knowledgeGraphGet, knowledgeSearch, knowledgeAsk, knowledgeIndexStatusGet, knowledgeIndexSync
   }
 }

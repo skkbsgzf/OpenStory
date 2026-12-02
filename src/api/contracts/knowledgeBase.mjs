@@ -72,5 +72,14 @@ export const knowledgeBaseEndpoints = {
     request: { body: { libraryId: 'string', confirm: 'boolean' } },
     response: { ok: 'true', async: 'boolean', jobId: 'string', job: 'object' },
     errors: ['CONFIRM_REQUIRED', 'NOT_FOUND', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'RUNTIME_MISSING', 'PROVIDER_UNAVAILABLE', 'MODULE_DISABLED']
+  },
+  knowledgeAsk: {
+    method: 'POST', path: '/api/knowledge/ask',
+    // OS-264：检索 → 组装 → 模型单次 → 答案＋引用。
+    // wait:true 等任务结束直接回结果（MCP 与脚本用）；缺省立即回 jobId，前端走任务球。
+    // 空命中不调模型，回 noEvidence:true；检索不可用回类型化错误码，不回空答案。
+    request: { body: { root: 'string?', libraryId: 'string?', libraryIds: 'array?', scope: 'string?', categories: 'array?', query: 'string', wait: 'boolean?' } },
+    response: { ok: 'true', answer: 'string?', citations: 'array?', evidence: 'array?', libraries: 'array?', noEvidence: 'boolean?', diagnostics: 'array?', cached: 'boolean?', async: 'boolean?', jobId: 'string?' },
+    errors: ['NOT_FOUND', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'RUNTIME_MISSING', 'RUNTIME_VERSION_MISMATCH', 'INDEX_NOT_READY', 'STALE_INDEX', 'QUERY_TIMEOUT', 'REQUEST_CANCELLED', 'RUNTIME_CRASHED', 'PROVIDER_UNAVAILABLE', 'MODULE_DISABLED']
   }
 }

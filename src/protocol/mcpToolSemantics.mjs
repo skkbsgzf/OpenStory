@@ -166,7 +166,10 @@ export const MCP_TOOL_SEMANTICS = Object.freeze({
   /* ===== OS-229 独立知识库只读消费 ===== */
   openstory_knowledge_libraries: read,
   openstory_knowledge_search: read,
-  openstory_knowledge_read: read
+  openstory_knowledge_read: read,
+  // OS-264：问答只读——唯一的写入是按 root 落问答草稿（与「未保存编辑草稿」同类，
+  // 不是对库内正文/条目的写入），因此仍按 read 计；不持有任何改稿能力。
+  openstory_ask: read
 })
 
 /** 取一个工具的语义；未分类/未知一律 null（调用方必须 fail-closed，不许回落成 read）。 */

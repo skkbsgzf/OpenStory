@@ -7,6 +7,7 @@
 | `openstory_knowledge_libraries` | 列出已登记知识库与 activeLibraryId；不返回源绝对路径或凭据 |
 | `openstory_knowledge_search` | 统一检索，参数 `query/libraryId?/libraryIds?/scope?/categories?/topK?/minScore?/budgetChars?`；`scope:'global'` 搜索全部 enabled 且 fresh 的库 |
 | `openstory_knowledge_read` | 按 `libraryId/documentRef` 读取源文档；反链字段仅作旧 API 兼容，知识库前端不展示 Wiki 交互 |
+| `openstory_ask` | 知识库问答：检索已启用且索引新鲜的库 → 组装依据 → 模型单次 → 返回答案＋引用；空命中明说没有依据、不凭模型记忆作答；知识库或模型不可用回类型化错误 |
 
 所有工具与 API、Agent 共用 `KnowledgeSearchService`，同查询返回同源 hits/provenance。MCP 不开放 `insert/sync` 生产写；登记、定制、索引同步只在知识库工作台经预览/确认执行。
 
