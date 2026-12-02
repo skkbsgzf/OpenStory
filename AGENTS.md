@@ -2,6 +2,10 @@
 
 > 给所有在本仓干活的 agent（Zcode / 编码代理 / Codex / Claude / 编码代理…）的入仓须知。
 > 人在环：作者本人裁定一切；拿不准就问，别自作主张动稿。
+>
+> **接手先读三份**：[docs/ARCH-MAP.md](docs/ARCH-MAP.md)（分层全景＋各模块完备度，脚本生成，
+> `npm run arch:map` 重算）→ [docs/TEST-METHODOLOGY.md](docs/TEST-METHODOLOGY.md)（测试分层与验收口径）
+> → [tools/plugin-test/README.md](tools/plugin-test/README.md)（插件两段协议与命令）。
 
 ## 这里是什么
 
@@ -10,9 +14,9 @@ node:http 手写路由，127.0.0.1:8807；
 OS-127 进程治理：单实例锁＋stamp＋generation＋`/api/health`）
 + `public/` 原生 JS 前端。模块：**小说**（纯净写作面）/ **世界书**（世界书笔记＋故事源词条只读层）/
 **习惯**（写作规矩表）/ **故事源**（fact 链可视化）/ **扮演**（主持人＋多角色，默认）/ **确定性推演**（可选）/ **剧本** / **分析**（本地引擎）/ **知识库**（跨项目储备知识，独立于作品世界书）。
-全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，136 端点）分派；
+全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，138 端点）分派；
 MCP 对外 68 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据操作走 daemon HTTP 薄适配）。
-计数以 `docs/number-anchors.json` 为准（136 端点／23 份 manifest／1079 例单测／33 项门禁）；
+计数以 `docs/number-anchors.json` 为准（138 端点／22 份 manifest／1130 例单测／33 项门禁）；
 `ARCHITECTURE.md` 的分层数字只在生成段里，不手填。
 分层见 [ARCHITECTURE.md](./ARCHITECTURE.md)：OS-173/C6 起不再用 L7–L2 旧层号；按
 前端 `public/` → 契约 `src/api/` → 底座 `src/host/` → 协议 `src/protocol/`＋能力句柄 →
@@ -105,7 +109,7 @@ MCP 对外 68 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    | `src/api/` | 契约层 `contracts.mjs` ＋ `contracts/` 八域分片（API 形状唯一真源） |
    | `src/protocol/` | 底座契约层（逐文件理由见 `src/protocol/README.md`）：形状/错误信封、路径安全、授权、写管道、装载协议、能力图与迁移、slots、命名取表口、旧库一次性升级、进程内事件词表，以及与工作台无关的格式/路径纯函数；零转供叶 |
    | `src/kernel/` | 自有物理内核（`openstory-kernel@1`）：公开面 `index.mjs`＋身份 `identity.mjs`，管道件 `errors.mjs`/`atomicWrite.mjs`/`fsDurability.mjs`；业务 fact/enrich 已降为模块内核，core/、vendor/ 已退役 |
-   | `src/modules/` | 23 份 `module.manifest.json`：13 个 workbench（chapters/script/worldbook/storysource/roleplay/analysis/imagegen/knowledge/knowledge-base/habits/artifacts/log/exchange）、8 个 kernel（storage/fact/prose/text/deduce/agent-runtime/media/knowledge-runtime）、2 个宿主组合面（agentbar/library，恒启用）；library/ 建库导入、storage/ 库骨架、deduce/ 推演、roleplay/ 扮演、worldbook/ 世界书、knowledge-base/ 独立知识库、knowledge-runtime/ HyperGraphRAG sidecar、agentbar/ Agent 存储 |
+   | `src/modules/` | 22 份 `module.manifest.json`：12 个 workbench（chapters/script/worldbook/storysource/roleplay/analysis/imagegen/knowledge/knowledge-base/habits/artifacts/exchange；OS-257 起日志页签并入「产物与版本」）、8 个 kernel（storage/fact/prose/text/deduce/agent-runtime/media/knowledge-runtime）、2 个宿主组合面（agentbar/library，恒启用）；library/ 建库导入、storage/ 库骨架、deduce/ 推演、roleplay/ 扮演、worldbook/ 世界书、knowledge-base/ 独立知识库、knowledge-runtime/ HyperGraphRAG sidecar、agentbar/ Agent 存储 |
    | `src/services/` | 底座服务与货架资源装载：货架（skills/styles/genres/runtimes/suites/stylePacks）、跨内核底座服务（systemPrompt/syncCheck）与 OS-193 遗留内核兼容叶；jobCenter/nativePicker/uiPreferences 已归 `src/host/` |
 
    实现文件不得再放仓根；仓根 `.mjs` 计数必须为零。门禁 S0.1 钉死仓根零 `.mjs`。
@@ -141,8 +145,7 @@ MCP 对外 68 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
 ## 独立知识库与检索（OS-225～231，阶段 C；书面契约见 `docs/protocol/knowledge-library.md`）
 
-- 知识库是**跨项目的储备知识资产**，不是作品世界书；两者只共用中性 wiki 呈现层 `public/wiki/**`
-  （零依赖纯层，世界书 `reference.mjs`／`referenceViews.mjs`／`graph.mjs`／`md.mjs` 真实复用），**不共享数据语义**。
+- 知识库是**全局参考文档库，不是 Wiki**；世界书才承载 Wiki 标签树、双链、反链与关系图谱。两者只共用 Markdown 正文渲染，不共享数据语义。知识库前端默认聚合所有 enabled 库的文档目录，RAG 搜索入口位于右上角。
 - 机器级清单 `%LOCALAPPDATA%/OpenStory/openstory/knowledge-libraries.json`（`openstory.knowledge-library@1`）：
   `id` 稳定 slug，`root` 保留登记输入、`realRoot` 是 realpath 归一结果；`enabled=false` 保留数据但不许检索；
   `activeLibraryId` 只能是已登记且 enabled 的库或 `null`。清单不存正文、凭据、请求头或 provider 原始错误。
@@ -164,7 +167,8 @@ MCP 对外 68 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 - API／MCP／Agent 三通道共用 `KnowledgeSearchService`（`src/modules/knowledge-base/knowledgeSearchService.mjs`）的
   canonical hits＋provenance，Agent 只裁剪封装、不重查重排；去重键 `(libraryId, documentRef, chunkId/locatorHash)`。
   MCP 首版只开放只读 `openstory_knowledge_libraries/search/read`（见 `docs/mcp/knowledge.md`），
-  登记／定制／索引同步只在知识库工作台经预览确认执行。凭据仍只存本机 `kb-config.json`，不入清单/日志/种子包。
+  登记／定制／索引同步只在知识库工作台经预览确认执行。凭据只存本机 provider/runtime 配置，不入清单/日志/种子包。
+- 全局搜索：`scope:'global'` 检索所有 enabled 且 fresh 的库，逐库执行后稳定轮转合并；`activeLibraryId` 仅保留旧调用兼容。部分库失败返回逐库诊断，全部不可用不得伪装空 hits。
 - **未验证项**：四题材黄金 query 的召回/来源正确率尚未跑通（阶段 C 收口见 `docs/workorders/stage-c-acceptance.md`），
   不得宣称真实语义质量通过。
 
@@ -287,7 +291,7 @@ MCP 对外 68 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
 20. **app.js 增量冻结（OS-143，作者立宪：活装配壳只减不增；OS-198 扩到 slot 编排）。**
     `public/app.js` 是消费壳。**「哪个工作面出现在哪里、什么顺序」只由 manifest 决定**：
-    底座 `slotPlacements()`／`slotProjection()` 从 23 份 manifest 生成投影，`GET /api/plugins`
+    底座 `slotPlacements()`／`slotProjection()` 从 22 份 manifest 生成投影，`GET /api/plugins`
     下发 `slots`（每项 `{slot,page,module,label,view}`，iframe 另带 `entry`），前端照投影渲染。
     OS-200 起同一响应还带 `modules[].requires/dependents/status/toggleCheck` 等推导字段、顶层
     `moduleGraph` 与套件货架四键；槽位降级件带 `degraded:true`＋`missing`。启停闸、快照与投影
@@ -343,7 +347,7 @@ MCP 对外 68 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 ## 改完必跑（验收线，详见 `docs/ACCEPTANCE.md`）
 
 ```bash
-npm test                                    # ① 全量单测（1087 例）
+npm test                                    # ① 全量单测（1130 例）
 node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（33 检查，Rea 式证据；S0=布局宪法）
 node tools/arch-stats.mjs --check           # ③ 架构统计与生成段一致
 node tools/number-anchors.mjs --check       # ③' 数字锚（测试数/门单数/端点数/app.js 上限）
@@ -371,11 +375,48 @@ node tools/verify/verify-page-report.mjs /tmp/openstory-page-smoke
 改了文件结构或行数之后跑 `npm run arch:stats` 回写文档，门禁会比对（`node tools/arch-stats.mjs --check` 只查不写）——
 `ARCHITECTURE.md` 的分层数字只在生成段里，人不再手填。
 
+改了 manifest／端点／测试／工单之后跑 `npm run arch:map` 重算全局架构图（`npm run arch:map:check` 比对，
+不一致退出 1）：`docs/ARCH-MAP.md` 是接手入口，`docs/arch-map.html` 是可视版，`docs/arch-map.json` 是机器版。
+图里的「最近验收」取 `docs/acceptance-status.json`，由 `tools/plugin-test/run.mjs --record` 写入——
+**验收结论只能来自真实跑过的脚本，不许手填。**
+
+## 改动自证（插件验收线，必做）
+
+可执行插件与工作面按**先注册告知、再标准验收**两段协议交付——标准与判定在
+`tools/plugin-test/`（`standards.mjs` 是唯一真源，`README.md` 是协议说明）：
+
+```bash
+npm run plugin:test                                          # 23 模块 × 静态标准（注册告知＋验收）
+node tools/plugin-test/run.mjs --module <id> --http --ui      # 单插件：真 daemon ＋真 Chromium
+node tools/plugin-test/run.mjs --changed --attest <file.md>   # 只验改动影响面，并落自证结论
+```
+
+**规则：任何改动都要有初步自验证结论。** 改完先跑与改动面对应的门禁（改模块跑 `--module`，
+改跨层跑 `--changed`，动前端加 `--ui`），把「跑了什么 / 过了什么 / 没跑什么 / 为什么跳过 /
+哪条仍红」如实写出来——`--attest` 生成人读结论，`--json` 生成机器可读报告，两者都由脚本如实
+产出，不手写。
+
+不要求当场把存量问题全部修完、也不强制当场自回归解决；**但不许把未跑说成通过、把告警说成没事、
+把跳过说成覆盖**。存量红项留在自证结论的「未通过」清单里，下次改到同一模块时接着算。
+
+## 工单口径（OS-256 起，作者 2026-11-30 裁定）
+
+1. **立项即写验收点。** 每张单开工前，在工单文件里逐条写清「怎么算过」——动作、期望、判据都要可执行
+   可判定（例：点「创建」后 4s 内索引出现该条目、`U2` 转 PASS、`npm test` 不回归）。没有验收点不许开工。
+2. **验收只给结论。** 验收时对每条验收点给明确结论：**通过／拒收／挂账**，并附证据（命令、报告路径、
+   截图）。不许用「基本没问题」「应该可以」代替结论。
+3. **当轮不自闭环。** 验收结论只呈现。发现问题**不在当轮会话里自循环修复**——把现象、证据、根因初判、
+   影响面写进工单，状态标「待办」，同时给出下一轮的验收点。修与验分两轮，不许边验边改把结论写成「已修」。
+4. **禁止重复提单。** 同一个问题反复改不完、反复开新单＝违规；一个根因只挂一张单，追改在本单内续写，
+   不开平行单。
+5. **禁止未闭环关单。** 没有逐条验收点结论、没有证据、或仍有未处理 blocker，不许标「已验收」；
+   此类只能「待办／返工／挂账」。
+
 ## 仓内地图
 
 - 启动入口：`src/host/daemon.mjs` / `src/host/mcp.mjs`（OS-159 直跑，仓根零垫片）
 - 契约层：`src/api/contracts.mjs` 聚合器 ＋ `src/api/contracts/` 十分片（library/chapters/fact/reference/
-  agent/plugins/system/exchange/script/knowledgeBase，136 端点）→ `src/api/handlers/` 域 handler ＋ `src/api/registry.mjs` 注册表（OS-141，键＝endpointId）
+  agent/plugins/system/exchange/script/knowledgeBase，138 端点）→ `src/api/handlers/` 域 handler ＋ `src/api/registry.mjs` 注册表（OS-141，键＝endpointId）
   → `src/host/daemon.mjs` 路由分派（endpointFor → validateRequest → 取 handler → 调用）＋ 共享管线 `src/host/{http,authorize,sse}.mjs`
 - 自有物理内核：`src/kernel/index.mjs`（身份常量＋ok/fail/writeFileAtomic）＋ `identity.mjs`（`openstory-kernel@1`）；
   业务内核能力由 `src/protocol/capabilityImplementations.mjs` 统一注册（含 `knowledge.retrieval@1`），经 `src/host/capabilityBindings.mjs` 按库快照解析。

@@ -47,14 +47,14 @@ node tools/samples/build-shuihu-kb.mjs --out knowledge-packs/shuihu-10ch   # 从
 node tools/samples/build-shuihu-gold.mjs --out knowledge-packs/shuihu-10ch/gold.json
 ```
 
-- `knowledge.base.json`（`openstory.knowledge-base@1`）＋ `docs/`（索引/章纲/人物/事件/设定/技法/干扰项）＋ `gold.json`。
+- `knowledge.base.json`（`openstory.knowledge-base@1`）＋ `docs/`（39 篇事实文档＋索引＋干扰项，共 41 篇）＋ `gold.json`。
 - 登记只在知识库工作台经 **preview → confirm** 执行，不会被本样本或构建脚本自动登记。
 - 知识库是跨项目资产，与作品世界书不共享数据语义，只共用中性 wiki 呈现层。
 
 ## 已知边界
 
-- clean-room 使用**假文本上游**验证协议与落盘，不声称真实模型语义验收通过（`semanticModelVerified:false`）；**不 BYOK**。
-- 黄金 query 的四门槛（来源正确率/负查询/Recall@5）尚无真实 embedding/LLM provider 跑通，见 `docs/workorders/stage-c-acceptance.md`；不把假上游写成真实验收。
+- clean-room 使用**假文本上游**验证协议与落盘（`semanticModelVerified:false`）；**不 BYOK**。
+- 黄金 query 已有独立真实 HyperGraphRAG 四门槛通过记录（`docs/knowledge-semantic-acceptance.json`）；该记录不表示 clean-room 样本自身使用真模型，也不等于工作台索引/检索链路已经端到端验证。
 - 识图/生图/enrich 的真实模型能力仍需作者配置；样本不伪造这些结果。
 - 安装器在替换前保留同盘旧样本备份，全部校验通过后才换入；失败可回滚。
 
@@ -65,6 +65,6 @@ node tools/samples/build-shuihu-gold.mjs --out knowledge-packs/shuihu-10ch/gold.
 3. 剧本：第 1–10 回剧本（21,284 字，多幕多角色），可试剧本↔fact 互转。
 4. 故事源：39 条合法事实、10 回章纲、剧情曲线、因果图、世界书关联与 wiki 派生。
 5. 扮演：主线 6 节点、MCP 分局、第 1 章归档、角色/场景/BGM 素材。
-6. 知识库：登记 `knowledge-packs/shuihu-10ch/` 后可浏览章纲/人物/事件/设定并检索。
+6. 知识库：登记 `knowledge-packs/shuihu-10ch/` 后可浏览 41 篇事实文档、标签分类与图谱，并检索。
 
 详细操作见 [`docs/DEMO.md`](../../docs/DEMO.md)、[`skills/build-project/SKILL.md`](../../skills/build-project/SKILL.md) 与 [`docs/FACT-FIRST.md`](../../docs/FACT-FIRST.md)。

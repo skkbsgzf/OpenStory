@@ -82,9 +82,12 @@ async function findPython() {
   for (const name of candidates) {
     const ok = await new Promise((resolve) => {
       const child = spawn(name, ['--version'], { stdio: 'ignore', windowsHide: true })
-      child.on('error', () => resolve(false))
-      child.on('exit', (code) => resolve(code === 0))
-      setTimeout(() => { try { child.kill() } catch { /* ignore */ } resolve(false) }, 5000)
+      let settled = false
+      const finish = (value) => { if (settled) return; settled = true; clearTimeout(timer); resolve(value) }
+      const timer = setTimeout(() => { try { child.kill() } catch { /* ignore */ } finish(false) }, 5000)
+      child.on('error', () => finish(false))
+      child.on('exit', (code) => finish(code === 0))
+      child.on('close', (code) => finish(code === 0))
     })
     if (ok) return name
   }
@@ -138,8 +141,21 @@ export async function runtimeStatus({ repoRoot, env = process.env } = {}) {
   }
 }
 
+/** context.host 的固定 runtime 只读投影；不启动 worker、不下载任何模型。 */
+export async function knowledgeRuntimeOptions({ repoRoot = REPO_ROOT, env = process.env } = {}) {
+  const status = await runtimeStatus({ repoRoot, env })
+  let runtimeSource = {}
+  try { runtimeSource = JSON.parse(await readFile(join(workerPath(repoRoot), '..', 'runtime-source.json'), 'utf8')) } catch { /* 缺失交给 capability health 如实报 */ }
+  return {
+    ...status,
+    runtime: { python: status.python, worker: status.worker },
+    runtimeCommit: String(runtimeSource.commit || ''),
+    runtimeLockSha256: String(runtimeSource.dependencyLockSha256 || '')
+  }
+}
+
 /**
- * 安装前置检查：不下载、不写盘，只回答「能不能装、要多少空间、装哪」。
+ * 安装前置检查：不下载、不写盘，只回答「能不能装、要多少空间」。
  */
 export async function runtimeInstallPlan({ repoRoot, env = process.env } = {}) {
   const python = await findPython()

@@ -14,8 +14,8 @@ import { sendError, sendJson, text, DEFAULT_PORT } from './http.mjs'
 import { authorizeRoot, resolveInsideRoot } from './authorize.mjs'
 import { suiteValue } from '../services/suites.mjs'
 import { submitJob } from './jobCenter.mjs'
-import { readProviderConfig } from './providerConfig.mjs'
-import { runtimeStatus } from './knowledgeRuntimeManager.mjs'
+import { readProviderConfig, providerConfigForModules } from './providerConfig.mjs'
+import { runtimeStatus, knowledgeRuntimeOptions } from './knowledgeRuntimeManager.mjs'
 
 export const HOST_TOOLS = Object.freeze({
   apiErrors: API_ERROR_CODES,
@@ -33,5 +33,7 @@ export const HOST_TOOLS = Object.freeze({
   // OS-234：能力 provider 配置（短任务上游）与运行时状态——工作台要把它们注入检索句柄，
   // 但按边界规则不能直接 import src/host/**，所以经宿主工具袋只读取用。
   readProviderConfig,
-  runtimeStatus
+  runtimeStatus,
+  providerConfigForModules,
+  knowledgeRuntimeOptions
 })

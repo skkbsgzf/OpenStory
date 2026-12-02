@@ -18,6 +18,11 @@ import { habitsForPrompt, knowledgeBaseReferences, worldbookPromptSection } from
 import { loadGenres, readBrief, briefPromptSection } from './genres.mjs'
 import { loadSkills, craftSkillsForPrompt, craftInstructionBlock, readAgentPicks, suiteSkillDirs } from './skills.mjs'
 
+/** 知识库参考行：来源与 revision 必须可见，调用方不得另抄一套格式化。 */
+export function knowledgeReferenceLine(hit = {}) {
+  return `- ${text(hit.title || hit.ref)}（${text(hit.ref)}；库：${text(hit.libraryName || hit.libraryId || '未知库')}；版本：${text(hit.libraryVersion || '未知')}；修订：${text(hit.contentRevision || hit.provenance?.contentRevision || '未知')}）：${text(hit.text)}`
+}
+
 /** 生效技能目录（OS-68）：内置＋本机之外，再叠加启用中套件捆绑的 skills/。 */
 export function effectiveSkillsDirs({ skillsDirs, suitesDirs, suiteStatePath, env }) {
   return [...(skillsDirs || []), ...suiteSkillDirs(suitesDirs || [], suiteStatePath || '', env)]
@@ -94,7 +99,7 @@ export async function systemPromptFor(root, libraries, genresDirs, skillsDirs, {
       const kbHits = await knowledgeBaseReferences(root, { genre: genre?.name ?? loaded.brief.genre, query: loaded.brief.genre, budgetChars: 1800 })
       if (Array.isArray(kbHits) && kbHits.length) {
         lines.push('', '【低优先级参考资料：独立知识库】（只作写作参考，不覆盖作者简报、事实链或正文）：')
-        for (const hit of kbHits) lines.push(`- ${hit.title || hit.ref}（${hit.ref}）：${text(hit.text)}`)
+        for (const hit of kbHits) lines.push(knowledgeReferenceLine(hit))
         applied.kb = true
       }
     }

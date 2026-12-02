@@ -1,30 +1,30 @@
 {
   "schema": "openstory.number-anchors/v1",
   "appJs": {
-    "lines": 10060,
+    "lines": 9981,
     "maxLines": 10500,
     "convention": "physical-lines; CRLF/LF normalized; blank and comment lines included; trailing newline not counted"
   },
   "modules": {
-    "total": 23,
-    "workbench": 13,
+    "total": 22,
+    "workbench": 12,
     "kernel": 8,
     "hostComposition": 2
   },
   "endpoints": {
-    "total": 136,
-    "moduleOwned": 58,
-    "hostOwned": 78,
+    "total": 141,
+    "moduleOwned": 60,
+    "hostOwned": 81,
     "hostDomain": 0,
     "hostDomainIds": []
   },
-  "testFiles": 143,
+  "testFiles": 146,
   "gateCount": 33,
   "tests": {
-    "total": 1087,
-    "pass": 1085,
+    "total": 1130,
+    "pass": 1127,
     "fail": 0,
-    "skipped": 2,
+    "skipped": 3,
     "ok": true,
     "command": "node --test test/*.test.mjs"
   }

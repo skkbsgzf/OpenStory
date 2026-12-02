@@ -18,7 +18,7 @@
 ## 落地前四步
 
 ```bash
-# ① 单测门禁（1087 例，OS-206～209 起含页面矩阵、MCP 隔离链路与本机运行期契约）
+# ① 单测门禁（1129 例，OS-206～209 起含页面矩阵、MCP 隔离链路与本机运行期契约）
 node .zcode/run-gate.mjs
 
 # ② 交付标准门禁（S0–S5，Rea 式证据落盘）
@@ -83,6 +83,13 @@ node tools/verify/verify-page-report.mjs /tmp/openstory-page-smoke
 - 本仓落法：`design-system/`（manifest.json + tokens.css + DESIGN.md）照同一契约打包；
   令牌改名对照：OD `--surface/--fg/--muted/--accent` ≈ 本仓 `--surface-card/--ink/--muted/--accent`。
 - 体验对标：卡片堆叠/浮层/居中宪法在 `docs/UX-STRUCTURE.md`，视觉验收走截图规矩。
+
+## 当前交付基线
+
+- 全量单测：单测门禁（1130 例，1127 过／3 跳过／0 失败）。
+- 验收门禁：33 项。
+- 契约端点：141；`app.js`：9,981 行（上限 10,500）。
+- 真源为 `docs/number-anchors.json`；本段由当前交付批次回写。
 
 ## 白名单与豁免（改架构时同步这里）
 

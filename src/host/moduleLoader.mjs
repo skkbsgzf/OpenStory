@@ -68,7 +68,7 @@ export async function activateModules({
 } = {}) {
   if (!snapshot?.id) throw new Error('激活模块需要能力快照')
   const fingerprint = (sources ?? []).map((item) => [item.id, item.manifestSha256, item.contentSha256])
-  const cacheKey = JSON.stringify([snapshot.id, modulesDir, manifests.map((item) => [item.id, item.version, item.entry]), fingerprint])
+  const cacheKey = JSON.stringify([snapshot.id, modulesDir, host?.env?.LOCALAPPDATA || '', host?.env?.APPDATA || '', manifests.map((item) => [item.id, item.version, item.entry]), fingerprint])
   const cached = activationCache.get(cacheKey)
   if (cached) return cached
   const pending = (async () => {

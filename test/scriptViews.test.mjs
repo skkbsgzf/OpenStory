@@ -8,12 +8,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import {
-  scriptPrefsFrom,
+import {scriptPrefsFrom,
   scriptBlockToRaw,
   scriptCastHtml,
-  scriptViewHtml
-} from '../public/views/scriptViews.mjs'
+  scriptViewHtml, scriptFilesCardHtml } from '../public/views/scriptViews.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..')
@@ -104,12 +102,9 @@ test('scriptViewHtml：金样——统计/文件列表/左栏/保存标记一次
   assert.match(html, /<span class="kick">水浒传<\/span>/u)
   assert.match(html, /<span class="b">1 幕<\/span>/u)
   assert.match(html, /出场：林冲/u)
-  assert.match(html, /data-dirfile-pick="剧本\/001-风雪山神庙\.md"/u)
-  assert.match(html, /<span class="sz">512 B<\/span>/u)
-  assert.match(html, /data-action="dirfile-new"/u)
+  assert.ok(!html.includes('ref-col'), 'OS-258：剧本页不再有独立左栏，文件列表归右栏插件')
   assert.match(html, /已保存 · 2026-11-24T10:00:00\.000Z/u)
   assert.match(html, /<div class="doc-line">正文<\/div>/u)
-  assert.match(html, /<nav>1<\/nav>/u, 'refModulesHtml 由调用方注入并原样执行')
   assert.equal(html, scriptViewHtml(CTX), '固定夹具两次渲染逐字节相等')
 })
 
@@ -121,7 +116,7 @@ test('scriptViewHtml：空态与副作用分支全部由入参驱动', () => {
   const loading = scriptViewHtml({ ...CTX, work: { ...WORK, loading: true, loaded: false } })
   assert.match(loading, /正在读取…/u)
   const off = scriptViewHtml({ ...CTX, analysisOn: false })
-  assert.match(off, /aria-label="分析" hidden/u)
+  assert.ok(!off.includes('data-action="analyze-toggle"'), 'OS-258：分析入口已归右栏，页头不再有该键')
   const errored = scriptViewHtml({ ...CTX, work: { ...WORK, error: '读失败' } })
   assert.match(errored, /<div class="error-box">读失败<\/div>/u)
 })
@@ -157,4 +152,11 @@ test('纯度：app.js 四个剧本函数本体已迁走（只留薄壳）', () =
     assert.ok(shell.includes(delegated), `${name} 必须转交 views 模块：${delegated}`)
   }
   assert.match(referencePageSrc, /scriptViews\(\)\.scriptCastHtml\(/u, '参考资料页取数后仍转交剧本纯视图')
+})
+
+test('scriptFilesCardHtml：右栏剧本卡＝列表＋新建行', () => {
+  const card = scriptFilesCardHtml({ file: '剧本/001-风雪山神庙.md', files: [{ file: '剧本/001-风雪山神庙.md', name: '001-风雪山神庙.md', size: 512 }] }, { esc, formatBytes })
+  assert.match(card, /data-dirfile-pick="剧本\/001-风雪山神庙\.md"/u)
+  assert.match(card, /data-action="dirfile-new"/u)
+  assert.match(card, /<span class="rm-badge">1<\/span>/u)
 })

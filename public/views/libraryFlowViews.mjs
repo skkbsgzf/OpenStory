@@ -18,8 +18,9 @@ const DECISION_LABELS = {
 }
 
 const PRIMARY_CHOICES = [
-  { id: 'openstory.carrier.novel', title: '小说', detail: '正文/ 世界书/ 日志 骨架' },
-  { id: 'openstory.carrier.script', title: '剧本', detail: '剧本/ 人物/ 场景/ 世界书/ 日志 骨架' }
+  { id: 'openstory.carrier.novel', title: '小说', detail: '正文/ 世界书/ 日志 骨架（分卷分章）' },
+  { id: 'openstory.carrier.short', title: '短篇', detail: '短篇/ 世界书/ 日志 骨架（不分卷，按节）' },
+  { id: 'openstory.carrier.script', title: '剧本', detail: '剧本/ 人物/ 场景/ 世界书/ 日志 骨架（分幕分场）' }
 ]
 
 function flowError(message) {

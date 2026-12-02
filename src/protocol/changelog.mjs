@@ -20,6 +20,7 @@ import { existsSync } from 'node:fs'
 import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { namingEntry } from './naming.mjs'
+import { countNovelChars } from './textMetrics.mjs'
 
 const text = (value) => String(value ?? '')
 
@@ -185,6 +186,10 @@ export async function recordChange({
     afterHash,
     beforeChars: beforeBytes.length,
     afterChars: afterBytes.length,
+    // 作者口径（2026-11-30）：真正的「字数」＝小说软件计数（标点算、空白不算）。
+    // 上面两个字段是 UTF-8 字节数，历史字段语义不动；新字段给产物/日志的界面用。
+    ...(beforeBinary ? {} : { beforeTextLength: countNovelChars(beforeText) }),
+    ...(afterBinary ? {} : { afterTextLength: countNovelChars(afterText) }),
     diff,
     // OS-90：把「本次变更前的备份在哪」记进日志——恢复时不用靠时间戳猜
     ...(backup ? { backup } : {}),

@@ -12,17 +12,17 @@
  * handler 文件之间不许互相 import；共用逻辑走 src/host/*、src/services/*、src/protocol/*。
  */
 import { existsSync, statSync } from 'node:fs'
-import { mkdir, readdir } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { API_ERROR_CODES, isPlainObject, validateResponse } from '../contracts.mjs'
 import { sendError, sendJson, text } from '../../host/http.mjs'
 import { runtimeStatus, runtimeInstallPlan, readRuntimeConfig, writeRuntimeConfig } from '../../host/knowledgeRuntimeManager.mjs'
 import { PROVIDER_PURPOSES, PROVIDER_SHORT_TASK_LIMIT_MS, publicProviderConfig, purposeReady, readProviderConfig, writeProviderConfig } from '../../host/providerConfig.mjs'
-import { runProviderTask } from '../../host/providerTasks.mjs'
+import { runProviderTask, runTextOnce } from '../../host/providerTasks.mjs'
 import { authorizeRoot, RESERVED_LIB_DIRS } from '../../host/authorize.mjs'
 import { loadGenres, readBrief, writeBrief } from '../../services/genres.mjs'
-import { listJobs, cancelJob, clearSettled, activeCount } from '../../host/jobCenter.mjs'
+import { listJobs, submitJob, cancelJob, clearSettled, activeCount } from '../../host/jobCenter.mjs'
 import { readBrowseMemory, writeBrowseMemory, defaultBrowseRoot } from '../../host/nativePicker.mjs'
 import {
   resolveAgentRuntimeCapability, resolveMediaCapability, resolveStorageCapability
@@ -404,6 +404,77 @@ export async function providerConfigPut(ctx) {
  * provider 探活：发一次最小请求。
  * 作者前提 2：探活同样是 provider 任务，必须进任务中心——所以这里只提交 job，不等结果。
  */
+/** 智能分析短任务：提交到任务中心（kind=analysis），立即返回 jobId。 */
+const ANALYSIS_DIR = '.openstory/analysis'
+const ANALYSIS_LOG_DIR = '.openstory/log/分析'
+const analysisKey = (file) => String(file || '').replace(/[\\/]/gu, '__').replace(/\.md$/iu, '') || 'chapter'
+
+/** 分析结果：落 .openstory/analysis/<file>.json（与 diff log 同一 .openstory 树）。 */
+export async function analysisStateGet(ctx) {
+  const { res, request, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const file = text(request.file).trim()
+  if (!file) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'file 必填')
+  try {
+    const raw = await readFile(join(authorized.root, ANALYSIS_DIR, analysisKey(file) + '.json'), 'utf-8')
+    return sendJson(res, 200, { ok: true, state: JSON.parse(raw) })
+  } catch {
+    return sendJson(res, 200, { ok: true, state: null })
+  }
+}
+
+export async function analysisStatePut(ctx) {
+  const { res, request, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const file = text(request.file).trim()
+  const textHash = text(request.textHash).trim()
+  if (!file || !textHash) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'file 与 textHash 必填')
+  const state = { file, textHash, modules: isPlainObject(request.modules) ? request.modules : {}, updatedAt: new Date().toISOString() }
+  try {
+    const dir = join(authorized.root, ANALYSIS_DIR)
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, analysisKey(file) + '.json'), JSON.stringify(state, null, 2) + '\n', 'utf-8')
+    // 与 diff log 同树：追加一条分析留痕（不含正文 diff，只记模块与摘要）
+    const month = new Date().toISOString().slice(0, 7)
+    const logDir = join(authorized.root, ANALYSIS_LOG_DIR)
+    await mkdir(logDir, { recursive: true })
+    await appendFile(join(logDir, month + '.jsonl'), JSON.stringify({
+      at: state.updatedAt, file, textHash,
+      modules: Object.keys(state.modules), op: 'analysis'
+    }) + '\n', 'utf-8')
+    return sendJson(res, 200, { ok: true, state })
+  } catch (error) {
+    return sendError(res, API_ERROR_CODES.WRITE_PROTOCOL_IO_FAILED, text(error?.message || error))
+  }
+}
+
+export async function analysisRun(ctx) {
+  const { res, request, context } = ctx
+  const authorized = authorizeRoot(ctx.allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const module = text(request.module).trim()
+  const prompt = String(request.prompt || '').trim()
+  if (!module || !prompt) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'module 与 prompt 必填')
+  const env = context?.env ?? process.env
+  const loaded = await readProviderConfig(env)
+  const ready = purposeReady(loaded.config, 'text')
+  if (!ready.ok) return sendError(res, API_ERROR_CODES.PROVIDER_UNAVAILABLE, '文本 provider 不可用：' + ready.reason)
+  const job = submitJob({
+    kind: 'analysis',
+    label: text(request.label).trim() || `分析：${module}`,
+    root: authorized.root,
+    run: async ({ update }) => {
+      update('分析任务开始')
+      const result = await runTextOnce({ prompt, maxTokens: Number(request.maxTokens) > 0 ? Number(request.maxTokens) : 700 }, env)
+      update('分析任务完成')
+      return result
+    }
+  })
+  return sendJson(res, 200, { ok: true, jobId: job.id, async: true })
+}
+
 export async function providerProbe(ctx) {
   const { res, request, context } = ctx
   const env = context?.env ?? process.env
@@ -431,6 +502,9 @@ export const handlers = {
   knowledgeRuntimeConfigPut,
   providerConfigGet,
   providerConfigPut,
+  analysisStateGet,
+  analysisStatePut,
+  analysisRun,
   providerProbe,
   configGet,
   configPut,

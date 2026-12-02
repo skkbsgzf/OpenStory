@@ -28,16 +28,65 @@ export { LEGACY_PROJECT_SPECS }
 const STORAGE = namingEntry('libraryStorage')
 const NOVEL_CARRIER = `${STORAGE.carrierPrefix}novel`
 const SCRIPT_CARRIER = `${STORAGE.carrierPrefix}script`
+const SHORT_CARRIER = `${STORAGE.carrierPrefix}short`
+
+/* ---------- 形态（form）：三形态合一的单一真源（OS-245）---------- */
+/**
+ * 每个载体对应一种「形态」；形态决定骨架目录、章节单位、编号策略与默认页签。
+ * 卷/幕/集不再是目录名与 markdown 块的隐式约定，而是落盘的 structure 字段。
+ */
+export const FORM_SPECS = Object.freeze({
+  novel: Object.freeze({ carrier: NOVEL_CARRIER, unit: 'chapter', numbered: true, label: '小说' }),
+  short: Object.freeze({ carrier: SHORT_CARRIER, unit: 'section', numbered: false, label: '短篇' }),
+  script: Object.freeze({ carrier: SCRIPT_CARRIER, unit: 'act', numbered: true, label: '剧本' })
+})
+export const FORM_NAMES = Object.freeze(Object.keys(FORM_SPECS))
+
+/** 由载体 id 反查形态名；未知载体返回 null（不猜）。 */
+export function formOfCarrier(carrierId) {
+  const key = String(carrierId ?? '').trim()
+  return FORM_NAMES.find((name) => FORM_SPECS[name].carrier === key) ?? null
+}
+
+/** 形态 → 默认 structure。旧库缺失时按载体推断，不伪造卷/幕。 */
+export function defaultStructure(form) {
+  const spec = FORM_SPECS[form]
+  if (!spec) return null
+  return { form, unit: spec.unit, numbered: spec.numbered, volume: form === 'novel', division: false }
+}
+
+/** structure 字段校验（OS-245）：只认已知形态与单位，不静默回落到小说。 */
+export function validateStructure(raw, { form = null } = {}) {
+  if (raw === undefined || raw === null) return ok(form && FORM_SPECS[form] ? defaultStructure(form) : null)
+  if (!isPlainObject(raw)) return fail('INVALID_INPUT', 'structure 必须是对象')
+  const resolved = String(raw.form ?? form ?? '').trim()
+  if (!FORM_SPECS[resolved]) return fail('INVALID_INPUT', `structure.form 必须是 ${FORM_NAMES.join('/')}，收到 ${String(raw.form)}`)
+  const unit = String(raw.unit ?? FORM_SPECS[resolved].unit).trim()
+  const units = resolved === 'novel' ? ['chapter'] : resolved === 'short' ? ['section'] : ['act', 'scene']
+  if (!units.includes(unit)) return fail('INVALID_INPUT', `structure.unit 必须是 ${units.join('/')}，收到 ${unit}`)
+  if (typeof raw.numbered !== 'boolean') return fail('INVALID_INPUT', 'structure.numbered 必须是布尔')
+  if (typeof raw.volume !== 'boolean' || typeof raw.division !== 'boolean') {
+    return fail('INVALID_INPUT', 'structure.volume/division 必须是布尔')
+  }
+  return ok({ form: resolved, unit, numbered: raw.numbered, volume: raw.volume, division: raw.division })
+}
 
 /* ---------- 载体表（本仓自持；值与 vendor 清单逐字一致，OpenStory 只建库不装实现） ---------- */
 
 export const CARRIERS = Object.freeze({
   [NOVEL_CARRIER]: Object.freeze({
     projectKind: 'novel',
+    form: 'novel',
     dataDirs: Object.freeze({ manuscript: '正文' })
+  }),
+  [SHORT_CARRIER]: Object.freeze({
+    projectKind: 'short',
+    form: 'short',
+    dataDirs: Object.freeze({ short: '短篇' })
   }),
   [SCRIPT_CARRIER]: Object.freeze({
     projectKind: 'screenplay',
+    form: 'script',
     dataDirs: Object.freeze({ script: '剧本' })
   })
 })
@@ -45,6 +94,7 @@ export const CARRIERS = Object.freeze({
 /** 载体标题（vendor 清单逐字）：createProject 失败文案与 list().id 并用时要用。 */
 const CARRIER_TITLES = Object.freeze({
   [NOVEL_CARRIER]: '小说',
+  [SHORT_CARRIER]: '短篇',
   [SCRIPT_CARRIER]: '剧本'
 })
 
@@ -65,6 +115,7 @@ export const METADATA_DIR = STORAGE.metadataDir
  */
 export const PROJECT_KINDS = Object.freeze({
   novel: Object.freeze(['正文', '世界书', '日志']),
+  short: Object.freeze(['短篇', '世界书', '日志']),
   screenplay: Object.freeze(['剧本', '人物', '场景', '世界书', '日志']),
   generic: Object.freeze(['文档', '日志'])
 })
@@ -110,7 +161,7 @@ function mkdirRecursive(target) {
  * 读侧兼容并归一为 @4，实际目录与谱系名迁移由 libraryUpgrade 完成。
  */
 export const PROJECT_DOC_FIELDS = Object.freeze([
-  'spec', 'schemaVersion', 'projectId', 'name', 'kind', 'createdAt', 'updatedAt', 'carriers'
+  'spec', 'schemaVersion', 'projectId', 'name', 'kind', 'createdAt', 'updatedAt', 'carriers', 'structure'
 ])
 
 export function validateProjectDocument(input) {
@@ -139,10 +190,13 @@ export function validateProjectDocument(input) {
   if (typeof doc.name !== 'string' || !doc.name.trim() || doc.name.trim().length > 120) {
     return fail('INVALID_INPUT', '项目名称须是 1–120 字')
   }
+  const primaryForm = formOfCarrier(carriers.value.primary)
+  const structureCheck = validateStructure(doc.structure, { form: primaryForm })
+  if (!structureCheck.ok) return structureCheck
 
   return ok({
     spec: PROJECT_SPEC,
-    schemaVersion: 4,
+    schemaVersion: 5,
     legacySpec: legacy ? doc.spec : null,
     projectId: doc.projectId.trim(),
     name: doc.name.trim(),
@@ -150,23 +204,29 @@ export function validateProjectDocument(input) {
     createdAt: isoOrNow(doc.createdAt),
     updatedAt: isoOrNow(doc.updatedAt),
     carriers: carriers.value,
+    // OS-245：老库没有 structure 时按主载体推断（不伪造卷/幕），有则校验后原样保留
+    structure: structureCheck.value,
     needsPrimary: !carriers.value.primary
   })
 }
 
-export function buildProjectDocument({ projectId, name, kind, primaryCarrier, enabled = [], now = new Date().toISOString() }) {
+export function buildProjectDocument({ projectId, name, kind, primaryCarrier, enabled = [], structure = null, now = new Date().toISOString() }) {
   if (!isKnownKind(kind)) return fail('INVALID_INPUT', `未知项目类型：${String(kind)}`)
   if (!primaryCarrier) return fail('PRIMARY_CARRIER_MISSING', '建项目必须指定主载体（D1）')
   const enabledSet = [...new Set([primaryCarrier, ...enabled.filter((id) => id !== primaryCarrier)])]
+  const form = formOfCarrier(primaryCarrier)
+  const structureCheck = validateStructure(structure, { form })
+  if (!structureCheck.ok) return structureCheck
   return ok({
     spec: PROJECT_SPEC,
-    schemaVersion: 4,
+    schemaVersion: 5,
     projectId: String(projectId),
     name: String(name).trim(),
     kind,
     createdAt: now,
     updatedAt: now,
-    carriers: { primary: primaryCarrier, enabled: enabledSet, revision: 1 }
+    carriers: { primary: primaryCarrier, enabled: enabledSet, revision: 1 },
+    structure: structureCheck.value
   })
 }
 
@@ -175,13 +235,14 @@ export function buildBareProjectDocument({ projectId, name, now = new Date().toI
   if (typeof name !== 'string' || !name.trim()) return fail('INVALID_INPUT', '项目名称必填')
   return ok({
     spec: PROJECT_SPEC,
-    schemaVersion: 4,
+    schemaVersion: 5,
     projectId: String(projectId),
     name: name.trim(),
     kind: null,
     createdAt: now,
     updatedAt: now,
-    carriers: { primary: null, enabled: [], revision: 0 }
+    carriers: { primary: null, enabled: [], revision: 0 },
+    structure: null
   })
 }
 
@@ -243,13 +304,14 @@ export async function writeProjectDocument(root, document) {
   if (!validated.ok) return validated
   const payload = {
     spec: PROJECT_SPEC,
-    schemaVersion: 4,
+    schemaVersion: 5,
     projectId: validated.value.projectId,
     name: validated.value.name,
     kind: validated.value.kind,
     createdAt: validated.value.createdAt,
     updatedAt: new Date().toISOString(),
-    carriers: validated.value.carriers
+    carriers: validated.value.carriers,
+    structure: validated.value.structure ?? null
   }
   try {
     await writeFileAtomic(projectMarkerPath(root), `${JSON.stringify(payload, null, 2)}\n`)

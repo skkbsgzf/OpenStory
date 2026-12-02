@@ -18,6 +18,7 @@ import {
   frontmatterTags,
   maskCode,
   notesVisibleAt,
+  markAppearance,
   parseFrontmatter,
   scanReferences
 } from '../src/modules/worldbook/referenceStore.mjs'
@@ -317,6 +318,23 @@ test('迁移规划：白名单外的目录一律拒绝（动稿口子收窄）',
   } finally {
     await rm(base, { recursive: true, force: true })
   }
+})
+
+test('首现/已现（OS-96）：markAppearance 派生 firstAppear 与 alreadyAppear', () => {
+  const notes = [
+    { title: '共识', firstChapter: 0 },
+    { title: '第一章', firstChapter: 1 },
+    { title: '第十八章', firstChapter: 18 }
+  ]
+  const at1 = markAppearance(notes, 1)
+  assert.equal(at1[0].firstAppear, 0)
+  assert.equal(at1[0].alreadyAppear, true, '全局条目开篇即成立')
+  assert.equal(at1[1].alreadyAppear, true)
+  assert.equal(at1[2].alreadyAppear, false, '第18章条目在第1章视角还没出现')
+  const at20 = markAppearance(notes, 20)
+  assert.equal(at20[2].alreadyAppear, true)
+  const all = markAppearance(notes, null)
+  assert.equal(all[2].alreadyAppear, false, '无章节视角时不谎报已出现')
 })
 
 test('首次出现章节（OS-96）：firstChapter 解析＋notesVisibleAt 过滤', async () => {

@@ -1493,15 +1493,15 @@ const tools = [
   {
     name: 'openstory_knowledge_search',
     title: '搜索知识库',
-    description: '通过统一 KnowledgeSearchService 检索激活或指定知识库，返回同源 hits 与 provenance。',
+    description: '通过统一 KnowledgeSearchService 全局或单库检索知识库；默认全局检索所有已启用且索引新鲜的库，返回同源 hits、provenance 与逐库诊断。',
     inputSchema: {
       type: 'object',
-      properties: { libraryId: { type: 'string' }, query: { type: 'string' }, topK: { type: 'integer' }, minScore: { type: 'number' }, budgetChars: { type: 'integer' } },
+      properties: { libraryId: { type: 'string' }, libraryIds: { type: 'array', items: { type: 'string' }, description: '全局范围限定；不能与 libraryId 同用' }, scope: { type: 'string', enum: ['global', 'active'] }, categories: { type: 'array', items: { type: 'string' } }, query: { type: 'string' }, topK: { type: 'integer' }, minScore: { type: 'number' }, budgetChars: { type: 'integer' } },
       required: ['query'], additionalProperties: false
     },
     async run(args) {
       if (!text(args.query).trim()) throw invalidArgs('query')
-      return await daemon('/api/knowledge/search', { method: 'POST', body: cleanBody(args) })
+      return await daemon('/api/knowledge/search', { method: 'POST', body: cleanBody({ ...args, scope: args.scope ?? (args.libraryId ? 'active' : 'global') }) })
     }
   },
   {

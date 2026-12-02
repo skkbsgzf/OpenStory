@@ -43,10 +43,11 @@ const GOLDEN = Object.freeze({
     name: '长夜',
     doc: Object.freeze({
       spec: 'openstory-project@4',
-      schemaVersion: 4,
+      schemaVersion: 5,
       name: '长夜',
       kind: 'novel',
-      carriers: Object.freeze({ primary: 'openstory.carrier.novel', enabled: Object.freeze(['openstory.carrier.novel']), revision: 1 })
+      carriers: Object.freeze({ primary: 'openstory.carrier.novel', enabled: Object.freeze(['openstory.carrier.novel']), revision: 1 }),
+      structure: Object.freeze({ form: 'novel', unit: 'chapter', numbered: true, volume: true, division: false })
     }),
     enabled: Object.freeze(['openstory.carrier.novel']),
     dirs: Object.freeze({
@@ -61,10 +62,11 @@ const GOLDEN = Object.freeze({
     name: '短剧',
     doc: Object.freeze({
       spec: 'openstory-project@4',
-      schemaVersion: 4,
+      schemaVersion: 5,
       name: '短剧',
       kind: 'screenplay',
-      carriers: Object.freeze({ primary: 'openstory.carrier.script', enabled: Object.freeze(['openstory.carrier.script']), revision: 1 })
+      carriers: Object.freeze({ primary: 'openstory.carrier.script', enabled: Object.freeze(['openstory.carrier.script']), revision: 1 }),
+      structure: Object.freeze({ form: 'script', unit: 'act', numbered: true, volume: false, division: false })
     }),
     enabled: Object.freeze(['openstory.carrier.script']),
     dirs: Object.freeze({
@@ -79,10 +81,11 @@ const GOLDEN = Object.freeze({
     name: '裸库',
     doc: Object.freeze({
       spec: 'openstory-project@4',
-      schemaVersion: 4,
+      schemaVersion: 5,
       name: '裸库',
       kind: null,
-      carriers: Object.freeze({ primary: null, enabled: Object.freeze([]), revision: 0 })
+      carriers: Object.freeze({ primary: null, enabled: Object.freeze([]), revision: 0 }),
+      structure: null
     }),
     enabled: Object.freeze([]),
     needsPrimary: true,
@@ -121,10 +124,10 @@ test('金样自检：冻结常量与 PROJECT_KINDS/PROJECT_DOC_FIELDS 互钉', (
   assert.equal(GOLDEN.novel.doc.kind, 'novel')
   assert.deepEqual(GOLDEN.novel.dirs.skeleton, [...PROJECT_KINDS.novel], 'novel 骨架＝PROJECT_KINDS.novel')
   assert.deepEqual(GOLDEN.script.dirs.skeleton, [...PROJECT_KINDS.screenplay], 'script 骨架＝PROJECT_KINDS.screenplay')
-  assert.deepEqual(PROJECT_DOC_FIELDS, ['spec', 'schemaVersion', 'projectId', 'name', 'kind', 'createdAt', 'updatedAt', 'carriers'])
+  assert.deepEqual(PROJECT_DOC_FIELDS, ['spec', 'schemaVersion', 'projectId', 'name', 'kind', 'createdAt', 'updatedAt', 'carriers', 'structure'])
   for (const g of [GOLDEN.novel, GOLDEN.script, GOLDEN.bare]) {
     assert.equal(g.doc.spec, 'openstory-project@4')
-    assert.equal(g.doc.schemaVersion, 4)
+    assert.equal(g.doc.schemaVersion, 5)
     assert.equal(g.doc.carriers.primary === null, g.doc.kind === null, '裸库才允许 kind 空')
   }
 })
@@ -209,7 +212,7 @@ test('libraryManage.createLibrary 走本仓 projectDoc 链，建出的库与内�
 
 test('载体表与注册表：两主载体逐字装表；坏清单拒装并记 rejected；重复 id 拒装', async () => {
   const { registry, installed, skipped } = await createCarrierRegistry()
-  assert.deepEqual(installed, ['openstory.carrier.novel', 'openstory.carrier.script'])
+  assert.deepEqual(installed, ['openstory.carrier.novel', 'openstory.carrier.short', 'openstory.carrier.script'])
   assert.deepEqual(skipped, [])
   const novel = registry.get('openstory.carrier.novel')
   assert.equal(novel.title, '小说')
@@ -221,7 +224,7 @@ test('载体表与注册表：两主载体逐字装表；坏清单拒装并记 r
   assert.equal(script.primary.projectKind, 'screenplay')
   assert.deepEqual(script.dataDirs, { script: '剧本' })
   assert.equal(registry.get('openstory.carrier.comic'), null, 'vendor 其余九载体不在本仓载体表')
-  assert.deepEqual(registry.list().map((item) => item.id), ['openstory.carrier.novel', 'openstory.carrier.script'])
+  assert.deepEqual(registry.list().map((item) => item.id), ['openstory.carrier.novel', 'openstory.carrier.short', 'openstory.carrier.script'])
   assert.deepEqual(registry.rejected, [])
 
   // 本仓 createRegistry 的拒装语义（与 vendor「装载失败不抛异常、只记 rejected」对齐）

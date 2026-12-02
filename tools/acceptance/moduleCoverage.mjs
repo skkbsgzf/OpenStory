@@ -38,7 +38,9 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
     'agentConfigGet', 'agentConfigPut', 'agentRuntimesGet', 'agentRuntimePut', 'agentRuntimeSetup',
     'agentDshModelsGet', 'agentPicksGet', 'agentPicksPut', 'agentSessions', 'agentSessionCreate',
     'agentSessionGet', 'agentSessionRename', 'agentSessionDelete', 'agentChat',
-    'agentCardCreate', 'agentCardAdopt', 'agentCardReject'
+    'agentCardCreate', 'agentCardAdopt', 'agentCardReject',
+    // OS-261：智能分析任务中心端点（宿主全局任务球，不属于单一工作面）
+    'analysisRun', 'analysisStateGet', 'analysisStatePut'
   ],
   '写作规则资源（风格包/技能/体裁是宿主静态资产，不是工作面）': [
     'stylesGet', 'skillsGet', 'skillGet', 'genresGet'
@@ -68,7 +70,7 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
 
 /** 宿主保留页签：理由逐条写明。 */
 export const HOST_OWNED_TABS = Object.freeze({
-  log: 'OS-89 修改痕迹自检索——跨模块统一日志，不属于任何单一工作面',
+  // OS-257：日志页签退役，日志/版本能力归「产物与版本」。
   settings: '宿主本体设置（主题字号/引擎与存储/插件中心），设置页自己不插件化'
 })
 

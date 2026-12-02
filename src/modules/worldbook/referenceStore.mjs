@@ -274,6 +274,19 @@ function excerptOf(body) {
  * 按首次出现章节筛词条（OS-96）：firstChapter ≤ currentChapter 才放行——
  * 0＝原生共识（开篇就成立），恒放行。currentChapter=null＝不过滤（世界书编辑视角看全量）。
  */
+/**
+ * 给条目补上「首现/已现」两个语义字段（OS-96）：firstAppear＝首次出现章节，
+ * alreadyAppear＝在当前视角下是否已经出现过（全局条目 firstChapter=0 视为开篇即成立）。
+ */
+export function markAppearance(notes, currentChapter) {
+  const limit = Number(currentChapter)
+  const hasLimit = Number.isFinite(limit) && limit > 0
+  return (Array.isArray(notes) ? notes : []).map((note) => {
+    const firstAppear = Number(note?.firstChapter) || 0
+    return { ...note, firstAppear, alreadyAppear: firstAppear === 0 || (hasLimit && firstAppear <= limit) }
+  })
+}
+
 export function notesVisibleAt(notes, currentChapter) {
   const limit = Number(currentChapter)
   if (!Number.isFinite(limit) || limit <= 0) return Array.isArray(notes) ? notes.slice() : []

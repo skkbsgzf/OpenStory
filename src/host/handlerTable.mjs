@@ -7,8 +7,12 @@
  *
  * OS-196：本机模块根的贡献先按当前层取（已激活，摘要为键）；其余仍走内置装载。
  */
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { HOST_HANDLERS } from '../api/registry.mjs'
 import { activateModules } from './moduleLoader.mjs'
+import { capabilityResolver, testRuntimeVersion } from './capabilityBindings.mjs'
+import { HOST_TOOLS } from './hostTools.mjs'
 import { endpointOwnerFor, localContribution, localContributions, migrationStateFor, snapshotFor } from './moduleRuntime.mjs'
 
 /** snapshot.id → { moduleId → { handlers, hooks } }（冻结，按快照整体替换）。 */
@@ -20,18 +24,22 @@ const contributionCache = new Map()
  */
 async function snapshotContributions(root, env) {
   const snapshot = await snapshotFor(root, env)
-  let table = contributionCache.get(snapshot.id)
-  if (!table) {
-    const { activated } = await activateModules({ snapshot })
-    table = Object.freeze(Object.fromEntries(
+  const cacheKey = JSON.stringify([snapshot.id, env?.LOCALAPPDATA || '', env?.APPDATA || '', testRuntimeVersion()])
+  const cached = contributionCache.get(cacheKey)
+  if (!cached) {
+    const host = { ...HOST_TOOLS, env, repoRoot: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..') }
+    const resolver = capabilityResolver(snapshot, {}, [], env)
+    const { activated } = await activateModules({ snapshot, host, resolver })
+    const table = Object.freeze(Object.fromEntries(
       activated.map((item) => [item.id, Object.freeze({
         handlers: Object.freeze(item.contribution.handlers ?? {}),
         hooks: Object.freeze(item.contribution.hooks ?? {})
       })])
     ))
-    contributionCache.set(snapshot.id, table)
+    contributionCache.set(cacheKey, table)
+    return table
   }
-  return table
+  return cached
 }
 
 /** 端点贡献视图（沿用 OS-194 的 module → handlers 形状）。 */
@@ -76,7 +84,7 @@ export async function handlerFor(endpointId, root, env = process.env) {
  * 生产分派不用它——daemon 按请求所在库单独查 handlerFor。
  */
 export async function allHandlers(root = '', env = process.env) {
-  const table = await contributionTable(root, env)
+    const table = await contributionTable(root, env)
   const contributed = Object.values(table).flatMap((handlers) => Object.entries(handlers))
   const merged = { ...HOST_HANDLERS, ...Object.fromEntries(contributed) }
   const excluded = new Set((await migrationStateFor(root, env)).excluded ?? [])
@@ -109,6 +117,9 @@ export async function hooksFor(root, hookName, env = process.env) {
   }
   return Object.freeze(Object.assign({}, ...slots))
 }
+
+/** 测试钩子：清掉当前进程内的贡献缓存，隔离不同 env 的 fixture。 */
+export function __clearContributionCache() { contributionCache.clear() }
 
 /** 测试钩子：当前已缓存的贡献快照数（验证「快照重建后换表」）。 */
 export function __contributionCacheSize() {

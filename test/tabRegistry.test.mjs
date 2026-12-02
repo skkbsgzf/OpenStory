@@ -36,12 +36,11 @@ const canon = (defs) => defs.map((def) => ({
   readonly: def.readonly === true, closable: def.closable !== false
 }))
 
-test('投影快照：九个工作台页签顺序与显示名只来自 manifest，设置固定在后', () => {
+test('投影快照：八个工作台页签顺序与显示名只来自 manifest，设置固定在后', () => {
   const slots = slotsFor()
-  assert.deepEqual(viewsOf(slots), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:剧本', 'dir:日志', 'dir:故事源', 'habits', 'roleplay'])
+  assert.deepEqual(viewsOf(slots), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:剧本', 'dir:故事源', 'habits', 'roleplay'])
   assert.deepEqual(projectedTabDefs({ slots, ctx: ctx() }).map((def) => def.label),
-    ['产物', '正文', '知识库', '世界书', '剧本', '日志', '故事源', '习惯', '扮演'])
-  assert.equal(projectedTabDefs({ slots, ctx: ctx() }).find((def) => def.view === 'dir:日志').readonly, true)
+    ['产物', '故事', '知识库', '世界书', '剧本', '故事源', '习惯', '扮演'])
   // 设置是宿主自有页签，打开才出现、永远排在模块页签之后
   const open = projectedTabDefs({ slots, ctx: ctx({ settingsOpen: true }) })
   assert.equal(open.at(-1).view, 'settings')
@@ -55,7 +54,7 @@ test('停用工作台：投影里该页签消失，其余不动；重新启用�
   const enabled = slotsFor({ habits: false })
   const views = viewsOf(enabled)
   assert.ok(!views.includes('habits'))
-  assert.deepEqual(views, ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:剧本', 'dir:日志', 'dir:故事源', 'roleplay'])
+  assert.deepEqual(views, ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:剧本', 'dir:故事源', 'roleplay'])
   assert.ok(viewsOf(slotsFor()).includes('habits'))
 })
 
@@ -133,9 +132,9 @@ test('隐藏过滤与「＋」面板：勾选项只在投影内', () => {
   const slots = slotsFor()
   const defs = projectedTabDefs({ slots, ctx: ctx() })
   assert.deepEqual(visibleTabDefs(defs, new Set(['chapters', 'settings'])).map((def) => def.view),
-    ['artifacts', 'knowledge-base', 'worldbook', 'dir:剧本', 'dir:日志', 'dir:故事源', 'habits', 'roleplay'])
+    ['artifacts', 'knowledge-base', 'worldbook', 'dir:剧本', 'dir:故事源', 'habits', 'roleplay'])
   const panel = projectedPanelTabs(slots, TAB_REGISTRY, ctx())
-  assert.ok(panel.some((item) => item.view === 'chapters' && item.label === '正文'))
+  assert.ok(panel.some((item) => item.view === 'chapters' && item.label === '故事'))
   assert.ok(panel.every((item) => item.view !== 'settings'))
   // 体裁裁剪：世界书目录被排除后，正文/世界书页签按 visibleWhen 消失
   const genre = projectedTabDefs({ slots, ctx: ctx({ brief: {}, briefGenre: { excludedPages: ['worldbook', 'entries'] } }) }).map((def) => def.view)
@@ -210,12 +209,11 @@ test('渲染插座：app.js 的 VIEW_RENDERERS 覆盖全部注册名', () => {
 
 test('词表映射原样保真：PAGE_TO_DIR_LOCAL/READONLY_DIRS/DIR_ORDER/DIR_LABELS', () => {
   assert.deepEqual({ ...PAGE_TO_DIR_LOCAL }, { chapters: '正文', write: '正文', worldbook: '世界书', entries: '世界书', script: '剧本' })
-  assert.deepEqual([...DIR_ORDER], ['正文', '世界书', '剧本', '日志'])
+  assert.deepEqual([...DIR_ORDER], ['正文', '世界书', '剧本'])
   assert.deepEqual([...RETIRED_DIRS], ['大纲', '构思', '资料', '约束'])
-  assert.ok(READONLY_DIRS.has('日志'))
-  assert.equal(READONLY_DIRS.size, 1)
+  assert.equal(READONLY_DIRS.size, 0)
   assert.equal(DIR_LABELS['故事源'], '故事源')
-  assert.equal(DIR_LABELS['正文'], '正文')
+  assert.equal(DIR_LABELS['正文'], '故事')
   assert.deepEqual([...DEFAULT_HIDDEN_TABS], ['dir:大纲', 'dir:构思', 'dir:资料', 'dir:约束'])
   assert.ok(creatableDirNames(['正文', '世界书']).some((item) => item.dir === '剧本'))
   for (const entry of TAB_REGISTRY) {

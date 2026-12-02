@@ -1,0 +1,673 @@
+{
+  "spec": "openstory.acceptance-status/v1",
+  "modules": {
+    "habits": {
+      "at": "2026-11-30T03:25:36.829Z",
+      "mode": {
+        "http": true,
+        "ui": true
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": true,
+        "B5": true,
+        "F1": true,
+        "F2": true,
+        "F3": true,
+        "F4": true,
+        "U1": true,
+        "U2": true,
+        "T1": true
+      },
+      "failures": []
+    },
+    "agent-runtime": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "agentbar": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": true,
+        "F4": true,
+        "U1": true,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "analysis": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "artifacts": {
+      "at": "2026-11-30T09:07:46.751Z",
+      "mode": {
+        "http": true,
+        "ui": true
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": true,
+        "B5": true,
+        "F1": true,
+        "F2": true,
+        "F3": true,
+        "F4": true,
+        "U1": true,
+        "U2": true,
+        "T1": true
+      },
+      "failures": []
+    },
+    "chapters": {
+      "at": "2026-11-30T03:25:36.829Z",
+      "mode": {
+        "http": true,
+        "ui": true
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": true,
+        "B5": true,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": true,
+        "U2": true,
+        "T1": true
+      },
+      "failures": []
+    },
+    "deduce": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "exchange": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "fact": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "imagegen": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "knowledge": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "knowledge-base": {
+      "at": "2026-11-30T06:53:20.174Z",
+      "mode": {
+        "http": true,
+        "ui": true
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": true,
+        "B5": true,
+        "F1": true,
+        "F2": true,
+        "F3": true,
+        "F4": true,
+        "U1": true,
+        "U2": true,
+        "T1": true
+      },
+      "failures": []
+    },
+    "knowledge-runtime": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "library": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": true,
+        "F4": true,
+        "U1": true,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "log": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "media": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "prose": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "roleplay": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "script": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "storage": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "storysource": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "text": {
+      "at": "2026-11-30T03:25:27.605Z",
+      "mode": {
+        "http": false,
+        "ui": false
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": null,
+        "B5": null,
+        "F1": true,
+        "F2": true,
+        "F3": null,
+        "F4": true,
+        "U1": null,
+        "U2": null,
+        "T1": true
+      },
+      "failures": []
+    },
+    "worldbook": {
+      "at": "2026-11-30T06:53:23.104Z",
+      "mode": {
+        "http": true,
+        "ui": true
+      },
+      "verdict": "pass",
+      "results": {
+        "D1": true,
+        "D2": true,
+        "D3": true,
+        "D4": true,
+        "D5": true,
+        "D6": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": true,
+        "B5": true,
+        "F1": true,
+        "F2": true,
+        "F3": true,
+        "F4": true,
+        "U1": true,
+        "U2": true,
+        "T1": true
+      },
+      "failures": []
+    }
+  },
+  "at": "2026-11-30T09:07:46.751Z"
+}

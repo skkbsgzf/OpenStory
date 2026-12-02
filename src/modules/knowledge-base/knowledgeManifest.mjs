@@ -17,6 +17,17 @@ function mapping(value) {
   return object(value) && Object.values(value).every((item) => typeof item === 'string')
 }
 
+/** 库分类来自 manifest；文档 tags 只是文档标签，不参与分类推导。 */
+export function normalizeKnowledgeClassification(value = {}) {
+  const input = object(value) ? value : {}
+  const category = typeof input.category === 'string' ? input.category.trim() : ''
+  const categories = [...new Set([
+    ...(category ? [category] : []),
+    ...(Array.isArray(input.categories) ? input.categories.filter((item) => typeof item === 'string').map((item) => item.trim()).filter(Boolean) : [])
+  ])]
+  return Object.freeze({ category, categories: Object.freeze(categories) })
+}
+
 export function validateKnowledgeBaseManifest(raw) {
   if (!object(raw)) return fail('manifest 必须是对象')
   const errors = []
@@ -30,6 +41,9 @@ export function validateKnowledgeBaseManifest(raw) {
   if (!safeRelative(raw.documentEntry) || !/\.(?:md|markdown)$/iu.test(String(raw.documentEntry))) errors.push('documentEntry 必须是库内 Markdown 相对路径')
   if (!strings(raw.formats) || !raw.formats.every((item) => /^\.[a-z0-9]+$/iu.test(item))) errors.push('formats 必须是扩展名数组')
   if (!strings(raw.exclude) || !raw.exclude.every(safeRelative)) errors.push('exclude 必须是安全相对路径/glob')
+  if (raw.category !== undefined && (typeof raw.category !== 'string' || !raw.category.trim())) errors.push('category 必须是非空字符串')
+  if (raw.categories !== undefined && !strings(raw.categories)) errors.push('categories 必须是非空字符串数组')
+  const classification = normalizeKnowledgeClassification(raw)
   const retrieval = raw.retrievalDefaults
   if (!object(retrieval) || !Number.isInteger(retrieval.topK) || retrieval.topK < 1 || retrieval.topK > 50
     || !Number.isFinite(retrieval.minScore) || retrieval.minScore < 0 || retrieval.minScore > 1
@@ -45,6 +59,7 @@ export function validateKnowledgeBaseManifest(raw) {
       schema: KNOWLEDGE_BASE_SPEC, schemaVersion: 1,
       id: raw.id, name: raw.name.trim(), version: raw.version, vendor: raw.vendor.trim(), license: raw.license,
       documentEntry: String(raw.documentEntry).replaceAll('\\', '/'),
+      classification,
       formats: [...raw.formats], exclude: [...raw.exclude],
       retrievalDefaults: Object.freeze({ ...retrieval }),
       tagMap: Object.freeze({ ...raw.tagMap }), nodeMap: Object.freeze({ ...raw.nodeMap }), edgeMap: Object.freeze({ ...raw.edgeMap })

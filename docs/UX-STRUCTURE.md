@@ -49,11 +49,18 @@
 
 ## 二、浮层宪法（OS-48，不可协商）
 
-1. 左栏（`ref-col`）/ 右栏（`analyze-col`）/ Agent 列是**绝对定位浮层**，不挤占正文流；
-   正文恒居中。禁止 `.with-analyze` 式魔法数 padding 回潮（门禁 S3.2 机械检查）。
-2. 浮层内容 = 卡片堆叠：`.ref-mod` / `.analyze-sec`，一律 `surface-card + shadow-card`，
+1. 左栏（`ref-col`）/ 右栏（`workbench-rail`，旧名 `analyze-panel`／`analyze-col`）/ Agent 列是
+   **绝对定位浮层**，不挤占正文流；正文恒居中。禁止 `.with-analyze` 式魔法数 padding 回潮（门禁 S3.2 机械检查）。
+   右栏让位宽度取 `--rail-w`（OS-251），三处硬编码收成一枚令牌。
+2. 浮层内容 = 卡片堆叠：`.ref-mod` / `.analyze-sec` / `.rail-card`，一律 `surface-card + shadow-card`，
    无明显框线（类纸）。阴影在卡片上，不在栏容器上（OS-49）。
 3. 开关就地生效，不整页重绘。
+4. 右栏可整体收起（OS-251）：头部 `.rail-collapse`（仿 `.agent-collapse`）把栏收起，
+   状态落库内 `ui-state.workbenchRailCollapsed`。**收起＝完全不占位**——摘掉 `has-analyze`，
+   300px 让位还给正文，纸面回到「右栏从未打开过」的默认布局；展开态与改造前逐像素一致。
+   展开入口是页头已有的分析键（`.doc-drawer-btn`），所以收起后不留窄条。
+   小说正文与剧本页挂同一容器；卡片按 `views` 过滤（分析卡只服务小说正文，
+   剧本页卡集留给 OS-252 的 `railCard` 钩子）。≤1000px 右栏是纯覆盖抽屉，收起/展开都不位移正文。
 
 ## 三、组件约定（CSS 单一真源 = index.html `:root` 令牌）
 

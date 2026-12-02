@@ -94,11 +94,11 @@ test('激活上下文：记录依赖句柄，贡献白名单不收未知字段',
   assert.equal(validateModuleContribution(manifest('alpha'), { capabilities: { 'alpha.run': { run() {} } }, rogue: {} }).ok, false)
 })
 
-test('生产能力图：23 个内置入口全部真实激活，八内核贡献完整且零图问题', async () => {
+test('生产能力图：22 个内置入口全部真实激活，八内核贡献完整且零图问题', async () => {
   assert.deepEqual(CAPABILITY_SNAPSHOT.issues, [])
   const result = await activateModules({ snapshot: CAPABILITY_SNAPSHOT, manifests: MODULE_MANIFESTS })
   assert.deepEqual(result.activated.map((item) => item.id), MODULE_MANIFESTS.map((item) => item.id))
-  assert.equal(result.activated.length, 23)
+  assert.equal(result.activated.length, 22)
   assert.deepEqual(
     result.activated.filter((item) => MODULE_MANIFESTS.find((manifest) => manifest.id === item.id)?.class === 'kernel')
       .flatMap((item) => Object.keys(item.contribution.capabilities)).sort(),

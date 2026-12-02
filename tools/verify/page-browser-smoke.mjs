@@ -18,7 +18,8 @@ const arg = (name, fallback = '') => {
 }
 const out = resolve(arg('out', join(tmpdir(), `openstory-browser-smoke-${Date.now()}`)))
 const only = arg('page')
-const pages = only ? PAGE_MATRIX.filter((item) => item.id === only) : PAGE_MATRIX
+const shuihuDemo = only === 'knowledge-base-shuihu-demo' || process.argv.includes('--shuihu-demo')
+const pages = only ? PAGE_MATRIX.filter((item) => item.id === only) : PAGE_MATRIX.filter((item) => item.id !== 'knowledge-base-shuihu-demo')
 if (!pages.length) throw new Error(`未知页面：${only}`)
 await mkdir(join(out, 'screenshots'), { recursive: true })
 
@@ -167,7 +168,7 @@ try {
     browser = await launchCdpBrowser()
     for (const item of pages) await runPage(browser, item)
     return null
-  }, { defaultRoot: pages.some((item) => item.scope === 'library'), localModule: pages.some((item) => item.setup === 'local-module'), knowledge: pages.some((item) => item.id.startsWith('knowledge-base')) })
+  }, { defaultRoot: pages.some((item) => item.scope === 'library'), localModule: pages.some((item) => item.setup === 'local-module'), knowledge: pages.some((item) => item.id.startsWith('knowledge-base')), scriptedRetrieval: pages.some((item) => item.id.startsWith('knowledge-base')), shuihuKnowledge: shuihuDemo })
 } catch (error) {
   browserError = String(error?.message ?? error)
   console.error(`✗ 浏览器 smoke 启动/执行失败：${browserError}`)
@@ -186,6 +187,9 @@ const manifest = {
   spec: PAGE_MATRIX_SPEC.replace('matrix', 'report'), startedAt,
   finishedAt: new Date().toISOString(), repo: REPO, origin: fixtureOrigin,
   total: pages.length, pass: steps.length - failed, fail: failed, skipped: 0, unexpectedRequests: unexpected,
+  knowledgePack: shuihuDemo ? 'shuihu-10ch' : null,
+  retrievalMode: fixture?.retrievalMode || 'none',
+  semanticModelVerified: false,
   browserError, steps
 }
 await writeFile(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf-8')

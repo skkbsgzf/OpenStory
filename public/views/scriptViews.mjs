@@ -70,12 +70,14 @@ export function scriptCastHtml({ blocks, esc } = {}) {
 export function scriptViewHtml({
   currentName, dir = '剧本', label = dir, work = {}, stats = null, body = '',
   modules = [], refModulesHtml, flowError,
-  esc, formatAt, formatBytes, analysisOn = true, analysisAttrs = ''
+  esc, formatAt, formatBytes, analysisOn = true, analysisAttrs = '', genreSwitch = ''
 } = {}) {
   const html = esc ?? ((value) => String(value ?? ''))
   const bytes = formatBytes ?? ((value) => String(value ?? ''))
   const stamp = formatAt ?? ((value) => String(value ?? ''))
   const sc = work.loaded && stats ? stats(work.text) : null
+  // 正文首行已有 H1 时，页头不再重复同一个标题（与故事页同规则）
+  const hasH1 = /^\s*#\s+/mu.test(String(work.text || ''))
   const meta = sc
     ? `<span class="b">${sc.acts} 幕</span><span class="docline-sep">·</span><span>${sc.scenes} 场</span><span class="docline-sep">·</span><span>${sc.lines} 句台词</span><span class="docline-sep">·</span><span id="dir-chars">${sc.chars} 字</span>${sc.cast.length ? `<span class="docline-sep">·</span><span class="count">出场：${html(sc.cast.join('、'))}</span>` : ''}`
     : `<span id="dir-chars">${(work.text || '').length} 字</span>`
@@ -85,23 +87,6 @@ export function scriptViewHtml({
   const content = work.loaded
     ? body
     : `<div class="empty-state"><h2>${html(label)}</h2><p>还没有剧本——左侧新建一个，或选已有文件。</p></div>`
-  const fileRows = (work.files || []).map((item) => `<button class="ch-row${item.file === work.file ? ' on' : ''}" data-dirfile-pick="${html(item.file)}" title="${html(item.file)}">
-      <span class="no">${html(String(item.name || '').slice(0, 2))}</span>
-      <span class="tt">${html(String(item.name || '').replace(/\.md$/u, ''))}</span>
-      <span class="sz">${bytes(item.size)}</span>
-    </button>`).join('')
-  const aside = refModulesHtml
-    ? refModulesHtml({ modules, prepend: `<section class="ref-mod">
-        <div class="ref-mod-head"><span class="rm-toggle">剧本<span class="count">${(work.files || []).length}</span></span></div>
-        <div class="sc-file-list">
-          ${fileRows || '<div class="nav-empty">还没有剧本</div>'}
-          <div class="sc-new-row">
-            <input class="file-input" id="dirfile-new-name" placeholder="新剧本.md" value="">
-            <button class="btn-ghost" data-action="dirfile-new">新建</button>
-          </div>
-        </div>
-      </section>` })
-    : ''
   return `<div class="doc-workspace doc-workspace-sticky">
     <header class="doc-head doc-head-immersive">
       <div class="docline">
@@ -111,29 +96,44 @@ export function scriptViewHtml({
         <span class="docline-sep">·</span>
         ${meta}
         <span class="sp"></span>
+        ${genreSwitch}
         <span class="doc-autosave" id="doc-autosave"></span>
-        <button class="doc-drawer-btn" data-action="refcol-toggle" title="左侧栏（文件/人物/图谱）" aria-label="左侧栏">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6h11M2.5 10h11" stroke="currentColor" stroke-width="1.4"/></svg>
-        </button>
-        <button class="doc-drawer-btn" data-action="analyze-toggle"${analysisAttrs ? `${analysisAttrs} aria-label="分析"` : ` title="分析本剧" aria-label="分析"${analysisOn ? '' : ' hidden'}`}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.6A5.4 5.4 0 0 1 13.4 8H8z" fill="currentColor"/></svg></button>
         <button class="doc-icon" data-action="script-more" title="剧本设置（自动排版 / 角色配色 / 互转）" aria-label="剧本设置">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="3.4" cy="8" r="1.35" fill="currentColor"/><circle cx="8" cy="8" r="1.35" fill="currentColor"/><circle cx="12.6" cy="8" r="1.35" fill="currentColor"/></svg>
         </button>
       </div>
       <div class="doc-title-row">
-        <h1 class="doc-title">${html(work.file ? work.file.split('/').pop().replace(/\.md$/u, '') : label)}</h1>
+        ${hasH1 ? '' : `<h1 class="doc-title">${html(work.file ? work.file.split('/').pop().replace(/\.md$/u, '') : label)}</h1>`}
         ${work.savedAt ? `<span class="saved-chip">已保存 · ${stamp(work.savedAt)}</span>` : ''}
       </div>
     </header>
+    <aside class="workbench-rail analyze-panel" id="analyze-panel"></aside>
     <div class="chapter-grid">
-    <aside class="ref-col sc-side" id="ref-col">
-      ${aside}
-    </aside>
       ${flowError ? flowError(work.error) : ''}
       <div class="doc-scroll" id="doc-scroll">
         <div class="chapter-editor-col">${work.loading && !work.loaded ? '<div class="loading">正在读取…</div>' : content}</div>
       </div>
-      <aside class="analyze-panel" id="analyze-panel"></aside>
     </div>
   </div>`
+}
+
+/** 剧本文件卡（右栏插件）：列表＋新建行，与故事页「章节」卡同形。 */
+export function scriptFilesCardHtml(work = {}, { esc, formatBytes } = {}) {
+  const html = esc ?? ((value) => String(value ?? ''))
+  const bytes = formatBytes ?? ((value) => String(value ?? ''))
+  const rows = (work.files || []).map((item, index) => `<button class="ch-row${item.file === work.file ? ' on' : ''}" data-dirfile-pick="${html(item.file)}" title="${html(item.file)}">
+      <span class="no">${String(index + 1).padStart(2, '0')}</span>
+      <span class="tt">${html(String(item.name || '').replace(/\.md$/u, ''))}</span>
+      <span class="sz">${bytes(item.size)}</span>
+    </button>`).join('')
+  return `<section class="ref-mod" data-open="1">
+    <div class="ref-mod-head"><span class="rm-title">剧本</span><span class="rm-badge">${(work.files || []).length}</span></div>
+    <div class="ref-mod-body">
+      <div class="sc-file-list">${rows || '<div class="nav-empty">还没有剧本</div>'}</div>
+      <div class="sc-new-row">
+        <input class="file-input" id="dirfile-new-name" placeholder="新剧本.md" value="">
+        <button class="btn-ghost" data-action="dirfile-new">新建</button>
+      </div>
+    </div>
+  </section>`
 }

@@ -116,7 +116,10 @@ const rootStrays = rootEntries.filter((name) => {
   if (ROOT_FILES.has(name) || ROOT_DIRS.has(name)) return false
   // 隐藏的 git 元数据、工具缓存与运行时日志不算布局条目（由别的门禁/纪律管）；
   // .daemon-<port>.log / .daemon-<port>.err.log 是 daemon 运行时产物，不起服务就不是布局的一部分。
+  // 其它 AI 工具的本地备忘目录（非本仓资产，已进 .gitignore）：与 .git/.cache 同类，
+  // 按「点开头的非本仓工具目录」统一豁免，不逐个点名（点名会把工具名写进产品源码）。
   if (['.git', '.cache', '.ua'].includes(name)) return false
+  if (/^\.[a-z][a-z0-9-]*$/u.test(name) && !ROOT_DIRS.has(name)) return false
   if (/^\.daemon-\d+(\.err)?\.log$/u.test(name)) return false
   return true
 })

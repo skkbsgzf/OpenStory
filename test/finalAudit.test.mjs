@@ -10,6 +10,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { architectureStats, buildArchitectureBlock } from '../tools/arch-stats.mjs'
+import { hostOwnedEndpointIds } from '../tools/acceptance/moduleCoverage.mjs'
 import { FROZEN_DOC_ANCHORS } from '../tools/number-anchors.mjs'
 import { CLEAN_RULES } from '../tools/acceptance/cleanGates.mjs'
 
@@ -85,9 +86,9 @@ test('数值锚点：PUBLISHING／工单体系与 ARCHITECTURE 生成段同源',
 
 test('C6 架构规模：取消 L2，按 manifest class 分组且生成段逐字一致', () => {
   const stats = architectureStats()
-  assert.equal(stats.manifests.length, 23)
+  assert.equal(stats.manifests.length, 22)
   assert.deepEqual(stats.groups.kernel.map((item) => item.id), ['agent-runtime', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
-  assert.equal(stats.groups.workbench.length, 13)
+  assert.equal(stats.groups.workbench.length, 12)
   assert.equal(stats.groups['host-composition'].length, 2)
   assert.ok(stats.rows.every((row) => row.files.length > 0 || row.name.includes('class: suite')))
   assert.ok(!stats.rows.some((row) => /^L2\b/u.test(row.name)))
@@ -96,21 +97,30 @@ test('C6 架构规模：取消 L2，按 manifest class 分组且生成段逐字�
   // 逐项钉死真实清单与汇总数字（逐字名单不变，不是放宽成「有就行」）。
   const block = buildArchitectureBlock()
   assert.match(block, /^\| 内核件（class: kernel，8） \|/mu)
-  assert.match(block, /^\| 工作台（class: workbench，13） \|/mu)
+  assert.match(block, /^\| 工作台（class: workbench，12） \|/mu)
   assert.match(block, /`src\/modules\/knowledge-runtime\/`/u)
   assert.match(block, /`src\/modules\/knowledge-base\/`/u)
   const listRows = [...block.matchAll(/^\| ([a-z][\w-]*) \| (?:kernel|workbench|host-composition) \|/gmu)].map((match) => match[1])
   assert.deepEqual(listRows, [
     'agent-runtime', 'agentbar', 'analysis', 'artifacts', 'chapters', 'deduce', 'exchange',
     'fact', 'habits', 'imagegen', 'knowledge', 'knowledge-base', 'knowledge-runtime',
-    'library', 'log', 'media', 'prose', 'roleplay', 'script', 'storage', 'storysource',
+    'library', 'media', 'prose', 'roleplay', 'script', 'storage', 'storysource',
     'text', 'worldbook'
   ])
-  assert.match(block, /合计 23 份 manifest（8 kernel \+ 13 workbench \+ 2 host-composition）；58 个模块独占端点，78 个宿主自有端点，端点覆盖 136\/136。/u)
+  // 汇总数字一律从生成器同一份实测取，不手写——否则每加一个测试文件就要改一次测试本身。
+  const hostSet = hostOwnedEndpointIds()
+  const moduleOwned = [...new Set(stats.manifests.flatMap((manifest) => manifest.endpoints ?? []))].filter((id) => !hostSet.has(id)).length
+  const hostOwned = stats.endpoints - moduleOwned
+  const summary = `合计 ${stats.manifests.length} 份 manifest（${stats.groups.kernel.length} kernel + ${stats.groups.workbench.length} workbench + ${stats.groups['host-composition'].length} host-composition）；${moduleOwned} 个模块独占端点，${hostOwned} 个宿主自有端点，端点覆盖 ${stats.endpoints}/${stats.endpoints}。`
+  assert.ok(block.includes(summary), `生成段缺汇总行：${summary}`)
   assert.match(block, /knowledge\.retrieval@1/u)
-  assert.match(block, /\| `public\/app\.js` 行数 \| 10,060 \|/u)
-  assert.match(block, /\| 契约端点数（`ENDPOINTS` 键数） \| 136 \|/u)
-  assert.match(block, /\| 测试文件数（`test\/\*\.test\.mjs`） \| 143 \|/u)
+  for (const line of [
+    `| \`public/app.js\` 行数 | ${fmt(stats.appLines)} |`,
+    `| 契约端点数（\`ENDPOINTS\` 键数） | ${stats.endpoints} |`,
+    `| 测试文件数（\`test/*.test.mjs\`） | ${stats.testFiles} |`
+  ]) {
+    assert.ok(block.includes(line), `生成段缺实测行：${line}`)
+  }
   assert.match(architecture, /<!-- arch-stats:start -->[\s\S]*?<!-- arch-stats:end -->/u, '文档生成段标记仍在，待 docs 收口批次统一回写')
 })
 

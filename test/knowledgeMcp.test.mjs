@@ -45,26 +45,58 @@ async function call(mcp, name, args) {
 async function fixtureKb(base) {
   const root = join(base, 'mcp-kb')
   await mkdir(join(root, 'docs'), { recursive: true })
-  await writeFile(join(root, 'knowledge.base.json'), JSON.stringify({ schema: 'openstory.knowledge-base@1', schemaVersion: 1, id: 'mcp-kb', name: 'MCP 知识库', version: '1.0.0', vendor: 'OpenStory', license: 'MIT', documentEntry: 'docs/index.md', formats: ['.md'], exclude: [], retrievalDefaults: { topK: 6, minScore: 0.3, budgetChars: 6000 }, tagMap: {}, nodeMap: {}, edgeMap: {} }))
+  await writeFile(join(root, 'knowledge.base.json'), JSON.stringify({ schema: 'openstory.knowledge-base@1', schemaVersion: 1, id: 'mcp-kb', name: 'MCP 知识库', category: '写作', categories: ['写作', '参考'], version: '1.0.0', vendor: 'OpenStory', license: 'MIT', documentEntry: 'docs/index.md', formats: ['.md'], exclude: [], retrievalDefaults: { topK: 6, minScore: 0.3, budgetChars: 6000 }, tagMap: {}, nodeMap: {}, edgeMap: {} }))
   await writeFile(join(root, 'docs/index.md'), '# 索引\n\nMCP 知识。')
   return root
 }
+
+test('OS-229 MCP：search 暴露 scope/libraryIds/categories，并原样转发全局诊断', async () => {
+  await withTempDaemon(async (fx) => {
+    const source = await fixtureKb(fx.base)
+    const preview = await previewKnowledgeLibrary({ root: source }, fx.env)
+    assert.equal(preview.ok, true, JSON.stringify(preview))
+    assert.equal((await registerKnowledgeLibrary({ previewId: preview.previewId, confirm: true }, fx.env)).ok, true)
+    const mcp = startMcp(fx.daemon.port, fx.env)
+    try {
+      const listed = await mcp.request('tools/list', {})
+      const searchTool = listed.result.tools.find((tool) => tool.name === 'openstory_knowledge_search')
+      assert.deepEqual(searchTool.inputSchema.properties.scope.enum, ['global', 'active'])
+      assert.equal(searchTool.inputSchema.properties.libraryIds.type, 'array')
+      assert.equal(searchTool.inputSchema.properties.categories.type, 'array')
+      const globalResult = await call(mcp, 'openstory_knowledge_search', { query: '知识', scope: 'global', libraryIds: ['mcp-kb'], categories: ['写作'] })
+      assert.equal(globalResult.isError, true)
+      assert.match(globalResult.content[0].text, /PLUGIN_DEGRADED|RUNTIME_MISSING|RUNTIME_CRASHED|INDEX_NOT_READY/u)
+      const invalid = await mcp.request('tools/call', { name: 'openstory_knowledge_search', arguments: { query: '知识', libraryId: 'mcp-kb', libraryIds: ['mcp-kb'] } })
+      assert.equal(invalid.error, undefined)
+      assert.equal(invalid.result.isError, true)
+      assert.match(invalid.result.content[0].text, /INVALID_ENTRY/u)
+    } finally { await mcp.close() }
+  })
+})
 
 test('OS-229 MCP：知识库 list/read 成功；search 在 runtime 未就绪时类型化降级', async () => {
   await withTempDaemon(async (fx) => {
     const source = await fixtureKb(fx.base)
     const preview = await previewKnowledgeLibrary({ root: source }, fx.env)
-    await registerKnowledgeLibrary({ previewId: preview.previewId, confirm: true }, fx.env)
+    assert.equal(preview.ok, true, JSON.stringify(preview))
+    const registered = await registerKnowledgeLibrary({ previewId: preview.previewId, confirm: true }, fx.env)
+    assert.equal(registered.ok, true, JSON.stringify(registered))
+    const current = await (await import('../src/modules/knowledge-base/knowledgeLibraryStore.mjs')).readKnowledgeLibraries(fx.env)
+    assert.deepEqual(current.table.libraries[0].classification, { category: '写作', categories: ['写作', '参考'] })
     const mcp = startMcp(fx.daemon.port, fx.env)
     try {
       const listed = payload(await call(mcp, 'openstory_knowledge_libraries', {}))
       assert.equal(listed.libraries.length, 1)
       assert.equal(listed.libraries[0].root, undefined)
+      assert.equal(listed.libraries[0].classification.category, '写作')
+      assert.deepEqual(listed.libraries[0].classification.categories, ['写作', '参考'])
       const read = payload(await call(mcp, 'openstory_knowledge_read', { libraryId: 'mcp-kb', documentRef: 'docs/index.md' }))
       assert.equal(read.document.ref, 'docs/index.md')
+      assert.deepEqual(read.classification, { category: '写作', categories: ['写作', '参考'] })
+      assert.deepEqual(read.document.tags, [])
       const search = await call(mcp, 'openstory_knowledge_search', { query: '知识' })
       assert.equal(search.isError, true)
-      assert.match(search.content[0].text, /PLUGIN_DEGRADED|RUNTIME_MISSING|INDEX_NOT_READY/u)
+      assert.match(search.content[0].text, /PLUGIN_DEGRADED|RUNTIME_MISSING|RUNTIME_CRASHED|INDEX_NOT_READY/u)
       const escape = await call(mcp, 'openstory_knowledge_read', { libraryId: 'mcp-kb', documentRef: '../secret.md' })
       assert.equal(escape.isError, true)
       assert.match(escape.content[0].text, /PATH_ESCAPE/u)

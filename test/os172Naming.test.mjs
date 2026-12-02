@@ -32,7 +32,7 @@ test('OS-172/OS-205 当前命名表、manifest 页面名与模块显示名四向
   const result = auditNamingConsistency()
   assert.equal(result.ok, true, result.violations.join('; '))
   // OS-205：模块页签名只从 manifest 取，12 个模块行不再存第二份 tab/panelLabel。
-  for (const id of ['chapters', 'worldbook', 'script', 'storysource', 'roleplay', 'habits', 'log',
+  for (const id of ['chapters', 'worldbook', 'script', 'storysource', 'roleplay', 'habits',
     'artifacts', 'analysis', 'imagegen', 'knowledge', 'exchange']) {
     const row = NAMING_TABLE.find((item) => item.id === id)
     assert.equal(row?.tab, null, `${id} 的 tab 列必须留空`)
@@ -56,7 +56,7 @@ test('OS-172 目录名退回旧名时四名一致门禁必须报红', () => {
   const naming = NAMING_TABLE.map((row) => row.id === 'worldbook' ? { ...row, dir: '参考' } : row)
   const result = auditNamingConsistency({ naming })
   assert.equal(result.ok, false)
-  assert.ok(result.violations.includes('worldbook: 目录与 manifest 页面名/入口名不一致'))
+  assert.ok(result.violations.includes('worldbook: 显示名与 manifest 页面名不一致'))
 })
 
 test('OS-189 谱系门禁：整文件豁免已取消，出处逐行放行、一次性升级单独放行，其余旧名报红', () => {

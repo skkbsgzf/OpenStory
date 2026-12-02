@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { canonicalKnowledgeRoot, normalizeDocumentRef, resolveKnowledgeDocument } from '../src/modules/knowledge-base/knowledgePaths.mjs'
@@ -82,6 +82,21 @@ test('扫描：tags/双链/反链/revision；源树字节不变', async () => {
   } finally { await rm(base, { recursive: true, force: true }) }
 })
 
+test('扫描错误可见：符号链接进 errors，普通读取失败进 warnings，不静默少文档', async (t) => {
+  if (process.platform === 'win32') return t.skip('symlink 需要 Windows 特权；POSIX CI 覆盖')
+  const { base, root } = await fixture()
+  try {
+    const loaded = await loadKnowledgeManifest(root)
+    assert.equal(loaded.ok, true)
+    await symlink(join(root, 'docs/index.md'), join(root, 'docs/link.md'))
+    const scanned = await scanKnowledgeDocuments(root, loaded.manifest)
+    assert.equal(scanned.ok, false)
+    assert.equal(scanned.errors.some((error) => error.code === 'PATH_ESCAPE'), true)
+    assert.equal(scanned.warnings.length, 0, 'PATH_ESCAPE 是拒绝级错误，不降为 warning')
+    assert.equal(scanned.files.some((file) => file.ref === 'docs/link.md'), false)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
 test('清单：preview 零写入、confirm 登记、启停/切换/定制与 active 不变量', async () => {
   const { base, root, testEnv } = await fixture()
   try {
@@ -122,6 +137,67 @@ test('预览后内容漂移拒绝；坏清单不覆盖', async () => {
     assert.equal((await readKnowledgeLibraries(testEnv)).code, 'KNOWLEDGE_LIBRARY_CORRUPT')
     assert.equal((await createEmptyKnowledgeLibrary({ id: 'empty', root }, testEnv)).code, 'KNOWLEDGE_LIBRARY_CORRUPT')
     assert.deepEqual(await readFile(path), before)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('空库脚手架：真正创建 manifest/documentEntry，写清单且不覆盖已有文件', async () => {
+  const { base, testEnv } = await fixture()
+  try {
+    const emptyRoot = join(base, 'empty-kb')
+    await mkdir(emptyRoot)
+    const created = await createEmptyKnowledgeLibrary({ id: 'empty', name: '空库', root: emptyRoot, category: '写作', categories: [' 写作 ', ' 技法 '] }, testEnv)
+    assert.equal(created.ok, true, JSON.stringify(created))
+    const manifestRaw = JSON.parse(await readFile(join(emptyRoot, 'knowledge.base.json'), 'utf8'))
+    assert.equal(manifestRaw.documentEntry, 'docs/index.md')
+    assert.equal(manifestRaw.category, '写作')
+    assert.deepEqual(manifestRaw.categories, ['写作', '技法'])
+    assert.match(await readFile(join(emptyRoot, 'docs/index.md'), 'utf8'), /# 空库/u)
+    const table = await readKnowledgeLibraries(testEnv)
+    const record = table.table.libraries.find((item) => item.id === 'empty')
+    assert.equal(record.manifestSha256.length, 64)
+    assert.ok(record.contentRevision)
+    assert.deepEqual(publicKnowledgeLibrary(record).classification, { category: '写作', categories: ['写作', '技法'] })
+    const beforeManifest = await readFile(join(emptyRoot, 'knowledge.base.json'))
+    const beforeDocument = await readFile(join(emptyRoot, 'docs/index.md'))
+    const collision = await createEmptyKnowledgeLibrary({ id: 'collision', root: emptyRoot }, testEnv)
+    assert.equal(collision.ok, false)
+    assert.deepEqual(await readFile(join(emptyRoot, 'knowledge.base.json')), beforeManifest)
+    assert.deepEqual(await readFile(join(emptyRoot, 'docs/index.md')), beforeDocument)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('空库脚手架：documentEntry 冲突时回滚本轮 manifest，不覆盖源文件', async () => {
+  const { base, testEnv } = await fixture()
+  try {
+    const root = join(base, 'collision-kb')
+    await mkdir(join(root, 'docs'), { recursive: true })
+    const document = Buffer.from('# 作者原文\n')
+    await writeFile(join(root, 'docs/index.md'), document)
+    const result = await createEmptyKnowledgeLibrary({ id: 'collision', root }, testEnv)
+    assert.equal(result.ok, false)
+    assert.deepEqual(await readFile(join(root, 'docs/index.md')), document)
+    await assert.rejects(stat(join(root, 'knowledge.base.json')), { code: 'ENOENT' })
+    assert.equal((await readKnowledgeLibraries(testEnv)).table.libraries.length, 0)
+  } finally { await rm(base, { recursive: true, force: true }) }
+})
+
+test('分类：category/categories 归一、旧 manifest 兼容、非法类型拒绝；tags 不参与', async () => {
+  const { base, root, testEnv } = await fixture()
+  try {
+    const legacy = validateKnowledgeBaseManifest(manifest)
+    assert.equal(legacy.ok, true)
+    assert.deepEqual(legacy.manifest.classification, { category: '', categories: [] })
+    assert.equal(validateKnowledgeBaseManifest({ ...manifest, category: 1 }).ok, false)
+    assert.equal(validateKnowledgeBaseManifest({ ...manifest, categories: ['ok', 1] }).ok, false)
+    await writeFile(join(root, 'knowledge.base.json'), JSON.stringify({ ...manifest, category: ' 修仙 ', categories: [' 修仙 ', '写作', '写作'] }))
+    const loaded = await loadKnowledgeManifest(root)
+    assert.equal(loaded.ok, true)
+    const scanned = await scanKnowledgeDocuments(root, loaded.manifest)
+    assert.deepEqual(scanned.classification, { category: '修仙', categories: ['修仙', '写作'] })
+    assert.deepEqual(scanned.files.find((file) => file.ref === 'docs/剑修.md').tags, ['人物/剑修'])
+    const preview = await previewKnowledgeLibrary({ root }, testEnv)
+    assert.equal(preview.ok, true)
+    assert.deepEqual(preview.preview.manifest.classification, scanned.classification)
   } finally { await rm(base, { recursive: true, force: true }) }
 })
 

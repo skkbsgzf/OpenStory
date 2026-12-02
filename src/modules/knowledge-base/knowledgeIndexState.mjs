@@ -13,5 +13,10 @@ export function deriveKnowledgeIndexState(index = emptyKnowledgeIndex(), { conte
   return { ...index, status: 'fresh' }
 }
 export function validateKnowledgeIndexState(value) {
-  return value && KNOWLEDGE_INDEX_STATES.includes(value.status)
+  return Boolean(value && KNOWLEDGE_INDEX_STATES.includes(value.status)
+    && (value.contentRevision === null || typeof value.contentRevision === 'string')
+    && (value.indexHash === null || typeof value.indexHash === 'string')
+    && (value.runtimeVersion === null || typeof value.runtimeVersion === 'string')
+    && (value.builtAt === null || typeof value.builtAt === 'string')
+    && (value.error === null || typeof value.error === 'string'))
 }

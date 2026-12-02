@@ -438,7 +438,7 @@ export function analyzeChapter(source, { paragraphs = null, habits = null } = {}
           severity: 'high',
           label: `禁用词「${word}」`,
           excerpt: word,
-          detail: `习惯表禁用词，出现 ${hits.length} 次——按你自己定的规矩，换成具体说法或删掉。`,
+          detail: `习惯表禁用词，出现 ${hits.length} 次——按你自己定的规矩，换成具体说法或删掉。（来源：习惯/habits.json · bannedWords）`,
           paragraph: hits[0],
           paragraphs: hits
         })

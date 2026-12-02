@@ -159,10 +159,30 @@ export const systemEndpoints = {
     path: '/api/artifacts',
     // 产物的全库只读盘点：按顶层目录分组的文本文件清单（深度≤3，跳过 .openstory/隐藏，≤1000 个）
     // ＋版本与历史（groups[].history：.history/ 的 bak/deleted 档按原文件归组）＋totals（files/bytes/histories）。
+    // 每个文件带 chars（小说软件口径字数：标点算、空白不算）。
     // 只看不写——写归各工作面；恢复版本＝客户端 GET 历史档＋PUT 原文件（chapter 通道）。
     request: { query: { root: 'string' } },
     response: { ok: 'true', groups: 'array', totals: 'object' },
     errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'INVALID_ENTRY', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
+  },
+
+  artifactsFile: {
+    method: 'GET',
+    path: '/api/artifacts/file',
+    // 单个文件的版本链（产物与版本中心）：当前字数/大小/mtime ＋ changelog 版本与 .history 档合并时间线。
+    // source=log 的版本带 diff 与 afterHash（可走 /api/log/restore 恢复）；source=history 的版本可整档恢复。
+    request: { query: { root: 'string', file: 'string' } },
+    response: { ok: 'true', file: 'object', versions: 'array' },
+    errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'INVALID_ENTRY', 'NOT_FOUND', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
+  },
+
+  artifactsRecent: {
+    method: 'GET',
+    path: '/api/artifacts/recent',
+    // 跨模块最近修改（每个文件取最新一条 changelog），带字数与字数增量——左栏「最近修改」用。
+    request: { query: { root: 'string', limit: 'string?' } },
+    response: { ok: 'true', items: 'array', truncated: 'boolean' },
+    errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
 
   kbStatusGet: {
@@ -323,6 +343,32 @@ export const systemEndpoints = {
     request: { body: { text: 'object?', embedding: 'object?' } },
     response: { ok: 'true', config: 'object', path: 'string' },
     errors: ['INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED', 'NO_COURTYARD']
+  },
+
+  analysisStateGet: {
+    method: 'GET',
+    path: '/api/analysis/state',
+    // 分析结果落库内本地文件（.openstory/analysis/），刷新/换设备不丢；带 textHash 判定是否过期。
+    request: { query: { root: 'string', file: 'string' } },
+    response: { ok: 'true', state: 'object' },
+    errors: ['NOT_FOUND']
+  },
+
+  analysisStatePut: {
+    method: 'PUT',
+    path: '/api/analysis/state',
+    request: { body: { root: 'string', file: 'string', textHash: 'string', modules: 'object' } },
+    response: { ok: 'true', state: 'object' },
+    errors: ['INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED']
+  },
+
+  analysisRun: {
+    method: 'POST',
+    path: '/api/analysis/run',
+    // 智能分析短任务（编辑点评/OOC/剧情提案）：一律进全局任务中心，任务球可见。
+    request: { body: { root: 'string', module: 'string', label: 'string?', prompt: 'string', maxTokens: 'number?' } },
+    response: { ok: 'true', jobId: 'string', async: 'boolean' },
+    errors: ['INVALID_ENTRY', 'PROVIDER_UNAVAILABLE']
   },
 
   providerProbe: {

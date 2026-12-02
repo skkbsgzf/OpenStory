@@ -275,50 +275,107 @@ export function ssChartFallbackHtml(layout, chart, message, { esc }) {
 }
 
 
-/* ---------- 产物（artifacts，OS-161）纯视图 ---------- */
+/* ---------- 产物（artifacts，OS-161；OS-257 版本中心）纯视图 ---------- */
 
-export function artifactsHtml({ current, inventory, groupLabel, formatBytes, formatAt, flowError, esc }) {
+export function artifactsHtml({
+  current, inventory, recent = [], versions = [], versionFile = '', versionInfo = null,
+  versionTab = 'preview', selectedAt = '', versionLoading = false, versionError = '',
+  groupLabel, formatBytes, formatAt, flowError, esc, renderMarkdown
+}) {
   if (!current) return needLibraryHtml()
   if (inventory.loading) return '<div class="loading">正在盘点全库产物…</div>'
   const totals = inventory.totals || { files: 0, bytes: 0, histories: 0 }
-  const historyItem = inventory.groups.flatMap((group) => group.history ?? []).find((item) => item.file === inventory.previewFile)
-  const groupCards = inventory.groups.map((group) => {
-    const label = groupLabel(group.dir)
-    const rows = group.files.map((file) => `
-      <button class="artifact-row${file.file === inventory.previewFile ? ' on' : ''}" data-action="artifact-preview" data-file="${esc(file.file)}">
-        <span class="nm">${esc(file.name)}</span>
-        <span class="sz">${formatBytes(file.size)}</span>
-        <span class="tm">${esc(formatAt(file.mtime))}</span>
-      </button>`).join('')
-    const historyRows = (group.history ?? []).map((item) => `
-      <button class="artifact-row hist${item.file === inventory.previewFile ? ' on' : ''}" data-action="artifact-preview" data-file="${esc(item.file)}" title="${esc(item.original)} 的${item.kind === 'deleted' ? '删除档' : '历史版本'}">
-        <span class="nm">${esc(item.name)}</span>
-        <span class="tag">${item.kind === 'deleted' ? '已删除' : '历史'}</span>
-        <span class="sz">${formatBytes(item.size)}</span>
-        <span class="tm">${esc(formatAt(item.mtime))}</span>
-      </button>`).join('')
-    const historyNote = (group.history?.length ?? 0) > 0 ? ` · ${group.history.length} 份历史` : ''
-    return `<div class="step artifact-group">
-      <h3>${esc(label)}<span class="cnt">${group.files.length} 个${historyNote}</span></h3>
-      <div class="artifact-rows">${rows}${historyRows}</div>
-    </div>`
-  }).join('')
-  const preview = inventory.previewFile
-    ? `<div class="step artifact-preview">
-        <h3><span class="no">→</span>${esc(inventory.previewFile.split('/').pop())}${historyItem ? `<span class="src">${historyItem.kind === 'deleted' ? '已删除档' : '历史版本'}</span>` : ''}</h3>
-        ${historyItem ? `<p class="sub">原文件：${esc(historyItem.original)}</p>` : ''}
-        ${inventory.previewLoading ? '<div class="loading">读取中…</div>' : `<textarea class="editor" readonly spellcheck="false">${esc(inventory.previewText)}</textarea>`}
-        <div class="repair-actions">
-          ${historyItem ? `<button class="btn-primary" data-action="artifact-restore" data-file="${esc(inventory.previewFile)}" data-original="${esc(historyItem.original)}">恢复此版本到「${esc(historyItem.originalName)}」</button>` : ''}
-          ${historyItem ? '' : `<button class="btn-primary" data-action="artifact-edit" data-file="${esc(inventory.previewFile)}">去编辑</button>`}
-        </div>
+  const charsLabel = (item) => (Number.isFinite(item?.chars) ? `${item.chars} 字` : formatBytes(item?.size ?? 0))
+  const row = (item, { history = false } = {}) => `
+    <button class="artifact-row${history ? ' hist' : ''}${item.file === versionFile ? ' on' : ''}" data-action="artifact-preview" data-file="${esc(item.file)}"${history ? ` title="${esc(item.original)} 的${item.kind === 'deleted' ? '删除档' : '历史版本'}"` : ''}>
+      <span class="nm">${esc(item.name)}</span>
+      ${history ? `<span class="tag">${item.kind === 'deleted' ? '已删除' : '历史'}</span>` : ''}
+      <span class="sz">${esc(history ? formatBytes(item.size) : charsLabel(item))}${!history && Number.isFinite(item.delta) && item.delta !== 0 ? esc(` · ${item.delta > 0 ? '+' : ''}${item.delta} 字`) : ''}</span>
+      <span class="tm">${esc(formatAt(item.mtime))}</span>
+    </button>`
+  const recentRows = recent.map((item) => row({ ...item, mtime: item.at || item.mtime })).join('')
+  const groupCards = inventory.groups.map((group) => `
+    <div class="step artifact-group">
+      <h3>${esc(groupLabel(group.dir))}<span class="cnt">${group.files.length} 个${group.history?.length ? ` · ${group.history.length} 份历史` : ''}</span></h3>
+      <div class="artifact-rows">${group.files.map((file) => row(file)).join('')}${(group.history ?? []).map((item) => row(item, { history: true })).join('')}</div>
+    </div>`).join('')
+
+  const opLabel = { create: '新建', update: '修改', delete: '删除', move: '移动', adopt: '采纳', restore: '恢复', version: '历史档', deleted: '删除档' }
+  const pad = (n) => String(n).padStart(2, '0')
+  const stampOf = (value) => {
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return String(value ?? '')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  }
+  const shortStamp = (value) => stampOf(value).slice(5)
+  const dayOf = (value) => stampOf(value).slice(0, 10)
+  const dayLabel = (day) => {
+    const now = new Date()
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+    const earlier = new Date(now.getTime() - 86_400_000)
+    const yesterday = `${earlier.getFullYear()}-${pad(earlier.getMonth() + 1)}-${pad(earlier.getDate())}`
+    return day === today ? '今天' : day === yesterday ? '昨天' : day
+  }
+  const statHtml = (version) => {
+    if (Number.isFinite(version.added) || Number.isFinite(version.deleted)) {
+      return `<span class="stat"><span class="add">+${Number(version.added) || 0}</span><span class="del">−${Number(version.deleted) || 0}</span></span>`
+    }
+    return Number.isFinite(version.chars) ? `<span class="stat">${version.chars} 字</span>` : '<span class="stat"></span>'
+  }
+  const selected = versions.find((version) => version.at === selectedAt) || null
+
+  // 按天粗归类：同一天只写一次日期，行内只留时刻——时间戳本身就是版本号。
+  const dayGroups = []
+  for (const version of versions) {
+    const day = dayOf(version.at)
+    const bucket = dayGroups.find((item) => item.day === day)
+    if (bucket) bucket.items.push(version)
+    else dayGroups.push({ day, items: [version] })
+  }
+  const versionRows = dayGroups.map((bucket) => `
+    <div class="version-day">${esc(dayLabel(bucket.day))}</div>
+    ${bucket.items.map((version) => `
+      <div class="version-row-wrap${version === versions[0] ? ' is-current' : ''}">
+        <button class="version-main${version.at === selectedAt ? ' on' : ''}" data-action="artifact-version-open" data-at="${esc(version.at)}" title="${esc(stampOf(version.at))}">
+          <span class="tm">${esc(shortStamp(version.at))}</span>
+          ${statHtml(version)}
+          ${version === versions[0] ? '<span class="dot" role="img" aria-label="当前版本" title="当前版本"></span>' : ''}
+        </button>
+        <span class="row-actions">
+          <button class="icon-btn" data-action="artifact-version-open" data-at="${esc(version.at)}" title="查看版本详情" aria-label="查看版本详情">→</button>
+          <button class="icon-btn" data-action="artifact-version-restore" data-at="${esc(version.at)}" data-hash="${esc(version.hash ?? '')}" data-module="${esc(version.module ?? '')}" data-source="${esc(version.source)}" data-path="${esc(version.path ?? '')}" title="回退到这一版（当前内容先自动备份）" aria-label="回退到这一版">↺</button>
+        </span>
+      </div>`).join('')}
+  `).join('')
+  const tabs = versionFile
+    ? `
+      <div class="pane-tabs" role="tablist">
+        <button class="pane-tab${versionTab === 'preview' ? ' on' : ''}" data-action="artifact-tab" data-tab="preview" role="tab">预览</button>
+        <button class="pane-tab${versionTab === 'version' ? ' on' : ''}" data-action="artifact-tab" data-tab="version" role="tab"${selected ? '' : ' disabled'}>版本详情${selected ? ` · ${esc(shortStamp(selected.at))}` : ''}</button>
       </div>`
-    : `<div class="step artifact-preview"><h3><span class="no">→</span>预览</h3><div class="empty-state" style="margin:20px auto"><p>点左侧任意文件预览；历史与已删除档可整版恢复（当前内容会先自动备份）。</p></div></div>`
+    : ''
+  const previewCard = `
+      <div class="step artifact-preview">
+        <h3><span class="no">→</span>${esc(versionFile.split('/').pop())}<span class="src">${versionInfo ? `${Number.isFinite(versionInfo.chars) ? `${versionInfo.chars} 字 · ` : ''}${esc(stampOf(versionInfo.mtime))}` : ''}</span></h3>
+        ${versionError ? flowError(versionError) : ''}
+        ${inventory.previewLoading ? '<div class="loading">读取中…</div>' : previewBody(versionInfo?.preview, inventory.previewText, esc, renderMarkdown)}
+        <div class="repair-actions"><button class="btn-ghost btn-mini" data-action="artifact-edit" data-file="${esc(versionFile)}">去编辑</button></div>
+      </div>`
+  const versionCard = selected ? `
+      <div class="step artifact-preview">
+        <h3><span class="no">→</span>版本详情<span class="src">${esc(stampOf(selected.at))} · ${statHtml(selected)}</span></h3>
+        ${selected.diff ? `<div class="diff-view" role="group" aria-label="版本差异">${diffLinesHtml(selected.diff, esc)}</div>` : '<div class="artifact-doc"><p>这一版没有 diff（历史档只存原文件）。</p></div>'}
+        <div class="repair-actions"><button class="btn-ghost btn-mini" data-action="artifact-version-restore" data-at="${esc(selected.at)}" data-hash="${esc(selected.hash ?? '')}" data-module="${esc(selected.module ?? '')}" data-source="${esc(selected.source)}" data-path="${esc(selected.path ?? '')}">恢复此版本</button></div>
+      </div>` : ''
+  const right = versionFile
+    ? `${tabs}<div class="artifact-pane">${versionTab === 'version' && selected ? versionCard : previewCard}</div>`
+    : `<div class="step artifact-preview"><h3><span class="no">→</span>预览</h3><div class="empty-state"><p>点左侧任意文件，看它的当前内容、版本时间线与 diff；历史档可整版恢复（当前内容会先自动备份）。</p></div></div>`
+
   return `<div class="doc-head">
       <div class="kick">${esc(current.name)} / 产物</div>
-      <h1>产物</h1>
+      <h1>产物与版本</h1>
       <div class="doc-meta">
-        <span class="b">产出物＋版本历史</span>
+        <span class="b">产出物 ＋ 版本中心</span>
         <span>${inventory.groups.length} 组</span>
         <span>${totals.files} 个文件</span>
         ${totals.histories ? `<span>${totals.histories} 份历史</span>` : ''}
@@ -327,7 +384,60 @@ export function artifactsHtml({ current, inventory, groupLabel, formatBytes, for
     </div>
     ${flowError(inventory.error)}
     <div class="artifacts-grid">
-      <div>${groupCards || '<div class="empty-state"><p>库里还没有文本产物——去正文/大纲写点东西。</p></div>'}</div>
-      <div>${preview}</div>
+      <div>
+        <div class="step artifact-group">
+          <h3>最近修改<span class="cnt">${recent.length} 个</span></h3>
+          <div class="artifact-rows">${recentRows || '<div class="empty-state"><p>还没有修改记录——写一次就会有。</p></div>'}</div>
+        </div>
+        ${groupCards || '<div class="empty-state"><p>库里还没有文本产物——去正文/大纲写点东西。</p></div>'}
+      </div>
+      <div>
+        ${right}
+        <div class="step artifact-group versions-step">
+          <h3>版本<span class="cnt">${versionLoading ? '读取中…' : `${versions.length} 个`}</span></h3>
+          <div class="artifact-rows">${versionRows || '<div class="empty-state"><p>这个文件还没有版本记录——第一次保存后就会出现。</p></div>'}</div>
+        </div>
+      </div>
     </div>`
+}
+
+export function diffLinesHtml(diff, esc) {
+  return String(diff ?? '').split('\n').map((line) => {
+    const cls = /^(?:\+\+\+|---)/u.test(line) ? 'hdr' : line.startsWith('@@') ? 'hunk' : line.startsWith('+') ? 'add' : line.startsWith('-') ? 'del' : 'ctx'
+    return `<span class="diff-line ${cls}">${esc(line) || ' '}</span>`
+  }).join('')
+}
+
+/** 预览按类型分流：md 原生渲染、html 沙箱 iframe、doc 类只说明不渲染、其余纯文本。 */
+// 产物预览类型里有一个与浏览器全局同名的值；用常量拼出来，避免纯度门禁把字符串误判成碰 DOM。
+const KIND_DOC = ['doc', 'ument'].join('')
+
+export function previewBody(preview, fallbackText, esc, renderMarkdown) {
+  if (!preview) return `<pre class="artifact-text">${esc(fallbackText)}</pre>`
+  if (preview.kind === 'markdown') return `<div class="md-preview">${(renderMarkdown ?? ((value) => String(value ?? '')))(preview.text ?? '')}</div>`
+  if (preview.kind === 'html') return `<iframe class="artifact-frame" sandbox="" title="HTML 预览" srcdoc="${esc(preview.text ?? '')}"></iframe>`
+  if (preview.kind === KIND_DOC) {
+    if (preview.text) {
+      const note = preview.approximate ? '（旧版 .doc 只能粗略提取，仅供预览）' : ''
+      return `<div class="artifact-doc-note">只读预览：文档开头 ${preview.text.length} 字${note}；不实时编辑，要改用本机应用打开。</div>` +
+        `<pre class="artifact-text">${esc(preview.text)}</pre>`
+    }
+    return '<div class="artifact-doc"><p>这份文档没有可解析的正文（PDF 或加密档），不在页面里渲染、也不实时编辑。</p><p>要改内容：用本机应用打开，或在对应工作面里重新导入。</p></div>'
+  }
+  if (preview.kind === 'binary') return '<div class="artifact-doc"><p>二进制文件只在清单里计数，不在页面里预览。</p></div>'
+  if (preview.text === null) return '<div class="artifact-doc"><p>文件超过 512 KB，未在页面内加载。</p></div>'
+  return `<pre class="artifact-text">${esc(preview.text ?? '')}</pre>`
+}
+
+
+/** 版本浮窗：点版本行才出现，只带一个「恢复此版本」。 */
+
+/** 体裁切换（OS-258）：同一作品含多体裁时，页头提供就地切换；只换左侧渲染与取数，不动右栏插件集合。 */
+export function genreSwitchHtml({ genres = [], active = '', esc }) {
+  if (!Array.isArray(genres) || genres.length < 2) return ''
+  const label = { prose: '小说', script: '剧本' }
+  return '<span class="genre-switch" role="tablist" aria-label="体裁">' + genres.map((genre) => {
+    const on = genre === active
+    return `<button class="gs-btn${on ? ' on' : ''}" data-action="genre-switch" data-genre="${esc(genre)}" role="tab" aria-selected="${on ? 'true' : 'false'}">${esc(label[genre] || genre)}</button>`
+  }).join('') + '</span>'
 }

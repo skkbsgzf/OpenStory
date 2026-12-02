@@ -7,12 +7,12 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CONCEPT_MODULES = Object.freeze({
   chapters: 'chapters', worldbook: 'worldbook', script: 'script', storysource: 'storysource',
   roleplay: 'roleplay', habits: 'habits', exchange: 'exchange',
-  log: 'log', analysis: 'analysis', imagegen: 'imagegen', knowledge: 'knowledge', artifacts: 'artifacts'
+  analysis: 'analysis', imagegen: 'imagegen', knowledge: 'knowledge', artifacts: 'artifacts'
 })
-/** OS-190 §2.4 分类表：12 个工作台正名 → manifest 的 slug。 */
+/** OS-190 §2.4 分类表；OS-257 起日志页签退役，11 个工作台正名 → manifest 的 slug。 */
 const WORKBENCHES = Object.freeze({
-  chapters: '正文', worldbook: '世界书', script: '剧本', storysource: '故事源', roleplay: '扮演',
-  habits: '习惯', artifacts: '产物', log: '日志', analysis: '分析', knowledge: '知识库',
+  chapters: '故事', worldbook: '世界书', script: '剧本', storysource: '故事源', roleplay: '扮演',
+  habits: '习惯', artifacts: '产物', analysis: '分析', knowledge: '知识库',
   imagegen: '生图与识图', exchange: '导入导出'
 })
 /** OS-189：只此一处是一次性升级，必须认得旧名；其余旧名一律逐行白名单。 */
@@ -64,7 +64,8 @@ export function auditNamingConsistency({ repo = REPO, naming = NAMING_TABLE, tab
     if (dirs.has(row.dir)) violations.push(`命名表目录重复：${row.dir}`)
     dirs.add(row.dir)
     // 模块概念对 manifest 的页面名；非模块概念仍对 tab（宿主自有页面）。
-    if (row.dir !== (pageLabelOf(row.id) ?? row.tab ?? row.dir)) violations.push(`${row.id}: 目录与 manifest 页面名/入口名不一致`)
+    // OS-258b：目录名是磁盘契约，显示名可另行起（dirLabel）——比对显示名，磁盘目录不动。
+    if ((row.dirLabel || row.dir) !== (pageLabelOf(row.id) ?? row.tab ?? row.dirLabel ?? row.dir)) violations.push(`${row.id}: 显示名与 manifest 页面名不一致`)
     if (row.logModule && row.logModule !== row.dir) violations.push(`${row.id}: 日志模块与目录不一致`)
   }
   // OS-198：视图行为表只剩 id/view/渲染行为——不再核对页签名/目录/模块归属（这些只在 manifest）。
@@ -98,7 +99,7 @@ export function auditNamingConsistency({ repo = REPO, naming = NAMING_TABLE, tab
   }
   // OS-190 断言③：分类表 12 个工作台都有 manifest（上面逐项已读，这里统计数量兜底）
   const present = Object.keys(WORKBENCHES).filter((concept) => existsSync(join(repo, `src/modules/${concept}/module.manifest.json`)))
-  if (present.length !== Object.keys(WORKBENCHES).length) violations.push(`分类表 12 个工作台只找到 ${present.length} 个 manifest`)
+  if (present.length !== Object.keys(WORKBENCHES).length) violations.push(`分类表 ${Object.keys(WORKBENCHES).length} 个工作台只找到 ${present.length} 个 manifest`)
   // OS-190 断言①：页面 id = slug（每个工作台 manifest 的 pages[].id 与 slots[].page 都等于 module id）
   for (const concept of Object.keys(WORKBENCHES)) {
     const rel = `src/modules/${concept}/module.manifest.json`

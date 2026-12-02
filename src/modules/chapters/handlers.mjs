@@ -58,7 +58,9 @@ export function createHandlers({ host, prose }) {
     if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
     const listed = await prose.listChapters(authorized.root, request.dir)
     if (!listed.ok) return sendError(res, listed.code ?? apiErrors.INVALID_ENTRY, listed.message, listed.details)
-    return sendJson(res, 200, { ok: true, chapters: listed.chapters, ...(listed.warnings?.length ? { warnings: listed.warnings } : {}) })
+    // 大纲（正文/大纲.md）是右栏插件的文档，不进章节清单、不参与编号。
+    const chapters = listed.chapters.filter((item) => !/(^|\/)大纲\.md$/u.test(item.file) && !/^正文\/大纲\//u.test(item.file))
+    return sendJson(res, 200, { ok: true, chapters, ...(listed.warnings?.length ? { warnings: listed.warnings } : {}) })
   }
 
   async function chaptersCreate(ctx) {

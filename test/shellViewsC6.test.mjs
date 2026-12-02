@@ -219,3 +219,31 @@ test('C6 壳门禁：app.js ≤10500 行、views ≥14 个；渲染本体只留�
   const boot = app.slice(app.indexOf('async function boot()'), app.indexOf('async function openLibrary('))
   for (const moduleName of Object.keys(moved)) assert.match(boot, new RegExp(`\\b${moduleName}Ready\\b`))
 })
+
+test('OS-251 右栏：容器投影/吸顶/头部/收起全住 views/workbenchRail.mjs，app.js 只留接线', () => {
+  const app = readFileSync(join(REPO, 'public/app.js'), 'utf8')
+  const rail = readFileSync(join(REPO, 'public/views/workbenchRail.mjs'), 'utf8')
+  // 零 import、零浏览器存储（与 C6 视图同门风）
+  assert.doesNotMatch(rail, /^\s*import\s|import\s*\(/u, 'rail 不引入模块')
+  assert.doesNotMatch(rail, /localStorage|sessionStorage|indexedDB/u, 'rail 不碰浏览器存储')
+  assert.match(rail, /^export function createWorkbenchRail\(/mu, 'rail 工厂住 views')
+  // 本体已迁走：app.js 只剩转交壳，且不再持有头部字符串与吸顶测距
+  assert.match(app, /^function renderAnalyzePanel\(\) \{ return railViews\?\.render\(\) \}/mu)
+  assert.match(app, /^function syncAnalyzeScroll\(opts\) \{ return railViews\?\.syncScroll\(opts\) \}/mu)
+  assert.doesNotMatch(app, /class="analyze-head"/u, '头部 HTML 不许回潮到 app.js')
+  assert.match(app, /\brailViewsReady\b/u, 'rail 的 ready 应接入 boot')
+  const boot = app.slice(app.indexOf('async function boot()'), app.indexOf('async function openLibrary('))
+  assert.match(boot, /\brailViewsReady\b/u)
+  // 收起状态落库内 ui-state（OS-89），不落浏览器存储；收起＝不占位（摘 .has-analyze）
+  assert.match(rail, /workbenchRailCollapsed/u)
+  assert.match(rail, /classList\.toggle\('has-analyze', open\)/u, '让位语义＝右栏当前可见')
+  assert.doesNotMatch(rail, /is-collapsed/u, '不收成窄条（作者裁定：收起＝完全不占位）')
+  // 卡片注册口：id/label/order/render 四件与按视图过滤都在结构里
+  assert.match(rail, /data-rail-card=/u)
+  assert.match(rail, /card\.views\.includes\(state\.view\)|views\.includes\(state\.view\)/u)
+  assert.match(rail, /Number\(a\.order\)/u)
+  // 两个宿主都挂同一容器；旧类名/旧 id 保留为迁移别名
+  assert.match(app, /<aside class="workbench-rail analyze-panel" id="analyze-panel"><\/aside>/u)
+  const script = readFileSync(join(REPO, 'public/views/scriptViews.mjs'), 'utf8')
+  assert.match(script, /<aside class="workbench-rail analyze-panel" id="analyze-panel"><\/aside>/u, '剧本页挂同一右栏容器')
+})

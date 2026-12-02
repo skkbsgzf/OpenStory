@@ -39,10 +39,10 @@ test('a) 模块清单：src/modules/ 下每个目录都有合法 @2 manifest，c
     assert.equal(checked.ok, true, `${manifest.id}: ${checked.errors?.join('；')}`)
   }
   assert.deepEqual(report.coreFieldOwners, [])
-  // 阶段 C 实测 23 个已登记模块：13 workbench + 8 kernel + 2 host-composition。
-  assert.equal(report.manifestIds.length, 23)
+  // 阶段 C 实测 22 个已登记模块：12 workbench + 8 kernel + 2 host-composition。
+  assert.equal(report.manifestIds.length, 22)
   assert.equal(report.manifestIds.length, report.moduleDirs.length)
-  assert.equal(report.sourceGroups.workbench.length, 13)
+  assert.equal(report.sourceGroups.workbench.length, 12)
   assert.deepEqual(report.sourceGroups.kernel, ['agent-runtime', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
   assert.deepEqual(report.sourceGroups['host-composition'], ['agentbar', 'library'])
   assert.deepEqual(report.sourceIssues, [])
@@ -160,7 +160,7 @@ test('d) 视图归属：模块页签渲染本体不在 app.js（宿主保留须�
       continue
     }
     assert.ok(body.length < 2000, `${entry.render} 不是宿主保留项，必须迁出（当前色 ${body.length} 字符）`)
-    assert.match(body, /(?:[A-Za-z]+Views|views)\./u, `${entry.render} 的薄壳必须转交 public/views/`)
+    assert.match(body, /(?:[A-Za-z]+(?:Views|Controller)|views)\./u, `${entry.render} 的薄壳必须转交 public/views/`)
   }
   // 白名单本身不许腐化：登记的渲染名必须在视图行为表里真实使用
   const used = new Set(TAB_REGISTRY.map((entry) => entry.render))

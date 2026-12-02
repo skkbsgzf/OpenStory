@@ -21,12 +21,21 @@ export function classifyScriptLine(line) {
   const raw = text(line).trim()
   if (!raw) return { kind: 'blank' }
   if (/^#{1,3}\s+/u.test(raw)) return { kind: 'act' }
+  // 转场：`**切至：…**` / `**CUT TO:**` / 纯大写英文转场 / `〔转场〕` 之外的行内加粗
+  if (/^\*\*[^*]*(?:TO:|切至|转场|淡出|淡入|叠化)[^*]*\*\*$/u.test(raw)) return { kind: 'transition' }
   // 场景指示：*〔…〕* 或 〔…〕 或 全角括号包裹的整行
   if (/^\*?[〔【\[].*[〕】\]]\*?$/u.test(raw)) return { kind: 'stage' }
   // 角色台词：**名字**（提示）：说白   或   **名字**：说白
   const lineMatch = /^\*\*([^*]+)\*\*\s*(?:[（(]([^）)]*)[）)])?\s*[:：]\s*([\s\S]*)$/u.exec(raw)
   if (lineMatch) {
-    return { kind: 'line', who: lineMatch[1].trim(), hint: (lineMatch[2] || '').trim(), said: lineMatch[3] || '' }
+    const who = lineMatch[1].trim()
+    const hint = (lineMatch[2] || '').trim()
+    const said = lineMatch[3] || ''
+    // 旁白／画外音：固定称谓，渲染成 voiceover
+    if (/^(旁白|画外音|解说|NARRATOR|V\.O\.)$/u.test(who)) {
+      return { kind: 'voiceover', who, hint, said }
+    }
+    return { kind: 'line', who, hint, said }
   }
   return { kind: 'action' }
 }
@@ -54,10 +63,21 @@ export function renderScriptBlock(block) {
     const inner = raw.replace(/^\*?[〔【\[]/u, '').replace(/[〕】\]]\*?$/u, '').trim()
     return `<div class="sc-stage" data-sc-kind="stage" data-sc-index="${block.index}">${esc(inner)}</div>`
   }
+  if (kind === 'transition') {
+    // 场景切换／转场：CUT TO / FADE OUT / 切至 等，右对齐弱化呈现
+    return `<div class="sc-transition" data-sc-kind="transition" data-sc-index="${block.index}">${esc(raw.replace(/^\*\*|\*\*$/gu, ''))}</div>`
+  }
+  if (kind === 'voiceover') {
+    // 旁白／画外音：`**旁白**：…` 与普通台词同构，但角色名固定、语气标记不同
+    const hint = block.hint ? `<span class="sc-hint">（${esc(block.hint)}）</span>` : ''
+    return `<div class="sc-line sc-line-vo" data-sc-kind="voiceover" data-sc-index="${block.index}">
+      <span class="sc-who">${esc(block.who)}</span><span class="sc-colon">：</span>${hint}<span class="sc-said">${esc(block.said)}</span>
+    </div>`
+  }
   if (kind === 'line') {
     const hint = block.hint ? `<span class="sc-hint">（${esc(block.hint)}）</span>` : ''
     return `<div class="sc-line" data-sc-kind="line" data-sc-index="${block.index}">
-      <span class="sc-who">${esc(block.who)}</span>${hint}<span class="sc-said">${esc(block.said)}</span>
+      <span class="sc-who">${esc(block.who)}</span><span class="sc-colon">：</span>${hint}<span class="sc-said">${esc(block.said)}</span>
     </div>`
   }
   return `<div class="sc-action" data-sc-kind="action" data-sc-index="${block.index}">${esc(raw)}</div>`

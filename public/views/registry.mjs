@@ -48,7 +48,7 @@
    ------------------------------------------------------------------------ */
 
 export const NAMING_TABLE = Object.freeze([
-  { id: 'chapters', dir: '正文', logModule: '正文', contract: 'chapters', mcpPrefix: 'openstory_novel_',
+  { id: 'chapters', dir: '正文', dirLabel: '故事', logModule: '正文', contract: 'chapters', mcpPrefix: 'openstory_novel_',
     note: '章节正文；写盘走 /api/chapter（chapters 域）' },
   { id: 'worldbook', dir: '世界书', logModule: '世界书', contract: 'reference', mcpPrefix: 'openstory_reference_',
     note: '世界书显示名（manifest）、磁盘目录名与日志模块名一致' },
@@ -61,9 +61,6 @@ export const NAMING_TABLE = Object.freeze([
     note: '目录只存会话/导出/素材，页签「扮演」由视图驱动' },
   // OS-59：习惯——规则类内容归 habits.json，专页承载。
   { id: 'habits', dir: '习惯', dirLabel: null, logModule: '习惯', contract: 'system', mcpPrefix: 'openstory_habits_' },
-  // OS-89：日志只读页签；/api/log* 端点在 chapters 域。
-  { id: 'log', dir: '日志', readonly: true, contract: 'chapters',
-    note: '只读页签；日志由 changelog 写入，自身不再写变更日志' },
   // OS-12：产物（产出物＋多版本＋历史）。
   { id: 'artifacts', contract: 'system', note: '产物：/api/artifacts 盘点＋/api/chapter 预览与恢复' },
   // OS-32：设置页签（主题字号/模块开关/凭据入口）。
@@ -79,7 +76,7 @@ export const NAMING_TABLE = Object.freeze([
   { id: 'enrich', logModule: '故事源', contract: 'fact', mcpPrefix: 'openstory_enrich_', note: '语义增补写旁挂 wiki，变更记在「故事源」日志' },
   { id: 'imagegen', contract: 'reference', mcpPrefix: 'openstory_image_generate', note: '生图与识图：生图落条目 assets/（/api/reference/image），识图 /api/vision/describe；vision 概念并入本节' },
   { id: 'knowledge', contract: 'system', note: '知识库连接（/api/kb/*；端点与 MCP 名不动）' },
-  { id: 'knowledge-base', contract: 'knowledgeBase', note: '跨项目知识库资产与 wiki 工作台；不属于作品世界书' },
+  { id: 'knowledge-base', contract: 'knowledgeBase', note: '全局参考文档库与 RAG 搜索；不是 Wiki，不属于作品世界书' },
   { id: 'shelf', contract: 'plugins', mcpPrefix: 'openstory_skills_', note: '风格/技能/体裁/套件货架' },
   { id: 'agent', contract: 'agent', note: 'Agent 对话与待确认卡；MCP 不开 agent 对话（硬约束 5）' }
 ].map(namingRow))
@@ -156,7 +153,7 @@ export const DIR_LABELS = Object.freeze(Object.fromEntries(
 ))
 
 /** 目录型页签的排序轨道（OS-8）；不在轨道上的目录排在其后（按磁盘目录序稳定展开）。 */
-export const DIR_ORDER = Object.freeze(['chapters', 'worldbook', 'script', 'log']
+export const DIR_ORDER = Object.freeze(['chapters', 'worldbook', 'script']
   .map((id) => namingEntry(id)?.dir)
   .filter(Boolean))
 
@@ -210,7 +207,7 @@ const behavior = (entry) => Object.freeze(entry)
  */
 export const TAB_REGISTRY = Object.freeze([
   behavior({ id: 'artifacts', view: 'artifacts', render: 'artifactsHtml', icon: '产', core: true, closable: true, scope: 'library', panel: true }),
-  behavior({ id: 'chapters', view: 'chapters', render: 'writeHtml', icon: '章', core: true, closable: true, scope: 'library', panel: true,
+  behavior({ id: 'chapters', view: 'chapters', render: 'writeHtml', icon: '故', core: true, closable: true, scope: 'library', panel: true,
     visibleWhen: (ctx) => !ctx.brief || inDir('chapters', ctx) }),
   behavior({ id: 'worldbook', view: 'worldbook', render: 'referencePageHtml', icon: '世', core: true, closable: true, scope: 'library',
     visibleWhen: (ctx) => inDir('worldbook', ctx) }),
@@ -220,8 +217,6 @@ export const TAB_REGISTRY = Object.freeze([
     visibleWhen: (ctx) => inDir('storysource', ctx) }),
   behavior({ id: 'habits', view: 'habits', render: 'habitsViewHtml', icon: '习', closable: true, scope: 'library',
     visibleWhen: (ctx) => inDir('habits', ctx) }),
-  behavior({ id: 'log', view: `dir:${namingEntry('log').dir}`, render: 'dirViewHtml', icon: '日', readonly: true, closable: true, scope: 'library',
-    visibleWhen: (ctx) => inDir('log', ctx) }),
   behavior({ id: 'roleplay', view: 'roleplay', render: 'deduceHtml', icon: '扮', core: true, closable: true, scope: 'library', panel: true }),
   // 设置是宿主自有可关闭页签；不来自模块投影，固定排在模块页签之后。
   behavior({ id: 'settings', view: 'settings', render: 'settingsHtml', icon: '设', host: true, closable: true, scope: 'global',

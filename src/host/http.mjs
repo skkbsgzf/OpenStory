@@ -42,6 +42,9 @@ const STATUS_BY_CODE = Object.freeze({
   CAPABILITY_IN_USE: 409,
   OVERRIDE_REJECTED: 400,
   PLUGIN_DEGRADED: 503,
+  PROVIDER_UNAVAILABLE: 503,
+  PROVIDER_CONFIG_CORRUPT: 503,
+  RUNTIME_CONFIG_CORRUPT: 503,
   MIGRATION_FAILED: 500,
   // 迁移观测（OS-221）：坏 journal／缺备份／哈希不符／备份路径非法／回滚未完成
   // 都是数据面故障（读侧能读，但内容不可信），不是客户端错——500 并带类型化 code。
@@ -67,6 +70,8 @@ const STATUS_BY_CODE = Object.freeze({
   // 独立知识库：资产/配置坏档是数据面故障；runtime 缺失/降级/超时分别映射。
   KNOWLEDGE_LIBRARY_CORRUPT: 500,
   KB_CONFIG_CORRUPT: 500,
+  // 配置里的取值不合法（如 backend 不在 weknora/mock）＝客户端/配置错误，不是数据面故障
+  KB_CONFIG_BACKEND: 400,
   RUNTIME_MISSING: 503,
   RUNTIME_VERSION_MISMATCH: 503,
   INDEX_NOT_READY: 409,

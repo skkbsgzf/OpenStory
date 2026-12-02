@@ -287,7 +287,7 @@ function chapterEditorialHtml(result, view = {}) {
         '</span><span class="ed-ops">' + goto + jump + '</span></div>'
     }).join('') + '</div>' : '') +
     '</section>'
-  return '<div class="analyze-kpis"><span><b>' + stats.chars + '</b> 字</span><span><b>' + stats.paragraphs +
+  return '<div class="analyze-kpis"><span title="有效字数：不含空白字符（页头字数含换行）"><b>' + stats.chars + '</b> 字</span><span><b>' + stats.paragraphs +
     '</b> 段</span><span><b>' + stats.avgSentenceLen + '</b> 字/句</span><span><b>' + stats.dialogueRatio +
     '%</b> 对白</span></div>' +
     (result.confidence === 'low' ? '<div class="warn-box">本章偏短，指标仅供参考。</div>' : '') +

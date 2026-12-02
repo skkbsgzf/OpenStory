@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readdir, readFile, lstat, realpath } from 'node:fs/promises'
 import { extname, join, relative, resolve } from 'node:path'
 import { canonicalKnowledgeRoot, normalizeDocumentRef } from './knowledgePaths.mjs'
-import { validateKnowledgeBaseManifest } from './knowledgeManifest.mjs'
+import { normalizeKnowledgeClassification, validateKnowledgeBaseManifest } from './knowledgeManifest.mjs'
 
 const MAX_DEPTH = 12
 const MAX_FILES = 5000
@@ -91,11 +91,16 @@ export async function scanKnowledgeDocuments(root, manifest, customization = {})
   const errors = []
   let totalBytes = 0
   async function walk(dir, depth) {
-    if (depth > MAX_DEPTH || files.length >= MAX_FILES || totalBytes >= MAX_TOTAL_BYTES) return
+    if (depth > MAX_DEPTH) { errors.push({ path: relative(root, dir).replaceAll('\\', '/'), code: 'SCAN_DEPTH_LIMIT', message: `目录深度超过 ${MAX_DEPTH}，已停止扫描` }); return }
+    if (files.length >= MAX_FILES) { errors.push({ code: 'SCAN_FILE_LIMIT', message: `文档数超过 ${MAX_FILES}，已停止扫描` }); return }
+    if (totalBytes >= MAX_TOTAL_BYTES) { errors.push({ code: 'SCAN_BYTES_LIMIT', message: `总字节超过 ${MAX_TOTAL_BYTES}，已停止扫描` }); return }
     let entries
-    try { entries = await readdir(dir, { withFileTypes: true }) } catch (error) { errors.push({ path: relative(root, dir), message: error.message }); return }
+    try { entries = await readdir(dir, { withFileTypes: true }) } catch (error) { errors.push({ path: relative(root, dir).replaceAll('\\', '/'), code: error?.code || 'SCAN_FAILED', message: error.message }); return }
     for (const entry of entries) {
-      if (files.length >= MAX_FILES || totalBytes >= MAX_TOTAL_BYTES) return
+      if (files.length >= MAX_FILES || totalBytes >= MAX_TOTAL_BYTES) {
+        errors.push({ code: files.length >= MAX_FILES ? 'SCAN_FILE_LIMIT' : 'SCAN_BYTES_LIMIT', message: files.length >= MAX_FILES ? `文档数超过 ${MAX_FILES}，已停止扫描` : `总字节超过 ${MAX_TOTAL_BYTES}，已停止扫描` })
+        return
+      }
       const ref = relative(root, resolve(dir, entry.name)).replaceAll('\\', '/')
       if (excluded(ref, excludes)) continue
       if (entry.isSymbolicLink()) { errors.push({ path: ref, code: 'PATH_ESCAPE', message: '源树含符号链接，已拒绝' }); continue }
@@ -119,6 +124,8 @@ export async function scanKnowledgeDocuments(root, manifest, customization = {})
   }
   await walk(root, 0)
   const revision = contentRevision(files)
+  const classification = normalizeKnowledgeClassification(manifest.classification)
+  const warnings = errors.filter((error) => error.code !== 'PATH_ESCAPE').map((error) => ({ ...error, severity: 'warning' }))
   const byTitle = new Map(files.map((file) => [file.title.toLowerCase(), file]))
   const byRef = new Map(files.map((file) => [file.ref, file]))
   const backlinks = Object.fromEntries(files.map((file) => [file.ref, { linked: [], unlinked: [] }]))
@@ -149,7 +156,7 @@ export async function scanKnowledgeDocuments(root, manifest, customization = {})
     }
   }
   for (const tag of tagMap.keys()) nodes.push({ id: `tag:${tag}`, kind: 'tag', label: tag, tags: [tag] })
-  return { ok: errors.length === 0, files, revision, tags: [...tagMap.values()], backlinks, graph: { nodes, edges, stats: { nodes: nodes.length, edges: edges.length } }, errors }
+  return { ok: errors.length === 0, files, revision, classification, warnings, tags: [...tagMap.values()], backlinks, graph: { nodes, edges, stats: { nodes: nodes.length, edges: edges.length } }, errors }
 }
 
 export async function loadKnowledgeManifest(root, manifestRef = 'knowledge.base.json') {

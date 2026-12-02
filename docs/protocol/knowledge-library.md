@@ -1,6 +1,7 @@
 # 知识库与检索契约（阶段 C）
 
 > OS-225～231 的磁盘与能力契约。作者 2026-11-27 已批准按 plan 直接施工；不再使用 workflow。
+> **产品定义**：知识库是全局参考文档库，不是 Wiki。Wiki、标签树、双链、反链与关系图谱属于世界书；知识库前端只提供全局文档目录、分类与 RAG 搜索。
 
 ## 1. 机器级知识库清单
 
@@ -71,6 +72,8 @@
   "vendor": "OpenStory",
   "license": "CC-BY-4.0",
   "documentEntry": "docs/index.md",
+  "category": "修仙",
+  "categories": ["修仙", "写作技法"],
   "formats": [".md", ".markdown"],
   "exclude": ["drafts/**", ".git/**", "node_modules/**"],
   "retrievalDefaults": { "topK": 6, "minScore": 0.3, "budgetChars": 6000 },
@@ -133,6 +136,14 @@ provenance.contentRevision/indexHash/engineVersion/documentRef/chunkId/locator/d
 ```
 
 去重键是 `(libraryId, documentRef, chunkId/locatorHash)`，不按 title 或正文去重。API、MCP、Agent 必须共用同一个 `KnowledgeSearchService`；Agent 只能裁剪与封装，不重查、不重排。
+
+### 全局目录与搜索范围
+
+- `GET /api/knowledge/documents` 不传 `libraryId` 时返回全局轻量目录 `{scope:'global', items, libraries}`；`items` 不含正文与绝对路径。
+- `POST /api/knowledge/search` 使用 `scope:'global'` 时检索全部 enabled 且 fresh 的库；`libraryIds[]` 可限定稳定子集，`categories[]` 按库级分类过滤。
+- 旧调用不传 `scope/libraryIds/categories` 时继续使用 `activeLibraryId`，保持兼容。
+- 多库检索逐库执行后按稳定轮转合并，不按跨库原始分数重排；部分库失败返回 `libraries[]` 诊断，全部不可用时整体失败，不返回假空 hits。
+- 文档打开始终使用 `libraryId + documentRef`；相同路径在不同库中是不同文档。
 
 ## 6. HyperGraphRAG 固定源与来源边界
 

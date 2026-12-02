@@ -1,0 +1,3242 @@
+{
+  "spec": "openstory.arch-map/v1",
+  "at": "2026-12-01T17:26:58.981Z",
+  "modules": [
+    {
+      "id": "agent-runtime",
+      "name": "Agent 运行时",
+      "version": "0.1.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "内置内核件：模型配置、凭据掩码、对话探测与 DSH stdio 调用；不拥有界面或端点",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "agent.runtime"
+      ],
+      "requires": [
+        "base.write",
+        "base.contract"
+      ],
+      "tests": [
+        "test/agent.test.mjs",
+        "test/agentRuntimeMedia.test.mjs",
+        "test/agentRuntimes.test.mjs",
+        "test/dshBridge.test.mjs",
+        "test/embeddingPaths.test.mjs",
+        "test/kbAdapter.test.mjs",
+        "test/kernelTransfer.test.mjs",
+        "test/runtimes.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 b8c31c7ff296…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 1 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "2 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 2 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "8 个专属测试：agent.test.mjs、agentRuntimeMedia.test.mjs、agentRuntimes.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "agentbar",
+      "name": "Agent 栏",
+      "version": "0.1.0",
+      "kind": "host",
+      "builtin": "builtin",
+      "description": "宿主组合面登记：Agent 栏消费 Agent 存储与上游通道；端点由 system/agent 域提供，不随工作台启停",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [],
+      "requires": [
+        "agent.runtime",
+        "storage.roots",
+        "fact.store"
+      ],
+      "tests": [
+        "test/agent.test.mjs",
+        "test/dshBridge.test.mjs",
+        "test/os211WriteBoundaries.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "host · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 a413e1b001ab…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "3 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "宿主组合面不参与 activate"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "宿主组合面不参与贡献校验"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "宿主组合面无独占端点"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "宿主组合面无模块页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "宿主组合面"
+        },
+        {
+          "id": "F3",
+          "ok": true,
+          "title": "令牌纪律",
+          "detail": "宿主组合面"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "3 个专属测试：agent.test.mjs、dshBridge.test.mjs、os211WriteBoundaries.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "analysis",
+      "name": "分析",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "分析工作台：章节统计/节奏/情绪/文风/AI 味界面，消费 text.analyze@1 内核能力（真源在 src/modules/text/，public/analysis.mjs 仅为浏览器转供叶）",
+      "pages": [
+        "analysis"
+      ],
+      "slots": [
+        "right"
+      ],
+      "endpoints": [],
+      "capabilities": [],
+      "requires": [
+        "text.analyze"
+      ],
+      "tests": [],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 0
+      },
+      "total": 67,
+      "gaps": [
+        "无专属测试"
+      ],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 351dcebe09f3…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 1 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "1 个专属测试：analysis.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "artifacts",
+      "name": "产物",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "产物与版本中心（OS-257）：全库文本产物＋版本链（changelog diff 与 .history 档合并）＋最近修改",
+      "pages": [
+        "artifacts"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [
+        {
+          "id": "artifactsGet",
+          "path": "/api/artifacts",
+          "method": "GET"
+        },
+        {
+          "id": "artifactsFile",
+          "path": "/api/artifacts/file",
+          "method": "GET"
+        },
+        {
+          "id": "artifactsRecent",
+          "path": "/api/artifacts/recent",
+          "method": "GET"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "storage.roots",
+        "storage.inventory"
+      ],
+      "tests": [
+        "test/artifacts.test.mjs",
+        "test/artifactsModule.test.mjs",
+        "test/handlerDispatch.test.mjs",
+        "test/localModules.test.mjs",
+        "test/os211WriteBoundaries.test.mjs"
+      ],
+      "ui": "flow 通过",
+      "lastCheck": {
+        "at": "2026-11-30T09:07:46.751Z",
+        "mode": {
+          "http": true,
+          "ui": true
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": 0.5,
+        "U": 1,
+        "T": 1
+      },
+      "total": 92,
+      "gaps": [
+        "端点 1/3 被测试调用"
+      ],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 6a16323e7a27…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "3 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "2 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 3 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "3 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": true,
+          "title": "令牌纪律",
+          "detail": "1 个视图文件零裸值"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "5 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、handlerDispatch.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "chapters",
+      "name": "故事",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "故事工作台（原「正文」）：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / draftGet",
+      "pages": [
+        "chapters"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [
+        {
+          "id": "chapterGet",
+          "path": "/api/chapter",
+          "method": "GET"
+        },
+        {
+          "id": "chapterPut",
+          "path": "/api/chapter",
+          "method": "PUT"
+        },
+        {
+          "id": "chaptersGet",
+          "path": "/api/chapters",
+          "method": "GET"
+        },
+        {
+          "id": "chaptersCreate",
+          "path": "/api/chapters",
+          "method": "POST"
+        },
+        {
+          "id": "chaptersRename",
+          "path": "/api/chapters/rename",
+          "method": "POST"
+        },
+        {
+          "id": "chapterDelete",
+          "path": "/api/chapter",
+          "method": "DELETE"
+        },
+        {
+          "id": "draftGet",
+          "path": "/api/draft",
+          "method": "GET"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "prose.write",
+        "fact.store"
+      ],
+      "tests": [
+        "test/chapters.test.mjs",
+        "test/e2eFactFirst.test.mjs",
+        "test/historyRetention.test.mjs",
+        "test/libraryManage.test.mjs",
+        "test/os211WriteBoundaries.test.mjs",
+        "test/pageApiSmoke.test.mjs",
+        "test/pageNecessaryApi.test.mjs",
+        "test/suites.test.mjs",
+        "test/workbenchViews.test.mjs",
+        "test/writeEndpoints.test.mjs"
+      ],
+      "ui": "flow 通过",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:36.829Z",
+        "mode": {
+          "http": true,
+          "ui": true
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": 1,
+        "U": 1,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 89ca69942d5c…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "7 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "2 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 3 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "7 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "10 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "deduce",
+      "name": "推演引擎",
+      "version": "0.1.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "内置内核件：确定性 2d6、局面卡与候选生成通过 deduce.engine@1 供扮演工作台消费；不占端点或页签，启停由能力图与活跃消费者推导",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "deduce.engine"
+      ],
+      "requires": [
+        "base.naming",
+        "fact.store",
+        "fact.pack",
+        "agent.runtime"
+      ],
+      "tests": [
+        "test/capabilityResolver.test.mjs",
+        "test/decoupleStep3.test.mjs",
+        "test/deduceDeterminism.test.mjs",
+        "test/deduceEngine.test.mjs",
+        "test/deduceSession.test.mjs",
+        "test/deduceTurn.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 5044a0e078d6…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 1 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "4 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 5 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "9 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "exchange",
+      "name": "导入导出",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "导入导出工作面（G7 NovelPedia 薄适配器）：pedia/v1 ↔ fact.data/v3 只做字段映射，写一律走 factEntriesImport 抽出的同一写入函数（不新开写口）",
+      "pages": [
+        "exchange"
+      ],
+      "slots": [
+        "host-actions"
+      ],
+      "endpoints": [
+        {
+          "id": "exchangeImport",
+          "path": "/api/exchange/import",
+          "method": "POST"
+        },
+        {
+          "id": "exchangeExport",
+          "path": "/api/exchange/export",
+          "method": "POST"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "fact.store",
+        "fact.domain",
+        "storage.roots",
+        "prose.write"
+      ],
+      "tests": [
+        "test/exchange.test.mjs",
+        "test/pediaAdapter.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": 1,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 d5fb4bf7ccba…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "2 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "4 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 7 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "2 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "2 个专属测试：exchange.test.mjs、pediaAdapter.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "fact",
+      "name": "事实内核",
+      "version": "1.0.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "故事源事实仓储、事实包投影与只读富化的唯一能力供给者；fact.data/v3 与 wiki 派生格式不随插件装卸改变",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "fact.store",
+        "fact.pack",
+        "fact.enrich",
+        "fact.engine",
+        "fact.books",
+        "fact.write",
+        "fact.domain"
+      ],
+      "requires": [
+        "base.write",
+        "base.naming"
+      ],
+      "tests": [
+        "test/decoupleStep3.test.mjs",
+        "test/deduceDeterminism.test.mjs",
+        "test/deduceEngine.test.mjs",
+        "test/factEntriesImport.test.mjs",
+        "test/factGuard.test.mjs",
+        "test/factWriteProtocol.test.mjs",
+        "test/kernelEnrich.test.mjs",
+        "test/kernelFactDomain.test.mjs",
+        "test/kernelTransfer.test.mjs",
+        "test/os211WriteBoundaries.test.mjs",
+        "test/os213McpBuildPrimitives.test.mjs",
+        "test/roleplayEndpointMatrix.test.mjs",
+        "test/script-fact.test.mjs",
+        "test/writeEndpoints.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v1.0.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 e44a619f7e27…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 7 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "2 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 2 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "20 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "habits",
+      "name": "习惯",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "写作习惯工作面（习惯/habits.json 专页）：正向惯用词/公式＋负向禁用词/句式/修辞",
+      "pages": [
+        "habits"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [
+        {
+          "id": "habitsGet",
+          "path": "/api/habits",
+          "method": "GET"
+        },
+        {
+          "id": "habitsPut",
+          "path": "/api/habits",
+          "method": "PUT"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "text.analyze"
+      ],
+      "tests": [
+        "test/capabilityMigrationWiring.test.mjs",
+        "test/habitsModule.test.mjs",
+        "test/mcpDaemon.test.mjs",
+        "test/migrationStatusBackup.test.mjs"
+      ],
+      "ui": "flow 通过",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:36.829Z",
+        "mode": {
+          "http": true,
+          "ui": true
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": 1,
+        "U": 1,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 dc74a441f5cb…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "2 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 1 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "2 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": true,
+          "title": "令牌纪律",
+          "detail": "1 个视图文件零裸值"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "4 个专属测试：capabilityMigrationWiring.test.mjs、habitsModule.test.mjs、mcpDaemon.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "imagegen",
+      "name": "生图与识图",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "生图/识图工作面：ComfyUI 与 OpenAI 兼容生图、DSH 识图",
+      "pages": [
+        "imagegen"
+      ],
+      "slots": [
+        "settings"
+      ],
+      "endpoints": [
+        {
+          "id": "deduceImage",
+          "path": "/api/deduce/image",
+          "method": "POST"
+        },
+        {
+          "id": "visionDescribe",
+          "path": "/api/vision/describe",
+          "method": "POST"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "deduce.engine",
+        "media.generate",
+        "media.describe"
+      ],
+      "tests": [
+        "test/agentRuntimeMedia.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": 1,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 0f3adf39d5aa…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "2 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "3 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 9 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "2 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 engines"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "1 个专属测试：agentRuntimeMedia.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "name": "知识库",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "知识库连接（WeKnora/embedding）：路由、适配与健康三件套",
+      "pages": [
+        "knowledge"
+      ],
+      "slots": [
+        "settings"
+      ],
+      "endpoints": [
+        {
+          "id": "kbStatusGet",
+          "path": "/api/kb/status",
+          "method": "GET"
+        },
+        {
+          "id": "kbConfigGet",
+          "path": "/api/kb/config",
+          "method": "GET"
+        },
+        {
+          "id": "kbConfigPut",
+          "path": "/api/kb/config",
+          "method": "PUT"
+        },
+        {
+          "id": "kbTest",
+          "path": "/api/kb/test",
+          "method": "POST"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "agent.runtime"
+      ],
+      "tests": [
+        "test/hypergraphSidecar.test.mjs",
+        "test/kb-health.test.mjs",
+        "test/kb-router.test.mjs",
+        "test/kbAdapter.test.mjs",
+        "test/knowledgeAndWorldbookEndpoints.test.mjs",
+        "test/knowledgeConfigSecurity.test.mjs",
+        "test/knowledgeConsumers.test.mjs",
+        "test/knowledgeDaemon.test.mjs",
+        "test/knowledgeIndexSync.test.mjs",
+        "test/knowledgeLibrary.test.mjs",
+        "test/knowledgeMcp.test.mjs",
+        "test/knowledgeSearchService.test.mjs",
+        "test/moduleSettingsConsumers.test.mjs",
+        "test/pageNecessaryApi.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": 1,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 f200f2bd0ae1…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "4 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 1 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "4 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 engines"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "15 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "knowledge-base",
+      "name": "知识库",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "全局参考文档库的登记、分类目录、Markdown 阅读、RAG 搜索与索引状态工作台",
+      "pages": [
+        "knowledge-base"
+      ],
+      "slots": [
+        "tab",
+        "host-actions"
+      ],
+      "endpoints": [
+        {
+          "id": "knowledgeLibrariesGet",
+          "path": "/api/knowledge/libraries",
+          "method": "GET"
+        },
+        {
+          "id": "knowledgeLibraryPreview",
+          "path": "/api/knowledge/library/preview",
+          "method": "POST"
+        },
+        {
+          "id": "knowledgeLibraryRegister",
+          "path": "/api/knowledge/library/register",
+          "method": "POST"
+        },
+        {
+          "id": "knowledgeLibraryStatePut",
+          "path": "/api/knowledge/library/state",
+          "method": "PUT"
+        },
+        {
+          "id": "knowledgeLibraryCustomizationPut",
+          "path": "/api/knowledge/library/customization",
+          "method": "PUT"
+        },
+        {
+          "id": "knowledgeLibraryCreate",
+          "path": "/api/knowledge/library/create",
+          "method": "POST"
+        },
+        {
+          "id": "knowledgeDocumentsGet",
+          "path": "/api/knowledge/documents",
+          "method": "GET"
+        },
+        {
+          "id": "knowledgeDocumentGet",
+          "path": "/api/knowledge/document",
+          "method": "GET"
+        },
+        {
+          "id": "knowledgeGraphGet",
+          "path": "/api/knowledge/graph",
+          "method": "GET"
+        },
+        {
+          "id": "knowledgeSearch",
+          "path": "/api/knowledge/search",
+          "method": "POST"
+        },
+        {
+          "id": "knowledgeIndexStatusGet",
+          "path": "/api/knowledge/index/status",
+          "method": "GET"
+        },
+        {
+          "id": "knowledgeIndexSync",
+          "path": "/api/knowledge/index/sync",
+          "method": "POST"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "base.write"
+      ],
+      "tests": [
+        "test/knowledgeAndWorldbookEndpoints.test.mjs",
+        "test/knowledgeConsumers.test.mjs",
+        "test/knowledgeDaemon.test.mjs",
+        "test/knowledgeIndexSync.test.mjs",
+        "test/knowledgeLibrary.test.mjs",
+        "test/knowledgeMcp.test.mjs",
+        "test/knowledgeSearchService.test.mjs",
+        "test/knowledgeWorkbench.test.mjs",
+        "test/pageApiSmoke.test.mjs"
+      ],
+      "ui": "flow 通过",
+      "lastCheck": {
+        "at": "2026-11-30T06:53:20.174Z",
+        "mode": {
+          "http": true,
+          "ui": true
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": 1,
+        "U": 1,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 29a246e4f8fc…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "12 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 3 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "12 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": true,
+          "title": "令牌纪律",
+          "detail": "1 个视图文件零裸值"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 engines"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "9 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "knowledge-runtime",
+      "name": "知识检索运行时内核",
+      "version": "1.0.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "HyperGraphRAG 固定提交运行时、JSONL sidecar 与知识库索引原子发布",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "knowledge.retrieval"
+      ],
+      "requires": [],
+      "tests": [
+        "test/hypergraphSidecar.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v1.0.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 5b594575d537…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 1 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "0 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 0 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "1 个专属测试：hypergraphSidecar.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "name": "库管理",
+      "version": "0.1.0",
+      "kind": "host",
+      "builtin": "builtin",
+      "description": "宿主组合面登记：库管理消费建库骨架、原稿导入与 OpenStory 自持 libraries.json，不随工作台启停",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [],
+      "requires": [
+        "storage.roots",
+        "library.list",
+        "storage.scaffold",
+        "fact.store"
+      ],
+      "tests": [
+        "test/decoupleStep1.test.mjs",
+        "test/decoupleStep3.test.mjs",
+        "test/librarySeedSample.test.mjs",
+        "test/newLibrarySkeleton.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "host · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 757a4e128dc7…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "4 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "宿主组合面不参与 activate"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "宿主组合面不参与贡献校验"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "宿主组合面无独占端点"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "宿主组合面无模块页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "宿主组合面"
+        },
+        {
+          "id": "F3",
+          "ok": true,
+          "title": "令牌纪律",
+          "detail": "宿主组合面"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "6 个专属测试：decoupleStep1.test.mjs、decoupleStep3.test.mjs、libraryManage.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "media",
+      "name": "媒体引擎",
+      "version": "0.1.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "内置内核件：OpenAI/ComfyUI 生图与 DSH 识图执行；识图调用端口由宿主显式注入，不反向依赖 agent.runtime",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "media.generate",
+        "media.describe"
+      ],
+      "requires": [
+        "base.contract"
+      ],
+      "tests": [
+        "test/agentRuntimeMedia.test.mjs",
+        "test/comfy-engine.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 744e8dbc6967…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 2 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 1 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "2 个专属测试：agentRuntimeMedia.test.mjs、comfy-engine.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "prose",
+      "name": "正文内核",
+      "version": "1.0.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "正文与剧本共用的章节命名、列举、保号改名、非破坏删除及带备份与修改痕迹的写协议",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "prose.write"
+      ],
+      "requires": [
+        "base.write",
+        "base.naming",
+        "fact.store",
+        "fact.pack"
+      ],
+      "tests": [
+        "test/chapters.test.mjs",
+        "test/factGuard.test.mjs",
+        "test/historyRetention.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v1.0.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 22427f7001a2…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 1 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "4 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 4 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "3 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "roleplay",
+      "name": "扮演",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "扮演工作面：独占 deduce*/roleplay* 会话与推演端点（含 session/turn/settle/branch/assets/promote/export 等）；deduceImage 归生图模块，不在此列",
+      "pages": [
+        "roleplay"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [
+        {
+          "id": "deducePresent",
+          "path": "/api/deduce/present",
+          "method": "POST"
+        },
+        {
+          "id": "deduceOpeningGet",
+          "path": "/api/deduce/opening",
+          "method": "GET"
+        },
+        {
+          "id": "deduceSettle",
+          "path": "/api/deduce/settle",
+          "method": "POST"
+        },
+        {
+          "id": "deduceSessionGet",
+          "path": "/api/deduce/session",
+          "method": "GET"
+        },
+        {
+          "id": "deduceSessionPut",
+          "path": "/api/deduce/session",
+          "method": "PUT"
+        },
+        {
+          "id": "deduceArchive",
+          "path": "/api/deduce/archive",
+          "method": "POST"
+        },
+        {
+          "id": "deduceTurn",
+          "path": "/api/deduce/turn",
+          "method": "POST"
+        },
+        {
+          "id": "roleplayOpeningGet",
+          "path": "/api/roleplay/opening",
+          "method": "POST"
+        },
+        {
+          "id": "roleplayTurn",
+          "path": "/api/roleplay/turn",
+          "method": "POST"
+        },
+        {
+          "id": "deduceExport",
+          "path": "/api/deduce/export",
+          "method": "POST"
+        },
+        {
+          "id": "deducePromote",
+          "path": "/api/deduce/promote",
+          "method": "POST"
+        },
+        {
+          "id": "deducePendingSettle",
+          "path": "/api/deduce/pending",
+          "method": "POST"
+        },
+        {
+          "id": "deduceSessionsGet",
+          "path": "/api/deduce/sessions",
+          "method": "GET"
+        },
+        {
+          "id": "deduceSessionManage",
+          "path": "/api/deduce/session/manage",
+          "method": "POST"
+        },
+        {
+          "id": "deduceBranch",
+          "path": "/api/deduce/branch",
+          "method": "POST"
+        },
+        {
+          "id": "deduceAssets",
+          "path": "/api/deduce/assets",
+          "method": "GET"
+        },
+        {
+          "id": "deduceAssetFile",
+          "path": "/api/deduce/asset",
+          "method": "GET"
+        },
+        {
+          "id": "deduceAssetPut",
+          "path": "/api/deduce/asset",
+          "method": "PUT"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "deduce.engine",
+        "fact.store",
+        "prose.write",
+        "text.analyze"
+      ],
+      "tests": [
+        "test/capabilityResolver.test.mjs",
+        "test/deduceAssets.test.mjs",
+        "test/deduceDeterminism.test.mjs",
+        "test/deduceEngine.test.mjs",
+        "test/deduceSession.test.mjs",
+        "test/deduceTurn.test.mjs",
+        "test/deduceViews.test.mjs",
+        "test/factEntriesImport.test.mjs",
+        "test/os214SharedStaticModules.test.mjs",
+        "test/os217AssetWriteEndpoint.test.mjs",
+        "test/roleplay.test.mjs",
+        "test/roleplayEndpointMatrix.test.mjs",
+        "test/sampleConfig.test.mjs",
+        "test/suiteModuleManifest.test.mjs",
+        "test/suites.test.mjs"
+      ],
+      "ui": "仅冒烟",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": 1,
+        "U": 0.5,
+        "T": 1
+      },
+      "total": 92,
+      "gaps": [
+        "前端仅冒烟，无交互 flow"
+      ],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 798895508127…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "18 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "4 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 10 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "18 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "15 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "script",
+      "name": "剧本",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "剧本工作面：剧本文件走 chapters 的 chapter 通道；剧本↔fact 互转走本模块独占端点 POST /api/script/to-fact 与 /api/script/from-fact（纯结构映射、不写盘、不调模型；写入另走 /api/fact/entries/import）",
+      "pages": [
+        "script"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [
+        {
+          "id": "scriptToFact",
+          "path": "/api/script/to-fact",
+          "method": "POST"
+        },
+        {
+          "id": "scriptFromFact",
+          "path": "/api/script/from-fact",
+          "method": "POST"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "prose.write",
+        "fact.store"
+      ],
+      "tests": [
+        "test/importScan.test.mjs",
+        "test/os211WriteBoundaries.test.mjs",
+        "test/os214ScriptFactEndpoints.test.mjs",
+        "test/os214SharedStaticModules.test.mjs",
+        "test/script-fact.test.mjs"
+      ],
+      "ui": "仅冒烟",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": 1,
+        "U": 0.5,
+        "T": 1
+      },
+      "total": 92,
+      "gaps": [
+        "前端仅冒烟，无交互 flow"
+      ],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 239d54d78c27…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "2 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "2 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 3 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "2 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "6 个专属测试：importScan.test.mjs、os211WriteBoundaries.test.mjs、os214ScriptFactEndpoints.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "存储内核",
+      "version": "1.0.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "库根、本机院子、库清单与建库骨架的唯一能力供给者；路径防逃逸与物理写管道仍归底座",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "storage.roots",
+        "library.list",
+        "storage.scaffold",
+        "storage.inventory"
+      ],
+      "requires": [
+        "base.write",
+        "base.naming"
+      ],
+      "tests": [
+        "test/artifacts.test.mjs",
+        "test/decoupleStep2.test.mjs",
+        "test/decoupleStep3.test.mjs",
+        "test/files.test.mjs",
+        "test/libraryManifest.test.mjs",
+        "test/librarySeedSample.test.mjs",
+        "test/newLibrarySkeleton.test.mjs",
+        "test/os213McpBuildPrimitives.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v1.0.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 be84277f649f…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 4 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "2 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 2 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "8 个专属测试：artifacts.test.mjs、decoupleStep2.test.mjs、decoupleStep3.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "storysource",
+      "name": "故事源",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "故事源工作面（故事源目录承载的 Fact 链可视化：章→段→条目、表格、溯源、图表）",
+      "pages": [
+        "storysource"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [],
+      "capabilities": [],
+      "requires": [
+        "fact.store",
+        "fact.enrich"
+      ],
+      "tests": [],
+      "ui": "仅冒烟",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": null,
+        "U": 0.5,
+        "T": 0
+      },
+      "total": 70,
+      "gaps": [
+        "前端仅冒烟，无交互 flow",
+        "无专属测试"
+      ],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 b40056d869a9…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "2 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 2 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "1 个专属测试：storysourceModule.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "name": "文本内核",
+      "version": "1.0.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "确定性文本分析唯一内核件：章节统计、节奏、情绪、文风、AI 味与可定位问题清单；不依赖工作台、DOM、存储或第三方包",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "text.analyze"
+      ],
+      "requires": [
+        "base.naming"
+      ],
+      "tests": [
+        "test/analysis.test.mjs",
+        "test/kb-router.test.mjs",
+        "test/kernelTransfer.test.mjs",
+        "test/textCapability.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": {
+        "at": "2026-11-30T03:25:27.605Z",
+        "mode": {
+          "http": false,
+          "ui": false
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v1.0.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 5754cdf699d9…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 1 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 1 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "4 个专属测试：analysis.test.mjs、kb-router.test.mjs、kernelTransfer.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "worldbook",
+      "name": "世界书",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "世界书工作面：独占 referenceGet / referenceGraphGet / referenceNoteGet / referenceNotePut / referenceAssetGet / referenceAbsorb / referenceImageGenerate（条目写入与设定图端点，OS-195a 从生图模块收回，走端点分派；referenceNotePut 是 OS-211 起的专用写端点，复用 prose.writeChapterWithBackup）",
+      "pages": [
+        "worldbook"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [
+        {
+          "id": "referenceGet",
+          "path": "/api/reference",
+          "method": "GET"
+        },
+        {
+          "id": "referenceGraphGet",
+          "path": "/api/reference/graph",
+          "method": "GET"
+        },
+        {
+          "id": "referenceNoteGet",
+          "path": "/api/reference/note",
+          "method": "GET"
+        },
+        {
+          "id": "referenceNotePut",
+          "path": "/api/reference/note",
+          "method": "PUT"
+        },
+        {
+          "id": "referenceAssetGet",
+          "path": "/api/reference/asset",
+          "method": "GET"
+        },
+        {
+          "id": "referenceAbsorb",
+          "path": "/api/reference/absorb",
+          "method": "POST"
+        },
+        {
+          "id": "referenceFromFact",
+          "path": "/api/reference/from-fact",
+          "method": "POST"
+        },
+        {
+          "id": "referenceImageGenerate",
+          "path": "/api/reference/image",
+          "method": "POST"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "fact.store",
+        "media.generate",
+        "agent.runtime"
+      ],
+      "tests": [
+        "test/agentRuntimeMedia.test.mjs",
+        "test/knowledgeAndWorldbookEndpoints.test.mjs",
+        "test/newLibrarySkeleton.test.mjs",
+        "test/os211WriteBoundaries.test.mjs",
+        "test/reference.test.mjs",
+        "test/workbenchViews.test.mjs",
+        "test/writeEndpoints.test.mjs"
+      ],
+      "ui": "flow 通过",
+      "lastCheck": {
+        "at": "2026-11-30T06:53:23.104Z",
+        "mode": {
+          "http": true,
+          "ui": true
+        },
+        "verdict": "pass"
+      },
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": 1,
+        "U": 1,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 be8d6faef983…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "8 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "3 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 9 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "8 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": true,
+          "title": "令牌纪律",
+          "detail": "1 个视图文件零裸值"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "7 个专属测试：agentRuntimeMedia.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs、newLibrarySkeleton.test.mjs"
+        }
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "file": "OS-257-artifacts-version-center.md",
+      "title": "产物与版本中心（产物 × 日志合并）",
+      "status": "待派"
+    }
+  ]
+}

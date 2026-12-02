@@ -17,7 +17,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ENDPOINTS } from '../src/api/contracts.mjs'
 import { HOST_HANDLERS } from '../src/api/registry.mjs'
-import { allHandlers } from '../src/host/handlerTable.mjs'
+import { allHandlers, __clearContributionCache } from '../src/host/handlerTable.mjs'
+import { setTestRuntimeOverrides } from '../src/host/capabilityBindings.mjs'
 import { MODULE_MANIFESTS } from '../src/protocol/modules.mjs'
 import { hostOwnedEndpointIds } from '../tools/acceptance/moduleCoverage.mjs'
 import { createRootAllowlist, loadLibraries } from '../src/host/authorize.mjs'
@@ -62,6 +63,8 @@ function makeContext(fixtureDir) {
 }
 
 test('注册表键集合：宿主表＝宿主白名单，全量表＝ENDPOINTS（不多不少）', async () => {
+  setTestRuntimeOverrides({ LOCALAPPDATA: '', APPDATA: '' }, {})
+  __clearContributionCache()
   const hostIds = Object.keys(HOST_HANDLERS).sort()
   const expectedHost = [...hostOwnedEndpointIds()].sort()
   assert.deepEqual(hostIds, expectedHost, '宿主静态表只许放宿主白名单端点')
@@ -75,12 +78,14 @@ test('注册表键集合：宿主表＝宿主白名单，全量表＝ENDPOINTS�
 
 test('每个 handler 调用后返回 Promise（隔离夹具内真实调用全部端点）', async () => {
   const { fixtureDir, cleanup } = makeFixture()
+  const context = makeContext(fixtureDir)
+  setTestRuntimeOverrides(context.env, {})
+  __clearContributionCache()
   try {
-    const context = makeContext(fixtureDir)
     const loaded = loadLibraries({ preferencesPath: context.preferencesPath, env: context.env })
     const allowlist = createRootAllowlist(loaded.libraries, context.extraRoots)
     const url = new URL('http://127.0.0.1/api/probe')
-    const table = await allHandlers()
+    const table = await allHandlers('', context.env)
     for (const [endpointId, handler] of Object.entries(table)) {
       assert.equal(typeof handler, 'function', `handler ${endpointId} 应是函数`)
       const res = makeRes()
@@ -95,11 +100,15 @@ test('每个 handler 调用后返回 Promise（隔离夹具内真实调用全部
       assert.equal(hung, false, `handler ${endpointId} 20s 未落定（夹具内不该有慢路径）`)
     }
   } finally {
+    setTestRuntimeOverrides(context.env, {})
+    __clearContributionCache()
     cleanup()
   }
 })
 
 test('注册表是冻结的：路由层不能被运行期改表', async () => {
+  setTestRuntimeOverrides({ LOCALAPPDATA: '', APPDATA: '' }, {})
+  __clearContributionCache()
   assert.equal(Object.isFrozen(HOST_HANDLERS), true, 'HOST_HANDLERS 应 Object.freeze')
   const table = await allHandlers()
   assert.equal(Object.isFrozen(table), true, '全量 handler 表应 Object.freeze')

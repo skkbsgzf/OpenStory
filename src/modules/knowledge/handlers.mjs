@@ -41,12 +41,17 @@ export function createHandlers({ host }) {
     const loaded = await loadKbConfig(configPath)
     if (!loaded.ok) return sendError(res, apiErrors.KB_CONFIG_CORRUPT, loaded.message)
     const current = loaded.config ?? {}
+    // backend 是枚举值：写盘前就拒绝非法值，别把坏配置写进本机院子再在读取端报 500。
+    const incomingBackend = text(request.backend) || text(current.backend) || 'weknora'
+    if (!['weknora', 'mock'].includes(incomingBackend)) {
+      return sendError(res, apiErrors.INVALID_ENTRY, 'backend 只支持 weknora 或 mock')
+    }
     // apiKey 传 __KEEP__ ＝保留原值（前端不回传明文）
     const incomingKey = text(request.apiKey)
     const apiKey = incomingKey === '__KEEP__' ? text(current.apiKey) : incomingKey
     const next = {
       ...current,
-      backend: text(request.backend) || text(current.backend) || 'weknora',
+      backend: incomingBackend,
       baseUrl: text(request.baseUrl) || text(current.baseUrl) || 'http://127.0.0.1:8080',
       apiKey,
       spaceId: request.spaceId !== undefined ? text(request.spaceId) : text(current.spaceId),

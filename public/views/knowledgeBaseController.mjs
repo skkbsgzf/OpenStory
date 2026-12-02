@@ -1,180 +1,260 @@
-/** 知识库工作台前端控制器（OS-227）。app.js 只接线工厂与事件分发。 */
+/** 知识库工作台：全局参考文档目录与轻量 RAG 搜索。世界书 Wiki 语义不进入此页。 */
 export function createKnowledgeBaseController(scope) {
-  const { state, api, render, esc, text, go } = scope
+  const { state, api, render, text, go, registryModule } = scope
+  const kb = () => state.knowledgeBase
+  let catalogGeneration = 0
+  let searchGeneration = 0
+  let documentGeneration = 0
+
+  const failureText = (error) => `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
+  const libraryName = (id) => kb().libraries.find((item) => item.id === id)?.name || id
+  const categoriesOf = (library) => [library?.classification?.category, ...(library?.classification?.categories || [])].filter(Boolean)
+  const clearDocument = () => {
+    const current = kb()
+    current.document = null
+    current.documentHash = ''
+    current.documentHashWarning = ''
+    current.documentLoading = false
+  }
   const controller = {
+    attachGlobalSearch() {
+      if (typeof document === 'undefined') return
+      if (document.getElementById('knowledge-global-search-trigger')?.dataset.bound === '1') return
+      const trigger = document.getElementById('knowledge-global-search-trigger')
+      if (!trigger) return
+      const registry = scope.registryModule?.() || registryModule
+      if (typeof registry?.slotState === 'function' && !registry.slotState(state.plugins?.slots, 'host-actions', 'knowledge-base').present) trigger.hidden = true
+      trigger.dataset.bound = '1'
+      trigger.addEventListener('click', () => controller.openSearch())
+      document.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault()
+          controller.openSearch()
+        }
+      })
+    },
     async load(force = false) {
-      const kb = state.knowledgeBase
-      // 早退也要补渲染：并发调用时 kb.loading 已为 true，若直接 return，视图会永远停在「载入中」。
-      if (kb.loading || (kb.loaded && !force)) { if (state.view === 'knowledge-base') render(); return }
-      kb.loading = true
-      kb.error = ''
+      const current = kb()
+      if (current.loading || (current.loaded && !force)) { if (state.view === 'knowledge-base') render(); return }
+      current.loading = true
+      current.error = ''
       try {
         const list = await api('/api/knowledge/libraries')
-        kb.libraries = Array.isArray(list.libraries) ? list.libraries : []
-        kb.activeLibraryId = list.activeLibraryId || kb.libraries.find((item) => item.enabled)?.id || ''
-        kb.loaded = true
-        if (kb.activeLibraryId) await controller.loadDocuments()
-      } catch (error) {
-        kb.error = `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
-      } finally { kb.loading = false }
+        current.libraries = Array.isArray(list.libraries) ? list.libraries : []
+        current.activeLibraryId = list.activeLibraryId || ''
+        current.loaded = true
+        await controller.loadDocuments()
+      } catch (error) { current.error = failureText(error) } finally { current.loading = false }
       if (state.view === 'knowledge-base') render()
     },
     async loadDocuments() {
-      const kb = state.knowledgeBase
-      if (!kb.activeLibraryId) { kb.documents = []; kb.graph = null; return }
-      const payload = await api(`/api/knowledge/documents?libraryId=${encodeURIComponent(kb.activeLibraryId)}`)
-      kb.documents = Array.isArray(payload.documents) ? payload.documents : []
-      kb.tags = Array.isArray(payload.tags) ? payload.tags : []
-      kb.graph = payload.graph || null
-      kb.contentRevision = payload.contentRevision || ''
-      kb.indexStatus = payload.indexStatus || 'never-indexed'
-      if (!kb.documents.some((item) => item.ref === kb.activeRef)) kb.activeRef = ''
-      if (kb.activeRef) await controller.openDocument(kb.activeRef)
-      await controller.loadIndexStatus()
-    },
-    async loadIndexStatus() {
-      const kb = state.knowledgeBase
-      if (!kb.activeLibraryId) return
+      const current = kb()
+      const generation = ++catalogGeneration
+      current.documentError = ''
+      const query = current.category ? `&categories=${encodeURIComponent(current.category)}` : ''
       try {
-        const payload = await api(`/api/knowledge/index/status?libraryId=${encodeURIComponent(kb.activeLibraryId)}`)
-        kb.indexStatus = payload.index?.status || 'never-indexed'
-        kb.runtimeAvailable = payload.runtime?.available === true
+        const payload = await api(`/api/knowledge/documents${query}`)
+        if (generation !== catalogGeneration) return
+        current.documents = Array.isArray(payload.items) ? payload.items : Array.isArray(payload.documents) ? payload.documents : []
+        current.catalogLibraries = Array.isArray(payload.libraries) ? payload.libraries : []
+        current.scanErrors = Array.isArray(payload.errors) ? payload.errors : []
+        current.scanWarnings = Array.isArray(payload.warnings) ? payload.warnings : []
+        current.searchDiagnostics = Array.isArray(payload.libraries) ? payload.libraries : []
+        current.loaded = true
+        if (state.view === 'knowledge-base') render()
+        if (!current.documents.some((item) => item.libraryId === current.documentLibraryId && item.ref === current.activeRef)) {
+          current.activeRef = ''
+          clearDocument()
+        }
       } catch (error) {
-        kb.indexStatus = 'failed'
-        kb.runtimeAvailable = false
-        kb.error = `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
+        if (generation === catalogGeneration) {
+          current.documentError = failureText(error)
+          if (state.view === 'knowledge-base') render()
+        }
       }
     },
-    async openDocument(ref) {
-      const kb = state.knowledgeBase
-      if (!kb.activeLibraryId || !ref) return
-      kb.activeRef = ref
-      kb.documentLoading = true
+    async openDocument(ref, libraryId) {
+      const current = kb()
+      const id = String(libraryId || current.documentLibraryId || current.activeLibraryId || '').trim()
+      if (!id || !ref) return
+      const generation = ++documentGeneration
+      current.documentLibraryId = id
+      current.activeRef = ref
+      current.searchOpen = false
+      current.documentLibraryId = id
+      current.documentLibrary = current.libraries.find((item) => item.id === id) || null
+      clearDocument()
+      current.documentLoading = true
       render()
       try {
-        const payload = await api(`/api/knowledge/document?libraryId=${encodeURIComponent(kb.activeLibraryId)}&documentRef=${encodeURIComponent(ref)}`)
-        kb.document = payload.document || null
-        kb.backlinks = payload.backlinks || { linked: [], unlinked: [] }
-      } catch (error) { kb.error = text(error?.message || error) } finally { kb.documentLoading = false }
+        const payload = await api(`/api/knowledge/document?libraryId=${encodeURIComponent(id)}&documentRef=${encodeURIComponent(ref)}`)
+        if (generation !== documentGeneration || current.documentLibraryId !== id || current.activeRef !== ref) return
+        current.document = payload.document || null
+        current.documentLibrary = current.libraries.find((item) => item.id === id) || null
+        current.documentHash = payload.document?.contentHash || payload.document?.documentHash || ''
+        const hit = current.hits.find((item) => item.libraryId === id && String(item.ref || item.provenance?.documentRef || '') === ref)
+        const hitHash = String(hit?.provenance?.documentHash || hit?.hash || '')
+        current.documentHashWarning = hitHash && current.documentHash && hitHash !== current.documentHash ? '源文档已变化，当前显示最新原文；检索片段来自旧版本。' : ''
+      } catch (error) {
+        if (generation === documentGeneration && current.documentLibraryId === id && current.activeRef === ref) current.documentError = failureText(error)
+      } finally {
+        if (generation === documentGeneration && current.documentLibraryId === id && current.activeRef === ref) current.documentLoading = false
+      }
       render()
     },
-    async activate(libraryId) {
-      const kb = state.knowledgeBase
-      await api('/api/knowledge/library/state', { method: 'PUT', body: JSON.stringify({ libraryId, activate: true }) })
-      kb.activeLibraryId = libraryId
-      kb.activeRef = ''
-      kb.hits = []
-      await controller.load(true)
+    async openHit(hit) {
+      const ref = String(hit?.kbHitRef || hit?.ref || hit?.provenance?.documentRef || '').trim()
+      const libraryId = String(hit?.kbHitLibrary || hit?.libraryId || '').trim()
+      if (ref && libraryId) await controller.openDocument(ref, libraryId)
+    },
+    openSearch() {
+      const current = kb()
+      current.loaded = true
+      current.searchOpen = true
+      if (!current.libraries.length) void controller.load(true)
+      if (!current.documents.length && current.libraries.length) void controller.loadDocuments()
+      go('knowledge-base')
+      queueMicrotask(() => document.getElementById('kb-global-query')?.focus())
+    },
+    closeSearch() {
+      const current = kb()
+      current.searchOpen = false
+      current.searching = false
+      current.hits = []
+      current.searchError = ''
+      searchGeneration += 1
+      render()
+    },
+    async setCategory(category) {
+      const current = kb()
+      current.category = current.category === category ? '' : category
+      current.documentError = ''
+      current.catalogLoading = true
+      render()
+      await controller.loadDocuments()
+      current.catalogLoading = false
+      render()
+    },
+    async search() {
+      const current = kb()
+      const query = String(current.query || '').trim()
+      if (!query || current.searching) return
+      const generation = ++searchGeneration
+      current.searchedQuery = query
+      current.searching = true
+      current.searchError = ''
+      render()
+      try {
+        const payload = await api('/api/knowledge/search', { method: 'POST', body: JSON.stringify({ scope: 'global', categories: current.category ? [current.category] : [], query }) })
+        if (generation === searchGeneration) {
+          current.hits = Array.isArray(payload.hits) ? payload.hits : []
+          current.searchDiagnostics = Array.isArray(payload.libraries) ? payload.libraries : []
+        }
+      } catch (error) { if (generation === searchGeneration) current.searchError = failureText(error) } finally {
+        if (generation === searchGeneration) current.searching = false
+      }
+      render()
     },
     async preview() {
-      const kb = state.knowledgeBase
-      const form = kb.form
-      kb.formError = ''
+      const current = kb()
+      current.formError = ''
       try {
-        const payload = await api('/api/knowledge/library/preview', { method: 'POST', body: JSON.stringify({ root: form.root, id: form.id || undefined, name: form.name || undefined }) })
-        form.preview = payload
-      } catch (error) {
-        kb.formError = `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
-      }
+        const payload = await api('/api/knowledge/library/preview', { method: 'POST', body: JSON.stringify({ root: current.form.root, id: current.form.id || undefined, name: current.form.name || undefined }) })
+        current.form.preview = payload
+      } catch (error) { current.formError = failureText(error) }
       render()
     },
     async register() {
-      const kb = state.knowledgeBase
-      kb.formError = ''
+      const current = kb()
+      current.formError = ''
       try {
-        await api('/api/knowledge/library/register', { method: 'POST', body: JSON.stringify({ previewId: kb.form.preview.previewId, confirm: true }) })
-        kb.form = null // 登记成功后表单自动收起，不相干地一直占版面
-        kb.notice = '知识库已登记。'
-      } catch (error) {
-        kb.formError = `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
-      }
+        await api('/api/knowledge/library/register', { method: 'POST', body: JSON.stringify({ previewId: current.form.preview.previewId, confirm: true }) })
+        current.form = null
+        current.notice = '知识库已登记。'
+      } catch (error) { current.formError = failureText(error) }
       await controller.load(true)
     },
     async create() {
-      const kb = state.knowledgeBase
-      kb.formError = ''
+      const current = kb()
+      current.formError = ''
       try {
-        await api('/api/knowledge/library/create', { method: 'POST', body: JSON.stringify({ id: kb.form.id, name: kb.form.name || undefined, root: kb.form.root }) })
-        kb.form = null
-        kb.notice = '空知识库已创建。'
-      } catch (error) {
-        kb.formError = `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
-      }
+        await api('/api/knowledge/library/create', { method: 'POST', body: JSON.stringify({ id: current.form.id, name: current.form.name || undefined, root: current.form.root }) })
+        current.form = null
+        current.notice = '空知识库已创建。'
+      } catch (error) { current.formError = failureText(error) }
       await controller.load(true)
     },
-    async search() {
-      const kb = state.knowledgeBase
-      kb.searching = true
-      kb.searchError = ''
-      render()
+    async sync(libraryId) {
+      const current = kb()
       try {
-        const payload = await api('/api/knowledge/search', { method: 'POST', body: JSON.stringify({ libraryId: kb.activeLibraryId, query: kb.query }) })
-        kb.hits = Array.isArray(payload.hits) ? payload.hits : []
-      } catch (error) { kb.searchError = `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}` } finally { kb.searching = false }
+        const payload = await api('/api/knowledge/index/sync', { method: 'POST', body: JSON.stringify({ libraryId, confirm: true }) })
+        current.indexJobId = payload.jobId || ''
+        current.notice = `索引任务已提交：${payload.jobId || '任务中心'}`
+        await controller.loadDocuments()
+      } catch (error) { current.documentError = failureText(error) }
       render()
     },
-    async sync() {
-      const kb = state.knowledgeBase
-      await api('/api/knowledge/index/sync', { method: 'POST', body: JSON.stringify({ libraryId: kb.activeLibraryId, confirm: true }) })
-      await controller.load(true)
+    async toggleEnabled(libraryId) {
+      const current = kb()
+      const library = current.libraries.find((item) => item.id === libraryId)
+      try {
+        await api('/api/knowledge/library/state', { method: 'PUT', body: JSON.stringify({ libraryId, enabled: !library?.enabled }) })
+        await controller.load(true)
+      } catch (error) { current.documentError = failureText(error); render() }
     },
-    async saveCustomization() {
-      const kb = state.knowledgeBase
-      const library = kb.libraries.find((item) => item.id === kb.activeLibraryId)
-      const customization = { ...(library?.customization || {}) }
-      for (const el of document.querySelectorAll('[data-kb-custom]')) customization[el.dataset.kbCustom] = el.value
-      const retrieval = { ...(customization.retrieval || {}) }
-      for (const el of document.querySelectorAll('[data-kb-retrieval]')) retrieval[el.dataset.kbRetrieval] = Number(el.value)
-      customization.retrieval = retrieval
-      await api('/api/knowledge/library/customization', { method: 'PUT', body: JSON.stringify({ libraryId: kb.activeLibraryId, customization }) })
-      await controller.load(true)
-    },
-    // 这次点击归知识库工作台管吗？只管自己的 data-kb-* / data-wiki-*，其余交给宿主全局分发。
     owns(target) {
-      return Boolean(target?.dataset?.wikiOpen || target?.hasAttribute?.('data-wiki-tag') || String(target?.dataset?.action || '').startsWith('kb-'))
+      return Boolean(target?.closest?.('#kb-global-search') || String(target?.dataset?.action || '').startsWith('kb-') || target?.hasAttribute?.('data-kb-category'))
+    },
+    async keydown(target, event) {
+      if (event?.key === 'Escape' && target?.closest?.('#kb-global-search')) { controller.closeSearch(); return true }
+      if (target?.id === 'kb-global-query' && event?.key === 'Enter') { event.preventDefault(); await controller.search(); return true }
+      return false
     },
     async click(target) {
-      const kb = state.knowledgeBase
+      const current = kb()
       const action = target.dataset.action
-      if (target.dataset.wikiOpen) { await controller.openDocument(target.dataset.wikiOpen); return true }
-      if (target.hasAttribute('data-wiki-tag')) { kb.activeTag = kb.activeTag === target.dataset.wikiTag ? '' : target.dataset.wikiTag; render(); return true }
-      if (action === 'kb-active-library') return false
-      if (action === 'kb-register') { kb.form = { kind: 'register', root: '', id: '', name: '', preview: null }; render(); return true }
-      if (action === 'kb-create') { kb.form = { kind: 'create', root: '', id: '', name: '', preview: null }; render(); return true }
-      if (action === 'kb-form-cancel') { kb.form = null; render(); return true }
+      if (action === 'kb-search-open') { controller.openSearch(); return true }
+      if (action === 'kb-search-close') { controller.closeSearch(); return true }
+      if (action === 'kb-search') { await controller.search(); return true }
+      if (action === 'kb-open-document') { await controller.openDocument(target.dataset.kbRef, target.dataset.kbLibrary); return true }
+      if (action === 'kb-open-hit') { await controller.openHit(target.dataset); return true }
+      if (target.hasAttribute('data-kb-category')) { controller.setCategory(target.dataset.kbCategory); return true }
+      if (action === 'kb-register') { current.form = { kind: 'register', root: '', id: '', name: '', preview: null }; render(); return true }
+      if (action === 'kb-create') { current.form = { kind: 'create', root: '', id: '', name: '', preview: null }; render(); return true }
+      if (action === 'kb-form-cancel') { current.form = null; render(); return true }
       if (action === 'kb-preview') { await controller.preview(); return true }
       if (action === 'kb-register-confirm') { await controller.register(); return true }
       if (action === 'kb-create-confirm') { await controller.create(); return true }
-      if (action === 'kb-search') { await controller.search(); return true }
-      if (action === 'kb-sync') { await controller.sync(); return true }
-      if (action === 'kb-custom-save') { await controller.saveCustomization(); return true }
-      if (action === 'kb-toggle-enabled') {
-        const library = kb.libraries.find((item) => item.id === kb.activeLibraryId)
-        await api('/api/knowledge/library/state', { method: 'PUT', body: JSON.stringify({ libraryId: kb.activeLibraryId, enabled: !library?.enabled }) })
-        await controller.load(true)
-        return true
-      }
-      if (action === 'kb-view-graph') { kb.view = kb.view === 'graph' ? 'detail' : 'graph'; render(); return true }
+      if (action === 'kb-sync') { await controller.sync(target.dataset.kbLibrary); return true }
+      if (action === 'kb-toggle-enabled') { await controller.toggleEnabled(target.dataset.kbLibrary); return true }
       return false
     },
-    async change(target) {
-      const kb = state.knowledgeBase
-      if (target.dataset.action === 'kb-active-library') { await controller.activate(target.value); return true }
-      return false
+    attach() {
+      const view = document.getElementById('view')
+      if (!view || view.dataset.kbSearchBound === '1') return
+      view.dataset.kbSearchBound = '1'
+      view.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && event.target.closest?.('#kb-global-search')) { event.preventDefault(); controller.closeSearch() }
+      })
     },
     async input(target) {
-      const kb = state.knowledgeBase
-      if (target.dataset.kbQuery !== undefined) { kb.query = target.value; return true }
-      if (target.dataset.kbTreeQuery !== undefined) { kb.treeQuery = target.value; render(); return true }
-      if (target.dataset.kbField) { kb.form[target.dataset.kbField] = target.value; return true }
+      const current = kb()
+      if (target.id === 'kb-global-query') { current.query = target.value; return true }
+      if (target.id === 'kb-document-filter') { current.documentQuery = target.value; render(); return true }
+      if (target.dataset.kbField) { current.form[target.dataset.kbField] = target.value; return true }
       return false
     },
+    markdown() {
+      const md = scope.md?.() ?? null
+      if (!md?.renderMarkdown) return md
+      return { ...md, renderMarkdown: (source) => md.renderMarkdown(source, { resolveWikiLink: () => null, plainWikiLinks: true }) }
+    },
     html() {
-      if (!state.current) return '<div class="empty">请先选择一个作品库，再打开知识库。</div>'
-      // md 由壳注入（app.js 的 loadMd 单例）；知识库详情只读渲染，不自行 import 渲染器。
-      return scope.knowledgeBaseViews?.()?.knowledgeBaseHtml({ ...state.knowledgeBase, md: scope.md?.() ?? null }) || '<div class="loading">知识库视图载入中…</div>'
+      controller.attachGlobalSearch()
+      return scope.knowledgeBaseViews?.()?.knowledgeBaseHtml({ ...state.knowledgeBase, md: controller.markdown() }) || '<div class="loading">知识库视图载入中…</div>'
     },
     async enter() { await controller.load(); go('knowledge-base') }
   }
+  queueMicrotask(() => controller.attachGlobalSearch())
   return controller
 }

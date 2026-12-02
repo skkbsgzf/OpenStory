@@ -8,15 +8,18 @@
  * 全仓只此一份定义；handler 一律从这里 import，不许复制。
  */
 import { statSync } from 'node:fs'
-import { readdir } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { basename, isAbsolute, join, relative, sep } from 'node:path'
 import { API_ERROR_CODES } from '../../protocol/apiErrors.mjs' // OS-142：错误码词表经协议层叶子转出（模块纪律：modules 不直引 api）
-import { canonicalRoot, pathFail, text, METADATA_DIR } from '../../protocol/authorize.mjs' // OS-142：路径授权经协议层叶子转出（模块纪律：modules 不直引 host）
+import { canonicalRoot, pathFail, text, METADATA_DIR } from '../../protocol/authorize.mjs'
+import { countNovelChars } from '../../protocol/textMetrics.mjs' // OS-142：路径授权经协议层叶子转出（模块纪律：modules 不直引 host）
 
 const ARTIFACT_LIMIT = 1000
 
 const FILE_DIR_NAME = /^[\p{Script=Han}A-Za-z0-9][\p{Script=Han}A-Za-z0-9._ -]{0,30}$/u
 const FILE_TEXT_EXT = /\.(?:md|txt|markdown|json)$/iu
+// OS-257：产物盘点要把 HTML 与 doc 类也列出来（预览按类型分流，doc 类不渲染）
+const ARTIFACT_EXT = /\.(?:md|txt|markdown|json|html?|docx?|odt|rtf|pdf)$/iu
 const FILE_LIST_LIMIT = 500
 const FILE_LIST_DEPTH = 3
 
@@ -88,13 +91,16 @@ export async function listArtifacts(root) {
         await walk(childAbs, depth + 1)
         continue
       }
-      if (!entry.isFile() || !FILE_TEXT_EXT.test(entry.name)) continue
+      if (!entry.isFile() || !ARTIFACT_EXT.test(entry.name)) continue
       let stats
       try {
         stats = statSync(childAbs)
       } catch { /* 竞态跳过 */ continue }
       const file = relative(base, childAbs).split(sep).join('/')
-      groupOf(topDir).files.push({ file, name: entry.name, size: stats.size, mtime: stats.mtime.toISOString() })
+      // 作者口径：产物清单要带「字数」（标点算、空白不算）；超过 2MB 的文本不算，免得盘点卡住。
+      const textual = /\.(?:md|txt|markdown|json|html?)$/iu.test(entry.name)
+      const chars = textual && stats.size <= 2 * 1024 * 1024 ? countNovelChars(await readFile(childAbs, 'utf-8').catch(() => '')) : null
+      groupOf(topDir).files.push({ file, name: entry.name, size: stats.size, chars, mtime: stats.mtime.toISOString() })
       count += 1
       bytes += stats.size
     }

@@ -84,6 +84,22 @@ export async function readProviderConfig(env = process.env) {
   }
 }
 
+/** context.host 只读视图：返回纯配置（含本机 key），不经 HTTP/MCP 外泄。 */
+export async function providerConfigForModules({ env = process.env, repoRoot = '' } = {}) {
+  const loaded = await readProviderConfig(env)
+  if (!loaded.ok) throw Object.assign(new Error(loaded.message), { code: loaded.code })
+  const textProvider = loaded.config.text
+  const dshRuntime = textProvider.backend === 'runtime'
+  // dshCmd/profile 是工具配置；真正模型仍取 daemon 解析后的 agent 配置。
+  // 缺 daemon 上游时由 worker 的 openstory_dsh_llm 明确报错，绝不静默换模型。
+  const dshCmd = text(env.DSH_CLI || process.env.DSH_CLI || 'dsh')
+  const profile = text(env.DSH_PROFILE || process.env.DSH_PROFILE || 'openstory')
+  return {
+    ...loaded.config,
+    text: dshRuntime ? { ...textProvider, dshCmd, profile, repoRoot } : textProvider
+  }
+}
+
 /** 写配置：整份覆盖，只落机器级院子。API key 只在本机，响应侧由调用方掩码。 */
 export async function writeProviderConfig(next, env = process.env) {
   const path = providerConfigPath(env)

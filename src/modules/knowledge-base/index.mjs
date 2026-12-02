@@ -2,6 +2,8 @@ import { workbenchEntry } from '../../protocol/moduleEntry.mjs'
 import { createHandlers } from './handlers.mjs'
 import { KnowledgeSearchService } from './knowledgeSearchService.mjs'
 
+const services = new WeakMap()
+let activationSerial = 0
 let activeService = null
 
 export function workbenchKnowledgeService() { return activeService }
@@ -10,35 +12,56 @@ export const activate = workbenchEntry({
   requires: [{ id: 'base.write', min: 1 }],
   pages: { 'knowledge-base': { id: 'knowledge-base', label: '知识库' } },
   handlers: (context) => {
+    const serial = ++activationSerial
     let runtime = null
-    try { runtime = context.resolve('knowledge.retrieval', { min: 1, maxExclusive: 2 }) } catch { runtime = null }
-    activeService = new KnowledgeSearchService({ env: context.host?.env, host: context.host, resolveCapability: () => runtime })
-    // OS-234 体验缺口 3：把「设置页配置」变成能力句柄 options——检索调用才真的用得上 provider。
-    // 工作台不 import src/host/**，只经 context.host 只读取。
-    const providerOptions = () => {
-      try {
-        const cfg = context.host?.readProviderConfig?.()
-        const embed = cfg?.config?.embedding
-        if (!embed?.enabled || !embed.endpoint) return null
-        return {
-          embedding: { endpoint: embed.endpoint, model: embed.model, dim: embed.dim }
-        }
-      } catch { return null }
-    }
-    return createHandlers({ host: context.host, service: activeService, runtimeProvider: () => runtime, providerOptions })
+    try {
+      const resolved = context.resolve('knowledge.retrieval', { min: 1, maxExclusive: 2 })
+      runtime = resolved?.capability || resolved
+    } catch { runtime = null }
+    // 一个激活层只创建一个 service；API handler 与 Agent promptContext 钩子共享同一实例。
+    // 固定 python/worker 与真实 provider 都经 context.host 异步读取，模块不 import src/host/**。
+    const service = new KnowledgeSearchService({
+      env: context.host?.env,
+      host: context.host,
+      resolveCapability: () => runtime,
+      runtimeOptionsProvider: context.host?.knowledgeRuntimeOptions
+        ? () => context.host.knowledgeRuntimeOptions({ env: context.host.env, repoRoot: context.host.repoRoot })
+        : null,
+      providerOptionsProvider: null
+    })
+    activeService = service
+    const handlers = createHandlers({ host: context.host, service })
+    if (runtime) services.set(runtime, { service, serial })
+    return handlers
   },
-  hooks: {
-    promptContext: {
-      knowledgeBase: async (root, genre, options = {}) => {
-        if (!activeService || !text(options?.query ?? options?.brief ?? genre).trim()) return null
-        const result = await activeService.search({ query: options.query ?? options.brief ?? genre, ...options })
-        return result.ok ? result.hits : null
+  hooks: (context) => {
+    let runtime = null
+    try {
+      const resolved = context.resolve('knowledge.retrieval', { min: 1, maxExclusive: 2 })
+      runtime = resolved?.capability || resolved
+    } catch { /* 无运行时仍保留浏览端点 */ }
+    const bound = runtime ? services.get(runtime) : null
+    const service = bound?.service || activeService
+    return {
+      promptContext: {
+        knowledgeBase: async (_root, _genre, options = {}) => {
+          if (!service || !String(options?.query ?? options?.brief ?? '').trim()) return null
+          const result = await service.search({ ...options, scope: options.scope || (options.libraryId ? 'active' : 'global'), query: options.query ?? options.brief })
+          if (!result.ok) return null
+          return result.hits.map((hit) => ({
+            ...hit,
+            libraryName: result.libraries?.find((library) => library.libraryId === hit.libraryId)?.libraryName || hit.libraryId,
+            contentRevision: hit.provenance?.contentRevision || result.provenance?.contentRevision || ''
+          }))
+        }
+      },
+      startup: {
+        knowledgeBase: () => () => {
+          if (bound && bound.serial !== activationSerial) return
+          service?.invalidate()
+          if (activeService === service) activeService = null
+        }
       }
-    },
-    startup: {
-      knowledgeBase: () => () => { activeService?.invalidate(); activeService = null }
     }
   }
 })
-
-function text(value) { return String(value ?? '') }

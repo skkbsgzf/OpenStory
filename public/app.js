@@ -145,6 +145,8 @@ const registryReady = import('./views/registry.mjs').then((mod) => {
    聚合纯函数＋模块设置组渲染都在这张表里；app.js 只负责取数、调用、分发事件。
    动态 import 与上面注册表同门风（app.js 是经典脚本，不能静态 import）。 */
 let settingsAggregation = null
+let jobBall = null
+const jobBallReady = import('./views/jobBall.mjs').then((mod) => { jobBall = mod; return mod }).catch(() => null)
 const settingsAggregationReady = import('./views/settingsAggregation.mjs').then((mod) => {
   settingsAggregation = mod
   return mod
@@ -162,8 +164,20 @@ let referenceViews = null
 const referenceViewsReady = import('./views/referenceViews.mjs').then((mod) => { referenceViews = mod; return mod })
   .catch((error) => { console.error('[views] 世界书视图模块加载失败', error); return null })
 let knowledgeBaseViews = null, knowledgeBaseController = null
+let artifactsController = null
+let outlineController = null
+let worldbookController = null, analysisHub = null
+const outlineControllerReady = Promise.all([import('./views/outlineController.mjs'), import('./views/worldbookController.mjs'), import('./views/analysisHub.mjs')]).then(([outline, worldbook, hub]) => { outlineController = outline.createOutlineController({ state, api, render, esc, text, renderMd: (value) => renderDocBody(value), currentChapter: () => { if (state.view === 'dir:剧本') { const m = String(dirWork('剧本').file || '').match(/(\d+)/u); return m ? Number(m[1]) : null } const hit = (state.write.chapters || []).find((item) => item.file === state.chapterFile); return hit?.no ?? null } }); worldbookController = worldbook.createWorldbookController({ state, api, render, esc, text, renderMd: (value) => renderDocBody(value), currentChapter: () => { if (state.view === 'dir:剧本') { const m = String(dirWork('剧本').file || '').match(/(\d+)/u); return m ? Number(m[1]) : null } const hit = (state.write.chapters || []).find((item) => item.file === state.chapterFile); return hit?.no ?? null } }); analysisHub = hub.createAnalysisHub({ state, api, render, esc, text, analyzePanelHtml, chapterText: () => state.chapterText }); return outline }).catch(() => null)
+const artifactsControllerReady = import('./views/artifactsController.mjs').then((mod) => {
+  artifactsController = mod.createArtifactsController({
+    state, api, render, esc, text, go, loadChapter, openDirWork, loadDirFile,
+    workbenchViews: () => workbenchViews, groupLabel: (dir) => groupLabel(dir),
+    formatBytes, formatAt, flowError, renderMarkdown: (source) => mdModule?.renderMarkdown?.(source) ?? String(source ?? ''), restoreHistory: (...args) => restoreArtifact(...args)
+  })
+  return mod
+}).catch((error) => { globalThis.__artifactsControllerError = String(error?.stack || error); return null })
 const knowledgeBaseViewsReady = import('./views/knowledgeBaseViews.mjs').then((mod) => { knowledgeBaseViews = mod; return mod }).catch(() => null)
-const knowledgeBaseControllerReady = import('./views/knowledgeBaseController.mjs').then((mod) => { knowledgeBaseController = mod.createKnowledgeBaseController({ state, api, render, esc, text, go, md: () => mdModule, knowledgeBaseViews: () => knowledgeBaseViews }); return mod }).catch(() => null)
+const knowledgeBaseControllerReady = import('./views/knowledgeBaseController.mjs').then((mod) => { knowledgeBaseController = mod.createKnowledgeBaseController({ state, api, render, esc, text, go, md: () => mdModule, registryModule: () => registryModule, knowledgeBaseViews: () => knowledgeBaseViews }); return mod }).catch(() => null)
 /* OS-164：扮演纯视图（views/deduceViews.mjs）——扮演/叙事流的纯 HTML 构造住这里；状态机与打字机留本文件 */
 let deduceViews = null
 const deduceViewsReady = import('./views/deduceViews.mjs').then((mod) => { deduceViews = mod; return mod })
@@ -185,12 +199,16 @@ const suiteShelfViewsReady = import('./views/suiteShelfViews.mjs').then((mod) =>
   return mod
 }).catch((error) => { console.error('[shelves] 统一货架视图加载失败', error); return null })
 
-
 /* C6：前端壳渲染面迁出——行为/API/事件仍留本文件，boot 首帧前await全部factory */
 let settingsViews = null
 const settingsViewsReady = import('./views/settingsViews.mjs').then((mod) => { settingsViews = mod.createSettingsViews({ state, agent, esc, text, uiKit: () => uiKit, runtimeShelf: () => runtimeShelf, moduleOn, hiddenModules, WORKBENCH_MODULES, scriptPrefs, dirWork, castColorOf, settingsScriptSectionHtml, settingRuntimeKind, probeBadgeLabel, comfyNodeMapText, typographyState, docPrefSlidersHtml, syncPolicy, syncProblemsFrom, warningsHtml, uiMemory, settingsAggregation: () => settingsAggregation, suitesSectionHtml, pluginsOverviewHtml, errorHtml, api, render, loadPlugins, governanceHtml, moduleCard: (id) => governanceViews?.moduleCard?.(id), missingText: (...args) => governanceViews?.missingText?.(...args) }); return settingsViews })
 let analysisViews = null
 const analysisViewsReady = import('./views/analysisViews.mjs').then((mod) => { analysisViews = mod.createAnalysisViews({ state, esc, hiddenModules, chapterNoFromFile, analyzeEnabled, analyzeModulesFor, analyzeModuleById, chartsModule: () => chartsModule, analysisModules: () => analysisModules, moduleCard: (id) => governanceViews?.moduleCard?.(id), missingText: (...args) => governanceViews?.missingText?.(...args) }); return analysisViews })
+/* OS-251：通用右栏（views/workbenchRail.mjs）——头部/收起键/卡片列表/吸顶同步住 views，本文件只接线。
+   分析卡是首张卡（order 10，只在小说正文页可见）；剧本页挂同一容器，卡片集留给 OS-252 的 railCard 钩子
+   ——分析卡现在只读 state.chapterText，挂到剧本页会把上一章小说正文串进去（工单 ⑥(a)）。 */
+let railViews = null
+const railViewsReady = Promise.all([import('./views/workbenchRail.mjs'), import('./views/railCards.mjs')]).then(([mod, cardMod]) => { railViews = mod.createWorkbenchRail({ state, esc, uiGet, uiSet, docScroller, annotate: () => { if (state.view === 'chapters') paintDocAnnotations() }, badgeText: () => (state.view === 'dir:剧本' ? dirWork('剧本').file : state.chapterFile), docLoaded: () => (state.view === 'dir:剧本' ? dirWork('剧本').loaded === true : state.chapterLoaded === true), cards: cardMod.createRailCards({ analyzePanelHtml, refModuleBodyHtml, analysisHubHtml: () => analysisHub?.html() ?? '', outlineHtml: () => outlineController?.html() ?? '', worldbookHtml: () => worldbookController?.html() ?? '', filesHtml: () => (state.view === 'dir:剧本' ? (scriptViews?.scriptFilesCardHtml(dirWork('剧本'), { esc, formatBytes }) ?? '') : refModuleBodyHtml('chapters')), castHtml: () => (state.view === 'dir:剧本' ? refModuleBodyHtml('cast') : '<div class="rail-note">小说形态没有人物卡：人物在正文与世界书里。</div>') }) }); return railViews }).catch((error) => { console.error('[rail] 右栏视图加载失败', error); return null })
 let agentViews = null
 const agentViewsReady = import('./views/agentViews.mjs').then((mod) => { agentViews = mod.createAgentViews({ state, agent, esc, text, formatAt, getTempSessionId, getTempMode, mdReady: () => mdReady, mdModule: () => mdModule, updateComposerState, updateAgentChip }); return agentViews })
 let libraryFlowViews = null
@@ -246,7 +264,8 @@ const state = {
   sel: { text: '', blockIndex: -1, rect: null, busy: false, preview: null, para: -1 },
   scriptModule: null,
   jobs: { list: [], active: 0, open: false, loading: false, pollTimer: null },
-  analyze: { open: false, result: null, busy: false, dismissed: {}, activePara: -1, expandOthers: false, fact: null, factRoot: '', factTab: 'emotion', modOpen: {},
+  // OS-253：左栏已撤，右栏是工作面面板的唯一入口——默认展开
+  analyze: { open: true, result: null, busy: false, dismissed: {}, activePara: -1, expandOthers: false, fact: null, factRoot: '', factTab: 'emotion', modOpen: {},
     enabled: [], enabledRoot: '', pickerOpen: false, work: {}, workRoot: '', workLoaded: false, workLoading: false },
   deduce: { premise: '', variables: '', question: '', sessionId: '', streaming: false, reply: '', controller: null, error: '',
     mode: 'engine', engine: { busy: false, data: null, pov: '', seed: '', error: '', hint: '',
@@ -262,7 +281,9 @@ const state = {
       assets: null, assetsLoaded: false, assetBookId: '', bgmOn: false,
       // OS-81 叙事流：纸面模式（关掉立绘背景回纯纸面）/ 贴底跟随 / 序章折叠
       paperMode: false, flowPin: true, introOpen: null } },
-  artifacts: { root: '', groups: [], totals: null, loading: false, error: '', previewFile: '', previewText: '', previewLoading: false },
+  artifacts: { root: '', groups: [], totals: null, loading: false, error: '', previewFile: '', previewText: '', previewLoading: false,
+    recent: [], versions: [], versionFile: '', versionInfo: null, versionLoading: false, versionError: '', versionTab: 'preview', selectedAt: '' },
+  outline: { loaded: false, loading: false, saving: false, draft: '', items: [], error: '', savedAt: '' },
   // 世界书载体（OS-44）：索引 / 当前笔记 / 反链 / 筛选标签
   reference: { loaded: false, loading: false, notes: [], tags: [], tagNotes: {}, stats: null, error: '', activePath: '', activeTag: '', firstChapterFilter: 0, note: null, backlinks: { linked: [], unlinked: [] }, draft: '', view: 'graph', q: '', focus: null, absorb: {}, flash: '', tagFilter: '', from: '', noteText: '', fmLen: 0 },
   // 左内容栏三模块（OS-44）：章节树 / 世界书图谱 / 世界书摘要
@@ -288,7 +309,7 @@ const state = {
   kbStatus: null,
   kbConfig: null,
   kbMsg: '', tabHidden: {},
-  knowledgeBase: { loaded: false, loading: false, error: '', libraries: [], activeLibraryId: '', documents: [], tags: [], activeRef: '', activeTag: '', treeQuery: '', document: null, backlinks: { linked: [], unlinked: [] }, documentLoading: false, graph: null, graphLoading: false, graphError: '', view: 'detail', picked: null, query: '', hits: [], searching: false, searchError: '', indexStatus: 'never-indexed', runtimeAvailable: false, form: null },
+  knowledgeBase: { loaded: false, loading: false, error: '', libraries: [], catalogLibraries: [], activeLibraryId: '', documents: [], category: '', documentQuery: '', activeRef: '', documentLibraryId: '', documentLibrary: null, document: null, documentHash: '', documentHashWarning: '', documentLoading: false, documentError: '', query: '', searchedQuery: '', hits: [], searching: false, searchError: '', searchOpen: false, searchDiagnostics: [], scanErrors: [], scanWarnings: [], indexJobId: '', form: null, notice: '' },
   knowledgeRuntime: { loaded: false, loading: false, error: '', status: null, plan: null }, // OS-233 本地 RAG（机器级；读写在 settingsViews）
   provider: { loaded: false, loading: false, error: '', notice: '', config: null, ready: null, shortTaskLimitMs: 120000 }, // OS-234 能力 provider（短任务上游，与 agent runtime 分开）
   ssJump: null,
@@ -363,7 +384,8 @@ async function loadAnalysisModules() {
 }
 loadAnalysisModules()
   .then(() => {
-    if (state.view === 'chapters' && state.analyze.open) renderAnalyzePanel()
+    // OS-253：右栏是三形态通用的，剧本页同样要跟着分析模块就位重绘
+    if ((state.view === 'chapters' || state.view === 'dir:剧本') && state.analyze.open) renderAnalyzePanel()
     if (state.view === 'dir:故事源') render()
   })
   .catch(() => {})
@@ -459,7 +481,7 @@ function rememberError(error) {
  * 作者口径：所有插件的长任务（生图/识图/enrich/导入）都该在一个地方看到进度，
  * 切走页面回来不丢状态。这里是一个悬浮球 + 可展开面板，跨模块共用。
  */
-const JOB_KIND_LABEL = { image: '生图', vision: '识图', enrich: '语义富化', import: '导入', screenplay: '剧本', 'provider:text': '能力·文本', 'provider:embedding': '能力·向量' }
+const JOB_KIND_LABEL = { analysis: '智能分析', image: '生图', vision: '识图', enrich: '语义富化', import: '导入', screenplay: '剧本', 'provider:text': '能力·文本', 'provider:embedding': '能力·向量' }
 const JOB_STATE_LABEL = { queued: '排队', running: '进行中', done: '完成', failed: '失败', cancelled: '已取消' }
 
 /** 确保轮询在跑（有活跃任务时 3s 一次，全静默时 15s 一次）。 */
@@ -512,53 +534,11 @@ function refreshJobsAfter(action) {
     .then(() => renderJobBall())
 }
 
-/** 悬浮球本体＋展开面板（挂到 body，不随页面重绘丢）。 */
+/** 悬浮球本体＋展开面板（挂到 body，不随页面重绘丢）；版式在 views/jobBall.mjs。 */
 function renderJobBall() {
   let host = document.getElementById('job-ball-host')
-  if (!host) {
-    host = document.createElement('div')
-    host.id = 'job-ball-host'
-    document.body.appendChild(host)
-  }
-  const jobs = state.jobs
-  const active = jobs.active || 0
-  const list = jobs.list || []
-  const hasAny = list.length > 0
-  // OS-117：没任务也留一个安静态小球——常驻入口不该忽隐忽现（作者：进度球不见了）
-  const dot = active > 0 ? `<span class="jb-count">${active}</span>` : ''
-  const running = list.filter((j) => j.state === 'running' || j.state === 'queued')
-  const settled = list.filter((j) => ['done', 'failed', 'cancelled'].includes(j.state))
-  const row = (job) => {
-    const pct = job.state === 'running' ? '<span class="jb-spin"></span>' : job.state === 'done' ? '<span class="jb-ok">✓</span>' : job.state === 'failed' ? '<span class="jb-fail">✕</span>' : '<span class="jb-cancel">–</span>'
-    const lastMsg = job.progress?.length ? job.progress[job.progress.length - 1].message : ''
-    return `<div class="jb-row" data-job-id="${esc(job.id)}">
-      <div class="jb-row-head">
-        ${pct}
-        <span class="jb-kind">${esc(JOB_KIND_LABEL[job.kind] || job.kind)}</span>
-        <span class="jb-label">${esc(job.label)}</span>
-        <span class="jb-state ${esc(job.state)}">${esc(JOB_STATE_LABEL[job.state] || job.state)}</span>
-        ${['running', 'queued'].includes(job.state) ? `<button class="jb-x" data-action="job-cancel" data-job-id="${esc(job.id)}" title="取消">×</button>` : ''}
-      </div>
-      ${lastMsg ? `<div class="jb-msg">${esc(lastMsg)}</div>` : ''}
-      ${job.error ? `<div class="jb-err">${esc(job.error)}</div>` : ''}
-    </div>`
-  }
-  const idle = !hasAny && !active
-  host.innerHTML = `<div class="job-ball-wrap${jobs.open ? ' open' : ''}">
-    <button class="job-ball${active > 0 ? ' busy' : ''}${idle ? ' idle' : ''}" data-action="job-ball-toggle" title="${idle ? '后台任务（暂无）' : `后台任务（${active} 进行中 / ${list.length} 总计）`}">
-      <span class="jb-ic">◱</span>${dot}
-    </button>
-    ${jobs.open ? `<div class="job-panel">
-      <div class="jb-head">
-        <b>后台任务</b><span class="jb-sub">${active} 进行中 · ${settled.length} 已结束</span>
-        <button class="jb-clear" data-action="job-clear" title="清空已结束">清空已完成</button>
-      </div>
-      <div class="jb-list">
-        ${running.length ? `<div class="jb-group">进行中</div>${running.map(row).join('')}` : `<div class="jb-empty">${idle ? '暂无后台任务——生图、识图、enrich 这类长活会出现在这里' : '没有进行中的任务'}</div>`}
-        ${settled.length ? `<div class="jb-group">已结束</div>${settled.slice(0, 10).map(row).join('')}` : ''}
-      </div>
-    </div>` : ''}
-  </div>`
+  if (!host) { host = document.createElement('div'); host.id = 'job-ball-host'; document.body.appendChild(host) }
+  host.innerHTML = jobBall?.renderJobBallHtml({ jobs: state.jobs.list || [], active: state.jobs.active || 0, open: state.jobs.open === true, esc, kindLabel: JOB_KIND_LABEL, stateLabel: JOB_STATE_LABEL }) ?? ''
 }
 
 /* ---------- 渲染 ---------- */
@@ -1678,65 +1658,16 @@ async function jumpToWriteChapter(no) {
 }
 
 
-function renderAnalyzePanel() {
-  const panel = document.getElementById("analyze-panel")
-  if (!panel) return
-  const open = state.analyze.open && state.chapterLoaded
-  panel.classList.toggle("open", open)
-  // OS-88：浮层打开＝正文滚动区补右侧内边距（纸面让位），不再压住正文
-  panel.closest('.doc-workspace-sticky')?.classList.toggle('has-analyze', open)
-  document.querySelector('[data-action="analyze-toggle"]')?.classList.toggle('on', open)
-  if (!open) return
-  const name = state.chapterFile ? state.chapterFile.split("/").pop() : ""
-  panel.innerHTML = '<div class="analyze-head"><span class="rm-title">分析</span><span class="rm-badge">' + esc(name) + '</span><span class="sp"></span><button class="rm-x" data-action="analyze-close" title="关闭" aria-label="关闭">×</button></div>' + analyzePanelHtml()
-  paintDocAnnotations()
-  syncAnalyzeScroll({ force: true })
-}
+/** OS-251：右栏投影（容器/开合/收起/卡片列表/吸顶）本体住 views/workbenchRail.mjs，这里只接线。 */
+function renderAnalyzePanel() { return railViews?.render() }
 
 /** 正文滚动容器（正文页自己滚，不靠外层 .content）。 */
 function docScroller() {
   return document.getElementById('doc-scroll')
 }
 
-/**
- * 吸顶同步（OS-33）。
- * 右栏是「聚焦式」结构：概览固定，下面是「本段批注」区。正文滚动时只做两件事：
- *   ① 算出当前视口顶部所在的段落；
- *   ② 如果它变了，重画右栏那一段的内容（并高亮左侧对应竖条）。
- * 不滚动右栏——所以「本段批注」永远紧贴概览，永远和你看的段落对齐。
- */
-function syncAnalyzeScroll({ force = false } = {}) {
-  const scroller = docScroller()
-  const panel = document.getElementById('analyze-panel')
-  if (!scroller || !panel || !panel.classList.contains('open')) return
-  const lines = [...scroller.querySelectorAll('.doc-line')]
-  if (!lines.length) return
-  // 锚点：视口顶部往下 1/3 处。取「顶部越过这条线的最靠下那一段」＝视口里占面积最大的段。
-  // （用 1/3 而不是固定像素，是因为跳转后段顶常落在视口顶部附近十几到一百多像素，固定阈值会漏判。）
-  const scrollerRect = scroller.getBoundingClientRect()
-  const anchor = scrollerRect.top + scrollerRect.height / 3
-  let viewTop = 0
-  for (let i = 0; i < lines.length; i += 1) {
-    if (lines[i].getBoundingClientRect().top <= anchor) viewTop = i
-    else break
-  }
-  // 若下一段的顶部也已在视口内（且更靠近顶部），说明它才是「正在看的段」
-  const nextLine = lines[viewTop + 1]
-  if (nextLine && nextLine.getBoundingClientRect().top <= scrollerRect.top + 120) {
-    viewTop += 1
-  }
-  if (!force && state.analyze.activePara === viewTop) return
-  state.analyze.activePara = viewTop
-  // 重画内容（只换问题区，不动概览滚动位置）
-  const keepTop = panel.scrollTop
-  const head = panel.querySelector('.analyze-head')
-  panel.innerHTML = (head?.outerHTML ?? '') + analyzePanelHtml()
-  panel.scrollTop = keepTop
-  // 左侧竖条高亮当前段
-  scroller.querySelectorAll('.doc-gutter.has-issue').forEach((bar) => {
-    bar.classList.toggle('on', Number(bar.dataset.blockIndex) === viewTop)
-  })
-}
+/** 吸顶同步（OS-33）：本体已随右栏一起搬进 views/workbenchRail.mjs。 */
+function syncAnalyzeScroll(opts) { return railViews?.syncScroll(opts) }
 
 /** 文档内标注（OS-33）：只给有问题的段落挂可点竖条——点它＝跳到那段＋右栏对齐；空槽位不预渲染。 */
 function paintDocAnnotations() {
@@ -1767,9 +1698,11 @@ function paintDocAnnotations() {
 }
 
 function toggleAnalyzePanel() {
-  state.analyze.open = !state.analyze.open
+  // OS-251：开合判据与收起记忆都由右栏视图持有（收起态点页头键＝展开而不是空转）
+  const open = railViews ? railViews.toggleOpen() : (state.analyze.open = !state.analyze.open)
   renderAnalyzePanel()
-  if (state.analyze.open) {
+  // 本形态没有可用卡片（如剧本页，分析卡只服务小说正文）就不拉那几路数据，免得白算
+  if (open && (!railViews || railViews.hasCards())) {
     loadCharts().then(() => { if (state.analyze.open) renderAnalyzePanel() }).catch(() => {})
     loadFactCurve()
     loadWorkAnalysis()
@@ -1817,8 +1750,10 @@ function gotoParagraph(index) {
 
 /** 点段落左侧竖条：跳到那段 + 右栏把它的问题卡贴顶。 */
 function gutterJump(index) {
-  if (!state.analyze.open) {
+  // OS-251：收起态下点竖条也要能看见右栏——先清收起记忆再开
+  if (!state.analyze.open || railViews?.isCollapsed?.()) {
     state.analyze.open = true
+    railViews?.expand?.()
     renderAnalyzePanel()
     if (!state.analyze.result) runAnalysis()
   }
@@ -1916,6 +1851,8 @@ async function deleteChapterFlow() {
   render()
 }
 
+function genreSwitchFor(active) { return workbenchViews?.genreSwitchHtml?.({ genres: (state.libDirs || []).includes('剧本') && (state.libDirs || []).includes('正文') ? ['prose', 'script'] : [], active, esc }) ?? '' }
+
 function writeHtml() {
   if (!state.current) return needLibraryHtml()
   if (state.write.listLoading) return '<div class="loading">正在读取章节…</div>'
@@ -1958,31 +1895,27 @@ function writeHtml() {
         <span class="docline-sep">·</span>
         <span class="count">${state.chapterMetaAt ? `改于 ${esc(formatAt(state.chapterMetaAt))}` : ''}</span>
         <span class="sp"></span>
+        ${genreSwitchFor('prose')}
         <span class="doc-autosave" id="doc-autosave"></span>
-        <button class="doc-drawer-btn" data-action="refcol-toggle" title="世界书" aria-label="世界书">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6h11M2.5 10h11" stroke="currentColor" stroke-width="1.4"/></svg>
-        </button>
-        <button class="doc-drawer-btn" data-action="analyze-toggle" aria-label="分析本章"${slotAction('right', 'analysis', '分析本章')}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.6A5.4 5.4 0 0 1 13.4 8H8z" fill="currentColor"/></svg></button>
+        <span class="docline-tools">
+        <button class="doc-nav" data-action="chapter-nav" data-file="${esc(prev?.file ?? '')}"${prev ? '' : ' disabled'} title="上一章" aria-label="上一章">←</button>
+        <button class="doc-nav" data-action="chapter-nav" data-file="${esc(next?.file ?? '')}"${next ? '' : ' disabled'} title="下一章" aria-label="下一章">→</button>
         <button class="doc-icon" data-action="doc-more" title="本章（版本历史 / 重命名 / 删除 / 显示设置）" aria-label="本章">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="3.4" cy="8" r="1.35" fill="currentColor"/><circle cx="8" cy="8" r="1.35" fill="currentColor"/><circle cx="12.6" cy="8" r="1.35" fill="currentColor"/></svg>
         </button>
+        </span>
       </div>
       <div class="doc-title-row">
         <h1 class="doc-title">${esc(docTitle)}</h1>
-        <div class="doc-actions">
-          <button class="doc-link" data-action="chapter-nav" data-file="${esc(prev?.file ?? '')}"${prev ? '' : ' disabled'} title="上一章">←</button>
-          <button class="doc-link" data-action="chapter-nav" data-file="${esc(next?.file ?? '')}"${next ? '' : ' disabled'} title="下一章">→</button>
-        </div>
       </div>
       <div class="doc-mini-meta">${saved}${note}</div>
       ${errorHtml()}
     </header>
     <div class="chapter-grid">
-      ${refColHtml()}
       <div class="doc-scroll" id="doc-scroll">
         <div class="chapter-editor-col">${editor}</div>
       </div>
-      <aside class="analyze-panel" id="analyze-panel"></aside>
+      <aside class="workbench-rail analyze-panel" id="analyze-panel"></aside>
     </div>
   </div>`
 }
@@ -2050,9 +1983,7 @@ function updateComposerState() {
         : '问问剧情、要一段正文…（Enter 发送，Shift+Enter 换行）'
   if (libChip) libChip.textContent = state.current ? state.current.name : '未选库'
 }
-
 /* ---------- 输入区工具菜单（OS-51）：风格 / ＋，对齐其它 Agent 的输入行 ---------- */
-
 function closeComposerMenus() {
   for (const id of ['agent-style-menu', 'agent-plus-menu']) {
     const el = document.getElementById(id)
@@ -3583,58 +3514,23 @@ async function toggleSuite(id) {
 /* ---------- 产物（OS-11：全库只读盘点＋预览＋去编辑）---------- */
 
 async function openArtifacts({ force = false } = {}) {
-  state.view = 'artifacts'
-  const inventory = state.artifacts
-  if (!force && inventory.root === state.current?.path && inventory.groups.length) {
-    render()
-    return
-  }
-  inventory.loading = true
-  inventory.error = ''
-  inventory.previewFile = ''
-  inventory.previewText = ''
-  render()
-  try {
-    const payload = await api(`/api/artifacts?root=${encodeURIComponent(state.current.path)}`)
-    inventory.root = state.current.path
-    inventory.groups = Array.isArray(payload.groups) ? payload.groups : []
-    inventory.totals = payload.totals ?? null
-  } catch (error) {
-    inventory.error = `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
-  }
-  inventory.loading = false
-  render()
+  await artifactsControllerReady
+  return artifactsController?.load({ force })
 }
 
 async function previewArtifact(file) {
-  const inventory = state.artifacts
-  inventory.previewFile = file
-  inventory.previewLoading = true
-  render()
-  try {
-    const payload = await api(`/api/chapter?root=${encodeURIComponent(state.current.path)}&file=${encodeURIComponent(file)}`)
-    inventory.previewText = payload.text
-  } catch (error) {
-    inventory.previewText = `（预览读不出来：${text(error?.message || error)}）`
-  }
-  inventory.previewLoading = false
-  render()
+  await artifactsControllerReady
+  return artifactsController?.preview(file)
+}
+
+async function restoreArtifactVersion(payload) {
+  await artifactsControllerReady
+  return artifactsController?.restoreVersion(payload)
 }
 
 function editArtifact(file) {
-  const topDir = file.includes('/') ? file.split('/')[0] : ''
-  if (topDir === '正文') {
-    go('chapters')
-    loadChapter(file)
-    return
-  }
-  if (topDir) {
-    openDirWork(topDir).then(() => loadDirFile(topDir, file))
-    return
-  }
-  // 根目录散文件没有归属工作面——留在产物看预览。
+  return artifactsController?.edit(file)
 }
-
 function groupLabel(dir) {
   if (!dir) return '根目录文件'
   return DIR_LABELS[dir] || dir
@@ -4379,9 +4275,18 @@ const REF_MODULES = Object.freeze([
  * OS-48：左栏是浮层附庸（绝对定位，不占正文流），正文纸面永远居中不被挤压；
  * 三张卡片共用一套头（标题＋计数＋折叠箭头＋关闭 ×），与右栏分析卡同构。
  */
-/** 左栏模块卡（章节树/世界书图谱/世界书摘要）——抽出来供正文页与剧本页共用。 */
-function refModulesHtml({ prepend = '', modules = null } = {}) {
+/** 左栏模块卡的**裸体**（OS-252）：右栏可选卡片复用同一份渲染，
+ *  只取卡内容，不带左栏的可折叠外壳——两处显示同一份数据，不复制实现。 */
+function refModuleBodyHtml(id) {
   if (!state.current) return ''
+  const all = state.view === 'dir:剧本' ? SCRIPT_REF_MODULES : REF_MODULES
+  const mod = all.find((item) => item.id === id)
+  if (!mod) return ''
+  try { return String(mod.render?.() ?? '') } catch (error) { console.error('[rail] 卡片渲染失败', id, error); return '' }
+}
+
+/** 左栏模块卡（章节树/世界书图谱/世界书摘要）——抽出来供正文页与剧本页共用。 */
+function refModulesHtml({ prepend = '', modules = null } = {}) {  if (!state.current) return ''
   const openState = state.refCol.open ?? (state.refCol.open = {})
   return referenceViews.refModulesHtml({
     prepend, modules: Array.isArray(modules) ? modules : REF_MODULES,
@@ -4789,11 +4694,8 @@ async function runAbsorbFromModal() {
 }
 
 function artifactsHtml() {
-  // OS-161：纯构造函数已迁 views/workbenchViews.mjs；这里取数＋注入工具后转交。
-  return workbenchViews.artifactsHtml({
-    current: state.current, inventory: state.artifacts,
-    groupLabel, formatBytes, formatAt, flowError, esc
-  })
+  // OS-257：取数、版本链与恢复都归 views/artifactsController.mjs；壳只转交。
+  return artifactsController?.html() || '<div class="loading">产物载入中…</div>'
 }
 
 /** 恢复历史版本：读历史档 → PUT 回原文件（写前自动 .history 备份＝恢复动作也留档）。OS-211：按目标所属写端点路由（views/artifactRestoreRoute）。 */
@@ -6441,7 +6343,7 @@ async function mountStorySourceChart() {
 function scriptViewHtml() {
   const dir = '剧本'
   const work = dirWork(dir)
-  return scriptViews.scriptViewHtml({
+  return scriptViews.scriptViewHtml({ genreSwitch: genreSwitchFor('script'),
     currentName: state.current.name,
     dir,
     label: DIR_LABELS[dir] || dir,
@@ -7693,7 +7595,7 @@ function deduceAgentHtml() {
 /* ---------- 数据加载 ---------- */
 
 async function boot() {
-  await Promise.all([registryReady, runtimeShelfReady, suiteShelfViewsReady, workbenchViewsReady, scriptViewsReady, referenceViewsReady, knowledgeBaseViewsReady, knowledgeBaseControllerReady, deduceViewsReady, settingsAggregationReady, uiKitReady, settingsViewsReady, analysisViewsReady, agentViewsReady, libraryFlowViewsReady, syncViewsReady, referencePageViewsReady, governanceViewsReady]) // OS-143/149/161/163/164：注册表、运行时货架、各工作面纯视图先就位（首帧起页签全部由注册表驱动）
+  await Promise.all([registryReady, runtimeShelfReady, suiteShelfViewsReady, workbenchViewsReady, scriptViewsReady, referenceViewsReady, knowledgeBaseViewsReady, knowledgeBaseControllerReady, artifactsControllerReady, outlineControllerReady, deduceViewsReady, settingsAggregationReady, uiKitReady, settingsViewsReady, analysisViewsReady, railViewsReady, agentViewsReady, libraryFlowViewsReady, syncViewsReady, referencePageViewsReady, governanceViewsReady]) // OS-143/149/161/163/164/251：注册表、运行时货架、各工作面纯视图与右栏先就位（首帧起页签全部由注册表驱动）
   applyTypography()   // OS-91：无库时也先套默认字号档，避免首帧跳变
   applyAgentCollapse() // OS-103
   // 运行时清单与 config 一起拉：chip 要能显示「DSH 原生」这类具体名字，不能等进设置页才加载
@@ -7791,7 +7693,8 @@ async function openLibrary(path) {
   state.reference = { loaded: false, loading: false, notes: [], tags: [], tagNotes: {}, stats: null, error: '', activePath: '', activeTag: '', note: null, backlinks: { linked: [], unlinked: [] }, draft: '', view: 'graph', q: '', focus: null, absorb: {}, flash: '', tagFilter: '', from: '', noteText: '', fmLen: 0 }
   state.habits = null
   state.habitsError = ''
-  state.analyze = { open: false, result: null, busy: false, dismissed: {}, activePara: -1, expandOthers: false, fact: null, factRoot: '', factTab: 'emotion', modOpen: {} }
+  // OS-253：左栏撤掉后右栏是唯一入口，切库也保持展开
+  state.analyze = { open: true, result: null, busy: false, dismissed: {}, activePara: -1, expandOthers: false, fact: null, factRoot: '', factTab: 'emotion', modOpen: {} }
   state.chapterFiles = []
   try {
     const [topPayload, chapterList, chaptersPayload] = await Promise.all([
@@ -7898,6 +7801,8 @@ async function loadChapter(file) {
   }
   state.loading = false
   render()
+  // OS-253：render() 重建了右栏 DOM，加载完成后要重绘一次，右栏才会按当前形态撑开
+  if (state.analyze.open) renderAnalyzePanel()
 }
 
 async function saveChapter() {
@@ -8186,7 +8091,7 @@ document.addEventListener('click', (event) => {
   if (!event.target.closest?.('.composer-pop, .c-tool')) closeComposerMenus()
   if (!target || target.getAttribute?.('aria-disabled') === 'true') return
 
-  // 知识库只吃自己的 data-kb-*/data-wiki-*；其余点击继续走全局分发（否则顶栏点击被吞）。
+  // 全局知识库搜索按钮由控制器直接绑定；页内 data-kb-* 仍走统一分发。
   if (state.view === 'knowledge-base' && knowledgeBaseController?.owns(target)) { knowledgeBaseController.click(target); return }
   if (target.dataset.createGenre !== undefined) {
     state.create.genre = target.dataset.createGenre
@@ -8313,7 +8218,9 @@ document.addEventListener('click', (event) => {
     else go(target.dataset.go)
     return
   }
-  if (target.dataset.kind !== undefined) {
+  // 库列表的「类型筛选」按钮只有 data-kind、没有 data-action；带 data-action 的控件
+  // （弹层「创建」、插件信息 plug-info）也带 data-kind，必须让动作优先，否则点击被筛掉。
+  if (target.dataset.kind !== undefined && target.dataset.action === undefined) {
     state.kindFilter = target.dataset.kind
     render()
     return
@@ -9056,6 +8963,8 @@ document.addEventListener('click', (event) => {
   } else if (action === 'style-mode-polish') {
     closeComposerMenus()
     startPolishRequest()
+  } else if (action === 'genre-switch') {
+    go(target.dataset.genre === 'script' ? 'dir:剧本' : 'chapters')
   } else if (action === 'analyze-toggle') {
     toggleAnalyzePanel()
   } else if (action === 'analyze-picker') {
@@ -9123,6 +9032,16 @@ document.addEventListener('click', (event) => {
     editArtifact(target.dataset.file)
   } else if (action === 'artifact-restore') {
     restoreArtifact(target.dataset.file, target.dataset.original)
+  } else if (action === 'artifact-version-open') {
+    artifactsController?.openVersion(target.dataset.at)
+  } else if (action === 'artifact-tab') {
+    artifactsController?.setTab(target.dataset.tab)
+  } else if (typeof action === 'string' && (action.startsWith('outline-') || action.startsWith('wb-') || action.startsWith('an-'))) {
+    if (action.startsWith('an-')) analysisHub?.handle(action, target)
+    else if (action.startsWith('wb-')) worldbookController?.handle(action, target)
+    else outlineController?.handle(action, target)
+  } else if (action === 'artifact-version-restore') {
+    restoreArtifactVersion({ at: target.dataset.at, hash: target.dataset.hash, module: target.dataset.module, source: target.dataset.source, path: target.dataset.path })
   } else if (action === 'suite-open') {
     state.settings.suiteId = target.dataset.id
     state.settings.section = 'suites'
@@ -9763,8 +9682,10 @@ function moduleLogHtml(module, { file = '', limit = 8, title = '最近修改' } 
     const when = text(entry.at).replace('T', ' ').slice(5, 16)
     const opLabel = { create: '新建', update: '修改', delete: '删除', move: '移动', adopt: '采纳' }[entry.op] || entry.op
     const fileLabel = text(entry.file).split('/').pop()
-    const delta = entry.beforeChars === entry.afterChars ? ''
-      : `${entry.beforeChars}→${entry.afterChars} 字`
+    // OS-257：之前把 UTF-8 字节数当字数显示（虚高约 3 倍）；旧日志没有真字数时留空。
+    const delta = Number.isFinite(entry.beforeTextLength) && Number.isFinite(entry.afterTextLength)
+      ? (entry.beforeTextLength === entry.afterTextLength ? '' : `${entry.beforeTextLength}→${entry.afterTextLength} 字`)
+      : ''
     // OS-90：整行可点 → 打开 diff 弹层（看完整差异 + 可恢复）
     return `<button class="modlog-row" data-action="modlog-open" data-module="${esc(module)}" data-at="${esc(entry.at)}" data-hash="${esc(entry.afterHash)}" title="${esc(entry.file)}「点击查看这处改动」">
       <span class="modlog-at">${esc(when)}</span>

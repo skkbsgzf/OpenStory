@@ -16,7 +16,7 @@ import {
   buildReferenceGraph,
   parseFrontmatter,
   REFERENCE_DIR,
-  notesVisibleAt,
+  notesVisibleAt, markAppearance,
   scanReferences,
   serializeFrontmatter
 } from './referenceStore.mjs'
@@ -34,7 +34,8 @@ export function createHandlers({ host, factStore, prose, mediaGenerate, agentRun
     const index = await scanReferences(authorized.root)
     // OS-96：currentChapter 给了＝只回该章节前可见的词条（世界书按首次出现章节过滤，防剧透）
     const currentChapter = Number(request.currentChapter)
-    const notes = Number.isFinite(currentChapter) && currentChapter > 0 ? notesVisibleAt(index.notes, currentChapter) : index.notes
+    const visible = Number.isFinite(currentChapter) && currentChapter > 0 ? notesVisibleAt(index.notes, currentChapter) : index.notes
+    const notes = markAppearance(visible, currentChapter)
     return sendJson(res, 200, { ok: true, ...index, notes, filtered: Number.isFinite(currentChapter) && currentChapter > 0 })
   }
 

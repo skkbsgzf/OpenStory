@@ -18,6 +18,7 @@ function queryFor(endpoint, root, knowledgeIds) {
   const out = { root }
   const shape = endpoint.request?.query ?? {}
   if (shape.dir !== undefined) out.dir = '正文'
+  if (shape.documentRef !== undefined) out.documentRef = 'docs/技法.md'
   if (shape.limit !== undefined) out.limit = '20'
   // 阶段 C 的 knowledgeBase 域端点按 libraryId 取具体知识库；夹具用真实登记的库 id，
   // 不用伪造 id 绕过契约必填校验。
@@ -35,7 +36,12 @@ async function requestApi(fx, method, path, knowledgeIds) {
   const query = queryFor(endpoint, fx.root, knowledgeIds)
   const url = new URL(`http://127.0.0.1:${fx.daemon.port}${path}`)
   for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, String(value))
-  const response = await fetch(url)
+  const options = { method }
+  if (method !== 'GET') {
+    options.headers = { 'content-type': 'application/json' }
+    options.body = JSON.stringify(path === '/api/knowledge/search' ? { libraryId: knowledgeIds[0], query: '测试' } : {})
+  }
+  const response = await fetch(url, options)
   const payload = await response.json().catch(() => null)
   return { endpointId, status: response.status, payload }
 }
@@ -56,7 +62,7 @@ test('OS-208 页面矩阵：每个 requiredApi 都有真实 HTTP 成功用例且
       const checked = validateResponse(result.endpointId, result.payload)
       assert.equal(checked.ok, true, `${key} 响应契约不符：${JSON.stringify(checked.errors)}`)
     }
-  }, { defaultRoot: true, upstream: true, knowledge: true })
+  }, { defaultRoot: true, upstream: true, knowledge: true, scriptedRetrieval: true })
 })
 
 test('OS-208 两库隔离：相同 API 按 root 返回各自数据，不串库', async () => {

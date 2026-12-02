@@ -172,7 +172,7 @@ test('单一来源：DIR_LABELS/DIR_ORDER/READONLY_DIRS/PAGE_TO_DIR_LOCAL 全部
   }
   assert.deepEqual({ ...DIR_LABELS }, expectedLabels, 'DIR_LABELS 必须由命名表派生（不许单独维护）')
   assert.deepEqual([...DIR_ORDER],
-    ['chapters', 'worldbook', 'script', 'log'].map((id) => namingEntry(id).dir),
+    ['chapters', 'worldbook', 'script'].map((id) => namingEntry(id).dir),
     'DIR_ORDER 必须取命名表的目录列')
   assert.deepEqual([...READONLY_DIRS], NAMING_TABLE.filter((row) => row.readonly && row.dir).map((row) => row.dir))
   assert.deepEqual({ ...PAGE_TO_DIR_LOCAL }, {

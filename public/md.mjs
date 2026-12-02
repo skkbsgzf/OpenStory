@@ -17,7 +17,7 @@ export function escapeHtml(value) {
 }
 
 /** 行内渲染：先转义，再按标记替换（顺序敏感：行内码最先切分，避免码内标记被解析）。 */
-export function renderInline(text, { resolveWikiLink } = {}) {
+export function renderInline(text, { resolveWikiLink, plainWikiLinks = false } = {}) {
   const raw = String(text ?? '')
   // 行内码先吃掉：用占位符保护
   const codes = []
@@ -39,6 +39,10 @@ export function renderInline(text, { resolveWikiLink } = {}) {
     if (!target && !anchor) return match
     const label = display || (anchor ? `${target || '本文'} › ${anchor}` : target)
     const embed = bang === '!'
+    if (plainWikiLinks) {
+      links.push(`<span class="wiki-plain-link">${escapeHtml(label)}</span>`)
+      return `\u0001${links.length - 1}\u0001`
+    }
     if (typeof resolveWikiLink === 'function') {
       const resolved = resolveWikiLink({ target, anchor, display, embed, label })
       if (resolved && typeof resolved === 'object') {

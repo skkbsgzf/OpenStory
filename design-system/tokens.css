@@ -48,6 +48,11 @@
   --radius: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
+  /* OS-257：产物 diff 的加/减配色（VSCode 观感，绿加红减） */
+  --diff-add-bg: color-mix(in srgb, var(--ok) 14%, var(--bg));
+  --diff-add-ink: #1f6b24;
+  --diff-del-bg: color-mix(in srgb, var(--danger) 12%, var(--bg));
+  --diff-del-ink: #a32d2d;
   --pill: 999px;
   --shadow: 0 8px 30px rgba(34, 34, 34, .08);
   --shadow-base: 28, 27, 26;
@@ -61,6 +66,8 @@
   --mono: "SF Mono", "Cascadia Code", Consolas, monospace;
   --content-max: 1180px;
   --content-px: 40px;
+  /* OS-251：工作台右栏结构宽度（让位内边距/窄屏抽屉/栏本体共用） */
+  --rail-w: 300px;
 
   /* 正文排版 */
   --doc-font-size: 17px;

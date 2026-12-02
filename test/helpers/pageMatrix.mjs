@@ -67,22 +67,49 @@ const workbench = [
   }),
   page('knowledge-base', 'knowledge-base', '知识库', {
     entry: [click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000)],
-    requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents'), api('GET', '/api/knowledge/index/status')],
-    dom: ['#view', '.kb-workspace, .empty'],
-    assertions: ['知识库 wiki 主区可见', '无横向溢出'],
-    actions: [evaluate("document.querySelector('[data-wiki-open=\"docs/技法.md\"]').click()"), wait('#view .wiki-detail')],
-    checksAfter: [assertEval("document.querySelector('#view .wiki-detail')?.innerText.includes('三拍法')", '知识库文档详情必须显示源标题')],
+    requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents')],
+    dom: ['#view', '.kb-global-layout, .empty'],
+    assertions: ['全局文档目录可见', '无 Wiki 标签树/图谱/反链', '无横向溢出'],
+    actions: [evaluate("Array.from(document.querySelectorAll('[data-action=\"kb-open-document\"]')).find((node) => node.dataset.kbRef === 'docs/技法.md').click()"), wait('#view .kb-document-reader')],
+    checksAfter: [assertEval("document.querySelector('#view .kb-document-reader')?.innerText.includes('三拍法')", '文档目录必须能打开原文')],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
-  page('knowledge-base-graph', 'knowledge-base', '知识库图谱', {
-    entry: [evaluate("go('knowledge-base')"), wait('#view .kb-workspace'), click('[data-action="kb-view-graph"]'), wait('#view .wiki-graph')],
-    requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents'), api('GET', '/api/knowledge/index/status')],
-    dom: ['#view', '.wiki-graph, .graph, .empty'],
-    assertions: ['知识库图谱可见'],
+  page('knowledge-base-search', 'knowledge-base', '知识库全局 RAG 搜索', {
+    entry: [
+      click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),
+      click('#knowledge-global-search-trigger'), wait('#view #kb-global-search'),
+      evaluate("document.querySelector('#kb-global-query').value='跨库文档在哪里？'; document.querySelector('#kb-global-query').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-action=\"kb-search\"]').click()"),
+      wait('#view .kb-hit')
+    ],
+    requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents'), api('POST', '/api/knowledge/search')],
+    dom: ['#view', '#kb-global-search, .kb-hit-list'],
+    assertions: ['右上角全局搜索入口可见', '跨库检索结果带库身份', '无横向溢出'],
+    checks: [assertEval("new Set(Array.from(document.querySelectorAll('#view .kb-hit-open')).map((node) => node.dataset.kbHitLibrary)).size >= 2", '全局搜索必须覆盖至少两个知识库')],
+    actions: [click('[data-action="kb-open-hit"]'), wait('#view .kb-document-reader')],
+    checksAfter: [assertEval("document.querySelector('#view .kb-document-reader')?.innerText.includes('三拍法')", 'RAG 命中必须能打开对应原文')],
+    viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
+  }),
+  page('knowledge-base-shuihu-demo', 'knowledge-base', '水浒知识库演示', {
+    entry: [
+      click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),
+      click('#knowledge-global-search-trigger'), wait('#view #kb-global-search'),
+      evaluate("document.querySelector('#kb-global-query').value='林冲为什么被逼上梁山？'; document.querySelector('#kb-global-query').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-action=\"kb-search\"]').click()"),
+      wait('#view .kb-hit')
+    ],
+    requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents'), api('POST', '/api/knowledge/search'), api('GET', '/api/knowledge/document')],
+    dom: ['#view', '#kb-global-search, .kb-hit-list'],
+    assertions: ['水浒知识包 41 篇文档可见', '右上角全局搜索可见', '演示检索来源明确', '无横向溢出'],
+    checks: [
+      assertEval("document.querySelector('.kb-global-summary')?.textContent.includes('41 篇文档')", '必须显示 41 篇文档'),
+      assertEval("document.querySelector('[data-kb-category=\"古典白话\"]')", '必须显示库级内容分类'),
+      assertEval("document.querySelector('#view .kb-hit small')?.textContent.includes('demo-fixture')", '演示来源必须明确标注')
+    ],
+    actions: [click('[data-action="kb-open-hit"]'), wait('#view .kb-document-reader')],
+    checksAfter: [assertEval("document.querySelector('#view .kb-document-reader')?.innerText.includes('误入白虎堂')", '水浒 RAG 命中必须能打开事实原文')],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
   page('knowledge-base-register', 'knowledge-base', '知识库登记确认', {
-    entry: [click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000), click('[data-action="kb-register"]'), wait('#view .kb-form')],
+    entry: [click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000), evaluate("document.querySelector('.kb-library-manager summary').click()"), click('[data-action="kb-register"]'), wait('#view .kb-form')],
     requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries')],
     dom: ['#view', '.kb-form, .kb-workspace'],
     assertions: ['登记表单与确认边界可见']
@@ -96,14 +123,27 @@ const workbench = [
   page('script', 'dir:剧本', '剧本', {
     entry: [click('#tabs .tab[data-view="dir:剧本"]'), wait('#view')],
     requiredApi: [...baseApi, api('GET', '/api/files')],
-    dom: ['#view', '.script-shell, .empty'],
-    assertions: ['剧本主区可见']
-  }),
-  page('log', 'dir:日志', '日志', {
-    entry: [click('#tabs .tab[data-view="dir:日志"]'), wait('#view')],
-    requiredApi: [...baseApi, api('GET', '/api/files'), api('GET', '/api/log')],
-    dom: ['#view', '.dir-shell, .empty'],
-    assertions: ['只读日志主区可见']
+    dom: ['#view', '.doc-workspace-sticky, .empty'],
+    assertions: ['剧本主区可见', '同一右栏容器挂载', '无横向溢出'],
+    // OS-251：剧本页挂同一 workbench-rail；页头分析键开右栏、头部收起键收起（收起＝不占位，
+    // 300px 让位还给正文），再点页头键重新打开
+    checks: [assertEval("document.querySelector('#analyze-panel.workbench-rail')", '剧本页必须有同一右栏容器')],
+    actions: [
+      // 等剧本正文落盘到纸面（work.loaded）再开栏——右栏的开合闸是「本页文档已载入」
+      wait('#doc-scroll .doc-paper', 10000),
+      click('[data-action="analyze-toggle"]'),
+      wait('#analyze-panel.open'),
+      click('#analyze-panel [data-action="rail-collapse"]')
+    ],
+    checksAfter: [
+      assertEval("!document.querySelector('#analyze-panel').classList.contains('open')", '收起后右栏必须关闭不占位'),
+      assertEval("!document.querySelector('.doc-workspace-sticky').classList.contains('has-analyze')", '收起后 300px 让位必须还给正文')
+    ],
+    // 交互只在最后一档执行（runner 口径）。420 档只做「容器在 / 无横向溢出」的结构检查：
+    // 该宽度下 .agent-col 固定 320px，#view 只剩 100px，沉浸式页头逐字换行把 .chapter-grid
+    // 压成 0 高——右栏量出 height:0、按钮被 #doc-scroll 盖住，这是窄壳的既有状态（非右栏逻辑，
+    // 小说页同样成立），所以点开合放在 OS-114 点名的 675px（DSH 右栏停靠宽）。
+    viewports: [{ width: 1500, height: 980 }, { width: 420, height: 800 }, { width: 675, height: 900 }]
   }),
   page('storysource', 'dir:故事源', '故事源', {
     entry: [click('#tabs .tab[data-view="dir:故事源"]'), wait('#view')],

@@ -4,9 +4,11 @@
   "name": "产物",
   "version": "0.1.0",
   "builtin": true,
-  "description": "产物工作面（全库文本产物＋版本历史盘点）：独占 artifactsGet；停用后产物页签消失、端点回 MODULE_DISABLED，盘点只读所以无写盘副作用要跳过。产物文件与各工作面的恢复通道不动，重新启用即恢复。",
+  "description": "产物与版本中心（OS-257）：全库文本产物＋版本链（changelog diff 与 .history 档合并）＋最近修改。独占 artifactsGet/artifactsFile/artifactsRecent；停用后页签消失、端点回 MODULE_DISABLED。只读盘点，无写盘副作用。",
   "endpoints": [
-    "artifactsGet"
+    "artifactsGet",
+    "artifactsFile",
+    "artifactsRecent"
   ],
   "pages": [
     {
@@ -18,8 +20,14 @@
   "class": "workbench",
   "entry": "index.mjs",
   "requires": [
-    { "id": "storage.roots", "min": 1 },
-    { "id": "storage.inventory", "min": 1 }
+    {
+      "id": "storage.roots",
+      "min": 1
+    },
+    {
+      "id": "storage.inventory",
+      "min": 1
+    }
   ],
   "slots": [
     {
@@ -28,5 +36,5 @@
       "order": 10
     }
   ],
-  "settingsHint": "产物没有可调参数：它只读盘点各工作面的产物与 .history 版本，文件在各页签里写、在这里看与恢复。"
+  "settingsHint": "产物与版本是只读的版本中心：字数按小说软件口径（标点算、空白不算），恢复版本会先自动备份当前内容。"
 }

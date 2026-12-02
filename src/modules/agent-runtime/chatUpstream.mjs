@@ -38,7 +38,11 @@ function piUpstream(config) {
   return {
     ok: true,
     url: endpoint,
-    headers: textBlock.apiKey ? { authorization: `Bearer ${textBlock.apiKey}` } : {},
+    headers: {
+      // opencode /zen/go 要求每次请求带唯一 session 头，否则 400 MissingSessionID；普通端点会忽略。
+      'x-opencode-session': globalThis.crypto?.randomUUID?.() ?? `os-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+      ...(textBlock.apiKey ? { authorization: `Bearer ${textBlock.apiKey}` } : {})
+    },
     // 模型：对话模型优先，留空回落到 Agent 默认档（「OpenStory 默认模型」）
     model: text(textBlock.model || configAgentBlock(config).defaultModel).trim(),
     runtimeName: 'Pi 兜底'
@@ -58,7 +62,7 @@ export async function resolveChatUpstream(config, context) {
   const { kits } = loadRuntimeKitFacts(context.runtimesDirs)
   const kit = kits.find((item) => item.id === activeKitId)
   if (!kit) return fallbackToPi(config, `运行时套件 ${activeKitId} 不在货架上了`)
-  const headers = kit.apiKey ? { authorization: `Bearer ${kit.apiKey}` } : {}
+  const headers = { 'x-opencode-session': globalThis.crypto?.randomUUID?.() ?? `os-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, ...(kit.apiKey ? { authorization: `Bearer ${kit.apiKey}` } : {}) }
   if (kit.kind === 'endpoint') {
     return { ok: true, url: `${kit.url}${kit.chatPath}`, headers, model: kit.model, runtimeName: kit.name }
   }

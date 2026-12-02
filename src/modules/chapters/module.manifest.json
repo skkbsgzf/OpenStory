@@ -1,10 +1,10 @@
 {
   "spec": "openstory-module@2",
   "id": "chapters",
-  "name": "正文",
+  "name": "故事",
   "version": "0.1.0",
   "builtin": true,
-  "description": "正文工作面：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / draftGet。changeLog* 属宿主的跨模块修改痕迹（OS-89 立宪），不归本模块。写入必经 writeChapterWithBackup（原子写＋.history＋修改痕迹），编辑/研究可改，不另设批准动作。",
+  "description": "故事工作台（原「正文」）：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / draftGet。changeLog* 属宿主的跨模块修改痕迹（OS-89 立宪），不归本模块。写入必经 writeChapterWithBackup（原子写＋.history＋修改痕迹），编辑/研究可改，不另设批准动作。",
   "endpoints": [
     "chapterGet",
     "chapterPut",
@@ -17,7 +17,7 @@
   "pages": [
     {
       "id": "chapters",
-      "label": "正文"
+      "label": "故事"
     }
   ],
   "settings": [],

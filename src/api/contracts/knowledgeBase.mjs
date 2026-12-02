@@ -37,8 +37,8 @@ export const knowledgeBaseEndpoints = {
   },
   knowledgeDocumentsGet: {
     method: 'GET', path: '/api/knowledge/documents',
-    request: { query: { libraryId: 'string' } },
-    response: { ok: 'true', libraryId: 'string', documents: 'array', tags: 'array', contentRevision: 'string', indexStatus: 'string', graph: 'object' },
+    request: { query: { libraryId: 'string?', categories: 'string?' } },
+    response: { ok: 'true', libraryId: 'string?', documents: 'array?', tags: 'array?', contentRevision: 'string?', indexStatus: 'string?', graph: 'object?', items: 'array?', libraries: 'array?', scope: 'string?' },
     errors: ['NOT_FOUND', 'INVALID_ENTRY', 'PATH_ESCAPE', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
   knowledgeDocumentGet: {
@@ -55,8 +55,8 @@ export const knowledgeBaseEndpoints = {
   },
   knowledgeSearch: {
     method: 'POST', path: '/api/knowledge/search',
-    request: { body: { libraryId: 'string?', query: 'string', topK: 'integer?', minScore: 'number?', budgetChars: 'integer?' } },
-    response: { ok: 'true', hits: 'array', provenance: 'object', provider: 'string' },
+    request: { body: { libraryId: 'string?', libraryIds: 'array?', scope: 'string?', categories: 'array?', query: 'string', topK: 'integer?', minScore: 'number?', budgetChars: 'integer?' } },
+    response: { ok: 'true', hits: 'array', provenance: 'object?', provider: 'string', scope: 'string', libraries: 'array' },
     errors: ['NOT_FOUND', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'RUNTIME_MISSING', 'RUNTIME_VERSION_MISMATCH', 'INDEX_NOT_READY', 'STALE_INDEX', 'QUERY_TIMEOUT', 'REQUEST_CANCELLED', 'RUNTIME_CRASHED', 'MODULE_DISABLED']
   },
   knowledgeIndexStatusGet: {

@@ -3,11 +3,26 @@ import { MODULE_IMPLEMENTATIONS } from '../protocol/capabilityImplementations.mj
 import { baseCapabilities } from './baseCapabilities.mjs'
 
 const IMPLEMENTATIONS = Object.freeze({ base: baseCapabilities, ...MODULE_IMPLEMENTATIONS })
+const testRuntimeOverrides = new Map()
+let testRuntimeGeneration = 0
+
+export function testRuntimeVersion() { return testRuntimeGeneration }
+
+/** 仅供隔离 fixture：按 env 身份替换能力实现，不进入产品或作者院子。 */
+export function setTestRuntimeOverrides(env, implementations = {}) {
+  const key = `${env?.LOCALAPPDATA || ''}\u0000${env?.APPDATA || ''}`
+  testRuntimeGeneration += 1
+  if (Object.keys(implementations ?? {}).length) testRuntimeOverrides.set(key, { generation: testRuntimeGeneration, implementations })
+  else testRuntimeOverrides.delete(key)
+  return testRuntimeGeneration
+}
 
 /** 内置实现表 ＋ 本机模块 activate() 贡献的实现（OS-196）。 */
-export function capabilityResolver(snapshot, extraImplementations = {}, dataVersions = []) {
-  const implementations = Object.keys(extraImplementations ?? {}).length
-    ? Object.freeze({ ...IMPLEMENTATIONS, ...extraImplementations })
+export function capabilityResolver(snapshot, extraImplementations = {}, dataVersions = [], env = process.env) {
+  const key = `${env?.LOCALAPPDATA || ''}\u0000${env?.APPDATA || ''}`
+  const testOverrides = testRuntimeOverrides.get(key)?.implementations
+  const implementations = Object.keys({ ...testOverrides, ...extraImplementations }).length
+    ? Object.freeze({ ...IMPLEMENTATIONS, ...testOverrides, ...extraImplementations })
     : IMPLEMENTATIONS
   return createCapabilityResolver({ snapshot, implementations, dataVersions })
 }
@@ -25,7 +40,7 @@ export async function resolveCapability(root, id, range = { min: 1 }, env = proc
     localImplementations(env),
     root ? migrationStateFor(root, env) : Promise.resolve(null)
   ])
-  return capabilityResolver(snapshot, implementations, root ? (migration?.dataVersions ?? []) : []).resolve(id, range)
+  return capabilityResolver(snapshot, implementations, root ? (migration?.dataVersions ?? []) : [], env).resolve(id, range)
 }
 
 export async function resolveDeduceCapability(root, env = process.env) {
