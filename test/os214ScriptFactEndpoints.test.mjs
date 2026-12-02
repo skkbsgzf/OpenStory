@@ -2,7 +2,7 @@
  * OS-214：剧本 ↔ fact 互转的服务端端点（真实临时 daemon HTTP）。
  *
  * 为什么单独立测：互转算法原来只住在 public/scriptFact.mjs，是浏览器私有逻辑——HTTP/MCP
- * 都调不到。下沉到 src/modules/script/ 之后，必须证明「经 daemon 走」与「前端同一份算法」
+ * 都调不到。下沉到 src/modules/chapters/ 之后，必须证明「经 daemon 走」与「前端同一份算法」
  * 结果一致，且不写盘、不调模型。
  *
  * 跑法：node --test test/os214ScriptFactEndpoints.test.mjs
@@ -49,7 +49,7 @@ test('OS-214 剧本→fact：真实 daemon 返回 v3 条目骨架，且与前端
     assert.ok(payload.stats && typeof payload.stats === 'object', '必须带统计')
 
     // 与前端同一份算法逐条对比（真源已下沉，public/scriptFact.mjs 只是转发）
-    const { scriptToFact } = await import('../src/modules/script/scriptFact.mjs')
+    const { scriptToFact } = await import('../src/modules/chapters/scriptFact.mjs')
     const direct = await scriptToFact(SCRIPT, { bookId: 'screenplay' })
     assert.deepEqual(payload.entries, direct.entries, '服务端端点与纯函数必须逐条一致')
     assert.equal(payload.stats.acts, direct.stats.acts, '幕数一致')
@@ -78,7 +78,7 @@ test('OS-214 fact→剧本：从故事源现档渲染，且 entries 显式传入
     assert.ok(typeof backward.payload.text === 'string' && backward.payload.text.length > 0, '必须渲染出剧本文本')
 
     // 双向不丢：往返后幕数与角色台词数应与原文一致
-    const { scriptToFact, factToScript } = await import('../src/modules/script/scriptFact.mjs')
+    const { scriptToFact, factToScript } = await import('../src/modules/chapters/scriptFact.mjs')
     const roundtrip = await scriptToFact(backward.payload.text, { bookId: 'screenplay' })
     assert.equal(roundtrip.stats.acts, forward.payload.stats.acts, '往返后幕数一致')
     assert.ok(factToScript(entries) !== null, 'factToScript 对同一批条目可重复调用')
@@ -91,12 +91,12 @@ test('OS-214 fact→剧本：从故事源现档渲染，且 entries 显式传入
   })
 })
 
-test('OS-214 两个端点都受模块闸：剧本模块停用 → 409 MODULE_DISABLED', async () => {
+test('OS-214 两个端点都受模块闸：故事模块停用 → 409 MODULE_DISABLED', async () => {
   await withTempDaemon(async (fx) => {
     const disabled = await fx.json('/api/ui-state', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ root: fx.root, state: { 'modules.enabled.script': false } })
+      body: JSON.stringify({ root: fx.root, state: { 'modules.enabled.chapters': false } })
     })
     assert.equal(disabled.status, 200)
     try {
@@ -109,7 +109,7 @@ test('OS-214 两个端点都受模块闸：剧本模块停用 → 409 MODULE_DIS
       await fx.json('/api/ui-state', {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ root: fx.root, state: { 'modules.enabled.script': true } })
+        body: JSON.stringify({ root: fx.root, state: { 'modules.enabled.chapters': true } })
       })
     }
     // 恢复后不再 409
@@ -120,9 +120,9 @@ test('OS-214 两个端点都受模块闸：剧本模块停用 → 409 MODULE_DIS
 
 test('OS-214 前端只剩转发层：public/ 不再持有互转算法本体', async () => {
   const pub = await readFile(join(import.meta.dirname, '..', 'public', 'scriptFact.mjs'), 'utf-8')
-  assert.match(pub, /export \{[^}]*scriptToFact[^}]*\} from '\.\.\/src\/modules\/script\/scriptFact\.mjs'/u,
+  assert.match(pub, /export \{[^}]*scriptToFact[^}]*\} from '\.\.\/src\/modules\/chapters\/scriptFact\.mjs'/u,
     'public/scriptFact.mjs 必须是 re-export，不得再有实现')
   assert.ok(!pub.includes('parseScript('), '转发层里不该再出现解析调用')
-  const src = await readFile(join(import.meta.dirname, '..', 'src', 'modules', 'script', 'scriptFact.mjs'), 'utf-8')
+  const src = await readFile(join(import.meta.dirname, '..', 'src', 'modules', 'chapters', 'scriptFact.mjs'), 'utf-8')
   assert.ok(src.includes('export async function scriptToFact'), '服务端真源必须持有实现')
 })

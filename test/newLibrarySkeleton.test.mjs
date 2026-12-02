@@ -28,14 +28,14 @@ async function build(kind) {
   const base = await mkdtemp(join(tmpdir(), 'os164-skeleton-'))
   const { registry } = await createCarrierRegistry()
   const root = join(base, '夹具库')
-  const carrier = kind === 'screenplay' ? 'openstory.carrier.script' : 'openstory.carrier.novel'
+  const carrier = kind === 'short' ? 'openstory.carrier.short' : 'openstory.carrier.novel'
   const result = await createProject({ root, name: '夹具库', primaryCarrier: carrier, registry })
   assert.equal(result.ok, true, `建库失败：${JSON.stringify(result.error ?? result)}`)
   return { base, root, result }
 }
 
-test('骨架表：退场目录四个全清，小说与剧本都建世界书/', () => {
-  for (const kind of ['novel', 'screenplay', 'generic']) {
+test('骨架表：退场目录四个全清，小说与短故事都建世界书/', () => {
+  for (const kind of ['novel', 'short', 'generic']) {
     const dirs = skeletonDirs(kind)
     assert.deepEqual(dirs, [...PROJECT_KINDS[kind]])
     for (const retired of RETIRED) assert.ok(!dirs.includes(retired), `${kind} 不该再建 ${retired}`)
@@ -57,13 +57,13 @@ test('实际建库 ls：novel 目录恰为骨架表（不靠手写 JSON 冒充�
   }
 })
 
-test('实际建库 ls：screenplay 剧本库同理', async () => {
-  const { base, root } = await build('screenplay')
+test('实际建库 ls：short 短故事库同理', async () => {
+  const { base, root } = await build('short')
   try {
     const actual = (await readdir(root)).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
-    const expected = ['.openstory', ...skeletonDirs('screenplay')].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
+    const expected = ['.openstory', ...skeletonDirs('short')].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
     assert.deepEqual(actual, expected)
-    assert.ok(actual.includes('剧本') && actual.includes('世界书'))
+    assert.ok(actual.includes('短故事') && actual.includes('世界书'))
   } finally {
     await rm(base, { recursive: true, force: true })
   }

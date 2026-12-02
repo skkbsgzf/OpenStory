@@ -41,7 +41,7 @@ for (const name of readdirSync(join(MORE, '正文')).sort((a, b) => a.localeComp
 // 剧本：第 1 回也用 10 回剧本目录里的精修版（旧单本配方仍走 SHUIHU_RECIPE.script，OS-217 回归不受影响）。
 const scripts = []
 for (const name of readdirSync(join(MORE, '剧本')).sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))) {
-  if (name.endsWith('.md')) scripts.push({ path: `剧本/${name}`, text: readFileSync(join(MORE, '剧本', name), 'utf8') })
+  if (name.endsWith('.md')) scripts.push({ path: `正文/剧本-${name}`, text: readFileSync(join(MORE, '剧本', name), 'utf8') })
 }
 
 const legacyWiki = JSON.parse(readFileSync(join(INPUT, '故事源', 'shuihu.wiki.json'), 'utf8'))

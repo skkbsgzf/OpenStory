@@ -88,8 +88,9 @@ test('OS-213：建库原语在临时 daemon 上真实成功，且负向拒绝', 
 
         /* ---- 库：primary 切主载体 ---- */
         const { CARRIERS } = await import('../src/modules/storage/projectDoc.mjs')
-        const scriptCarrier = Object.keys(CARRIERS).find((id) => id.endsWith('script'))
-        const primary = payload((await callRaw(mcp, 'openstory_library_primary', { root: fresh, primaryCarrier: scriptCarrier, confirm: 'create' })).result)
+        // 2026-12-02：剧本不再是 carrier，切主载体用 short
+        const shortCarrier = Object.keys(CARRIERS).find((id) => id.endsWith('short'))
+        const primary = payload((await callRaw(mcp, 'openstory_library_primary', { root: fresh, primaryCarrier: shortCarrier, confirm: 'create' })).result)
         assert.ok(primary.document, 'primary 必须返回更新后的文档')
         // 负向：不存在的载体必须拒
         const badPrimary = await callRaw(mcp, 'openstory_library_primary', { root: fresh, primaryCarrier: '不存在的载体', confirm: 'create' })

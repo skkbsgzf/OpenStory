@@ -1,13 +1,13 @@
 {
   "schema": "openstory.number-anchors/v1",
   "appJs": {
-    "lines": 9981,
+    "lines": 9993,
     "maxLines": 10500,
     "convention": "physical-lines; CRLF/LF normalized; blank and comment lines included; trailing newline not counted"
   },
   "modules": {
-    "total": 22,
-    "workbench": 12,
+    "total": 21,
+    "workbench": 11,
     "kernel": 8,
     "hostComposition": 2
   },

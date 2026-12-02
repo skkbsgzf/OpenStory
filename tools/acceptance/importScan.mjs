@@ -60,15 +60,19 @@ export const PUBLIC_EDGE_ALLOW = Object.freeze([
     edge: 'referenceStore.mjs -> views/registry.mjs',
     reason: '世界书存储层只读命名真源表的 worldbook.dir；registry 不反向引存储层、不执行 DOM 或视图渲染，此边不形成模块耦合或循环依赖'
   }),
-  // OS-214：剧本↔fact 互转与剧本解析下沉到 src/modules/script/（服务端真源），
+  // OS-214：剧本↔fact 互转与剧本解析下沉到 src/modules/chapters/（服务端真源），
   // public/ 的两个文件退化为纯 re-export。目标文件都零依赖、零 DOM（与 analysis.mjs
   // 同性质），这条边不会把浏览器绑到服务端运行时上。
   Object.freeze({
-    edge: 'script.mjs -> src/modules/script/scriptParse.mjs',
+    edge: 'script.mjs -> src/modules/chapters/scriptParse.mjs',
     reason: 'OS-214 单向 re-export：scriptParse 是零依赖零 DOM 的纯解析/渲染函数；服务端互转端点必须与前端解析出同样的幕/场景/台词，故共用同一份实现'
   }),
   Object.freeze({
-    edge: 'scriptFact.mjs -> src/modules/script/scriptFact.mjs',
+    edge: 'script.mjs -> src/modules/chapters/textForm.mjs',
+    reason: '2026-12-02 单向 re-export：剧本写进 正文/ 后，渲染器由文件内容决定；识别器是零依赖纯函数，浏览器与 daemon 共用同一份判据'
+  }),
+  Object.freeze({
+    edge: 'scriptFact.mjs -> src/modules/chapters/scriptFact.mjs',
     reason: 'OS-214 单向 re-export：scriptFact 只依赖 scriptParse，纯结构映射不调模型不写盘；/api/script/to-fact 与 /from-fact 与前端共用同一份算法'
   }),
   // OS-225：公共 wiki 呈现层。被世界书与独立知识库复用，零 DOM/存储/模块实现引用。

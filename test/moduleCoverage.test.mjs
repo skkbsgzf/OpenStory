@@ -39,10 +39,10 @@ test('a) 模块清单：src/modules/ 下每个目录都有合法 @2 manifest，c
     assert.equal(checked.ok, true, `${manifest.id}: ${checked.errors?.join('；')}`)
   }
   assert.deepEqual(report.coreFieldOwners, [])
-  // 阶段 C 实测 22 个已登记模块：12 workbench + 8 kernel + 2 host-composition。
-  assert.equal(report.manifestIds.length, 22)
+  // 阶段 C 实测 22 个已登记模块：11 workbench + 8 kernel + 2 host-composition。
+  assert.equal(report.manifestIds.length, 21)
   assert.equal(report.manifestIds.length, report.moduleDirs.length)
-  assert.equal(report.sourceGroups.workbench.length, 12)
+  assert.equal(report.sourceGroups.workbench.length, 11)
   assert.deepEqual(report.sourceGroups.kernel, ['agent-runtime', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
   assert.deepEqual(report.sourceGroups['host-composition'], ['agentbar', 'library'])
   assert.deepEqual(report.sourceIssues, [])
@@ -111,7 +111,7 @@ test('b) 端点覆盖：全量 handler 键 100% 有归属或宿主白名单理�
     }
   }
   // 四个完整工作台的独占端点必须真落在 manifest 上（不是靠宿主白名单兜底）
-  for (const id of ['chapters', 'worldbook', 'script', 'roleplay']) {
+  for (const id of ['chapters', 'worldbook', 'roleplay']) {
     const manifest = MODULE_MANIFESTS.find((item) => item.id === id)
     for (const endpoint of manifest.endpoints) {
       assert.equal(moduleOfEndpoint(endpoint), id)
@@ -130,7 +130,7 @@ test('c) 页签覆盖：每个 manifest 页签位置都落在本模块声明的�
     assert.ok(TAB_REGISTRY.some((entry) => entry.id === id), `宿主页签 ${id} 不在视图行为表`)
   }
   // 三个完整工作台都必须有可停用的页签位置（OS-198：归属只在 manifest 的 slots 里）。
-  for (const id of ['chapters', 'worldbook', 'script', 'roleplay']) {
+  for (const id of ['chapters', 'worldbook', 'roleplay']) {
     const manifest = MODULE_MANIFESTS.find((item) => item.id === id)
     const tabs = manifest.slots.filter((placement) => placement.slot === 'tab')
     assert.ok(tabs.length > 0, `工作台 ${id} 至少有一个页签`)

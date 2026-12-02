@@ -30,7 +30,7 @@ test('OS-217 clean-room：真实 MCP 从空库建到导出，审计无正文全�
     const serialized = JSON.stringify(first.audit)
     assert.ok(!serialized.includes('洪太尉不听真人劝阻，强开上清宫后殿'), '审计不得保存正文全文')
     assert.ok(serialized.includes('sha256'), '审计必须用 hash 摘要代替正文')
-    assert.equal(first.digest, '6b64b0198448721becd096b3e3bc44fe93454dcb8e92af36373de42ab8473f5b')
+    assert.equal(first.digest, 'dac1188b6e26d8ea0148b35fe9c752eea3019734f03462dfb72420daa7a1c643')
 
     const second = await buildShuihuWithMcp({ baseDir: join(base, 'b'), root: join(base, 'b', '水浒传'), keep: false, cleanup: true })
     assert.equal(second.ok, true, JSON.stringify(second.error))

@@ -55,7 +55,9 @@ const workbench = [
     requiredApi: [...baseApi, api('GET', '/api/chapters'), api('GET', '/api/reference'), api('GET', '/api/habits')],
     dom: ['#view', '.doc-paper, .empty, .loading'],
     assertions: ['正文纸面或正常空态可见', '无横向溢出'],
-    actions: [click('[data-action="analyze-toggle"]')],
+    // 2026-12-02：右栏默认展开，按钮列首的折叠键即入口（页头抽屉键已随剧本页签退役）。
+    // 开合闸是「本页文档已载入」，所以先等纸面/空态出现，再点折叠键。
+    actions: [wait('#doc-scroll, #view .empty, #view .loading', 10000), click('#analyze-panel [data-action="rail-collapse"]')],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
   page('worldbook', 'worldbook', '世界书', {
@@ -120,31 +122,6 @@ const workbench = [
     dom: ['#view', '.empty'],
     assertions: ['空知识库态可见']
   }),
-  page('script', 'dir:剧本', '剧本', {
-    entry: [click('#tabs .tab[data-view="dir:剧本"]'), wait('#view')],
-    requiredApi: [...baseApi, api('GET', '/api/files')],
-    dom: ['#view', '.doc-workspace-sticky, .empty'],
-    assertions: ['剧本主区可见', '同一右栏容器挂载', '无横向溢出'],
-    // OS-251：剧本页挂同一 workbench-rail；页头分析键开右栏、头部收起键收起（收起＝不占位，
-    // 300px 让位还给正文），再点页头键重新打开
-    checks: [assertEval("document.querySelector('#analyze-panel.workbench-rail')", '剧本页必须有同一右栏容器')],
-    actions: [
-      // 等剧本正文落盘到纸面（work.loaded）再开栏——右栏的开合闸是「本页文档已载入」
-      wait('#doc-scroll .doc-paper', 10000),
-      click('[data-action="analyze-toggle"]'),
-      wait('#analyze-panel.open'),
-      click('#analyze-panel [data-action="rail-collapse"]')
-    ],
-    checksAfter: [
-      assertEval("!document.querySelector('#analyze-panel').classList.contains('open')", '收起后右栏必须关闭不占位'),
-      assertEval("!document.querySelector('.doc-workspace-sticky').classList.contains('has-analyze')", '收起后 300px 让位必须还给正文')
-    ],
-    // 交互只在最后一档执行（runner 口径）。420 档只做「容器在 / 无横向溢出」的结构检查：
-    // 该宽度下 .agent-col 固定 320px，#view 只剩 100px，沉浸式页头逐字换行把 .chapter-grid
-    // 压成 0 高——右栏量出 height:0、按钮被 #doc-scroll 盖住，这是窄壳的既有状态（非右栏逻辑，
-    // 小说页同样成立），所以点开合放在 OS-114 点名的 675px（DSH 右栏停靠宽）。
-    viewports: [{ width: 1500, height: 980 }, { width: 420, height: 800 }, { width: 675, height: 900 }]
-  }),
   page('storysource', 'dir:故事源', '故事源', {
     entry: [click('#tabs .tab[data-view="dir:故事源"]'), wait('#view')],
     requiredApi: [...baseApi, api('GET', '/api/fact/books'), api('GET', '/api/fact/entries'), api('GET', '/api/fact/curve')],
@@ -204,8 +181,8 @@ const settings = SETTINGS_NAV.flatMap((group) => group.sections.map((section) =>
     dom: ['.settings-content', '.settings-nav'],
     assertions: [`设置分区「${section.label}」可见`],
     checks: section.id === 'governance' ? [
-      assertEval("document.querySelectorAll('.gov-card').length >= 23", '治理台必须显示全部 23 内置件，本机模块允许额外增加'),
-      assertEval("document.querySelectorAll('.gov-card [role=\"switch\"]').length >= 13", '治理台必须显示全部 13 内置工作台开关，本机模块允许额外增加'),
+      assertEval("document.querySelectorAll('.gov-card').length >= 21", '治理台必须显示全部 21 内置件，本机模块允许额外增加'),
+      assertEval("document.querySelectorAll('.gov-card [role=\"switch\"]').length >= 11", "治理台必须显示全部 11 内置工作台开关，本机模块允许额外增加"),
       assertEval("document.querySelectorAll('.gov-graph-node').length >= 21", '能力图必须显示全部 21 内置节点，本机模块允许额外增加')
     ] : [],
     actions: section.id === 'governance' ? [click('[data-gov-action="expand"][data-id="fact"]')] : [],
@@ -280,8 +257,8 @@ const criticalScenarios = [
     requiredApi: [...baseApi],
     dom: ['.gov', '.gov-graph'],
     checks: [
-      assertEval("document.querySelectorAll('.gov-card').length >= 23", '没开库仍显示全部 23 内置件，本机模块允许额外增加'),
-      assertEval("[...document.querySelectorAll('.gov-card [role=\"switch\"]')].length >= 13", '没开库仍有全部 13 内置工作台开关')
+      assertEval("document.querySelectorAll('.gov-card').length >= 21", '没开库仍显示全部 21 内置件，本机模块允许额外增加'),
+      assertEval("[...document.querySelectorAll('.gov-card [role=\"switch\"]')].length >= 11", "没开库仍有全部 11 内置工作台开关")
     ],
     checksAfter: [
       assertEval("[...document.querySelectorAll('.gov-card [role=\"switch\"]')].every((el) => el.disabled)", '没开库所有工作台开关必须 disabled'),
@@ -297,7 +274,7 @@ const criticalScenarios = [
     actions: [click('.gov-graph-node[data-id="fact"]'), wait('.gov-card.open[data-gov-id="fact"]')],
     checks: [],
     checksAfter: [
-      assertEval("document.querySelectorAll('.gov-graph-edge.hot').length === 14", '点节点后必须高亮 14 条边'),
+      assertEval("document.querySelectorAll('.gov-graph-edge.hot').length === 13", '点节点后必须高亮 13 条边'),
       assertEval("document.querySelector('.gov-card.open[data-gov-id=\"fact\"]')?.innerText.includes('连锁影响')", '点节点后必须展开事实内核卡')
     ],
     assertions: ['点节点高亮 14 边并展开事实内核卡']

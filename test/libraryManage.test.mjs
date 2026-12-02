@@ -161,7 +161,7 @@ test('修主模块：bare→novel 连 kind 一起落；kind 冲突拒绝；revis
     assert.equal(set.document.kind, 'novel')
     assert.ok(set.enabled.includes('openstory.carrier.novel'))
 
-    const conflict = await setPrimaryCarrier({ root, primaryCarrier: 'openstory.carrier.script' })
+    const conflict = await setPrimaryCarrier({ root, primaryCarrier: 'openstory.carrier.short' })
     assert.equal(conflict.ok, false)
     assert.match(conflict.message, /请新建相应类型的库/)
 
@@ -282,7 +282,7 @@ test('daemon 端到端：create→diagnose→scan→import→chapter 读到导�
     // bare → primary → diagnose ok
     const bare = await post('/api/library/create', { path: join(fixture.parent, '裸库'), name: '裸库' })
     assert.equal((await bare.json()).needsPrimary, true)
-    const primary = await post('/api/library/primary', { root: join(fixture.parent, '裸库'), primaryCarrier: 'openstory.carrier.script' })
+    const primary = await post('/api/library/primary', { root: join(fixture.parent, '裸库'), primaryCarrier: 'openstory.carrier.short' })
     assert.equal(primary.status, 200)
     const diagFixed = await fetch(`${origin}/api/library/diagnose?root=${encodeURIComponent(join(fixture.parent, '裸库'))}`)
     assert.equal((await diagFixed.json()).verdict.ok, true)

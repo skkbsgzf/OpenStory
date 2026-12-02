@@ -97,8 +97,9 @@ const TEXT_ENGINE_FILE = join(REPO_ROOT, 'src', 'modules', 'text', 'analysis.mjs
 // OS-214：浏览器与 daemon 共享剧本解析/互转纯函数。只开放这两个精确只读路由，
 // 不把整个 src/ 变成静态资源根；目标文件零 DOM、零服务端运行时依赖。
 const SHARED_PURE_MODULES = Object.freeze({
-  '/src/modules/script/scriptParse.mjs': join(REPO_ROOT, 'src', 'modules', 'script', 'scriptParse.mjs'),
-  '/src/modules/script/scriptFact.mjs': join(REPO_ROOT, 'src', 'modules', 'script', 'scriptFact.mjs')
+  '/src/modules/chapters/scriptParse.mjs': join(REPO_ROOT, 'src', 'modules', 'chapters', 'scriptParse.mjs'),
+  '/src/modules/chapters/scriptFact.mjs': join(REPO_ROOT, 'src', 'modules', 'chapters', 'scriptFact.mjs'),
+  '/src/modules/chapters/textForm.mjs': join(REPO_ROOT, 'src', 'modules', 'chapters', 'textForm.mjs')
 })
 /** OS-80：当前监听的真实端口（port=0 时由系统分配）——handler 里要拼回环 URL 用。
  * 由 startDaemon 的 listen 回调写，handler 读。 */

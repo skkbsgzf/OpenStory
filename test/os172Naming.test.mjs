@@ -32,7 +32,7 @@ test('OS-172/OS-205 当前命名表、manifest 页面名与模块显示名四向
   const result = auditNamingConsistency()
   assert.equal(result.ok, true, result.violations.join('; '))
   // OS-205：模块页签名只从 manifest 取，12 个模块行不再存第二份 tab/panelLabel。
-  for (const id of ['chapters', 'worldbook', 'script', 'storysource', 'roleplay', 'habits',
+  for (const id of ['chapters', 'worldbook', 'storysource', 'roleplay', 'habits',
     'artifacts', 'analysis', 'imagegen', 'knowledge', 'exchange']) {
     const row = NAMING_TABLE.find((item) => item.id === id)
     assert.equal(row?.tab, null, `${id} 的 tab 列必须留空`)

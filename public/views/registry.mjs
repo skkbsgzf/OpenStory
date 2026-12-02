@@ -52,8 +52,6 @@ export const NAMING_TABLE = Object.freeze([
     note: '章节正文；写盘走 /api/chapter（chapters 域）' },
   { id: 'worldbook', dir: '世界书', logModule: '世界书', contract: 'reference', mcpPrefix: 'openstory_reference_',
     note: '世界书显示名（manifest）、磁盘目录名与日志模块名一致' },
-  { id: 'script', dir: '剧本', logModule: '剧本', contract: 'chapters',
-    note: '剧本就是 剧本/NNN-标题.md，写盘与正文同走 chapters 域；无独占 MCP 工具' },
   { id: 'storysource', dir: '故事源', logModule: '故事源', contract: 'fact', mcpPrefix: 'openstory_fact_curve',
     note: '故事源显示名（manifest）、磁盘目录名与日志模块名一致' },
   // OS-86/100：扮演＝推演全形态同一壳；扮演/ 是会话与素材目录，页签不按目录扫描。
@@ -153,7 +151,7 @@ export const DIR_LABELS = Object.freeze(Object.fromEntries(
 ))
 
 /** 目录型页签的排序轨道（OS-8）；不在轨道上的目录排在其后（按磁盘目录序稳定展开）。 */
-export const DIR_ORDER = Object.freeze(['chapters', 'worldbook', 'script']
+export const DIR_ORDER = Object.freeze(['chapters', 'worldbook']
   .map((id) => namingEntry(id)?.dir)
   .filter(Boolean))
 
@@ -166,8 +164,7 @@ export const PAGE_TO_DIR_LOCAL = Object.freeze({
   chapters: namingEntry('chapters')?.dir,
   write: namingEntry('chapters')?.dir,
   worldbook: namingEntry('worldbook')?.dir,
-  entries: namingEntry('worldbook')?.dir,
-  script: namingEntry('script')?.dir
+  entries: namingEntry('worldbook')?.dir
 })
 
 /**
@@ -211,8 +208,6 @@ export const TAB_REGISTRY = Object.freeze([
     visibleWhen: (ctx) => !ctx.brief || inDir('chapters', ctx) }),
   behavior({ id: 'worldbook', view: 'worldbook', render: 'referencePageHtml', icon: '世', core: true, closable: true, scope: 'library',
     visibleWhen: (ctx) => inDir('worldbook', ctx) }),
-  behavior({ id: 'script', view: `dir:${namingEntry('script').dir}`, render: 'dirViewHtml', icon: '剧', core: true, closable: true, scope: 'library',
-    visibleWhen: (ctx) => inDir('script', ctx) }),
   behavior({ id: 'storysource', view: `dir:${namingEntry('storysource').dir}`, render: 'dirViewHtml', icon: '故', core: true, closable: true, scope: 'library',
     visibleWhen: (ctx) => inDir('storysource', ctx) }),
   behavior({ id: 'habits', view: 'habits', render: 'habitsViewHtml', icon: '习', closable: true, scope: 'library',

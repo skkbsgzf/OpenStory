@@ -138,7 +138,7 @@ test('OS-211 ① chapterPut 拒非载体目录：故事源/世界书/.openstory 
     const okBody = await call('PUT', '/api/chapter', { root, file: '正文/001-开局.md', text: '第一章 开局\n改过的一段。' })
     assert.equal(okBody.status, 200, JSON.stringify(okBody.payload))
     assert.ok(okBody.payload.backup, '写前 .history 备份语义不变')
-    const scriptOk = await call('PUT', '/api/chapter', { root, file: '剧本/001-第一场.md', text: '第一场\n林冲：有人来了。\n' })
+    const scriptOk = await call('PUT', '/api/chapter', { root, file: '正文/001-第一场.md', text: '第一场\n林冲：有人来了。\n' })
     assert.equal(scriptOk.status, 200, JSON.stringify(scriptOk.payload))
   })
 })
@@ -221,7 +221,7 @@ test('OS-211 ② PUT /api/reference/note 只写 世界书/：成功带备份、�
     assert.match(readFileSync(join(root, updated.payload.backup), 'utf-8'), /呼保义/u, '备份里是上一版内容')
 
     // 其它目录一律拒：正文／剧本／故事源／元数据
-    for (const path of ['正文/001-开局.md', '剧本/001-第一场.md', `${FACT_DIR}/${BOOK_ID}.json`, '.openstory/project.json']) {
+    for (const path of ['正文/001-开局.md', '正文/001-第一场.md', `${FACT_DIR}/${BOOK_ID}.json`, '.openstory/project.json']) {
       const rejected = await call('PUT', '/api/reference/note', { root, path, text: '越界写入' })
       assert.equal(rejected.status, 400, `${path} 应被拒：${JSON.stringify(rejected.payload)}`)
       assert.equal(rejected.payload?.error?.code, 'INVALID_ENTRY')

@@ -86,9 +86,9 @@ test('数值锚点：PUBLISHING／工单体系与 ARCHITECTURE 生成段同源',
 
 test('C6 架构规模：取消 L2，按 manifest class 分组且生成段逐字一致', () => {
   const stats = architectureStats()
-  assert.equal(stats.manifests.length, 22)
+  assert.equal(stats.manifests.length, 21)
   assert.deepEqual(stats.groups.kernel.map((item) => item.id), ['agent-runtime', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
-  assert.equal(stats.groups.workbench.length, 12)
+  assert.equal(stats.groups.workbench.length, 11)
   assert.equal(stats.groups['host-composition'].length, 2)
   assert.ok(stats.rows.every((row) => row.files.length > 0 || row.name.includes('class: suite')))
   assert.ok(!stats.rows.some((row) => /^L2\b/u.test(row.name)))
@@ -97,14 +97,14 @@ test('C6 架构规模：取消 L2，按 manifest class 分组且生成段逐字�
   // 逐项钉死真实清单与汇总数字（逐字名单不变，不是放宽成「有就行」）。
   const block = buildArchitectureBlock()
   assert.match(block, /^\| 内核件（class: kernel，8） \|/mu)
-  assert.match(block, /^\| 工作台（class: workbench，12） \|/mu)
+  assert.match(block, /^\| 工作台（class: workbench，11） \|/mu)
   assert.match(block, /`src\/modules\/knowledge-runtime\/`/u)
   assert.match(block, /`src\/modules\/knowledge-base\/`/u)
   const listRows = [...block.matchAll(/^\| ([a-z][\w-]*) \| (?:kernel|workbench|host-composition) \|/gmu)].map((match) => match[1])
   assert.deepEqual(listRows, [
     'agent-runtime', 'agentbar', 'analysis', 'artifacts', 'chapters', 'deduce', 'exchange',
     'fact', 'habits', 'imagegen', 'knowledge', 'knowledge-base', 'knowledge-runtime',
-    'library', 'media', 'prose', 'roleplay', 'script', 'storage', 'storysource',
+    'library', 'media', 'prose', 'roleplay', 'storage', 'storysource',
     'text', 'worldbook'
   ])
   // 汇总数字一律从生成器同一份实测取，不手写——否则每加一个测试文件就要改一次测试本身。

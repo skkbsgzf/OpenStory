@@ -5,13 +5,13 @@ import { NAMING_TABLE, TAB_REGISTRY } from '../../public/views/registry.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const CONCEPT_MODULES = Object.freeze({
-  chapters: 'chapters', worldbook: 'worldbook', script: 'script', storysource: 'storysource',
+  chapters: 'chapters', worldbook: 'worldbook', storysource: 'storysource',
   roleplay: 'roleplay', habits: 'habits', exchange: 'exchange',
   analysis: 'analysis', imagegen: 'imagegen', knowledge: 'knowledge', artifacts: 'artifacts'
 })
-/** OS-190 §2.4 分类表；OS-257 起日志页签退役，11 个工作台正名 → manifest 的 slug。 */
+/** OS-190 §2.4 分类表；OS-257 起日志页签退役；2026-12-02 起剧本并入故事，10 个工作台正名 → manifest 的 slug。 */
 const WORKBENCHES = Object.freeze({
-  chapters: '故事', worldbook: '世界书', script: '剧本', storysource: '故事源', roleplay: '扮演',
+  chapters: '故事', worldbook: '世界书', storysource: '故事源', roleplay: '扮演',
   habits: '习惯', artifacts: '产物', analysis: '分析', knowledge: '知识库',
   imagegen: '生图与识图', exchange: '导入导出'
 })

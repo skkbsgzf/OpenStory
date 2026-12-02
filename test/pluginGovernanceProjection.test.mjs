@@ -79,11 +79,11 @@ async function writeIframeModule(moduleRoot) {
   return dir
 }
 
-test('OS-200·纯函数健康态：38 条非底座边、12 条底座边，反向依赖与连锁清单逐件对上', () => {
+test('OS-200·纯函数健康态：36 条非底座边、12 条底座边，反向依赖与连锁清单逐件对上', () => {
   const { projections, moduleGraph } = projected()
   assert.equal(moduleGraph.spec, 'openstory-module-graph@1')
   assert.equal(moduleGraph.snapshot, CAPABILITY_SNAPSHOT.id)
-  assert.equal(moduleGraph.edges.filter((edge) => edge.to !== 'base').length, 38)
+  assert.equal(moduleGraph.edges.filter((edge) => edge.to !== 'base').length, 36)
   assert.equal(moduleGraph.edges.filter((edge) => edge.to === 'base').length, 12)
   const baseCounts = Object.fromEntries(moduleGraph.base.map((item) => [item.id, item.consumers.length]))
   assert.equal(baseCounts['base.write'], 5)
@@ -91,7 +91,7 @@ test('OS-200·纯函数健康态：38 条非底座边、12 条底座边，反向
   assert.equal(baseCounts['base.naming'], 5)
 
   assert.deepEqual(ids(projections.get('fact').dependents), [
-    'agentbar', 'chapters', 'deduce', 'exchange', 'library', 'prose', 'roleplay', 'script', 'storysource', 'worldbook'
+    'agentbar', 'chapters', 'deduce', 'exchange', 'library', 'prose', 'roleplay', 'storysource', 'worldbook'
   ])
   assert.deepEqual(projections.get('fact').impact, ['imagegen'])
 
@@ -111,7 +111,7 @@ test('OS-200·纯函数健康态：38 条非底座边、12 条底座边，反向
     assert.deepEqual(projections.get(manifest.id).capabilities, [])
   }
   const workbenches = MODULE_MANIFESTS.filter((item) => item.class === 'workbench')
-  assert.equal(workbenches.length, 12)
+  assert.equal(workbenches.length, 11)
   assert.ok(workbenches.every((item) => projections.get(item.id).toggleCheck.ok === true))
 })
 
@@ -157,9 +157,9 @@ test('OS-200·daemon 健康库：响应合法、22 件 loaded、8 个页签无�
     const modules = MODULE_MANIFESTS.map((manifest) => byId(payload, manifest.id))
     assert.ok(modules.every(Boolean), '22 件模块都在清单里')
     assert.ok(modules.every((item) => item.status === 'loaded'))
-    assert.equal(payload.slots.tab.length, 8)
+    assert.equal(payload.slots.tab.length, 7)
     assert.ok(payload.slots.tab.every((item) => !('degraded' in item)))
-    assert.equal(payload.moduleGraph.edges.filter((edge) => edge.to !== 'base').length, 38)
+    assert.equal(payload.moduleGraph.edges.filter((edge) => edge.to !== 'base').length, 36)
     assert.ok(Array.isArray(payload.suites))
   })
 })

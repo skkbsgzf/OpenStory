@@ -85,7 +85,7 @@ function startMcp(env = process.env) {
 
 test('模块 manifest：全部工作台过形状校验，core 已退役且端点错误契约完备', () => {
   const ids = MODULE_MANIFESTS.map((manifest) => manifest.id).sort()
-  for (const id of ['analysis', 'imagegen', 'knowledge', 'habits', 'storysource', 'artifacts', 'exchange', 'chapters', 'script', 'worldbook', 'roleplay']) assert.ok(ids.includes(id), `模块 ${id} 必须在清单`)
+  for (const id of ['analysis', 'imagegen', 'knowledge', 'habits', 'storysource', 'artifacts', 'exchange', 'chapters', 'worldbook', 'roleplay']) assert.ok(ids.includes(id), `模块 ${id} 必须在清单`)
   for (const manifest of MODULE_MANIFESTS) {
     const checked = validateModuleManifest(manifest, { dirName: manifest.id })
     assert.equal(checked.ok, true, `${manifest.id} 应过校验：${checked.errors?.join('；')}`)

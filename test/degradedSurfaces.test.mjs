@@ -223,12 +223,12 @@ async function withDegradedDaemon(run) {
   }
 }
 
-test('OS-203·daemon 降级载荷：扮演页签是降级定义，其余六个页签逐字不变', async () => {
+test('OS-203·daemon 降级载荷：扮演页签是降级定义，其余五个页签逐字不变', async () => {
   await withDegradedDaemon((payload) => {
     const defs = projectedTabDefs({ slots: payload.slots, ctx: ctx() })
     // 沿用 OS-200 的降级夹具：analysis/habits 停在禁用态，只有 roleplay 是降级页签。
-    assert.equal(defs.length, 7)
-    assert.deepEqual(defs.map((def) => def.view), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:剧本', 'dir:故事源', 'roleplay'])
+    assert.equal(defs.length, 6)
+    assert.deepEqual(defs.map((def) => def.view), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:故事源', 'roleplay'])
     const roleplay = defs.find((def) => def.view === 'roleplay')
     assert.equal(roleplay.degraded, true)
     assert.ok(roleplay.missing.some((item) => item.capability === 'text.analyze' && item.min === 1))

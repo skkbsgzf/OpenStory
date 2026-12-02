@@ -104,7 +104,7 @@ function zipStore(files) {
     const crc = zlib.crc32(data)
     const local = Buffer.alloc(30)
     local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4)
-    local.writeUInt32LE(crc, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22)
+    local.writeUInt32LE(crc, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 21)
     local.writeUInt16LE(nameBuf.length, 26)
     chunks.push(local, nameBuf, data)
     const dir = Buffer.alloc(46)

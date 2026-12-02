@@ -197,7 +197,8 @@ export const SHUIHU_RECIPE = Object.freeze({
   chapter: Object.freeze({ path: '正文/001-第一回 张天师祈禳瘟疫.md', text: chapter }),
   facts: Object.freeze(facts),
   notes: Object.freeze(notes.map(([path, text]) => Object.freeze({ path, text }))),
-  script: Object.freeze({ path: '剧本/001-第一回 误走妖魔.md', text: script }),
+  // 2026-12-02：剧本写进 正文/（不再是独立 carrier），文件名加「剧本-」前缀与小说章区分
+  script: Object.freeze({ path: '正文/剧本-第一回 误走妖魔.md', text: script }),
   habits: Object.freeze(habits),
   session: Object.freeze(session),
   uiState: Object.freeze({ typography: { ui: 'comfortable', doc: 'm' } }),

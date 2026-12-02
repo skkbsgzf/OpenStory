@@ -823,6 +823,12 @@ function setDocPref(key, value) {
  * 每个块输出一个 contenteditable 段落组件——点进去直接改，失焦即按块偏移写回源码并自动保存。
  * 大标题（md 首个 H1）已在文档头显示，正文里跳过。
  */
+/** 内容形态（2026-12-02）：`正文/` 里小说与剧本混放，靠内容分辨渲染器。
+ *  识别器是纯函数，住 src/modules/chapters/textForm.mjs，经 scriptModule 转供（浏览器同源）。 */
+function textFormOf(source) {
+  return state.scriptModule?.detectTextForm?.(source) ?? 'prose'
+}
+
 function renderDocBody(text) {
   if (!mdReady || !mdModule) return `<div class="doc-paper prose"><p>${esc(text)}</p></div>`
   const blocks = mdModule.splitBlocks(text).filter((block) => !/^\s*#\s+/u.test(block.text))
@@ -1870,8 +1876,14 @@ function writeHtml() {
   const saved = state.savedAt ? `<span class="saved-chip">已保存 · ${esc(formatAt(state.savedAt))}</span>` : ''
   const note = state.chapterNote ? `<span class="count">${esc(state.chapterNote)}</span>` : ''
   applyDocPrefs()
+  // 2026-12-02：正文/ 里可能同时放小说和剧本——按**文件内容**选渲染器，不靠目录。
+  // 判据在 src/modules/chapters/textForm.mjs（纯函数；保守：宁可当小说，不误判剧本）。
   const editor = state.chapterLoaded
-    ? (mdReady ? renderDocBody(state.chapterText) : '<div class="loading">渲染器载入中…</div>')
+    ? (mdReady
+      ? (textFormOf(state.chapterText) === 'script'
+        ? renderScriptDocBody(state.chapterText)
+        : renderDocBody(state.chapterText))
+      : '<div class="loading">渲染器载入中…</div>')
     : `<div class="empty-state">
         <h2>选一章开始</h2>
         <p>左侧点章节载入；或输入标题新建一章（自动编号）。章节就是 <span class="hint">正文/NNN-标题.md</span> 文件，所有修改都在本机留备份与日志。</p>

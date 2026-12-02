@@ -58,23 +58,22 @@ const GOLDEN = Object.freeze({
     listing: Object.freeze(['.openstory', '世界书', '日志', '正文']),
     openstory: Object.freeze(['project.json', 'proposals', 'state'])
   }),
-  script: Object.freeze({
-    name: '短剧',
+  short: Object.freeze({
+    name: '短故事集',
     doc: Object.freeze({
       spec: 'openstory-project@4',
       schemaVersion: 5,
-      name: '短剧',
-      kind: 'screenplay',
-      carriers: Object.freeze({ primary: 'openstory.carrier.script', enabled: Object.freeze(['openstory.carrier.script']), revision: 1 }),
-      structure: Object.freeze({ form: 'script', unit: 'act', numbered: true, volume: false, division: false })
+      name: '短故事集',
+      kind: 'short',
+      carriers: Object.freeze({ primary: 'openstory.carrier.short', enabled: Object.freeze(['openstory.carrier.short']), revision: 1 }),
+      structure: Object.freeze({ form: 'short', unit: 'section', numbered: false, volume: false, division: false })
     }),
-    enabled: Object.freeze(['openstory.carrier.script']),
+    enabled: Object.freeze(['openstory.carrier.short']),
     dirs: Object.freeze({
-      // OS-172：剧本库同样只建正名目录。
-      skeleton: Object.freeze(['剧本', '人物', '场景', '世界书', '日志']),
+      skeleton: Object.freeze(['短故事', '世界书', '日志']),
       pluginRegistered: Object.freeze([])
     }),
-    listing: Object.freeze(['.openstory', '世界书', '人物', '剧本', '场景', '日志']),
+    listing: Object.freeze(['.openstory', '世界书', '日志', '短故事']),
     openstory: Object.freeze(['project.json', 'proposals', 'state'])
   }),
   bare: Object.freeze({
@@ -123,9 +122,9 @@ async function assertGoldenLibrary(root, golden) {
 test('金样自检：冻结常量与 PROJECT_KINDS/PROJECT_DOC_FIELDS 互钉', () => {
   assert.equal(GOLDEN.novel.doc.kind, 'novel')
   assert.deepEqual(GOLDEN.novel.dirs.skeleton, [...PROJECT_KINDS.novel], 'novel 骨架＝PROJECT_KINDS.novel')
-  assert.deepEqual(GOLDEN.script.dirs.skeleton, [...PROJECT_KINDS.screenplay], 'script 骨架＝PROJECT_KINDS.screenplay')
+  assert.deepEqual(GOLDEN.short.dirs.skeleton, [...PROJECT_KINDS.short], 'short 骨架＝PROJECT_KINDS.short')
   assert.deepEqual(PROJECT_DOC_FIELDS, ['spec', 'schemaVersion', 'projectId', 'name', 'kind', 'createdAt', 'updatedAt', 'carriers', 'structure'])
-  for (const g of [GOLDEN.novel, GOLDEN.script, GOLDEN.bare]) {
+  for (const g of [GOLDEN.novel, GOLDEN.short, GOLDEN.bare]) {
     assert.equal(g.doc.spec, 'openstory-project@4')
     assert.equal(g.doc.schemaVersion, 5)
     assert.equal(g.doc.carriers.primary === null, g.doc.kind === null, '裸库才允许 kind 空')
@@ -151,14 +150,14 @@ test('projectDoc.createProject（novel 主载体）建出的库与内核金样�
   }
 })
 
-test('projectDoc.createProject（script 主载体）建出的库与内核金样深度相等', async () => {
-  const base = await mkdtemp(join(tmpdir(), 'openstory-os124-script-'))
+test('projectDoc.createProject（short 主载体）建出的库与内核金样深度相等', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'openstory-os124-short-'))
   try {
     const { registry } = await createCarrierRegistry()
-    const root = join(base, '短剧')
-    const result = await createProject({ root, name: '短剧', primaryCarrier: 'openstory.carrier.script', registry })
+    const root = join(base, '短故事集')
+    const result = await createProject({ root, name: '短故事集', primaryCarrier: 'openstory.carrier.short', registry })
     assert.equal(result.ok, true, `建库失败：${JSON.stringify(result.error ?? result)}`)
-    const g = GOLDEN.script
+    const g = GOLDEN.short
     assert.deepEqual(result.value.dirs, { skeleton: [...g.dirs.skeleton], pluginRegistered: [] })
     assert.deepEqual(result.value.enabled, [...g.enabled])
     await assertGoldenLibrary(root, g)
@@ -212,19 +211,19 @@ test('libraryManage.createLibrary 走本仓 projectDoc 链，建出的库与内�
 
 test('载体表与注册表：两主载体逐字装表；坏清单拒装并记 rejected；重复 id 拒装', async () => {
   const { registry, installed, skipped } = await createCarrierRegistry()
-  assert.deepEqual(installed, ['openstory.carrier.novel', 'openstory.carrier.short', 'openstory.carrier.script'])
+  assert.deepEqual(installed, ['openstory.carrier.novel', 'openstory.carrier.short'], '2026-12-02：剧本不再是 carrier')
   assert.deepEqual(skipped, [])
   const novel = registry.get('openstory.carrier.novel')
   assert.equal(novel.title, '小说')
   assert.equal(novel.primary.projectKind, 'novel')
   assert.deepEqual(novel.dataDirs, { manuscript: '正文' })
   assert.deepEqual(novel.requires, [], '两载体 requires 均为 []（vendor 清单逐字一致）')
-  const script = registry.get('openstory.carrier.script')
-  assert.equal(script.title, '剧本')
-  assert.equal(script.primary.projectKind, 'screenplay')
-  assert.deepEqual(script.dataDirs, { script: '剧本' })
+  const short = registry.get('openstory.carrier.short')
+  assert.equal(short.title, '短故事')
+  assert.equal(short.primary.projectKind, 'short')
+  assert.deepEqual(short.dataDirs, { short: '短故事' })
   assert.equal(registry.get('openstory.carrier.comic'), null, 'vendor 其余九载体不在本仓载体表')
-  assert.deepEqual(registry.list().map((item) => item.id), ['openstory.carrier.novel', 'openstory.carrier.short', 'openstory.carrier.script'])
+  assert.deepEqual(registry.list().map((item) => item.id), ['openstory.carrier.novel', 'openstory.carrier.short'])
   assert.deepEqual(registry.rejected, [])
 
   // 本仓 createRegistry 的拒装语义（与 vendor「装载失败不抛异常、只记 rejected」对齐）
@@ -249,10 +248,10 @@ test('退化闭包：requires 全 [] → enabled＝种子去重；未装种子�
   const one = resolveClosure(manifests, ['openstory.carrier.novel'])
   assert.deepEqual(one.enabled, ['openstory.carrier.novel'])
   assert.deepEqual(one.unresolvable, [])
-  const dup = resolveClosure(manifests, ['openstory.carrier.script', 'openstory.carrier.script'])
-  assert.deepEqual(dup.enabled, ['openstory.carrier.script'], '重复种子去重')
-  const both = resolveClosure(manifests, ['openstory.carrier.novel', 'openstory.carrier.script'])
-  assert.deepEqual(both.enabled, ['openstory.carrier.novel', 'openstory.carrier.script'], '按首次出现序')
+  const dup = resolveClosure(manifests, ['openstory.carrier.short', 'openstory.carrier.short'])
+  assert.deepEqual(dup.enabled, ['openstory.carrier.short'], '重复种子去重')
+  const both = resolveClosure(manifests, ['openstory.carrier.novel', 'openstory.carrier.short'])
+  assert.deepEqual(both.enabled, ['openstory.carrier.novel', 'openstory.carrier.short'], '按首次出现序')
   const missing = resolveClosure(manifests, ['openstory.carrier.comic'])
   assert.deepEqual(missing.enabled, [])
   assert.equal(missing.unresolvable.length, 1)

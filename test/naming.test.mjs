@@ -52,7 +52,7 @@ function walkMjs(dirRel) {
 const LOG_MODULES_IN_USE = Object.freeze([
   '正文',     // 正文写通道（moduleOfPath）
   '世界书',   // 世界书笔记（moduleOfPath）
-  '剧本',     // 剧本写通道（moduleOfPath）
+
   '故事源',   // fact 条目 / enrich 旁挂 wiki（LOG_MODULES.storysource）
   '扮演',     // 扮演会话（LOG_MODULES.roleplay）
   '习惯',     // 习惯表（LOG_MODULES.habits）
@@ -67,7 +67,7 @@ test('manifest 显示名对表目录列一致，且表不再存模块页签名',
   const tabPlacements = MODULE_MANIFESTS
     .filter((manifest) => manifest.class === 'workbench')
     .flatMap((manifest) => (manifest.slots ?? []).filter((placement) => placement.slot === 'tab').map((placement) => ({ manifest, placement })))
-  assert.ok(tabPlacements.length >= 8, '未退场页签条目数不该变少')
+  assert.ok(tabPlacements.length >= 7, '未退场页签条目数不该变少（2026-12-02 删剧本页签后为 7）')
   for (const { manifest, placement } of tabPlacements) {
     const page = (manifest.pages ?? []).find((item) => item.id === placement.page)
     const row = namingEntry(placement.page) ?? namingEntry(manifest.id)
@@ -174,15 +174,14 @@ test('单一来源：DIR_LABELS/DIR_ORDER/READONLY_DIRS/PAGE_TO_DIR_LOCAL 全部
   }
   assert.deepEqual({ ...DIR_LABELS }, expectedLabels, 'DIR_LABELS 必须由命名表派生（不许单独维护）')
   assert.deepEqual([...DIR_ORDER],
-    ['chapters', 'worldbook', 'script'].map((id) => namingEntry(id).dir),
+    ['chapters', 'worldbook'].map((id) => namingEntry(id).dir),
     'DIR_ORDER 必须取命名表的目录列')
   assert.deepEqual([...READONLY_DIRS], NAMING_TABLE.filter((row) => row.readonly && row.dir).map((row) => row.dir))
   assert.deepEqual({ ...PAGE_TO_DIR_LOCAL }, {
     chapters: namingEntry('chapters').dir,
     write: namingEntry('chapters').dir,
     worldbook: namingEntry('worldbook').dir,
-    entries: namingEntry('worldbook').dir,
-    script: namingEntry('script').dir
+    entries: namingEntry('worldbook').dir
   })
   // 视图→日志模块名：页签层走表，不再在 app.js 里堆 if
   assert.equal(logModuleForView('chapters'), '正文')
@@ -246,7 +245,7 @@ test('OS-150a：src/ 里页签名→目录名只从命名表派生（genres 不�
 
 test('OS-172：有目录的模块显示名、入口名、目录名与日志模块名四者一致', () => {
   const pairs = [
-    ['chapters', 'chapters'], ['worldbook', 'worldbook'], ['script', 'script'],
+    ['chapters', 'chapters'], ['worldbook', 'worldbook'],
     ['storysource', 'storysource'], ['roleplay', 'roleplay'], ['habits', 'habits'],
     ['exchange', 'exchange']
   ]

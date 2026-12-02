@@ -56,19 +56,19 @@
 | 底座 | `src/host/`＋`src/kernel/` | 31 | 7,120 |
 | 契约 | `src/api/` | 19 | 4,649 |
 | 协议 | `src/protocol/` | 38 | 7,421 |
-| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 63 | 12,113 |
-| 工作台（class: workbench，12） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/script/`＋`src/modules/storysource/`＋`src/modules/worldbook/` | 41 | 6,139 |
+| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 63 | 12,116 |
+| 工作台（class: workbench，11） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/worldbook/` | 40 | 6,149 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |
 | 服务 | `src/services/` | 7 | 1,910 |
 | 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 63 | 3,359 |
 | 设计令牌 | `design-system/` | 3 | 145 |
-| 前端 | `public/` | 44 | 24,159 |
+| 前端 | `public/` | 44 | 24,170 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
 
 | 附加指标 | 实测 |
 |---|---:|
-| `public/app.js` 行数 | 9,981 |
+| `public/app.js` 行数 | 9,993 |
 | `public/views/*.mjs` 文件数 | 26 |
 | 契约端点数（`ENDPOINTS` 键数） | 141 |
 | 测试文件数（`test/*.test.mjs`） | 146 |
@@ -81,7 +81,7 @@
 | agentbar | host-composition | 0 | — | 0 |
 | analysis | workbench | 0 | analysis | 0 |
 | artifacts | workbench | 3 | artifacts | 0 |
-| chapters | workbench | 7 | chapters | 0 |
+| chapters | workbench | 9 | chapters | 0 |
 | deduce | kernel | 0 | — | 0 |
 | exchange | workbench | 2 | exchange | 0 |
 | fact | kernel | 0 | — | 0 |
@@ -94,15 +94,14 @@
 | media | kernel | 0 | — | 0 |
 | prose | kernel | 0 | — | 0 |
 | roleplay | workbench | 18 | roleplay | 0 |
-| script | workbench | 2 | script | 0 |
 | storage | kernel | 0 | — | 0 |
 | storysource | workbench | 0 | storysource | 0 |
 | text | kernel | 0 | — | 0 |
 | worldbook | workbench | 8 | worldbook | 0 |
 
-合计 22 份 manifest（8 kernel + 12 workbench + 2 host-composition）；60 个模块独占端点，81 个宿主自有端点，端点覆盖 141/141。
+合计 21 份 manifest（8 kernel + 11 workbench + 2 host-composition）；60 个模块独占端点，81 个宿主自有端点，端点覆盖 141/141。
 kernel 能力声明：agent.runtime@1 / deduce.engine@1 / fact.store@3 / fact.pack@1 / fact.enrich@1 / fact.engine@1 / fact.books@1 / fact.write@1 / fact.domain@1 / knowledge.retrieval@1 / media.generate@1 / media.describe@1 / prose.write@1 / storage.roots@1 / library.list@1 / storage.scaffold@1 / storage.inventory@1 / text.analyze@1。
-`app.js` 当前上限 10,500 行（只降不升），当前实测 9,981 行。
+`app.js` 当前上限 10,500 行（只降不升），当前实测 9,993 行。
 <!-- arch-stats:end -->
 
 ## 底座 `src/host/` ＋ `src/kernel/`

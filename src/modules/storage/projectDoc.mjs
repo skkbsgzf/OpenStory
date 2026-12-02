@@ -27,24 +27,26 @@ export { LEGACY_PROJECT_SPECS }
 
 const STORAGE = namingEntry('libraryStorage')
 const NOVEL_CARRIER = `${STORAGE.carrierPrefix}novel`
-const SCRIPT_CARRIER = `${STORAGE.carrierPrefix}script`
 const SHORT_CARRIER = `${STORAGE.carrierPrefix}short`
 
-/* ---------- 形态（form）：三形态合一的单一真源（OS-245）---------- */
+/* ---------- 形态（form）：三形态合一的单一真源（OS-245 / 2026-12-02 收敛）---------- */
 /**
- * 每个载体对应一种「形态」；形态决定骨架目录、章节单位、编号策略与默认页签。
- * 卷/幕/集不再是目录名与 markdown 块的隐式约定，而是落盘的 structure 字段。
+ * 形态是**内容形态**，不是载体：一个库可以同时写小说、短故事、剧本的文本。
+ * 载体只剩两个（小说 / 短故事），剧本不再是 carrier——它写进 `正文/`，
+ * 由**文件内容**识别渲染器（`# 第N幕` / `**角色**：台词` 就是剧本）。
+ * 这样作者一个库就能同时放三种稿子，不需要切库。
  */
 export const FORM_SPECS = Object.freeze({
   novel: Object.freeze({ carrier: NOVEL_CARRIER, unit: 'chapter', numbered: true, label: '小说' }),
-  short: Object.freeze({ carrier: SHORT_CARRIER, unit: 'section', numbered: false, label: '短篇' }),
-  script: Object.freeze({ carrier: SCRIPT_CARRIER, unit: 'act', numbered: true, label: '剧本' })
+  short: Object.freeze({ carrier: SHORT_CARRIER, unit: 'section', numbered: false, label: '短故事' }),
+  script: Object.freeze({ carrier: null, unit: 'act', numbered: true, label: '剧本' })
 })
 export const FORM_NAMES = Object.freeze(Object.keys(FORM_SPECS))
 
-/** 由载体 id 反查形态名；未知载体返回 null（不猜）。 */
+/** 由载体 id 反查形态名；未知载体返回 null（不猜）。剧本无载体，恒返回 null。 */
 export function formOfCarrier(carrierId) {
   const key = String(carrierId ?? '').trim()
+  if (!key) return null
   return FORM_NAMES.find((name) => FORM_SPECS[name].carrier === key) ?? null
 }
 
@@ -71,8 +73,12 @@ export function validateStructure(raw, { form = null } = {}) {
   return ok({ form: resolved, unit, numbered: raw.numbered, volume: raw.volume, division: raw.division })
 }
 
-/* ---------- 载体表（本仓自持；值与 vendor 清单逐字一致，OpenStory 只建库不装实现） ---------- */
-
+/* ---------- 载体表（本仓自持）---------- */
+/**
+ * 2026-12-02 作者裁定：载体只剩两个。剧本不再是一种「库型」，而是正文里的一种内容形态——
+ * 写进 `正文/`，由内容识别（`# 第N幕` / `**角色**：台词`）。这样一个库能同时放三种稿子。
+ * 短故事的目录正名是「短故事」（此前叫「短篇」，无用户，直接改）。
+ */
 export const CARRIERS = Object.freeze({
   [NOVEL_CARRIER]: Object.freeze({
     projectKind: 'novel',
@@ -82,20 +88,14 @@ export const CARRIERS = Object.freeze({
   [SHORT_CARRIER]: Object.freeze({
     projectKind: 'short',
     form: 'short',
-    dataDirs: Object.freeze({ short: '短篇' })
-  }),
-  [SCRIPT_CARRIER]: Object.freeze({
-    projectKind: 'screenplay',
-    form: 'script',
-    dataDirs: Object.freeze({ script: '剧本' })
+    dataDirs: Object.freeze({ short: '短故事' })
   })
 })
 
-/** 载体标题（vendor 清单逐字）：createProject 失败文案与 list().id 并用时要用。 */
+/** 载体标题：createProject 失败文案与 list().id 并用时要用。 */
 const CARRIER_TITLES = Object.freeze({
   [NOVEL_CARRIER]: '小说',
-  [SHORT_CARRIER]: '短篇',
-  [SCRIPT_CARRIER]: '剧本'
+  [SHORT_CARRIER]: '短故事'
 })
 
 /* ---------- 固化中文项目骨架（vendor projectSkeleton 逐字切片） ---------- */
@@ -113,10 +113,13 @@ export const METADATA_DIR = STORAGE.metadataDir
 /**
  * 新建库骨架：世界书只有一个正名目录；四个已退场目录不再随新库落盘。
  */
+/**
+ * 新库骨架。2026-12-02 收敛：只剩 novel / short / generic 三种库型。
+ * screenplay 不再是库型——剧本写进 `正文/`，由内容识别；旧 screenplay 库升级时并入 novel。
+ */
 export const PROJECT_KINDS = Object.freeze({
   novel: Object.freeze(['正文', '世界书', '日志']),
-  short: Object.freeze(['短篇', '世界书', '日志']),
-  screenplay: Object.freeze(['剧本', '人物', '场景', '世界书', '日志']),
+  short: Object.freeze(['短故事', '世界书', '日志']),
   generic: Object.freeze(['文档', '日志'])
 })
 export function isKnownKind(kind) {

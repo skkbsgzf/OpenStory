@@ -26,7 +26,8 @@ import {
 import { governanceModel, pluginCardHtml } from '../public/views/governanceViews.mjs'
 import * as settingsAggregationModule from '../public/views/settingsAggregation.mjs'
 
-const FORMER_CORE_IDS = ['chapters', 'roleplay', 'script', 'worldbook']
+// 2026-12-02：script 不再是模块（能力并入 chapters），核心工作台剩三个
+const FORMER_CORE_IDS = ['chapters', 'roleplay', 'worldbook']
 
 async function makeLibrary() {
   const base = await mkdtemp(join(tmpdir(), 'os176-core-retire-'))
@@ -45,11 +46,10 @@ async function makeLibrary() {
 async function forceDisable(root) {
   const state = {
     'modules.enabled.chapters': false,
-    'modules.enabled.script': false,
     'modules.enabled.worldbook': false,
     'modules.enabled.roleplay': false,
     'modules.enabled.habits': false,
-    modules: { enabled: { chapters: false, script: false, worldbook: false, roleplay: false, habits: false } }
+    modules: { enabled: { chapters: false, worldbook: false, roleplay: false, habits: false } }
   }
   await writeFile(join(root, '.openstory', 'ui-state.json'), JSON.stringify(state), 'utf-8')
 }
@@ -61,10 +61,11 @@ test('manifest：四个原核心工作台已去 core，端点归属与错误契�
     assert.equal(Object.prototype.hasOwnProperty.call(manifest, 'core'), false, `${id} 不得声明 core`)
   }
   assert.deepEqual([...moduleManifest('chapters').endpoints].sort(), [
-    'chapterDelete', 'chapterGet', 'chapterPut', 'chaptersCreate', 'chaptersGet', 'chaptersRename', 'draftGet'
+    'chapterDelete', 'chapterGet', 'chapterPut', 'chaptersCreate', 'chaptersGet', 'chaptersRename', 'draftGet', 'scriptFromFact', 'scriptToFact'
   ])
   // OS-214：剧本新增 2 个独占端点（剧本↔fact 互转）；剧本文件本身仍走 chapters 通道。
-  assert.deepEqual([...moduleManifest('script').endpoints].sort(), ['scriptFromFact', 'scriptToFact'])
+  // script 能力已并入 chapters：两个互转端点仍在本模块声明
+  assert.deepEqual([...moduleManifest('chapters').endpoints].filter((id) => id.startsWith('script')).sort(), ['scriptFromFact', 'scriptToFact'])
   assert.deepEqual([...moduleManifest('worldbook').endpoints].sort(), [
     'referenceAbsorb', 'referenceAssetGet', 'referenceFromFact', 'referenceGet', 'referenceGraphGet', 'referenceImageGenerate', 'referenceNoteGet', 'referenceNotePut'
   ])
@@ -112,11 +113,11 @@ test('证据②可写：daemon uiStatePut 接收四工作台停用键并原样�
   try {
     const flat = await put({ 'modules.enabled.chapters': false })
     assert.equal(flat.status, 200, (await flat.text()))
-    const nested = await put({ modules: { enabled: { script: false, worldbook: false, roleplay: false } } })
+    const nested = await put({ modules: { enabled: { worldbook: false, roleplay: false } } })
     assert.equal(nested.status, 200, (await nested.text()))
     const persisted = JSON.parse(await readFile(join(root, '.openstory', 'ui-state.json'), 'utf-8'))
     assert.equal(persisted['modules.enabled.chapters'], false)
-    assert.deepEqual(persisted.modules.enabled, { script: false, worldbook: false, roleplay: false })
+    assert.deepEqual(persisted.modules.enabled, { worldbook: false, roleplay: false })
   } finally {
     await daemon.close()
     await rm(base, { recursive: true, force: true })
@@ -132,9 +133,9 @@ test('证据③slot 跟随模块：停用后四个归属页签消失，重新启
   const ctx = { current: { path: '/lib' }, libDirs: ['正文', '剧本', '世界书', '习惯'], brief: null, briefGenre: null, settingsOpen: false }
   const slots = (enabled) => slotProjection(MODULE_MANIFESTS, enabled, { builtinPages: new Set(BUILTIN_PAGE_IDS) }).slots
   const empty = projectedTabDefs({ slots: slots(Object.fromEntries([...FORMER_CORE_IDS, 'habits'].map((id) => [id, false]))), ctx }).map((def) => def.view)
-  for (const view of ['chapters', 'dir:剧本', 'worldbook', 'roleplay', 'habits']) assert.ok(!empty.includes(view), `${view} 应随模块停用消失`)
+  for (const view of ['chapters', 'worldbook', 'roleplay', 'habits']) assert.ok(!empty.includes(view), `${view} 应随模块停用消失`)
   const enabled = projectedTabDefs({ slots: slots(), ctx }).map((def) => def.view)
-  for (const view of ['chapters', 'dir:剧本', 'worldbook', 'roleplay', 'habits']) assert.ok(enabled.includes(view), `${view} 启用后应恢复`)
+  for (const view of ['chapters', 'worldbook', 'roleplay', 'habits']) assert.ok(enabled.includes(view), `${view} 启用后应恢复`)
 })
 
 test('证据④端点可恢复：停用回 409，重新启用回 200，稿件字节不变', async () => {

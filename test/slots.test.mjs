@@ -62,7 +62,7 @@ test('slot 编排：装载序优先、同 slot 稳定排序、停用模块不出
   const placements = slotPlacements(MODULE_MANIFESTS)
   // OS-198：八个工作台页签按 manifest 显式 order 排（artifacts 10 … roleplay 80），
   // 不退回按 page id 字典序——那是没有 order 时的兜底，不是作者的页签顺序。
-  assert.deepEqual(placements.tab.map((item) => item.page), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'script', 'storysource', 'habits', 'roleplay'])
+  assert.deepEqual(placements.tab.map((item) => item.page), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'storysource', 'habits', 'roleplay'])
   assert.deepEqual(placements.right.map((item) => item.page), ['analysis'])
   assert.deepEqual(placements['host-actions'].map((item) => item.page), ['exchange', 'knowledge-base'])
   assert.deepEqual(placements.settings.map((item) => item.page).sort(), ['imagegen', 'knowledge'])

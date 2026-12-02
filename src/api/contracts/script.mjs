@@ -3,7 +3,7 @@
  *
  * 为什么要有这两个端点：剧本↔fact 互转的确定性算法原来只住在 `public/scriptFact.mjs`，
  * 是浏览器私有逻辑——HTTP/MCP 都调不到，等于「唯一生产路径是前端」。OS-214 把它下沉到
- * `src/modules/script/scriptFact.mjs`（纯函数、无 DOM），由本域端点对外暴露。
+ * `src/modules/chapters/scriptFact.mjs`（纯函数、无 DOM），由本域端点对外暴露。
  *
  * 纯数据零依赖——不 import 任何模块。聚合入口仍是仓根 contracts.mjs。
  */
