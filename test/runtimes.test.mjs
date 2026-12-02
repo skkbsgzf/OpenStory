@@ -218,6 +218,8 @@ test('daemon 端到端：选 echo-kit→sidecar 拉起→chat 回声落档；切
   } finally {
     await daemon.close()
     await new Promise((resolvePromise) => upstream.server.close(resolvePromise))
-    await rm(fixture.base, { recursive: true, force: true })
+    // Windows：daemon.close() 杀掉 echo-live sidecar 后进程退出有延迟，目录仍被占用，
+    // 立刻 rmdir 会 EBUSY（数字锚回写时约三成复现）。带重试，同 agentRuntimeMedia.test.mjs 的先例。
+    await rm(fixture.base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 })
