@@ -31,7 +31,7 @@ import {
   APP_JS_MAX_LINES, HOST_DOMAIN_MODULE_IDS, NUMBER_ANCHORS_SCHEMA
 } from '../number-anchors.mjs'
 import {
-  NAMING_TABLE, TAB_REGISTRY, BUILTIN_PAGE_IDS, LOG_MODULES,
+  NAMING_TABLE, TAB_REGISTRY, BUILTIN_PAGE_IDS, LOG_MODULES, DIR_LABELS,
   projectedTabDefs, viewScope
 } from '../../public/views/registry.mjs'
 import { MODULE_MANIFESTS } from '../../src/protocol/modules.mjs'
@@ -488,7 +488,8 @@ const tabNamingMiss = tabPlacements.filter(({ manifest, placement }) => {
   const page = (manifest.pages ?? []).find((item) => item.id === placement.page)
   const row = namingById.get(placement.page) ?? namingById.get(manifest.id)
   if (!page || !row) return true
-  if (row.dir && page.label !== row.dir) return true
+  // OS-205：显示名真源是 manifest；dirLabel 登记「显示名≠目录名」的例外（chapters：正文/故事）
+  if (row.dir && page.label !== (DIR_LABELS[row.dir] ?? row.dir)) return true
   return page.label !== manifest.name
 }).map(({ manifest, placement }) => `${manifest.id}:${placement.page}`)
 // 模块行不许回潮第二份页签名；宿主自有页面（settings）的 tab 不在此列。

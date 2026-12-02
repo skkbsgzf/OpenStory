@@ -63,7 +63,7 @@
 | 服务 | `src/services/` | 7 | 1,910 |
 | 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 63 | 3,359 |
 | 设计令牌 | `design-system/` | 3 | 145 |
-| 前端 | `public/` | 44 | 24,149 |
+| 前端 | `public/` | 44 | 24,159 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
 
 | 附加指标 | 实测 |

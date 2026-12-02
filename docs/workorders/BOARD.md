@@ -305,7 +305,7 @@ D3 的唯一事实源＝水浒前 10 回满配的**事实链**（fact entries＋
 OS-243 是本批之前补知识库本体前端的独立工单，状态待验收。
 OS-244 是知识库插件完整闭环工单，状态待作者验收；OS-235 预留给 provider 后续修复，本批不占用。
 
-## OS-245～250 · 三形态合一（小说／短篇／剧本进同一插件，2026-11-29 作者裁定，待派）
+## OS-245～250 · 三形态合一（小说／短篇／剧本进同一插件，2026-11-29 作者裁定）
 
 > **作者口径**：短故事、长故事、剧本三种加载格式都允许；同一插件支持多种形态，可一个或多个同时存在或独立存在；
 > 彼此有官方转换方式；功能聚拢，**从此不再有「剧本」这个单独插件**。
@@ -315,12 +315,15 @@ OS-244 是知识库插件完整闭环工单，状态待作者验收；OS-235 预
 文件 CRUD 本就共用 `/api/chapter`；`chapterWrite.mjs` 已同时放行 `正文`/`剧本` 两目录；manifest 校验支持多 page/slot。
 真正的缺口是**形态无数据承载**：卷＝目录名、幕＝markdown 块、短篇＝genre brief，三者互不贯通；`genres.requiredCarriers` 无人消费。
 
-| 序 | 工单 | 内容 | 依赖 | 完成判据 |
+**进度小结（2026-12-02）**：地基两张（OS-245/246）已落地并随 `83aa0dc` 入库；
+模块合并与形态路由（OS-247/248）与三向转换（OS-249）**尚未施工**，是本批剩余主体。
+
+| 序 | 工单 | 内容 | 依赖 | 状态 |
 |---|---|---|---|---|
-| 1 | OS-245 | **结构模型**：`project.json` 升 `schemaVersion:5`，新增 `structure` 字段（`{form, unit, numbered, volume, division}`） | 无 | **已验收**：`FORM_SPECS`/`formOfCarrier`/`defaultStructure`/`validateStructure` 落地；`PROJECT_DOC_FIELDS` 加 structure；读 @4 兼容、写 @5；金样更新 |
-| 2 | OS-246 | **短篇 carrier** | 245 | **已验收**：`openstory.carrier.short`＋`PROJECT_KINDS.short`＋建库三项选择；carrier 注册表测试 3 载体全绿 |
-| 3 | OS-247 | **模块合并** | 246 | **未施工**：工作树有 118 个并行改动（workbenchViews/知识库/语义验收），此时搬模块会大面积冲突；留待并行收口后单独做 |
-| 4 | OS-248 | **形态路由** | 247 | **未施工**：依赖 OS-247 的模块边界 |
+| 1 | OS-245 | **结构模型**：`project.json` 升 `schemaVersion:5`，`structure: {form, unit, numbered, volume, division}` | 无 | **已验收**：`FORM_SPECS`/`formOfCarrier`/`defaultStructure`/`validateStructure`；`PROJECT_DOC_FIELDS` 加 structure；读 @4 兼容、写 @5；金样升版 |
+| 2 | OS-246 | **短篇 carrier**：`openstory.carrier.short` + 骨架 + 建库选项 | 245 | **已验收**：`PROJECT_KINDS.short`＝短篇/世界书/日志；carrier 注册表 3 载体全绿；建库三项（小说/短篇/剧本） |
+| 3 | OS-247 | **模块合并**：新建 `prose-suite/`，chapters＋script 搬入，一模块三 page | 246 | **待施工**：`src/modules/chapters/` 与 `src/protocol/modules.mjs` 当前无并行占用，可安全动工；需同步 7-9 处模块数断言（23→22） |
+| 4 | OS-248 | **形态路由**：投影按 carrier+genre 决定显示哪些 page | 247 | **待施工**：依赖 247 |
 | 5 | OS-249 | **官方转换端点** | 248 | **未施工**：依赖 OS-248；确定性骨架逻辑已在 `tools/samples/prose-to-script-dryrun.mjs` 验证过（10 章→10 幕 29 场） |
 | 6 | OS-250 | **收口** | 249 | **未施工**：依赖 OS-249 |
 
@@ -330,34 +333,38 @@ OS-244 是知识库插件完整闭环工单，状态待作者验收；OS-235 预
 **明确不做**：不合并世界书/知识库（它们是独立语义层）；不做三种形态的实时双向同步（作者已定：一次性转换）；
 不在本轮做 Release/Local 知识包（OS-236～244 另批）。
 
-## OS-251～254 · 统一右栏（工作台 rail，2026-11-30 作者裁定，待派）
+## OS-251～254 · 统一右栏（工作台 rail）——**已验收**（2026-12-02，提交 `83aa0dc`）
 
 > **作者口径**：正文模块原本左有知识图谱/大纲、右有分析插件。现在要给**所有正文形态**（小说／短篇／剧本）加一个
-> **统一的右侧边栏**，可整体收起（仿 Agent 栏那枚收起按钮）；后续内容都注册进右栏，形态对应的插件集可不同，交给用户自定义。
+> **统一的右侧边栏**，可整体收起；后续内容都注册进右栏，形态对应的插件集可不同，交给用户自定义。
+> **2026-12-01 追加裁定**：左栏撤掉、**所有插件统一放右边**；右栏＝**贴屏幕右边缘的竖排按钮列 ＋ tab 切换**（同一时刻只显示一个插件前端）；
+> 列首一枚折叠键、列尾一枚设置键（可改启用与顺序）。
 
-**现状核实**：`right` slot 已在底座登记（`src/protocol/slots.mjs:15`，`scope: workbench`），
-但**前端没有消费它**——真正渲染的是写死的 `<aside class="analyze-panel" id="analyze-panel">`（`public/app.js:1985`），
-只在 `state.view === 'chapters'` 时挂载，剧本页没有右栏。目前唯一声明 `slot:"right"` 的模块是 `analysis`（其 manifest:21）。
+**最终形态**（以作者 2026-12-01 裁定为准，见 `public/views/workbenchRail.mjs`）：
+```
+┌──────────────┬────┐
+│ 插件前端      │ ⧉ │ ← 折叠/展开（列首）
+│（tab 切换）   │分析│
+│              │章节│ ← 每个插件一枚
+│              │图谱│
+│              │ ⚙ │ ← 设置（列尾）
+└──────────────┴────┘
+```
 
-| 序 | 工单 | 内容 | 依赖 | 完成判据 |
-|---|---|---|---|---|
-| 1 | OS-251 | **容器化**：`analyze-panel` 升级为通用 `workbench-rail`（用已有 `slot:"right"`）；rail 头部加收起按钮（仿 `agent-collapse`）；收起状态落 `ui-state.workbenchRailCollapsed`（禁 localStorage，OS-89）；**收起＝完全不占位**（摘 `.has-analyze`，让位宽度还给正文），展开态与改造前逐像素一致 | 无 | 展开态与改造前逐像素一致；收起后正文回到「右栏从未打开」的默认布局；剧本页出现同一右栏；刷新后收起状态保持 |
-| 2 | OS-252 | **卡注册**：模块经 `activate()` 贡献 `railCard` 钩子（`{id,label,order,render}`），宿主按 `/api/plugins` 投影装载；`analysis` 内容整体搬进其 railCard；单卡可折叠/可关闭 | 251 | analysis 卡渲染与现状等价；未声明 railCard 的模块不出现；停用模块卡消失 |
-| 3 | OS-253 | **按形态过滤** | 252 | **已验收**：`currentForm()` 四级回退（carrier→structure.form→kind→libDirs）；`cardInScope` 支持 scope/forms/views 三键；正文页与剧本页卡集实测正确 |
-| 4 | OS-254 | **收口** | 253 | **已验收**：卡片注册表搬到 `public/views/railCards.mjs`（app.js 只注入回调）；卡片 id 改 `rail-*` 前缀以避开 S2.12 的页签名单判据；门禁全绿 |
+| 序 | 工单 | 内容 | 状态 |
+|---|---|---|---|
+| 1 | OS-251 | **容器化**：`analyze-panel` → 通用 `workbench-rail`（用已有 `slot:"right"`）；收起键挂 `slotAction` 降级闸；收起状态落 `ui-state.workbenchRailCollapsed`；窄屏（≤1000px）走覆盖抽屉 | **已验收** |
+| 2 | OS-252 | **卡注册**：插件注册表独立成 `public/views/railCards.mjs`（app.js 只注入 render 回调）；`analysis` 搬入 | **已验收** |
+| 3 | OS-253 | **按形态过滤**：`currentForm()` 四级回退（carrier→structure.form→kind→libDirs）；`cardInScope` 支持 scope/forms/views | **已验收** |
+| 4 | OS-254 | **收口**：插件 id 用 `rail-*` 前缀避开 S2.12；`ui-state` 四键（collapsed/cards/active/order）；文档与锚 | **已验收** |
 
-**默认取舍（作者未逐项选择，按最稳妥默认执行）**：
-- 范围＝先做容器＋迁移分析卡，不新造示例卡；
-- 卡片注册＝走 manifest `slots[]` ＋ `railCard` 钩子（与现有插件体系一致，不另起配置表）；
-- 跨形态＝一套容器，卡集按 carrier 过滤；
-- 收起行为＝隐藏且正文不重新排版（与现状一致，避免跳版）。
+**落地方式（作者 2026-12-02 裁定：以并行线实现为准）**：本批最终代码由并行工作流在 `83aa0dc` 一并落地，
+我方早期版本（文字标签列）被对方的图标列替代；后续只做回归修复，不回退对方设计。
 
 **已知约束**：`src/protocol/slots.mjs` 注释写明「扩展 slot＝改这张表＋同步前端编排与验收，不提供运行时自注册入口」——
 本轮不新增 slot 种类，只把已有 `right` 真正接通，因此不触碰该宪法条款。
 **OS-48 口径澄清（2026-11-30 施工中撞出）**：OS-48 的「开关任何一栏都不动正文一像素」指**开关动作不改变纸面默认位置**，
-不是「收起后纸面停在展开位置」。正确语义是：`.has-analyze` 从「右栏打开过」收紧为「右栏当前可见」；
-收起＝摘掉让位、正文回到默认布局，展开＝恢复让位且与改造前逐像素一致。窄屏（≤1000px）本来是覆盖抽屉，不作让位，收起/展开均不位移。
-**与 OS-247 的关系**：若三形态合并先落地（prose-suite 单模块三 page），本批 rail 需能按 page 粒度过滤卡片；两批可并行，但 OS-253 的过滤键要预留 `page` 维度。
+不是「收起后纸面停在展开位置」。正确语义是：`.has-analyze` 从「右栏打开过」收紧为「右栏当前可见」。
 
 
 

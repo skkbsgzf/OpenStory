@@ -55,6 +55,15 @@
   --rail-w: 300px;
   --rail-nav-w: 64px;
   --rail-total-w: calc(300px + 64px);
+  /* 浮层（fl-*）在深色承载体上的前景/底色层：集中成令牌，样式里不再散落裸色值（S3.1） */
+  --overlay-fg: #fff;
+  --overlay-fg-dim: rgba(255,255,255,.82);
+  --overlay-fg-line: rgba(255,255,255,.22);
+  --overlay-chip: rgba(20,18,30,.4);
+  --overlay-chip-hover: rgba(20,18,30,.62);
+  --overlay-chip-on: rgba(255,255,255,.2);
+  --overlay-tab-on-bg: rgba(255,255,255,.92);
+  --overlay-tab-on-fg: #171624;
 }
 * { box-sizing: border-box; }
 /* 夜间皮阴影加深（浅色阴影在深底上不可见） */
@@ -628,7 +637,7 @@ button.modlog-row:focus-visible { outline: 2px solid var(--accent); outline-offs
 .composer-pop .genre-item .pi-ic { align-self: flex-start; }
 .composer-pop .genre-main { display: flex; flex-direction: column; gap: var(--ui-gap-3xs); min-width: 0; flex: 1; }
 .composer-pop .genre-main b { display: flex; align-items: center; gap: var(--ui-gap-xs); font-weight: 600; font-size: var(--ui-fs-md); color: var(--ink); }
-.composer-pop .genre-main .on-tag { font-style: normal; font-size: var(--ui-fs-2xs); color: var(--ok, #2e7d32); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; line-height: 1.5; }
+.composer-pop .genre-main .on-tag { font-style: normal; font-size: var(--ui-fs-2xs); color: var(--ok); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; line-height: 1.5; }
 .composer-pop .genre-main .genre-desc { font-style: normal; font-size: var(--ui-fs-xs); line-height: 1.6; color: var(--meta); white-space: normal; overflow: visible; text-overflow: clip; }
 .composer-pop .knowledge-card { margin: var(--ui-gap-2xs) var(--ui-gap-xs) var(--ui-gap-sm); padding: var(--ui-gap-sm) var(--ui-gap-md); border: 1px solid var(--hair); border-radius: var(--radius); background: var(--soft); }
 .composer-pop .knowledge-head { display: flex; align-items: baseline; gap: var(--ui-gap-xs); font-size: var(--ui-fs-xs); font-weight: 600; color: var(--ink-2); padding-bottom: var(--ui-gap-2xs); }
@@ -2448,20 +2457,20 @@ html[data-doc-auto-gap="off"] .doc-block { margin-bottom: 0; }
   background: rgba(20,18,30,.42); border-radius: var(--pill); backdrop-filter: blur(4px); }
 .fl-seg-tab { font-size: var(--ui-fs-xs); color: rgba(255,255,255,.72); border-radius: var(--pill);
   padding: var(--ui-gap-3xs) var(--ui-gap-md); white-space: nowrap; }
-.fl-seg-tab:hover { color: #fff; }
-.fl-seg-tab.on { background: rgba(255,255,255,.92); color: #171624; font-weight: 600; }
+.fl-seg-tab:hover { color: var(--overlay-fg); }
+.fl-seg-tab.on { background: var(--overlay-tab-on-bg); color: var(--overlay-tab-on-fg); font-weight: 600; }
 .ded-flow[data-paper="1"] .fl-seg { background: var(--soft); backdrop-filter: none; }
 .ded-flow[data-paper="1"] .fl-seg-tab { color: var(--muted); }
 .ded-flow[data-paper="1"] .fl-seg-tab.on { background: var(--ink); color: var(--bg); }
 /* 分组竖线：形态切换｜内容开关｜动作｜显示偏好 */
-.fl-bar-div { width: 1px; height: 14px; background: rgba(255,255,255,.22); margin: 0 3px; flex: 0 0 auto; }
+.fl-bar-div { width: 1px; height: 14px; background: var(--overlay-fg-line); margin: 0 3px; flex: 0 0 auto; }
 .ded-flow[data-paper="1"] .fl-bar-div { background: var(--hair); }
 /* 小药丸按钮：工具栏与动作行共用 */
-.fl-btn { font-size: var(--ui-fs-xs); color: rgba(255,255,255,.82); background: rgba(20,18,30,.4);
+.fl-btn { font-size: var(--ui-fs-xs); color: var(--overlay-fg-dim); background: var(--overlay-chip);
   border-radius: var(--pill); padding: var(--ui-gap-3xs) var(--ui-gap-md); backdrop-filter: blur(4px); }
-.fl-btn:hover { background: rgba(20,18,30,.62); color: #fff; }
+.fl-btn:hover { background: var(--overlay-chip-hover); color: var(--overlay-fg); }
 /* 开关的 on 态：accent 点＋亮底，跟动作按钮一眼区分 */
-.fl-btn.on { background: rgba(255,255,255,.2); color: #fff; }
+.fl-btn.on { background: var(--overlay-chip-on); color: var(--overlay-fg); }
 .fl-btn.on::before { content: '● '; font-size: var(--ui-fs-2xs); vertical-align: 1px; color: var(--ok); }
 .fl-btn[disabled] { opacity: .55; }
 .ded-flow[data-paper="1"] .fl-btn { color: var(--muted); background: var(--soft); backdrop-filter: none; }

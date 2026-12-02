@@ -1,10 +1,9 @@
-import { renderMarkdown } from '../md.mjs'
 /**
  * 产物与版本中心（OS-257）：全库盘点、单文件版本链、页签式版本详情与恢复。
  * 数据取数与动作都在这里；app.js 只留「页面加载 → 转交」的接线（壳只减不增）。
  */
 export function createArtifactsController(scope) {
-  const { state, api, render, text } = scope
+  const { state, api, render, text, renderMarkdown } = scope
   const inventory = () => state.artifacts
   const failure = (error) => `${error?.code ? `${error.code} · ` : ''}${text(error?.message || error)}`
 

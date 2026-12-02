@@ -74,7 +74,9 @@ test('manifest 显示名对表目录列一致，且表不再存模块页签名',
     assert.ok(row, `页签 ${manifest.id}/${placement.page} 缺命名表行`)
     assert.ok(page, `页签 ${manifest.id}/${placement.page} 缺 pages[] 条目`)
     assert.equal(page.label, manifest.name, `页签 ${placement.page} 的显示名与 manifest name 不一致`)
-    if (row.dir) assert.equal(page.label, row.dir, `页签 ${placement.page} 的显示名与命名表目录列不一致`)
+    // OS-205：显示名真源是 manifest；表里的 dirLabel 登记「显示名≠目录名」的例外。
+    // 所以比对 DIR_LABELS[dir]（缺省回落到目录名），不是裸 dir——chapters 就是 dir=正文／dirLabel=故事。
+    if (row.dir) assert.equal(page.label, DIR_LABELS[row.dir] ?? row.dir, `页签 ${placement.page} 的显示名与命名表显示名不一致`)
     if (row.dir && row.dirTab !== false) assert.equal(namingEntryForDir(row.dir)?.id, row.id, `目录 ${row.dir} 反查不到 ${row.id}`)
   }
   // 工作台行不许回潮第二份页签名；宿主设置页的 tab 保留。
@@ -254,8 +256,9 @@ test('OS-172：有目录的模块显示名、入口名、目录名与日志模�
     const page = (manifest.pages ?? []).find((item) => item.id === moduleId)
     assert.ok(row?.dir, `${conceptId} 应声明唯一磁盘目录`)
     assert.equal(page?.label, manifest.name, `${moduleId} 页面显示名与模块显示名不一致`)
-    assert.equal(manifest.name, row.dir, `${moduleId} 模块显示名不一致`)
-    assert.equal(row.dir, page?.label, `${conceptId} 目录与 manifest 页面名不一致`)
+    // OS-205：显示名以 manifest 为权威；目录名可与显示名不同（chapters：dir=正文／显示=故事）。
+    assert.equal(manifest.name, DIR_LABELS[row.dir] ?? row.dir, `${moduleId} 模块显示名不一致`)
+    assert.equal(DIR_LABELS[row.dir] ?? row.dir, page?.label, `${conceptId} 目录显示名与 manifest 页面名不一致`)
     assert.equal(row.logModule, row.dir, `${conceptId} 日志模块与目录不一致`)
   }
   assert.equal(namingEntry('worldbook').dir, '世界书')
