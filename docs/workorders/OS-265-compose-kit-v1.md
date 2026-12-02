@@ -6,7 +6,7 @@
 | 依赖 | 无（建议在 OS-263／264 之后派，二者已交付） |
 | 允许改动范围 | `src/modules/prose/**`（新能力 `prose.compose@1`）、`src/modules/prose/module.manifest.json`、`src/protocol/capabilityImplementations.mjs`、`src/modules/chapters/{handlers.mjs,index.mjs,module.manifest.json}`（端点与 handler 归属）、`src/api/contracts/chapters.mjs`、`src/host/mcp.mjs`（仅加 `openstory_compose`）、`src/protocol/mcpToolSemantics.mjs`、`skills/build-project/SKILL.md`、`docs/mcp/*.md`（novel.md／OVERVIEW.md）、`docs/DEMO.md`、`docs/FACT-FIRST.md`；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 待派 |
+| 状态 | 施工中（第一轮返工：author 少、混书两个 P0） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-265」、§一 决策 7／8／13、§五、§七 |
 
 ## 目标
@@ -52,7 +52,15 @@
 
 ## 施工回报
 
-（编排器归档）
+**第一轮独立复核（2026-12-03）总判「需返工」**，两个 P0 可用真实请求复现：
+
+| 项 | 问题 | 处置 |
+|---|---|---|
+| P0 |  视角反而少于 （实测 1 vs 8）：writer 会 recent 补足到 8，author 的种子一旦只命中未来条目就只剩 1 条 | 候选并集统一排序或 writer 结果集上补未来条目；不变量改为 author ⊇ writer |
+| P0 | 前情混书： 不带 bookId，多书库会把别的书事件拼进来； 按「任意书有 wiki」判定 | compose 加可选 ，按书过滤；degraded 按目标书判定，新增  |
+| P1 | 世界书投影缺行内标签、代码块内链接被当真链接、tag 边不参与 | 导出 referenceStore 的纯函数复用，或补齐三处语义并加反例 |
+| P1 | fact 兜底不过滤状态、带入 N 之后内容 | 只取 adopted；按章裁剪；用事件标题 |
+| P2 | 速查表仍写 60 工具；裁剪顺序口径不实；路径安全注释过强 | 同步、如实说明、改措辞 |
 
 ## 验收记录
 
