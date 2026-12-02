@@ -347,7 +347,7 @@ MCP 对外 68 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 ## 改完必跑（验收线，详见 `docs/ACCEPTANCE.md`）
 
 ```bash
-npm test                                    # ① 全量单测（1135 例）
+npm test                                    # ① 全量单测（1143 例）
 node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（33 检查，Rea 式证据；S0=布局宪法）
 node tools/arch-stats.mjs --check           # ③ 架构统计与生成段一致
 node tools/number-anchors.mjs --check       # ③' 数字锚（测试数/门单数/端点数/app.js 上限）

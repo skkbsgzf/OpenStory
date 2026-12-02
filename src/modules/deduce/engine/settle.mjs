@@ -36,16 +36,35 @@ function beatEntry({ state, domain, candidate, decidedBy, extra = {} }) {
   }
 }
 
-/** 作者选择一个候选 → 事件落库（必然/命运 fate 笔；戏剧被选中＝作者之笔）＋ POV 知情增量。 */
-export function settleChoice({ state, domain, candidate, seedPrompt } = {}) {
+/** 作者选择一个候选 → 事件落库（必然/命运 fate 笔；戏剧被选中＝作者之笔）＋ POV 知情增量。
+ * OS-263：当 candidate.function === '揭示' 且挂靠已有 hypothesis 时，调唯一收束函数产出更新后的 hypothesis 条目。 */
+export function settleChoice({ state, domain, candidate, seedPrompt, entries = [] } = {}) {
   const decidedBy = candidate.proposed ? 'author' : 'fate'
   const entry = beatEntry({ state, domain, candidate, decidedBy })
   const gained = [...(candidate.refs ?? []), ...(seedPrompt ? [seedPrompt] : [])].filter((n) => n && n !== state.pov)
   const knowledgeDelta = { pov: state.pov, gained: [...new Set(gained)] }
+  const resolvedHypotheses = []
+  if (candidate?.function === '揭示') {
+    const rawTargets = Array.isArray(candidate.reveals)
+      ? candidate.reveals
+      : (candidate.reveals ? [candidate.reveals] : (candidate.hypothesisId ? [candidate.hypothesisId] : []))
+    const targetIds = new Set(rawTargets.map((item) => String(item ?? '').trim()).filter(Boolean))
+    if (targetIds.size > 0 && Array.isArray(entries)) {
+      for (const item of entries) {
+        if (!item || item.layer !== 'plot' || item.hypothesis !== true) continue
+        if (!targetIds.has(String(item.id ?? '').trim()) && !targetIds.has(String(item.name ?? '').trim())) continue
+        resolvedHypotheses.push(getFact().resolveHypothesisEntry(item, state.round))
+      }
+    }
+  }
   // P-WIRE：事件流带 pov/goal——M2 投影器把它落进节点、M3 chapterize 才能按「视角∷目标」分章。
   // 旧形状只有 text/source/decidedBy，多视角重演时所有拍都退回按 domain 分组＝分不出章。
   pushLog(state, 'settle', { text: candidate.text, source: candidate.source, decidedBy, pov: state.pov, goal: goalOf(candidate) })
-  return { entry, knowledgeDelta }
+  return {
+    entry,
+    knowledgeDelta,
+    ...(resolvedHypotheses.length ? { resolvedHypotheses } : {})
+  }
 }
 
 /**
@@ -81,6 +100,7 @@ export function settleHypothesis({ state, domain, candidate }) {
     status: 'adopted',
     definition: candidate.text,
     hypothesis: true, open: true,
+    seededAt: state.round,
     fingerprint: { vec: null, metrics: {} },
     provenance: {
       mode: 'author', book: domain, book_id: state.worldHash.slice(0, 8),

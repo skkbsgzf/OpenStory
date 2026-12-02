@@ -172,14 +172,28 @@ export function touchFront(fronts, frontId) {
   return { ok: true, front: target }
 }
 
-/** 结掉一条 front（剧情上真的解决了）：status=resolved，全部时钟停摆。 */
-export function resolveFront(fronts, frontId, { round = 0, note = '' } = {}) {
+/** 结掉一条 front（剧情上真的解决了）：status=resolved，全部时钟停摆。
+ * OS-263：若该前线由 hypothesis 编织而来（fromHypothesis），且传入了 entries，调唯一收束函数产出更新后的 hypothesis 条目。 */
+export function resolveFront(fronts, frontId, { round = 0, note = '', entries = [] } = {}) {
   const target = (Array.isArray(fronts) ? fronts : []).find((item) => item?.id === trimmed(frontId))
   if (!target) return { ok: false, code: 'FRONT_NOT_FOUND' }
   target.status = 'resolved'
   target.resolvedAtRound = round
   target.trace.push({ atRound: round, clock: 'none', source: 'director', note: trimmed(note) || '结掉前线', value: null, filled: false, triggered: false })
-  return { ok: true, front: target }
+  let resolvedHypothesis = null
+  const hypRef = trimmed(target.fromHypothesis)
+  if (hypRef && Array.isArray(entries)) {
+    const hypEntry = entries.find((item) =>
+      isPlainObject(item)
+      && item.layer === 'plot'
+      && item.hypothesis === true
+      && (trimmed(item.id) === hypRef || trimmed(item.name) === hypRef)
+    )
+    if (hypEntry) {
+      resolvedHypothesis = getFact().resolveHypothesisEntry(hypEntry, round)
+    }
+  }
+  return { ok: true, front: target, ...(resolvedHypothesis ? { resolvedHypothesis } : {}) }
 }
 
 /**

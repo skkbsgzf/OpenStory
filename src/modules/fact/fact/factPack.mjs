@@ -107,13 +107,16 @@ export function buildFactPack(entries, query = {}, options = {}) {
       if (!isPlainObject(event)) continue
       const track = event.track === 'hypothesis' ? 'hypothesis' : 'fact'
       events[track === 'hypothesis' ? 'hypotheses' : 'facts'].push({
+        ...(typeof event.id === 'string' && event.id.trim() ? { id: event.id.trim() } : {}),
         entryId: entryId(entry),
         entryName: entryName(entry),
         index: Number.isInteger(event.index) ? event.index : null,
         title: str(event.title),
         refs: Array.isArray(event.refs) ? [...event.refs] : [],
         segments: Array.isArray(event.segments) ? event.segments.map((segment) => ({ ...segment })) : [],
-        novelty: Array.isArray(event.novelty) ? [...event.novelty] : []
+        novelty: Array.isArray(event.novelty) ? [...event.novelty] : [],
+        ...(Array.isArray(event.causes) ? { causes: [...event.causes] } : {}),
+        ...(typeof event.function === 'string' && event.function ? { function: event.function } : {})
       })
     }
   }

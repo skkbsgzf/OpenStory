@@ -171,15 +171,39 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     const { res, request, allowlist } = ctx
     const authorized = authorizeRoot(allowlist, request.root)
     if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+    const root = authorized.root
+    const bookId = await resolveBookId(root, request.bookId)
+    const sid = text(request.sessionId).trim() || readActiveSessionId(root, bookId)
     const result = await deduce.deduceSettle({
-      root: authorized.root,
-      bookId: await resolveBookId(authorized.root, request.bookId),
+      root,
+      bookId,
       candidateId: text(request.candidateId),
       action: text(request.action || 'choose'),
       note: text(request.note),
-      sessionId: text(request.sessionId).trim() || readActiveSessionId(authorized.root, await resolveBookId(authorized.root, request.bookId))
+      frontId: text(request.frontId),
+      sessionId: sid
     })
     if (!result.ok) return sendError(res, result.code ?? apiErrors.INVALID_ENTRY, result.message)
+    // OS-263：了结前线或揭示候选产出收束伏笔时，不即时写库，统一进 session.pending 随作者采纳落盘。
+    const resolvedHypotheses = Array.isArray(result.result?.resolvedHypotheses)
+      ? result.result.resolvedHypotheses
+      : (result.result?.resolvedHypothesis ? [result.result.resolvedHypothesis] : [])
+    if (resolvedHypotheses.length) {
+      let session = loadDeduceSession(root, bookId, sid)
+      if (!session) session = normalizeDeduceSession({ schema: DEDUCE_SESSION_SCHEMA, bookId, sessionId: sid, nodes: [] }, bookId, sid)
+      session.pending = Array.isArray(session.pending) ? session.pending : []
+      session.pending.push({
+        id: `pd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        nodeId: '',
+        round: Number(result.round) || 0,
+        decidedBy: text(result.result?.entry?.provenance?.decidedBy) || 'director',
+        entry: result.result?.entry ?? null,
+        resolvedHypotheses,
+        addedAt: new Date().toISOString()
+      })
+      const saved = await saveDeduceSession(root, bookId, session)
+      if (!saved.ok) return sendError(res, saved.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED, saved.message)
+    }
     return sendJson(res, 200, result)
   }
 
@@ -332,6 +356,9 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     // OS-82 回填闭环：结算产出的 fact 条目不自动落库——挂会话 pending 队列（待确认卡），
     // 作者点「写入故事源」才走 writeFactFile 单条 upsert；点「忽略」只出队。
     const settledEntry = settled.result?.entry ?? null
+    const resolvedHypotheses = Array.isArray(settled.result?.resolvedHypotheses)
+      ? settled.result.resolvedHypotheses
+      : (settled.result?.resolvedHypothesis ? [settled.result.resolvedHypothesis] : [])
 
     // 局面与候选取自引擎最后一面（present 存的 lastTurn）；自定义拍补一条「作者」候选
     const lastTurn = deduce.readLastTurn(root, bookId, sid)
@@ -362,14 +389,15 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     const gen = await deduce.generateTurnProse({ context, root, node: draft, previousProse: previous?.prose })
     draft.prose = gen.prose
     const node = appendNode(session, draft)
-    if (settledEntry) {
+    if (settledEntry || resolvedHypotheses.length) {
       session.pending = Array.isArray(session.pending) ? session.pending : []
       session.pending.push({
         id: `pd-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         nodeId: text(node.id),
         round: Number(settled.round) || 0,
-        decidedBy: text(settledEntry.provenance?.decidedBy),
+        decidedBy: text(settledEntry?.provenance?.decidedBy),
         entry: settledEntry,
+        ...(resolvedHypotheses.length ? { resolvedHypotheses } : {}),
         addedAt: new Date().toISOString()
       })
     }
@@ -626,56 +654,150 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       if (!saved.ok) return sendError(res, saved.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED, saved.message)
       return sendJson(res, 200, { ok: true, action: 'dismiss', session })
     }
-    if (action !== 'write' || !item.entry || typeof item.entry !== 'object') {
-      return sendError(res, apiErrors.INVALID_ENTRY, 'action 只认 write/dismiss，卡上要有结算产出的条目')
+    const hasEntry = Boolean(item.entry && typeof item.entry === 'object')
+    const resolvedHypotheses = Array.isArray(item.resolvedHypotheses)
+      ? item.resolvedHypotheses.filter((h) => h && typeof h === 'object')
+      : []
+    if (action !== 'write' || (!hasEntry && !resolvedHypotheses.length)) {
+      return sendError(res, apiErrors.INVALID_ENTRY, 'action 只认 write/dismiss，卡上要有结算产出的条目或收束伏笔')
     }
-    // 写前重读 revision 走乐观并发（与 factEntriesImport 同口径），避免覆盖别人刚写的故事源
-    let expectedRevision = null
-    let beforeFactRaw = '' // OS-107：写前原文（写后就读不到旧内容了）——变更日志的 diff 靠它
-    try {
-      const factPath = join(root, FACT_DIR, `${bookId}.json`)
-      if (existsSync(factPath)) {
-        beforeFactRaw = await readFile(factPath, 'utf-8')
-        const existing = JSON.parse(beforeFactRaw)
-        const rev = Number(existing?.revision)
-        if (Number.isSafeInteger(rev) && rev >= 1) expectedRevision = rev
+    // OS-263：先从 sourceFile（真源文件名）路由，避免文件名与顶层 book.id 不一致时写进幽灵文件；
+    // 路由完成后剥离 factFileStore.list() 追加的四个只读投影字段，防止污染真源 JSON。
+    const targetFileIdForEntry = (raw, fallbackBookId) => {
+      const sf = text(raw?.sourceFile).trim()
+      if (/^[^/\\]+\.json$/iu.test(sf)) {
+        const stem = sf.slice(0, -5)
+        if (stem && stem !== '.' && stem !== '..') return stem
       }
-    } catch { /* 读不到就当新建 */ }
-    const entryExisted = beforeFactRaw !== ''
-    const written = await factStore.writeFactFile({
-      root,
-      bookId,
-      entry: item.entry,
-      operationId: `deduce-backfill-${pendingId}`,
-      ...(expectedRevision !== null ? { expectedRevision } : {})
-    })
-    if (!written.ok) return sendError(res, written.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED, written.message ?? '写入故事源失败', written.details)
+      return text(raw?.bookId).trim() || fallbackBookId
+    }
+    const stripReadProjection = (raw) => {
+      const { bookId: _b, bookName: _bn, sourceFile: _sf, revision: _rev, ...clean } = raw
+      return clean
+    }
+    const bookStates = new Map()
+    const ensureBookState = async (targetBookId) => {
+      if (bookStates.has(targetBookId)) return bookStates.get(targetBookId)
+      let expectedRevision = null
+      let beforeFactRaw = ''
+      try {
+        const factPath = join(root, FACT_DIR, `${targetBookId}.json`)
+        if (existsSync(factPath)) {
+          beforeFactRaw = await readFile(factPath, 'utf-8')
+          const existing = JSON.parse(beforeFactRaw)
+          const rev = Number(existing?.revision)
+          if (Number.isSafeInteger(rev) && rev >= 1) expectedRevision = rev
+        }
+      } catch { /* 读不到就当新建 */ }
+      const state = {
+        bookId: targetBookId,
+        beforeFactRaw,
+        existed: beforeFactRaw !== '',
+        currentRevision: expectedRevision,
+        writtenEntryIds: []
+      }
+      bookStates.set(targetBookId, state)
+      return state
+    }
+
+    const writtenRecords = []
+    let latestRevision = null
+    if (hasEntry) {
+      const targetBookId = targetFileIdForEntry(item.entry, bookId)
+      const bState = await ensureBookState(targetBookId)
+      const cleanEntry = stripReadProjection(item.entry)
+      const written = await factStore.writeFactFile({
+        root,
+        bookId: targetBookId,
+        entry: cleanEntry,
+        operationId: `deduce-backfill-${pendingId}`,
+        ...(bState.currentRevision !== null ? { expectedRevision: bState.currentRevision } : {})
+      })
+      if (!written.ok) {
+        return sendError(
+          res,
+          written.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED,
+          written.error?.message ?? written.message ?? '写入故事源失败',
+          written.error?.details ?? written.details
+        )
+      }
+      // 命中 duplicate（重试幂等跳过）时不拿历史 revision 覆写当前磁盘 revision，避免后续写入撞 409。
+      if (!written.duplicate && Number.isSafeInteger(Number(written.revision))) {
+        bState.currentRevision = Number(written.revision)
+        latestRevision = Number(written.revision)
+      } else if (latestRevision === null && Number.isSafeInteger(bState.currentRevision)) {
+        latestRevision = bState.currentRevision
+      }
+      bState.writtenEntryIds.push(text(cleanEntry.id))
+      writtenRecords.push({ bookId: targetBookId, entryId: text(cleanEntry.id), operationId: `deduce-backfill-${pendingId}` })
+    }
+    // OS-263：本拍若同时收束了既有 hypothesis 条目，按各自所属真源文件 id 走同一条 writeFactFile upsert 路径落盘。
+    for (let i = 0; i < resolvedHypotheses.length; i += 1) {
+      const hypEntry = resolvedHypotheses[i]
+      const targetBookId = targetFileIdForEntry(hypEntry, bookId)
+      const bState = await ensureBookState(targetBookId)
+      const cleanHyp = stripReadProjection(hypEntry)
+      const hypOpId = `deduce-backfill-${pendingId}-hyp-${i}`
+      const hypWritten = await factStore.writeFactFile({
+        root,
+        bookId: targetBookId,
+        entry: cleanHyp,
+        operationId: hypOpId,
+        ...(bState.currentRevision !== null ? { expectedRevision: bState.currentRevision } : {})
+      })
+      if (!hypWritten.ok) {
+        // 写失败时 pending 不出队，并如实报告已落盘条目，便于作者幂等重试。
+        const errMsg = hypWritten.error?.message ?? hypWritten.message ?? '收束伏笔写入故事源失败'
+        const errDetails = hypWritten.error?.details ?? hypWritten.details ?? {}
+        const partialNote = writtenRecords.length
+          ? `（已落盘 ${writtenRecords.length} 条：${writtenRecords.map((r) => `${r.bookId}/${r.entryId}`).join(', ')}；待确认卡未出队，可重试）`
+          : ''
+        return sendError(
+          res,
+          hypWritten.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED,
+          `${errMsg}${partialNote}`,
+          { ...errDetails, writtenEntries: writtenRecords }
+        )
+      }
+      if (!hypWritten.duplicate && Number.isSafeInteger(Number(hypWritten.revision))) {
+        bState.currentRevision = Number(hypWritten.revision)
+        latestRevision = Number(hypWritten.revision)
+      } else if (latestRevision === null && Number.isSafeInteger(bState.currentRevision)) {
+        latestRevision = bState.currentRevision
+      }
+      bState.writtenEntryIds.push(text(cleanHyp.id))
+      writtenRecords.push({ bookId: targetBookId, entryId: text(cleanHyp.id), operationId: hypOpId })
+    }
     // OS-107：fact 落盘即留痕（AGENTS.md 第 10 条）。失败分支已提前 return，这里是最窄的
     // 「写成功即记」点；日志写失败不阻断主写入，但要如实回传给调用方。
-    let factLogError = ''
-    try {
-      const factRel = `${FACT_DIR}/${bookId}.json`
-      const afterFactRaw = await readFile(join(root, FACT_DIR, `${bookId}.json`), 'utf-8')
-      const logged = await recordChange({
-        root,
-        module: LOG_MODULES.storysource,
-        file: factRel,
-        op: entryExisted ? 'update' : 'create',
-        before: beforeFactRaw,
-        after: afterFactRaw,
-        actor: 'agent',
-        meta: {
-          pendingId,
-          bookId,
-          entryId: text(item.entry.id),
-          operationId: `deduce-backfill-${pendingId}`,
-          ...(Number(written.revision) ? { revision: Number(written.revision) } : {})
-        }
-      })
-      if (logged.ok === false) factLogError = logged.message
-    } catch (error) {
-      factLogError = `读回故事源档失败：${text(error?.message || error)}`
+    const factLogErrors = []
+    for (const [targetBookId, bState] of bookStates.entries()) {
+      try {
+        const factRel = `${FACT_DIR}/${targetBookId}.json`
+        const afterFactRaw = await readFile(join(root, FACT_DIR, `${targetBookId}.json`), 'utf-8')
+        const logged = await recordChange({
+          root,
+          module: LOG_MODULES.storysource,
+          file: factRel,
+          op: bState.existed ? 'update' : 'create',
+          before: bState.beforeFactRaw,
+          after: afterFactRaw,
+          actor: 'agent',
+          meta: {
+            pendingId,
+            bookId: targetBookId,
+            entryId: bState.writtenEntryIds[0] ?? '',
+            entryIds: bState.writtenEntryIds,
+            operationId: `deduce-backfill-${pendingId}`,
+            ...(Number(bState.currentRevision) ? { revision: Number(bState.currentRevision) } : {})
+          }
+        })
+        if (logged.ok === false) factLogErrors.push(logged.message)
+      } catch (error) {
+        factLogErrors.push(`读回故事源档失败：${text(error?.message || error)}`)
+      }
     }
+    const factLogError = factLogErrors.join('；')
     session.pending.splice(index, 1)
     const saved = await saveDeduceSession(root, bookId, session)
     if (!saved.ok) return sendError(res, saved.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED, saved.message)
@@ -683,7 +805,7 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       ok: true,
       action: 'write',
       session,
-      ...(Number(written.revision) ? { revision: Number(written.revision) } : {}),
+      ...(Number(latestRevision) ? { revision: Number(latestRevision) } : {}),
       ...(factLogError ? { logError: factLogError } : {})
     })
   }

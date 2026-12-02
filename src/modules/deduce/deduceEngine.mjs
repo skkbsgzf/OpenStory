@@ -283,7 +283,9 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
       ? humanizeFateText(candidate.trace)
       : firstPersonify(candidate.text, state.pov),
     refs: Array.isArray(candidate.refs) ? candidate.refs : [],
-    trace: candidate.trace ?? null
+    trace: candidate.trace ?? null,
+    ...(candidate.function ? { function: candidate.function } : {}),
+    ...(candidate.reveals !== undefined ? { reveals: candidate.reveals } : {})
   }))
   // OS-93 候选保底：命运不进选项，模型缺席＋事实包薄时可见候选可能为 0——
   // 开局永远有得选：从局面本身（在场/钩子/地点）推确定性分支，标记「眼前」。
@@ -373,7 +375,7 @@ function summarizeFronts(fronts) {
  * 结算一拍：作者选择某候选（或否决）。
  * 返回 {ok, action, entry?} —— entry 是引擎产出的事件条目（不自动写回库，交由待确认卡/后续批次）。
  */
-export async function deduceSettle({ root, bookId = 'default', candidateId = '', action = 'choose', note = '', sessionId = '' } = {}) {
+export async function deduceSettle({ root, bookId = 'default', candidateId = '', action = 'choose', note = '', frontId = '', sessionId = '' } = {}) {
   const state = loadState(root, bookId, sessionId)
   if (!state) return { ok: false, code: 'NOT_FOUND', message: '还没有推演会话：先呈现一拍' }
   const loaded = loadEntries(root)
@@ -386,9 +388,9 @@ export async function deduceSettle({ root, bookId = 'default', candidateId = '',
   let settled
   try {
     if (action === 'choose') {
-      settled = settleChoice({ state, domain: 'deduce', candidate })
+      settled = settleChoice({ state, domain: 'deduce', candidate, entries: loaded.entries })
     } else {
-      settled = applyDirectorAction({ state, action, candidate, name: note })
+      settled = applyDirectorAction({ state, action, candidate, name: note, frontId, note, entries: loaded.entries })
     }
   } catch (error) {
     return { ok: false, code: text(error?.code || 'INVALID_ENTRY'), message: text(error?.message || error) }

@@ -30,7 +30,8 @@
 | `id` | 稳定 ID（`stableEntryId(layer,domain,slot,name)`，跨重建零漂移） |
 | `layer` | `plot` / `character` / `world` |
 | `name` | 条目名（人物名 / 事件名 / 设定名） |
-| `events[]` | 事件：`who` / `channel`（do/say/think/feel/perceive/state/event）/ `content`（**逐字原文切片**）/ `segments[]` |
+| `events[]` | 事件：`who` / `channel`（do/say/think/feel/perceive/state/event）/ `content`（**逐字原文切片**）/ `segments[]` / 可选 `causes[]`（前置事件或条目 id）/ 可选 `function`（戏剧功能：推进／转折／揭示／压制／缓冲／铺垫／人物） |
+| `hypothesis` / `open` / `seededAt` / `resolvedAt` | 可选伏笔字段（`layer:'plot'`）：`open`（布尔，未收为 `true`、经唯一收束函数落 `false`）、`seededAt`／`resolvedAt`（种／收拍号或章号）；缺键对旧条目零影响 |
 | `sources[]` | 溯源：`sourceId` / `segmentId` / `quote_hash` |
 | `validity` | 章节范围 `{from,to}` |
 | `relations[]` | 实体关系 |

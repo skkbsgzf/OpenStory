@@ -119,7 +119,7 @@ export const factEndpoints = {
     method: 'POST',
     path: '/api/deduce/settle',
     // 结算一拍：作者选择候选（或 veto 等导演动作）。产出的条目交回客户端，不自动写库。
-    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', candidateId: 'string?', action: 'string?', note: 'string?' } },
+    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', candidateId: 'string?', action: 'string?', note: 'string?', frontId: 'string?' } },
     response: { ok: 'true', action: 'string', round: 'integer' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },

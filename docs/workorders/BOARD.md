@@ -444,7 +444,7 @@ OS-244 是知识库插件完整闭环工单，状态待作者验收；OS-235 预
 
 | 工单 | 内容 | 依赖 | 风险 | 状态 | 做完判据 |
 |---|---|---|---|---|---|
-| [OS-263](OS-263-causal-contract-fact-graph.md) | 因果契约（`causes`／hypothesis 时间锚）＋**唯一收束函数**＋factGraph 投影＋无环与种收对账 | 无 | 高 | 施工中 | 赐宴五拍 trace 夹具→投影出图要素齐 |
+| [OS-263](OS-263-causal-contract-fact-graph.md) | 因果契约（`causes`／hypothesis 时间锚）＋**唯一收束函数**＋factGraph 投影＋无环与种收对账 | 无 | 高 | **已交付，待作者验收**（两轮返工：收束在生产链路接通、重试死锁与幽灵文件路由修复；独立复验「可放行」） | 赐宴五拍 trace 夹具→投影出图要素齐 |
 | OS-264 | 问答管线 ask：端点＋MCP `openstory_ask`＋面板「问」模式＋Agent 消费 | 无 | 中 | 待派 | 「淑人」问答含引用；空命中不凭记忆答 |
 | OS-265 | 备课包 compose v1：大纲格＋世界书格＋前情格，`prose.compose@1`，`view=writer/author` | 无 | 中 | 待派 | 水浒第 5 章三格在预算内 |
 | OS-266 | 因果图视图：章 × 线头泳道 DAG（SVG）、点 A 点 B 手连边、时钟压力条、写作前沿线、MCP `openstory_fact_graph` | 275、276、277 | 中高 | 待派 | 水浒库出图且有边；两布局切换有位移动画；手连边落账且有 diff log |

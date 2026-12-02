@@ -83,8 +83,18 @@ test('四组能力出口形状锁（成员与顺序都是接触面契约）', ()
   for (const group of [factStore, enrich, projectMeta, projectImport]) assert.equal(Object.isFrozen(group), true)
 })
 
-test('推演端子形状锁（OS-155 归扮演模块：四端子名字一字不改，模块命名空间不可改写）', () => {
-  assert.deepEqual(Object.keys(deduceEngine), ['applyDirectorAction', 'openDeduceSession', 'presentTurn', 'settleChoice'])
+test('推演端子形状锁（OS-155 归扮演模块＋OS-263 因果图投影与校验：端子名字逐一锁定，模块命名空间不可改写）', () => {
+  assert.deepEqual(Object.keys(deduceEngine), [
+    'applyDirectorAction',
+    'auditHypothesisBalance',
+    'auditInevitableRoots',
+    'buildFactGraph',
+    'detectCausalCycles',
+    'openDeduceSession',
+    'presentTurn',
+    'settleChoice',
+    'validateFactGraph'
+  ])
   for (const name of Object.keys(deduceEngine)) assert.equal(typeof deduceEngine[name], 'function', name)
   // 模块命名空间：sealed（可读不可增删），严格模式下改写抛 TypeError——与冻结对象同等不可篡改
   assert.equal(Object.isSealed(deduceEngine), true)

@@ -339,21 +339,21 @@ test('金样：18 组语料的 errors／warnings 逐条冻结（OS-156 删 core 
 /** 桶导出面（排序后）与常量值摘要：删除 core 原件前由 src≡core 的导出面对拍实测冻结。 */
 const DOMAIN_EXPORTS = [
   'CAST_ROLE_TIERS', 'CATEGORY_MAP', 'CHARACTER_ANCHOR_CHANNELS', 'DEFAULT_ENTRY_STATUS',
-  'DEFAULT_RHYTHM_SPEC', 'ENTRY_STATUSES', 'FACT_LAYERS', 'FACT_SCHEMA', 'FACT_SCHEMA_LEGACY',
+  'DEFAULT_RHYTHM_SPEC', 'DRAMATIC_FUNCTIONS', 'ENTRY_STATUSES', 'FACT_LAYERS', 'FACT_SCHEMA', 'FACT_SCHEMA_LEGACY',
   'FACT_SOURCE', 'KNOWLEDGE_KINDS', 'NOVELTY_TAGS', 'OTHER_SLOT', 'PLOT_EVENT_TRACKS',
   'PROVENANCE_MODES', 'RHYTHM_WINDOW_DEFAULTS', 'STATUS_TRANSITIONS', 'STRUCTURE_TEMPLATE_KINDS',
   'WORLDVIEW_SLOTS', 'WORLDVIEW_SLOT_NAMES',
   'canTransitionStatus', 'checkPerspective', 'createRhythmSpec', 'instantiateStructureTemplate',
   'intersectValidity', 'isActiveAt', 'isOrderedSlot', 'isWorldviewEntry', 'knowledgeReferencesOf',
-  'normalizeKnowledgeLedger', 'normalizeSpan', 'sha1Hex', 'slotForCategory', 'spansOverlap',
+  'normalizeKnowledgeLedger', 'normalizeSpan', 'resolveHypothesisEntry', 'sha1Hex', 'slotForCategory', 'spansOverlap',
   'stableEntryId', 'transitionEntryStatus', 'validateFactEntry', 'validateStatusTransition',
   'validateValidityShape', 'validityBounds', 'validityFromSpan'
 ]
-const DOMAIN_CONSTANTS_DIGEST = 'f2a919aac636166dcde7ad46a90812947426dbbcc15d922297ef2e6ae3dd388c'
-/** 常量导出（其余导出都是函数）：清单来自删除 core 原件前的桶导出面。 */
+const DOMAIN_CONSTANTS_DIGEST = '60f54a84ea627b928a6051cab465c2dab2f55ecf619909bdb8cdf17540ff4d11'
+/** 常量导出（其余导出都是函数）：清单来自删除 core 原件前的桶导出面，OS-263 新增 DRAMATIC_FUNCTIONS。 */
 const DOMAIN_CONSTANTS = [
   'CAST_ROLE_TIERS', 'CATEGORY_MAP', 'CHARACTER_ANCHOR_CHANNELS', 'DEFAULT_ENTRY_STATUS',
-  'DEFAULT_RHYTHM_SPEC', 'ENTRY_STATUSES', 'FACT_LAYERS', 'FACT_SCHEMA', 'FACT_SCHEMA_LEGACY',
+  'DEFAULT_RHYTHM_SPEC', 'DRAMATIC_FUNCTIONS', 'ENTRY_STATUSES', 'FACT_LAYERS', 'FACT_SCHEMA', 'FACT_SCHEMA_LEGACY',
   'FACT_SOURCE', 'KNOWLEDGE_KINDS', 'NOVELTY_TAGS', 'OTHER_SLOT', 'PLOT_EVENT_TRACKS',
   'PROVENANCE_MODES', 'RHYTHM_WINDOW_DEFAULTS', 'STATUS_TRANSITIONS', 'STRUCTURE_TEMPLATE_KINDS',
   'WORLDVIEW_SLOTS', 'WORLDVIEW_SLOT_NAMES'

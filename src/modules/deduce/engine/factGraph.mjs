@@ -1,0 +1,522 @@
+/**
+ * OS-263：factGraph 因果图投影与结构校验（纯函数、零 I/O，照 sceneContext 门风）。
+ *
+ * 节点四类：
+ *   - event      事件节点（来源徽章 ▮必然/⚙命运/✦戏剧 + 戏剧功能 function）
+ *   - clock      时钟节点（fronts 账本：状态链 0/3→3/3）
+ *   - hypothesis 悬念节点（hypothesis 账本：seededAt/resolvedAt，open===true 为悬空）
+ *   - ledger     账本写入节点（三本账：pov / reader / world）
+ *
+ * 边五类（方向＝因果方向）：
+ *   - causes     事件A → 事件B（实线，继承来源徽章；指向不存在的条目时跳过并计入 warnings）
+ *   - reveals    节点 → 账本写入节点 或 事件 → 悬念节点
+ *   - advances   事件/拍 → 时钟节点（来自 front.trace 走格记录）
+ *   - resolves   事件/导演动作 → 时钟节点 或 悬念节点
+ *   - ghost      被筛掉的候选虚影（本单留空位；session.log 有筛除留痕时自动投影）
+ *
+ * 纪律（三条纯函数校验）：
+ *   1. detectCausalCycles     因果无环
+ *   2. auditHypothesisBalance 种收对账（铺垫必挂 hypothesis，揭示必挂靠已有 hypothesis）
+ *   3. auditInevitableRoots   ▮ 必然节点可沿 causes 边回放到根
+ */
+
+export const FACT_GRAPH_VERSION = 'fact-graph@1'
+
+function isPlainObject(value) {
+  return Object.prototype.toString.call(value) === '[object Object]'
+}
+
+function str(value) {
+  return String(value ?? '')
+}
+
+function trimmed(value) {
+  return str(value).trim()
+}
+
+function badgeForSource(source) {
+  const s = trimmed(source)
+  if (s === '必然' || s === '▮') return '▮'
+  if (s === '命运' || s === '⚙') return '⚙'
+  if (s === '戏剧' || s === '✦') return '✦'
+  return ''
+}
+
+function firstChapterOf(entry) {
+  const chapters = Array.isArray(entry?.provenance?.chapters)
+    ? entry.provenance.chapters.filter((n) => Number.isInteger(n))
+    : []
+  return chapters.length ? Math.min(...chapters) : null
+}
+
+function roundOf(obj) {
+  if (Number.isInteger(obj?.round)) return obj.round
+  if (Number.isInteger(obj?.provenance?.round)) return obj.provenance.round
+  if (isPlainObject(obj?.seededAt) && Number.isInteger(obj.seededAt.round)) return obj.seededAt.round
+  if (Number.isInteger(obj?.seededAt)) return obj.seededAt
+  return null
+}
+
+/**
+ * 纯函数投影：fact 条目 + 推演会话状态 → 因果图（四类节点、五类边、warnings、stats）。
+ * 旧库没有任何新键（causes/function/seededAt/resolvedAt）时返回「有节点、无边」且不报错。
+ */
+export function buildFactGraph({ entries = [], session = null, fronts = null } = {}) {
+  const list = Array.isArray(entries) ? entries.filter(isPlainObject) : []
+  const state = isPlainObject(session) ? session : {}
+  const frontList = Array.isArray(fronts)
+    ? fronts.filter(isPlainObject)
+    : (Array.isArray(state.fronts) ? state.fronts.filter(isPlainObject) : [])
+  const logList = Array.isArray(state.log) ? state.log.filter(isPlainObject) : []
+
+  const nodes = []
+  const edges = []
+  const warnings = []
+  const nodeById = new Map()
+  const entryIdToNodeId = new Map()
+  const roundToEventNodeId = new Map()
+  const hypothesisNodeIds = new Set()
+
+  const addNode = (node) => {
+    if (!node?.id) return
+    if (nodeById.has(node.id)) {
+      warnings.push({
+        code: 'DUPLICATE_NODE_ID',
+        nodeId: node.id,
+        message: `因果图存在重复节点 id：${node.id}（已保留首个节点）`
+      })
+      return
+    }
+    nodeById.set(node.id, node)
+    nodes.push(node)
+  }
+
+  let edgeSeq = 0
+  const addEdge = (edge) => {
+    edgeSeq += 1
+    edges.push({ id: `edge-${edgeSeq}`, ...edge })
+  }
+
+  // 1. 悬念节点（hypothesis）与事件节点（event）
+  const pendingCauses = []
+  const pendingReveals = []
+
+  for (const entry of list) {
+    if (entry.layer !== 'plot') continue
+    const eId = trimmed(entry.id) || trimmed(entry.name)
+    if (!eId) continue
+
+    if (entry.hypothesis === true) {
+      const open = entry.open !== false
+      addNode({
+        id: eId,
+        kind: 'hypothesis',
+        entryId: eId,
+        label: trimmed(entry.name) || trimmed(entry.definition) || eId,
+        definition: trimmed(entry.definition),
+        open,
+        dangling: open,
+        seededAt: entry.seededAt ?? null,
+        resolvedAt: entry.resolvedAt ?? null,
+        chapter: firstChapterOf(entry),
+        round: roundOf(entry)
+      })
+      entryIdToNodeId.set(eId, eId)
+      hypothesisNodeIds.add(eId)
+      continue
+    }
+
+    const events = Array.isArray(entry.events) && entry.events.length
+      ? entry.events.filter(isPlainObject)
+      : null
+
+    if (events) {
+      events.forEach((ev, idx) => {
+        const evId = trimmed(ev.id) || (events.length === 1 ? eId : `${eId}#${ev.index ?? idx}`)
+        const source = trimmed(ev.source) || trimmed(entry.provenance?.source)
+        const fn = trimmed(ev.function) || trimmed(entry.function) || null
+        const evRound = Number.isInteger(ev.round) ? ev.round : roundOf(entry)
+        const evChapter = Number.isInteger(ev.chapter) ? ev.chapter : firstChapterOf(entry)
+        addNode({
+          id: evId,
+          kind: 'event',
+          entryId: eId,
+          label: trimmed(ev.title) || trimmed(ev.content) || trimmed(entry.name) || evId,
+          source: source || null,
+          badge: badgeForSource(source),
+          function: fn,
+          isRoot: ev.isRoot === true || entry.isRoot === true,
+          chapter: evChapter,
+          round: evRound,
+          index: Number.isInteger(ev.index) ? ev.index : idx
+        })
+        if (!entryIdToNodeId.has(eId)) entryIdToNodeId.set(eId, evId)
+        if (evRound !== null && !roundToEventNodeId.has(evRound)) roundToEventNodeId.set(evRound, evId)
+
+        if (Array.isArray(ev.causes)) {
+          for (const causeRef of ev.causes) {
+            pendingCauses.push({ fromRef: trimmed(causeRef), toId: evId, source, badge: badgeForSource(source) })
+          }
+        }
+        if (Array.isArray(ev.reveals)) {
+          for (const targetRef of ev.reveals) {
+            pendingReveals.push({ fromId: evId, toRef: trimmed(targetRef) })
+          }
+        } else if (typeof ev.reveals === 'string' && ev.reveals.trim()) {
+          pendingReveals.push({ fromId: evId, toRef: trimmed(ev.reveals) })
+        }
+        if (ev.track === 'hypothesis' && trimmed(ev.hypothesisId)) {
+          pendingReveals.push({ fromId: evId, toRef: trimmed(ev.hypothesisId), isSeed: true })
+        }
+      })
+    } else {
+      const source = trimmed(entry.provenance?.source)
+      const fn = trimmed(entry.function) || null
+      const evRound = roundOf(entry)
+      addNode({
+        id: eId,
+        kind: 'event',
+        entryId: eId,
+        label: trimmed(entry.name) || trimmed(entry.definition) || eId,
+        source: source || null,
+        badge: badgeForSource(source),
+        function: fn,
+        isRoot: entry.isRoot === true,
+        chapter: firstChapterOf(entry),
+        round: evRound,
+        index: 0
+      })
+      entryIdToNodeId.set(eId, eId)
+      if (evRound !== null && !roundToEventNodeId.has(evRound)) roundToEventNodeId.set(evRound, eId)
+      if (Array.isArray(entry.causes)) {
+        for (const causeRef of entry.causes) {
+          pendingCauses.push({ fromRef: trimmed(causeRef), toId: eId, source, badge: badgeForSource(source) })
+        }
+      }
+      if (Array.isArray(entry.reveals)) {
+        for (const targetRef of entry.reveals) {
+          pendingReveals.push({ fromId: eId, toRef: trimmed(targetRef) })
+        }
+      } else if (typeof entry.reveals === 'string' && entry.reveals.trim()) {
+        pendingReveals.push({ fromId: eId, toRef: trimmed(entry.reveals) })
+      }
+    }
+  }
+
+  // 2. 时钟节点（fronts）与 advances / resolves 边
+  for (const front of frontList) {
+    const fId = trimmed(front.id)
+    if (!fId) continue
+    const clock = isPlainObject(front.clocks?.impending) ? front.clocks.impending : { value: 0, max: 6, filled: false }
+    const trace = Array.isArray(front.trace) ? front.trace.filter(isPlainObject) : []
+    const steps = trace
+      .filter((t) => Number.isInteger(t.value))
+      .map((t) => `${t.value}/${clock.max}`)
+    const chain = steps.length ? `0/${clock.max}→${steps.join('→')}` : `${clock.value ?? 0}/${clock.max}`
+
+    addNode({
+      id: fId,
+      kind: 'clock',
+      label: trimmed(front.name) || fId,
+      value: Number(clock.value) || 0,
+      max: Number(clock.max) || 6,
+      filled: clock.filled === true,
+      status: trimmed(front.status) || 'active',
+      fromHypothesis: trimmed(front.fromHypothesis) || null,
+      resolvedAtRound: Number.isInteger(front.resolvedAtRound) ? front.resolvedAtRound : null,
+      chain
+    })
+
+    for (const step of trace) {
+      const round = Number.isInteger(step.atRound) ? step.atRound : null
+      const sourceNodeId = trimmed(step.eventId)
+        || (round !== null ? roundToEventNodeId.get(round) : null)
+      if (step.clock === 'none' && front.status === 'resolved') {
+        if (sourceNodeId && nodeById.has(sourceNodeId)) {
+          addEdge({ kind: 'resolves', from: sourceNodeId, to: fId, round, note: trimmed(step.note) })
+        }
+        const hypRef = trimmed(front.fromHypothesis)
+        if (hypRef && hypothesisNodeIds.has(hypRef) && sourceNodeId && nodeById.has(sourceNodeId)) {
+          addEdge({ kind: 'resolves', from: sourceNodeId, to: hypRef, round, note: trimmed(step.note) })
+        }
+      } else if (Number.isInteger(step.value)) {
+        if (sourceNodeId && nodeById.has(sourceNodeId)) {
+          addEdge({
+            kind: 'advances',
+            from: sourceNodeId,
+            to: fId,
+            round,
+            value: step.value,
+            max: Number(clock.max) || 6,
+            filled: step.filled === true,
+            note: trimmed(step.note)
+          })
+        }
+      }
+    }
+  }
+
+  // 3. 账本写入节点（ledger：POV 知情 / 读者知情 / 世界事实）与 reveals 边
+  let ledgerSeq = 0
+  for (const record of logList) {
+    if (record.kind === 'ledger-write' || record.kind === 'knowledge-delta') {
+      ledgerSeq += 1
+      const lId = trimmed(record.id) || `ledger-${ledgerSeq}`
+      const book = trimmed(record.book) || (record.pov ? 'pov' : 'world')
+      addNode({
+        id: lId,
+        kind: 'ledger',
+        book,
+        label: trimmed(record.label) || trimmed(record.text) || lId,
+        pov: trimmed(record.pov) || null,
+        round: Number.isInteger(record.round) ? record.round : null
+      })
+      const fromId = trimmed(record.eventId)
+        || (Number.isInteger(record.round) ? roundToEventNodeId.get(record.round) : null)
+      if (fromId && nodeById.has(fromId)) {
+        addEdge({ kind: 'reveals', from: fromId, to: lId, book })
+      }
+    }
+    // 幽灵边（被筛掉的候选虚影；本单留空位，有数据就投）
+    if (record.kind === 'screen-rejected' || record.kind === 'ghost') {
+      const fromId = trimmed(record.fromEventId)
+        || (Number.isInteger(record.round) ? roundToEventNodeId.get(record.round) : null)
+      addEdge({
+        kind: 'ghost',
+        from: fromId && nodeById.has(fromId) ? fromId : null,
+        to: null,
+        round: Number.isInteger(record.round) ? record.round : null,
+        tier: trimmed(record.tier) || 'unknown',
+        text: trimmed(record.text),
+        reason: trimmed(record.reason)
+      })
+    }
+  }
+
+  // 4. 解析 causes 边（悬空引用跳过并计入 warnings，不做级联）
+  for (const item of pendingCauses) {
+    const resolvedFrom = nodeById.has(item.fromRef)
+      ? item.fromRef
+      : (entryIdToNodeId.get(item.fromRef) ?? null)
+    if (!resolvedFrom || !nodeById.has(resolvedFrom)) {
+      warnings.push({
+        code: 'DANGLING_CAUSE_REF',
+        fromRef: item.fromRef,
+        toId: item.toId,
+        message: `事件 ${item.toId} 的 causes 引用了不存在的条目或事件：${item.fromRef}`
+      })
+      continue
+    }
+    addEdge({
+      kind: 'causes',
+      from: resolvedFrom,
+      to: item.toId,
+      source: item.source || null,
+      badge: item.badge || ''
+    })
+  }
+
+  // 5. 解析 reveals 边（事件 → 悬念 / 账本节点）
+  for (const item of pendingReveals) {
+    const resolvedTo = nodeById.has(item.toRef)
+      ? item.toRef
+      : (entryIdToNodeId.get(item.toRef) ?? null)
+    if (!resolvedTo || !nodeById.has(resolvedTo)) {
+      warnings.push({
+        code: 'DANGLING_REVEAL_REF',
+        fromId: item.fromId,
+        toRef: item.toRef,
+        message: `事件 ${item.fromId} 的 reveals 引用了不存在的目标：${item.toRef}`
+      })
+      continue
+    }
+    addEdge({ kind: 'reveals', from: item.fromId, to: resolvedTo })
+  }
+
+  const countBy = (arr, key) => {
+    const out = {}
+    for (const item of arr) {
+      const k = item[key] || 'unknown'
+      out[k] = (out[k] || 0) + 1
+    }
+    return out
+  }
+
+  return {
+    version: FACT_GRAPH_VERSION,
+    nodes,
+    edges,
+    warnings,
+    stats: {
+      nodeCount: nodes.length,
+      edgeCount: edges.length,
+      nodesByKind: countBy(nodes, 'kind'),
+      edgesByKind: countBy(edges, 'kind'),
+      danglingHypotheses: nodes.filter((n) => n.kind === 'hypothesis' && n.open === true).length
+    }
+  }
+}
+
+/**
+ * 校验规则 1：因果无环检测（仅检查 causes 子图）。
+ * 返回 { ok, cycles }，每个 cycle 为成环节点 id 数组。
+ */
+export function detectCausalCycles(graph) {
+  const edges = Array.isArray(graph?.edges) ? graph.edges : []
+  const adj = new Map()
+  const allNodes = new Set()
+  for (const edge of edges) {
+    if (edge.kind !== 'causes' || !edge.from || !edge.to) continue
+    allNodes.add(edge.from)
+    allNodes.add(edge.to)
+    if (!adj.has(edge.from)) adj.set(edge.from, [])
+    adj.get(edge.from).push(edge.to)
+  }
+
+  const WHITE = 0
+  const GRAY = 1
+  const BLACK = 2
+  const color = new Map()
+  const stack = []
+  const cycles = []
+
+  const dfs = (u) => {
+    color.set(u, GRAY)
+    stack.push(u)
+    for (const v of adj.get(u) ?? []) {
+      const state = color.get(v) ?? WHITE
+      if (state === GRAY) {
+        const start = stack.indexOf(v)
+        cycles.push([...stack.slice(start), v])
+      } else if (state === WHITE) {
+        dfs(v)
+      }
+    }
+    stack.pop()
+    color.set(u, BLACK)
+  }
+
+  for (const id of allNodes) {
+    if ((color.get(id) ?? WHITE) === WHITE) dfs(id)
+  }
+
+  return { ok: cycles.length === 0, cycles }
+}
+
+/**
+ * 校验规则 2：种收对账。
+ *   - 「铺垫」类事件必须挂 hypothesis（存在从该事件指向 hypothesis 的真实边）；
+ *   - 「揭示」类事件必须挂靠已有 hypothesis（存在 reveals/resolves 边指向已存在的 hypothesis 节点）。
+ */
+export function auditHypothesisBalance(graph) {
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : []
+  const edges = Array.isArray(graph?.edges) ? graph.edges : []
+  const warnings = Array.isArray(graph?.warnings) ? graph.warnings : []
+  const hypIds = new Set(nodes.filter((n) => n.kind === 'hypothesis').map((n) => n.id))
+
+  const issues = []
+  for (const node of nodes) {
+    if (node.kind !== 'event') continue
+    if (node.function === '铺垫') {
+      const linkedHyp = edges.some((e) => e.from === node.id && hypIds.has(e.to))
+      if (!linkedHyp) {
+        issues.push({
+          code: 'FORESHADOW_WITHOUT_HYPOTHESIS',
+          nodeId: node.id,
+          message: `铺垫类事件 ${node.id} 未挂靠任何 hypothesis 条目`
+        })
+      }
+    }
+    if (node.function === '揭示') {
+      const linkedHyp = edges.some((e) =>
+        (e.kind === 'reveals' || e.kind === 'resolves' || e.kind === 'causes')
+        && e.from === node.id
+        && hypIds.has(e.to)
+      )
+      const hasDanglingReveal = warnings.some((w) => w.code === 'DANGLING_REVEAL_REF' && w.fromId === node.id)
+      if (!linkedHyp || hasDanglingReveal) {
+        issues.push({
+          code: 'REVEAL_WITHOUT_HYPOTHESIS',
+          nodeId: node.id,
+          message: `揭示类事件 ${node.id} 未挂靠已存在的 hypothesis 条目`
+        })
+      }
+    }
+  }
+
+  return { ok: issues.length === 0, issues }
+}
+
+/**
+ * 校验规则 3：▮ 必然节点可沿 causes 边回放到根（无入边的前提/根事件）。
+ */
+export function auditInevitableRoots(graph) {
+  const nodes = Array.isArray(graph?.nodes) ? graph.nodes : []
+  const edges = Array.isArray(graph?.edges) ? graph.edges : []
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]))
+  const parents = new Map()
+  for (const edge of edges) {
+    if (edge.kind !== 'causes' || !edge.from || !edge.to) continue
+    if (!parents.has(edge.to)) parents.set(edge.to, [])
+    parents.get(edge.to).push(edge.from)
+  }
+
+  const canReachRoot = (startId) => {
+    const visited = new Set()
+    const queue = [startId]
+    while (queue.length) {
+      const cur = queue.shift()
+      if (visited.has(cur)) continue
+      visited.add(cur)
+      const ps = parents.get(cur) ?? []
+      if (ps.length === 0) {
+        // 到达一个无入边节点；只有它是根前提或不是 startId 自身（或者 startId 本身标了 isRoot）才算有因
+        if (cur !== startId || nodeMap.get(cur)?.isRoot === true) return true
+        continue
+      }
+      for (const p of ps) {
+        if (!visited.has(p)) queue.push(p)
+      }
+    }
+    return false
+  }
+
+  const issues = []
+  for (const node of nodes) {
+    if (node.kind !== 'event') continue
+    const isInevitable = node.badge === '▮' || node.source === '必然'
+    if (!isInevitable || node.isRoot === true) continue
+    if (!canReachRoot(node.id)) {
+      issues.push({
+        code: 'INEVITABLE_WITHOUT_ROOT',
+        nodeId: node.id,
+        message: `▮ 必然节点 ${node.id} 无法沿 causes 边回放到根节点`
+      })
+    }
+  }
+
+  return { ok: issues.length === 0, issues }
+}
+
+/** 综合校验：无环 + 种收对账 + 必然回放。 */
+export function validateFactGraph(graph) {
+  const cycleResult = detectCausalCycles(graph)
+  const balanceResult = auditHypothesisBalance(graph)
+  const rootResult = auditInevitableRoots(graph)
+  const issues = [
+    ...cycleResult.cycles.map((cycle) => ({
+      code: 'CAUSAL_CYCLE',
+      cycle,
+      message: `检测到因果环：${cycle.join(' → ')}`
+    })),
+    ...balanceResult.issues,
+    ...rootResult.issues
+  ]
+  return {
+    ok: issues.length === 0,
+    cycles: cycleResult.cycles,
+    hypothesisIssues: balanceResult.issues,
+    inevitableIssues: rootResult.issues,
+    issues
+  }
+}

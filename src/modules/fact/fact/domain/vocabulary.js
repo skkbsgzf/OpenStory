@@ -53,7 +53,7 @@ export const FACT_LAYERS = Object.freeze({
     desc: '剧情层：不强行统一结构，只要求事件序列 + 向量；节奏规格与结构模板挂在层上。',
     required: Object.freeze(['provenance', 'fingerprint']),
     optional: Object.freeze([
-      'fact', 'hypothesis', 'events', 'span', 'rhythmSpec', 'structureTemplates',
+      'fact', 'hypothesis', 'open', 'seededAt', 'resolvedAt', 'causes', 'function', 'events', 'span', 'rhythmSpec', 'structureTemplates',
       'readerCognition', 'validity', 'status'
     ])
   })
@@ -160,6 +160,9 @@ export const STATUS_TRANSITIONS = Object.freeze({
 
 /** plot 事件双轨：事实／假设。 */
 export const PLOT_EVENT_TRACKS = Object.freeze(['fact', 'hypothesis'])
+
+/** OS-263：事件级戏剧功能枚举（推进／转折／揭示／压制／缓冲／铺垫／人物）。 */
+export const DRAMATIC_FUNCTIONS = Object.freeze(['推进', '转折', '揭示', '压制', '缓冲', '铺垫', '人物'])
 
 /** S2-2 默认节奏窗口（字）与新意标签；可被 plot.rhythmSpec 覆盖。 */
 export const RHYTHM_WINDOW_DEFAULTS = Object.freeze([500, 1500, 4500])

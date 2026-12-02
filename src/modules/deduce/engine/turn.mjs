@@ -77,7 +77,7 @@ function buildSceneCard({ sceneContext, pov, candidates, seed, fronts }) {
 /** 作者决策应用：choose（选候选→settle）／veto（弃，无落库）／reroll（同槽新骰）／inject（author 直落）。
  * P-M4 导演四动：fire（手动点火＝推进一条前线）／touch（这条线被处理，挂机计数归零）／
  * resolve（结掉这条前线＝唯一缓解路径）／braid（把悬置伏笔接成新威胁）。 */
-export function applyDirectorAction({ state, action, candidate, name, definition, frontId, note } = {}) {
+export function applyDirectorAction({ state, action, candidate, name, definition, frontId, note, entries = [] } = {}) {
   if (action === 'veto') {
     pushLog(state, 'director-veto', { candidateId: candidate?.id })
     return { action: 'veto', entry: null }
@@ -103,10 +103,14 @@ export function applyDirectorAction({ state, action, candidate, name, definition
     return { action: 'touch', ok: true }
   }
   if (action === 'resolve') {
-    const result = resolveFront(state.fronts, frontId, { round: state.round, note })
+    const result = resolveFront(state.fronts, frontId, { round: state.round, note, entries })
     if (!result.ok) return { action: 'resolve', ok: false, code: result.code }
     pushLog(state, 'fronts-resolve', { frontId, note: note ?? '' })
-    return { action: 'resolve', ok: true }
+    return {
+      action: 'resolve',
+      ok: true,
+      ...(result.resolvedHypothesis ? { resolvedHypothesis: result.resolvedHypothesis } : {})
+    }
   }
   if (action === 'braid') {
     const created = braidFronts(state.fronts, state.openHypothesesCache ?? [], { round: state.round })

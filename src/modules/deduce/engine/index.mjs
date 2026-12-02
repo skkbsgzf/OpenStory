@@ -15,3 +15,10 @@
 export { openDeduceSession } from './opening.mjs'
 export { presentTurn, applyDirectorAction } from './turn.mjs'
 export { settleChoice } from './settle.mjs'
+export {
+  buildFactGraph,
+  detectCausalCycles,
+  auditHypothesisBalance,
+  auditInevitableRoots,
+  validateFactGraph
+} from './factGraph.mjs'

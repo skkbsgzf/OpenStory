@@ -1,4 +1,11 @@
 import {
+  buildFactGraph,
+  detectCausalCycles,
+  auditHypothesisBalance,
+  auditInevitableRoots,
+  validateFactGraph
+} from './engine/index.mjs'
+import {
   deduceOpening,
   deducePresent,
   deduceSettle,
@@ -56,7 +63,13 @@ export const deduceCapability = Object.freeze({
   saveDeduceSession,
   appendNode,
   importLegacyDeduce,
-  archiveChapter
+  archiveChapter,
+  // OS-263：factGraph 因果图投影与三条结构校验（纯函数）
+  buildFactGraph,
+  detectCausalCycles,
+  auditHypothesisBalance,
+  auditInevitableRoots,
+  validateFactGraph
 })
 
 export const deduceCapabilities = Object.freeze({ 'deduce.engine': deduceCapability })

@@ -9,6 +9,7 @@ import {
   CAST_ROLE_TIERS,
   CHARACTER_ANCHOR_CHANNELS,
   DEFAULT_ENTRY_STATUS,
+  DRAMATIC_FUNCTIONS,
   ENTRY_STATUSES,
   KNOWLEDGE_KINDS,
   FACT_LAYERS,
@@ -322,6 +323,14 @@ function validatePlotEvents(entry, addError) {
     if (event.track !== undefined && !PLOT_EVENT_TRACKS.includes(str(event.track))) {
       addError('PLOT_EVENT_TRACK', `${field}.track`, `track 必须是 ${PLOT_EVENT_TRACKS.join('|')}`)
     }
+    if (event.causes !== undefined) {
+      if (!Array.isArray(event.causes) || event.causes.some((item) => !isNonEmptyString(item))) {
+        addError('PLOT_EVENT_CAUSES', `${field}.causes`, 'causes 必须是非空字符串数组（引用条目或事件 id）')
+      }
+    }
+    if (event.function !== undefined && !DRAMATIC_FUNCTIONS.includes(str(event.function))) {
+      addError('PLOT_EVENT_FUNCTION', `${field}.function`, `function 必须是 ${DRAMATIC_FUNCTIONS.join('|')}`)
+    }
     if (event.novelty !== undefined && !isStringArray(event.novelty)) {
       addError('PLOT_EVENT_NOVELTY', `${field}.novelty`, 'novelty 必须是字符串数组')
     }
@@ -345,6 +354,38 @@ function validatePlotEvents(entry, addError) {
       }
     }
   })
+}
+
+function isValidTimeAnchor(value) {
+  if (Number.isInteger(value) && value >= 0) return true
+  if (isNonEmptyString(value)) return true
+  if (isPlainObject(value)) {
+    const hasRound = Number.isInteger(value.round) && value.round >= 0
+    const hasChapter = Number.isInteger(value.chapter) && value.chapter >= 0
+    return hasRound || hasChapter
+  }
+  return false
+}
+
+function validateHypothesisFields(entry, addError) {
+  if (entry.open !== undefined && typeof entry.open !== 'boolean') {
+    addError('HYPOTHESIS_OPEN', 'open', 'open 必须是布尔值')
+  }
+  if (entry.seededAt !== undefined && entry.seededAt !== null && !isValidTimeAnchor(entry.seededAt)) {
+    addError('HYPOTHESIS_SEEDED_AT', 'seededAt', 'seededAt 必须是拍号/章号（非负整数、非空字符串或含 round/chapter 的对象）')
+  }
+  if (entry.resolvedAt !== undefined && entry.resolvedAt !== null && !isValidTimeAnchor(entry.resolvedAt)) {
+    addError('HYPOTHESIS_RESOLVED_AT', 'resolvedAt', 'resolvedAt 必须是拍号/章号（非负整数、非空字符串或含 round/chapter 的对象）')
+  }
+  // OS-263：无 events[] 的 plot 条目（如 settle 产出的 beatEntry）允许在顶层携带 causes / function，校验规则与 events[] 一致。
+  if (entry.causes !== undefined) {
+    if (!Array.isArray(entry.causes) || entry.causes.some((item) => !isNonEmptyString(item))) {
+      addError('PLOT_EVENT_CAUSES', 'causes', 'causes 必须是非空字符串数组（引用条目或事件 id）')
+    }
+  }
+  if (entry.function !== undefined && !DRAMATIC_FUNCTIONS.includes(str(entry.function))) {
+    addError('PLOT_EVENT_FUNCTION', 'function', `function 必须是 ${DRAMATIC_FUNCTIONS.join('|')}`)
+  }
 }
 
 function validateStructureTemplates(entry, addError) {
@@ -440,6 +481,7 @@ export function validateFactEntry(entry) {
   if (layer === 'plot') {
     validateRhythmSpec(entry, addError)
     validatePlotEvents(entry, addError)
+    validateHypothesisFields(entry, addError)
     validateStructureTemplates(entry, addError)
     validateReaderCognition(entry, addError)
   }
