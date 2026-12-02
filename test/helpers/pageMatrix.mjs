@@ -117,7 +117,8 @@ const workbench = [
     assertions: ['登记表单与确认边界可见']
   }),
   page('knowledge-base-empty', 'knowledge-base', '知识库空态', {
-    entry: [evaluate("state.knowledgeBase.libraries=[]; state.knowledgeBase.activeLibraryId=''; state.knowledgeBase.loaded=true; render()"), wait('#view .empty')],
+    // 知识库进页会 load() 并 await 真实数据，会把造好的空态覆盖回去——用 loading=true 挡住这次加载
+    entry: [evaluate("state.knowledgeBase.libraries=[]; state.knowledgeBase.activeLibraryId=''; state.knowledgeBase.loaded=true; state.knowledgeBase.loading=true; state.knowledgeBase.documents=[]; render()"), wait('#view .empty')],
     requiredApi: [...baseApi],
     dom: ['#view', '.empty'],
     assertions: ['空知识库态可见']

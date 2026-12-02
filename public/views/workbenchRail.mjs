@@ -22,8 +22,9 @@
  */
 export function createWorkbenchRail(scope) {
   const { state, uiGet, uiSet, esc, docScroller, docLoaded, badgeText, annotate, cards = [], title = '右栏', foldAttrs = '' } = scope
-  // 折叠键是右栏唯一的通用入口，也是模块降级闸的挂点（OS-203：入口须经 slotAction）
-  const gateAttrs = typeof foldAttrs === 'function' ? String(foldAttrs() ?? '') : String(foldAttrs ?? '')
+  // 折叠键是右栏唯一的通用入口，也是模块降级闸的挂点（OS-203：入口须经 slotAction）。
+  // 延迟到渲染时求值：构造期 registryModule / plugins 投影可能还没就位，早求值会拿到 null。
+  const gateAttrs = () => (typeof foldAttrs === 'function' ? String(foldAttrs() ?? '') : String(foldAttrs ?? ''))
   const COLLAPSE_KEY = 'workbenchRailCollapsed'
   const CARDS_KEY = 'workbenchRailCards'   // 被作者关掉的卡 id
   const ACTIVE_KEY = 'workbenchRailActive' // 当前选中的卡 id（按库记忆）
@@ -153,8 +154,8 @@ export function createWorkbenchRail(scope) {
       + '<rect x="2.2" y="3" width="11.6" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>'
       + '<path d="M6.2 3v10" stroke="currentColor" stroke-width="1.4"/></svg>'
     const fold = compact
-      ? '<button class="rail-collapse rail-nav-fold rail-nav-expand" data-action="rail-collapse" title="展开右栏" aria-label="展开右栏" aria-expanded="false"' + gateAttrs + '>' + panelIcon + '</button>'
-      : '<button class="rail-collapse rail-nav-fold" data-action="rail-collapse" title="收起右栏" aria-label="收起右栏" aria-expanded="true"' + gateAttrs + '>' + panelIcon + '</button>'
+      ? '<button class="rail-collapse rail-nav-fold rail-nav-expand" data-action="rail-collapse" title="展开右栏" aria-label="展开右栏" aria-expanded="false"' + gateAttrs() + '>' + panelIcon + '</button>'
+      : '<button class="rail-collapse rail-nav-fold" data-action="rail-collapse" title="收起右栏" aria-label="收起右栏" aria-expanded="true"' + gateAttrs() + '>' + panelIcon + '</button>'
     return '<nav class="rail-nav' + (compact ? ' rail-nav-compact' : '') + '" aria-label="右栏插件">'
       + fold
       + `<div class="rail-nav-list">${items}</div>`

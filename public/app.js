@@ -5417,7 +5417,10 @@ ${JSON.stringify(payload.entries, null, 2).slice(0, 4000)}`
 }
 
 /** OS-203：入口三态——停用隐藏、降级置灰并带统一说明、健康照旧（slotState 唯一判定）。 */
-const slotAction = (slot, page, title) => registryModule.slotActionAttrs(registryModule.slotState(state.plugins?.slots, slot, page), title, { esc, missingText: (...args) => governanceViews?.missingText?.(...args) })
+// 注册表或投影未就位时返回空串（入口照常可见，只是没挂降级闸）——不抛错、不炸整页。
+const slotAction = (slot, page, title) => (!registryModule || !state.plugins?.slots)
+  ? ''
+  : registryModule.slotActionAttrs(registryModule.slotState(state.plugins.slots, slot, page), title, { esc, missingText: (...args) => governanceViews?.missingText?.(...args) })
 
 /* ---------- 顶栏库切换器（OS-12）---------- */
 
