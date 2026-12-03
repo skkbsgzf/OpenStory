@@ -72,7 +72,8 @@ test('机器锚与静态实测、当前文档互相一致', () => {
     // OS-265：composeGet 让端点 142 → 143（模块独占 62）。
     // OS-266：factGraphGet 让端点 143 → 144（宿主共享读，模块独占仍 62）。
     // OS-268：deduceDraft 让端点 144 → 145（宿主白名单新增，模块独占仍 62）。
-    total: 148, moduleOwned: 62, hostOwned: 86, hostDomain: 0, hostDomainIds: []
+    // OS-271：factHypothesisResolve 让端点 148 → 149（宿主白名单新增，模块独占仍 62）。
+    total: 149, moduleOwned: 62, hostOwned: 87, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

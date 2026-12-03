@@ -20,5 +20,11 @@ export {
   detectCausalCycles,
   auditHypothesisBalance,
   auditInevitableRoots,
-  validateFactGraph
+  validateFactGraph,
+  // OS-271 结构 lint：自环复用 detectCausalCycles，三项新检查为纯函数
+  // （阈值常量只从 factGraph.mjs 取，不出引擎出口的「只含函数」形状锁）
+  lintDeadBranches,
+  lintSinglePointDependencies,
+  lintOverdueDangling,
+  lintFactGraph
 } from './factGraph.mjs'

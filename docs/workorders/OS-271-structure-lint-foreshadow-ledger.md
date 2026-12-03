@@ -6,7 +6,7 @@
 | 依赖 | OS-263（已交付）、OS-266 端点（已交付：`GET /api/fact/graph`）；267 仅「标记了结」按钮的动机，不等它 |
 | 允许改动范围 | `src/modules/deduce/engine/**`（lint 纯函数）、`src/modules/analysis/**`、`public/analysisModules.mjs`、`public/views/**`、**`src/api/contracts/fact.mjs`＋`src/api/handlers/fact.mjs`（监督线补批：总计划漏列——「标记了结」按钮需要写端点，实测两个文件里都没有任何 hypothesis 收束端点，`resolveHypothesisEntry` 目前只被推演 settle 内部调用）**、`tools/acceptance/moduleCoverage.mjs`（新端点登记）；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 待派工 |
+| 状态 | 已交付（8 项验收点全落地；详见文末「验收结论」） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-271」、§三 工单表 |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）
@@ -43,3 +43,30 @@
 
 1. **写路径只在「标记了结」一个点**：lint 与负债表都是只读投影，不许有其他写路径；新端点必须在 `moduleCoverage.mjs` 登记归属（fact 共享读组之外单独评估，写操作归 fact 工作面）。
 2. **测试隔离（OS-169）**：夹具一律临时库＋临时 LOCALAPPDATA；lint 纯函数测试直接喂图对象，不经 daemon。
+
+## 验收结论（实跑回写）
+
+| 点 | 结论 |
+|---|---|
+| ① lint 四夹具＋全净图 | 通过：`test/os271StructureLintForeshadow.test.mjs` 四份必报夹具逐一命中、全净图零误报（专项 12/12） |
+| ② 复用而非重写 | 通过：`lintFactGraph` 直接调 `detectCausalCycles`，同图 cycles 结论一致；源码仅一份环检测 |
+| ③ 负债表 | 通过：全部 open hypothesis 带悬拍/章/来源；点行复用 `analyze-to-source`＋`data-ss-entry`；无 open 出空态 |
+| ④ 三态对照 | 通过：种了没收/收了没种/时点错乱三夹具各命中；时点只认 `seededAt`/`resolvedAt` 章/拍锚点 |
+| ⑤ 写路径 | 通过：`factHypothesisResolve` → `resolveHypothesisEntry` → `writeFactFile`＋`.history`＋`recordChange`；不点不写、重复点击幂等 |
+| ⑥ 回退 | 通过：无 provider 或 graph 报错回退文本扫描，两卡标注「无 fact 库，仅文本扫描」 |
+| ⑦ 卡级开关 | 通过：两卡进 `ANALYSIS_MODULES` work 组，沿用 `analyzeEnabled` 与 `hiddenModules` 双闸（既有视图测试通过） |
+| ⑧ 硬门禁 | 通过：npm test 1259/1256/0/3；acceptance 33/0/0；arch-stats/arch-map 一致；verify-os172-e2e 13/13；page-browser-smoke 38/38；数字锚按实跑回写 |
+
+**说明**：`structure-lint` 与 `foreshadow-ledger` 只读消费 `GET /api/fact/graph` 的 `validation.lint`（服务端同一份纯函数），未在浏览器侧另写 lint；图端点不可达即回退文本扫描。前端模块互不 import（S2.2）通过全局只读钩子注入，不新增前端跨模块依赖边。
+
+## 独立复核与返工（监督线 2026-12-04）
+
+首轮复核裁定「需返工」，两条 P1，均已修：
+
+| # | 缺陷 | 修法 |
+|---|---|---|
+| P1-1 | 「标记了结」按钮把种点章当收束锚点写进 `resolvedAt`（种第 4 章、正文第 5 章收却写 4） | `crossWithFact.suspicious` 改用 `payoffChapter/payoffRound` 优先，`seedChapter` 只作展示；补按钮 DOM→`data-chapter` 断言 |
+| P1-2 | 双闸测试假断言：`hiddenModules` 对 work 卡无效 | 改成两条真实断言：卡级 `analyzeEnabled` 只开结构 lint；模块级 `moduleCard('analysis')` 降级时整块不渲染 |
+
+**复验**：专项 12/12；关键集合 60/60；验收 33/0/0；arch-stats/arch-map 一致；隔离 E2E 13/13；
+页面矩阵首轮 37/38（`page-test-ext` 超时），单页复跑绿、全量复跑 38/38——同 OS-268 的顺序/环境敏感，非本单红项。

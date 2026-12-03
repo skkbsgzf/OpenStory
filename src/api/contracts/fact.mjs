@@ -93,9 +93,22 @@ export const factEndpoints = {
     // bookId 可选：库内多本事实书时必须显式指定（不给＝INVALID_ENTRY，details.books 列书名）；
     // 库里只有一本时自动用它。bookId 对不上任何文件与条目别名 → NOT_FOUND（不回静默空图）。
     // metrics 恒为 null——OS-274 的指标占位，不许删。
+    // OS-271：validation.lint 附结构 lint 四项的只读投影（自环复用 detectCausalCycles）。
     request: { query: { root: 'string', bookId: 'string?' } },
     response: { ok: 'true', graph: 'object', validation: 'object', metrics: 'object?', bookId: 'string' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PLUGIN_DEGRADED']
+  },
+
+  factHypothesisResolve: {
+    method: 'POST',
+    path: '/api/fact/hypothesis/resolve',
+    // OS-271 唯一写路径：伏笔负债表「标记了结」按钮显式点击才调用。
+    // 经 fact.domain 的 resolveHypothesisEntry（OS-263 唯一收束函数）改条目，
+    // 落盘走 writeFactFile ＋ 故事源/.history 备份 ＋ recordChange 三件套；不点不写。
+    // chapter/round 二选一作收束锚点（有章优先）；bookId 缺省按条目溯源自动定位。
+    request: { body: { root: 'string', entryId: 'string', bookId: 'string?', chapter: 'integer?', round: 'integer?' } },
+    response: { ok: 'true', entryId: 'string', revision: 'number?', backup: 'string?', changeId: 'string?', logError: 'string?' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_IO_FAILED', 'PLUGIN_DEGRADED']
   },
 
   factBooksGet: {

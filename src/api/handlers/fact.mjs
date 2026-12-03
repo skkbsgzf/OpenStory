@@ -14,7 +14,7 @@
  * 第一件事 authorizeRoot。
  */
 import { readFileSync, statSync } from 'node:fs'
-import { readdir } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { API_ERROR_CODES, isPlainObject, validateResponse } from '../contracts.mjs'
 import { sendError, sendJson, text } from '../../host/http.mjs'
@@ -25,7 +25,8 @@ import {
 import { appendSession, createSession, fileSnapshot, listSessions, newCardId, readSession } from '../../modules/agentbar/agentStore.mjs'
 import { pickFile, pickFolder, revealPath, readBrowseMemory, writeBrowseMemory, nativeDialogUnusable, markNativeDialogUnusable, NATIVE_DIALOG_TIMEOUT_MS } from '../../host/nativePicker.mjs'
 import { submitJob } from '../../host/jobCenter.mjs'
-import { namingEntry } from '../../protocol/naming.mjs'
+import { recordChange } from '../../protocol/changelog.mjs'
+import { LOG_MODULES, namingEntry } from '../../protocol/naming.mjs'
 const FACT_DIR = namingEntry('storysource').dir
 async function factCapabilityOrError(res, root, id = 'fact.store', range) {
   const resolved = await resolveFactCapability(root, id, range)
@@ -248,6 +249,122 @@ export async function factGraphGet(ctx) {
   const checked = validateResponse('factGraphGet', payload)
   if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '因果图响应形状不符合契约', { errors: checked.errors })
   return sendJson(res, 200, payload)
+}
+
+/**
+ * OS-271 唯一写路径：伏笔负债表「标记了结」按钮 → fact hypothesis 收束。
+ * 作者没点就不会走到这里；收束本身只调 OS-263 的 resolveHypothesisEntry，
+ * 落盘走 writeFactFile ＋ 故事源/.history 备份 ＋ recordChange 三件套。
+ */
+export async function factHypothesisResolve(ctx) {
+  const { res, request, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const root = authorized.root
+  const entryId = text(request.entryId).trim()
+  if (!entryId) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'entryId 必填')
+  const chapter = Number.isInteger(request.chapter) ? request.chapter : null
+  const round = Number.isInteger(request.round) ? request.round : null
+  if (chapter === null && round === null) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '收束锚点 chapter 或 round 至少给一个')
+  }
+
+  const factStore = await factCapabilityOrError(res, root)
+  if (!factStore) return null
+  const factDomain = await factCapabilityOrError(res, root, 'fact.domain')
+  if (!factDomain) return null
+  if (typeof factDomain.resolveHypothesisEntry !== 'function') {
+    return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, 'fact.domain 缺 resolveHypothesisEntry（OS-263 唯一收束函数）')
+  }
+
+  const listed = factStore.createFactFileStore({ root }).list({})
+  if (!listed?.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, listed?.error?.message ?? '故事源条目读不了')
+  const wantedBookId = text(request.bookId).trim()
+  const found = listOfEntries(listed.entries).find((entry) => text(entry?.id) === entryId
+    && (!wantedBookId || bookIdOfEntry(entry) === wantedBookId)) ?? null
+  if (!found) return sendError(res, API_ERROR_CODES.NOT_FOUND, `没有这条 hypothesis：${entryId}`)
+  if (found.layer !== 'plot' || found.hypothesis !== true) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '只有 plot 层的 hypothesis 条目可以标记了结')
+  }
+  if (found.open === false && found.resolvedAt !== undefined && found.resolvedAt !== null) {
+    // 幂等：已收束的条目不再写盘，也不重复留痕。
+    return sendJson(res, 200, { ok: true, entryId, revision: null, backup: '', changeId: null, duplicate: true })
+  }
+  const bookId = wantedBookId || bookIdOfEntry(found)
+  if (!bookId) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '定位不到这条 hypothesis 所属的故事源文件')
+
+  const relative = `${FACT_DIR}/${bookId}.json`
+  const file = join(root, FACT_DIR, `${bookId}.json`)
+  let before = ''
+  let revision = null
+  try {
+    before = await readFile(file, 'utf-8')
+    revision = Number(JSON.parse(before)?.revision)
+    if (!Number.isFinite(revision)) revision = null
+  } catch (error) {
+    return sendError(res, API_ERROR_CODES.WRITE_PROTOCOL_IO_FAILED, `读事实档失败：${text(error?.message || error)}`)
+  }
+
+  const anchor = chapter !== null ? { chapter } : { round }
+  let resolved
+  try {
+    resolved = factDomain.resolveHypothesisEntry(found, anchor)
+  } catch (error) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, `收束失败：${text(error?.message || error)}`)
+  }
+
+  const operationId = `hypothesis-resolve-${entryId}-${Date.now().toString(36)}`
+  // .history 备份沿用增量写的命名规则（故事源/.history/<bookId>.json.bak-<stamp>）。
+  const stamp = new Date().toISOString().replace(/[:.]/gu, '-')
+  const backup = `${FACT_DIR}/.history/${bookId}.json.bak-${stamp}`
+  try {
+    await mkdir(join(root, FACT_DIR, '.history'), { recursive: true })
+    await copyFile(file, join(root, backup))
+  } catch (error) {
+    return sendError(res, API_ERROR_CODES.WRITE_PROTOCOL_IO_FAILED, `备份事实档失败：${text(error?.message || error)}`)
+  }
+  const written = await factStore.writeFactFile({
+    root, bookId, entry: resolved, operationId,
+    ...(revision !== null ? { expectedRevision: revision } : {})
+  })
+  if (!written?.ok) {
+    return sendError(res, written?.code ?? API_ERROR_CODES.WRITE_PROTOCOL_IO_FAILED,
+      written?.message ?? '了结写入失败', written?.details ?? written?.error?.details)
+  }
+
+  let logError = ''
+  let changeId = null
+  try {
+    const after = await readFile(file, 'utf-8')
+    const logged = await recordChange({
+      root, module: LOG_MODULES.storysource, file: relative, op: 'update',
+      before, after, actor: 'author', backup,
+      meta: { bookId, entryId, operationId, revision: written.revision ?? revision, source: 'foreshadow-ledger' }
+    })
+    if (logged.ok === false) logError = logged.message
+    else changeId = logged.record?.at ?? logged.path ?? null
+  } catch (error) {
+    logError = `读回事实档失败：${text(error?.message || error)}`
+  }
+  const payload = {
+    ok: true, entryId,
+    revision: written.revision ?? null,
+    backup, changeId,
+    ...(logError ? { logError } : {})
+  }
+  const checked = validateResponse('factHypothesisResolve', payload)
+  if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '了结响应形状不符合契约', { errors: checked.errors })
+  return sendJson(res, 200, payload)
+}
+
+function listOfEntries(entries) {
+  return Array.isArray(entries) ? entries : []
+}
+
+function bookIdOfEntry(entry) {
+  const file = text(entry?.sourceFile)
+  if (file) return basename(file).replace(/\.json$/u, '')
+  return text(entry?.bookId) || text(entry?.provenance?.book_id)
 }
 
 /* ---------- 推演引擎层（OS-54/61/86/93/96）---------- */
@@ -575,6 +692,7 @@ export const handlers = {
   factEntriesGet,
   factBooksGet,
   factGraphGet,
+  factHypothesisResolve,
   factEntriesImport,
   deduceDraft,
   enrichRun,

@@ -90,6 +90,102 @@ function emptyHtml(view, message) {
     : `<div class="am-empty">${esc(message)}</div>`
 }
 
+/* ---------- OS-271：fact × 正文对照的数据闸（只读，不写盘） ----------
+ * 本文件保持零静态 import、不碰 DOM。浏览器侧由 views/analysisViews.mjs 注入
+ * `/api/fact/graph` 的只读提供者；Node 测试直接喂 context.graph。
+ * 提供者缺失或端点报错都回退 foreshadow-audit 的文本扫描，不报红。
+ */
+
+/** 注入 /api/fact/graph 只读提供者（浏览器装配层 views/analysisViews.mjs 写入；测试可注入夹具）。
+ * 走全局钩子而不是模块互 import——前端模块互不 import 的门禁（S2.2）不许 views 反向依赖注册表。 */
+export function __setFactGraphProvider(fn) {
+  globalThis.__osFactGraphProvider = typeof fn === 'function' ? fn : null
+}
+
+async function resolveFactGraph(context = {}) {
+  if (Object.prototype.hasOwnProperty.call(context, 'graph')) return context.graph
+  const provider = globalThis.__osFactGraphProvider
+  if (typeof provider !== 'function') return null
+  try {
+    const payload = await provider()
+    if (!payload || typeof payload !== 'object') return null
+    // 提供者可能给 { graph, validation, bookId } 信封，也可能直接给投影图——统一成图对象。
+    if (payload.graph && Array.isArray(payload.graph.nodes)) {
+      return { ...payload.graph, ...(payload.validation ? { validation: payload.validation } : {}), ...(payload.bookId ? { bookId: payload.bookId } : {}) }
+    }
+    return payload
+  } catch { return null }
+}
+
+/** seededAt / resolvedAt 的章锚点：只认整数章号或 { chapter }，不从文本猜。 */
+function chapterAnchorOf(value) {
+  if (Number.isInteger(value)) return value
+  if (value && typeof value === 'object' && Number.isInteger(value.chapter)) return value.chapter
+  return null
+}
+
+/** 拍锚点：只认整数拍号或 { round }。 */
+function roundAnchorOf(value) {
+  if (Number.isInteger(value)) return value
+  if (value && typeof value === 'object' && Number.isInteger(value.round)) return value.round
+  return null
+}
+
+function labelKey(value) {
+  return text(value).replace(/[\s·:：,，。!！?？「」『』()（）]/gu, '').toLowerCase()
+}
+
+function rowMatches(point, node) {
+  if (text(point?.id) && text(point.id) === text(node?.id)) return true
+  if (text(point?.id) && text(point.id) === text(node?.entryId)) return true
+  const a = labelKey(point?.text)
+  const b = labelKey(node?.label)
+  return Boolean(a) && a === b
+}
+
+/**
+ * 三态对照：种了没收（fact open 但正文无回收迹象）／收了没种（正文已收但 fact 无此悬念）／
+ * 时点错乱（resolved 章/拍早于 seeded 章/拍）。时点只靠 seededAt/resolvedAt 与章锚点。
+ */
+function crossWithFact(textResult, graph) {
+  const hypotheses = listOf(graph?.nodes).filter((node) => node?.kind === 'hypothesis')
+  const textResolved = listOf(textResult?.points).filter((point) => point.resolved)
+  const hasFact = (point) => hypotheses.some((node) => rowMatches(point, node))
+  const resolvedNode = (node) => textResolved.find((point) => rowMatches(point, node)) ?? null
+
+  const unharvested = hypotheses.filter((node) => node.open === true && !resolvedNode(node))
+    .map((node) => ({ id: text(node.id), label: text(node.label), seededAt: node.seededAt ?? null, chapter: node.chapter ?? null }))
+  const unplanted = textResolved.filter((point) => !hasFact(point))
+    .map((point) => ({ id: text(point.id), label: text(point.text), chapter: point.chapter ?? null, payoffChapter: point.payoffChapter ?? null }))
+  const outOfOrder = hypotheses.filter((node) => {
+    const sChapter = chapterAnchorOf(node.seededAt) ?? chapterAnchorOf(node.chapter)
+    const rChapter = chapterAnchorOf(node.resolvedAt)
+    if (sChapter !== null && rChapter !== null) return rChapter < sChapter
+    const sRound = roundAnchorOf(node.seededAt) ?? roundAnchorOf(node.round)
+    const rRound = roundAnchorOf(node.resolvedAt)
+    if (sRound !== null && rRound !== null) return rRound < sRound
+    return false
+  }).map((node) => ({
+    id: text(node.id), label: text(node.label),
+    seededAt: node.seededAt ?? null, resolvedAt: node.resolvedAt ?? null,
+    chapter: node.chapter ?? null
+  }))
+  // 正文看似已收、账本仍 open：唯一给「标记了结」按钮的入口（作者点了才写）。
+  const suspicious = hypotheses.filter((node) => node.open === true && resolvedNode(node))
+    .map((node) => ({
+      id: text(node.id), label: text(node.label), entryId: text(node.entryId || node.id),
+      // 收束锚点取正文回收点，不是种点：按钮写入的 resolvedAt 必须指向「这里收了」。
+      chapter: resolvedNode(node)?.payoffChapter ?? node.chapter ?? null,
+      round: resolvedNode(node)?.payoffRound ?? node.round ?? null,
+      resolvedAt: node.resolvedAt ?? null,
+      seedChapter: node.chapter ?? null,
+      payoffChapter: resolvedNode(node)?.payoffChapter ?? null
+    }))
+  return { unharvested, unplanted, outOfOrder, suspicious }
+}
+
+const NOTICE_NO_FACT = '无 fact 库，仅文本扫描'
+
 /* ---------- 本章编辑总评（scope: chapter）----------
  * 这是原正文右栏的整块分析面板（OS-33/OS-44/OS-56 的口径原样搬进来）：
  * 概览 KPI → 编辑总评 → 曲线/文风/节奏/AI 味 → 本段批注（活卡）。
@@ -366,7 +462,8 @@ function plotCurveRender(result, view = {}) {
 
 /* ---------- 伏笔回收（scope: work）---------- */
 
-function foreshadowAuditRun({ layout } = {}) {
+/** 正文侧扫描：沿用伏笔回收卡既有口径（layout.stats.charts.foreshadows），不另写第二套扫描器。 */
+function foreshadowTextRun({ layout } = {}) {
   const foreshadow = layout?.stats?.charts?.foreshadows || null
   const points = listOf(foreshadow?.points)
   const counts = listOf(foreshadow?.counts)
@@ -387,25 +484,196 @@ function foreshadowAuditRun({ layout } = {}) {
   }
 }
 
+async function foreshadowAuditRun(context = {}) {
+  const textResult = foreshadowTextRun(context)
+  const graph = await resolveFactGraph(context)
+  if (!graph) {
+    return { ...textResult, mode: 'text', notice: NOTICE_NO_FACT, cross: null }
+  }
+  return { ...textResult, mode: 'fact', notice: '', cross: crossWithFact(textResult, graph) }
+}
+
+function crossSectionHtml(cross) {
+  if (!cross) return ''
+  const stateRow = (label, items, render) => `<div class="fs-state"><h5>${esc(label)} <span class="count">${items.length}</span></h5>` +
+    (items.length ? `<div class="am-list">${items.slice(0, 8).map(render).join('')}</div>` : '<p class="sub">没有命中。</p>') + '</div>'
+  return '<div class="fs-cross">' +
+    stateRow('种了没收', cross.unharvested, (item) => rowHtml(
+      text(item.label).slice(0, 30) || '（未记内容）',
+      item.chapter ? `第${item.chapter}章种` : '未记种点'
+    )) +
+    stateRow('收了没种', cross.unplanted, (item) => rowHtml(
+      text(item.label).slice(0, 30) || '（未记内容）',
+      item.payoffChapter ? `第${item.payoffChapter}章收` : '正文已收'
+    )) +
+    stateRow('时点错乱', cross.outOfOrder, (item) => rowHtml(
+      text(item.label).slice(0, 30) || '（未记内容）',
+      `种于${text(item.seededAt)} · 收于${text(item.resolvedAt)}`
+    )) +
+    '</div>'
+}
+
 function foreshadowAuditRender(result, view = {}) {
-  if (result.empty) return emptyHtml(view, '还没有伏笔数据——wiki 章纲里没有被记录的伏笔（埋点/回收点）。')
+  const notice = result.notice ? `<p class="fs-notice">${esc(result.notice)}</p>` : ''
+  const cross = result.mode === 'fact' ? crossSectionHtml(result.cross) : ''
+  if (result.empty) return notice + emptyHtml(view, '还没有伏笔数据——wiki 章纲里没有被记录的伏笔（埋点/回收点）。') + cross
   if (view.plot) {
-    return chartHostHtml(result.detail
+    return notice + chartHostHtml(result.detail
       ? '实心＝埋 · 空心＝收 · 虚线＝未收。点任意伏笔点回跳所在章；未收线延伸到末章。'
-      : '章纲只有伏笔计数、没有回收明细——这里按「埋（条）＋累计未收」呈现，不拿假回收糊弄。')
+      : '章纲只有伏笔计数、没有回收明细——这里按「埋（条）＋累计未收」呈现，不拿假回收糊弄。') + cross
   }
   if (!result.detail) {
     const rows = result.counts.filter((item) => num(item.planted) > 0).slice(0, 8)
       .map((item) => rowHtml(`第${item.chapter}章`, `埋 ${item.planted} · 累计 ${item.cumulative}`)).join('')
-    return statHtml([['埋', result.planted], ['涉及章', result.counts.filter((item) => num(item.planted) > 0).length]]) +
+    return notice + statHtml([['埋', result.planted], ['涉及章', result.counts.filter((item) => num(item.planted) > 0).length]]) +
       `<div class="am-list">${rows || '<p class="sub">章纲没有伏笔计数。</p>'}</div>` +
-      '<p class="sub">章纲只有计数、没有逐条回收明细——不编造回收点。</p>'
+      '<p class="sub">章纲只有计数、没有逐条回收明细——不编造回收点。</p>' + cross
   }
   const rows = result.unresolved.slice(0, 8)
     .map((point) => rowHtml(`第${point.chapter}章 · ${text(point.text).slice(0, 30) || '（未记内容）'}`, point.payoffChapter ? `第${point.payoffChapter}章收` : '未收')).join('')
-  return statHtml([['埋', result.planted], ['收', result.resolved], ['未收', result.open]]) +
+  return notice + statHtml([['埋', result.planted], ['收', result.resolved], ['未收', result.open]]) +
     `<div class="am-list">${rows || '<p class="sub">没有未收的伏笔。</p>'}</div>` +
-    '<p class="sub">只看未收（最多 8 条）；完整分布去故事源「图表 → 伏笔回收」。</p>'
+    '<p class="sub">只看未收（最多 8 条）；完整分布去故事源「图表 → 伏笔回收」。</p>' + cross
+}
+
+/* ---------- 结构 lint（scope: work，OS-271）----------
+ * 数据源＝GET /api/fact/graph 的 validation.lint（服务端用 factGraph 纯函数算），
+ * 本卡只读投影，不做第二份环检测；图不可用时回退伏笔文本扫描的未收清单。
+ */
+
+const LINT_SECTIONS = [
+  { code: 'causalCycle', label: '自环 / 因果环', hint: '复用 detectCausalCycles' },
+  { code: 'deadBranch', label: '死支线', hint: '入度与出度双零' },
+  { code: 'singlePointDependency', label: '单点依赖', hint: '入度 > 5 起报' },
+  { code: 'overdueDangling', label: '悬空超龄', hint: '有章按章计，否则按拍计' }
+]
+
+async function structureLintRun(context = {}) {
+  const graph = await resolveFactGraph(context)
+  if (!graph) {
+    const textResult = foreshadowTextRun(context)
+    return {
+      empty: true, mode: 'text', notice: NOTICE_NO_FACT,
+      counts: { causalCycle: 0, deadBranch: 0, singlePointDependency: 0, overdueDangling: textResult.unresolved.length },
+      fallbackRows: textResult.unresolved.slice(0, 8).map((point) => ({
+        id: text(point.id), label: text(point.text), chapter: point.chapter ?? null
+      }))
+    }
+  }
+  const lint = graph?.validation?.lint ?? null
+  return {
+    empty: false,
+    mode: 'fact',
+    notice: '',
+    counts: lint?.counts ?? { causalCycle: 0, deadBranch: 0, singlePointDependency: 0, overdueDangling: 0 },
+    issues: listOf(lint?.issues),
+    thresholds: lint?.thresholds ?? null,
+    ok: lint?.ok !== false
+  }
+}
+
+function structureLintRender(result, view = {}) {
+  const notice = result.notice ? `<p class="fs-notice">${esc(result.notice)}</p>` : ''
+  if (result.empty) {
+    return notice + emptyHtml(view, '结构 lint 需要因果图——当前没有 fact 库，仅按正文伏笔的未收点提示。') +
+      (result.fallbackRows?.length
+        ? `<div class="am-list">${result.fallbackRows.map((item) => rowHtml(
+          text(item.label).slice(0, 30) || '（未记内容）', item.chapter ? `第${item.chapter}章种` : '未记种点'
+        )).join('')}</div>`
+        : '')
+  }
+  const cards = LINT_SECTIONS.map((section) => {
+    const count = num(result.counts?.[section.code])
+    return `<div class="lint-sec ${count ? 'has-issue' : 'is-clean'}">
+      <h5>${esc(section.label)} <span class="count">${count}</span></h5>
+      <p class="sub">${esc(section.hint)}</p>
+    </div>`
+  }).join('')
+  const rows = listOf(result.issues).slice(0, 8)
+    .map((issue) => rowHtml(text(issue.message).slice(0, 60), text(issue.code))).join('')
+  return notice + statHtml([['结构项', LINT_SECTIONS.length], ['命中', Object.values(result.counts ?? {}).reduce((a, b) => a + num(b), 0)]]) +
+    `<div class="lint-grid">${cards}</div>` +
+    (rows ? `<div class="am-list">${rows}</div>` : '<p class="sub">四项全净，没有结构性硬伤。</p>')
+}
+
+/* ---------- 伏笔负债表（scope: work，OS-271）----------
+ * 全部 open hypothesis：已悬拍数／关联章节／种的来源；点行复用既有「在故事源中查看」
+ * ＋ data-ss-entry 条目详情跳转；无 open 显示空态而非报错。
+ */
+
+function ledgerRowsFromGraph(graph, entries = []) {
+  const nodes = listOf(graph?.nodes).filter((node) => node?.kind === 'hypothesis' && node.open === true)
+  const entryById = new Map(listOf(entries).filter((entry) => entry && entry.id).map((entry) => [text(entry.id), entry]))
+  let maxRound = null
+  for (const node of listOf(graph?.nodes)) {
+    for (const value of [node.round, node.seededAt?.round]) {
+      if (Number.isInteger(value)) maxRound = Math.max(maxRound ?? value, value)
+    }
+  }
+  return nodes.map((node) => {
+    const entry = entryById.get(text(node.entryId || node.id)) ?? null
+    const seedChapter = chapterAnchorOf(node.seededAt) ?? chapterAnchorOf(node.chapter)
+    const seedRound = roundAnchorOf(node.seededAt) ?? roundAnchorOf(node.round)
+    const chapters = listOf(entry?.provenance?.chapters).filter((chapter) => Number.isInteger(chapter))
+    const danglingRounds = maxRound !== null && seedRound !== null ? Math.max(0, maxRound - seedRound) : null
+    return {
+      id: text(node.entryId || node.id),
+      label: text(node.label),
+      danglingRounds,
+      chapter: seedChapter,
+      chapters: chapters.length ? chapters : (seedChapter !== null ? [seedChapter] : []),
+      source: text(entry?.provenance?.source) || text(node.source) || '',
+      seededAt: node.seededAt ?? null
+    }
+  }).sort((a, b) => (a.danglingRounds ?? -1) - (b.danglingRounds ?? -1) || a.id.localeCompare(b.id, 'zh-Hans-CN'))
+}
+
+function ledgerRowsFromText(layout) {
+  return foreshadowTextRun({ layout }).unresolved.map((point) => ({
+    id: text(point.id),
+    label: text(point.text),
+    danglingRounds: null,
+    chapter: point.chapter ?? null,
+    chapters: point.chapter ? [point.chapter] : [],
+    source: '',
+    seededAt: null
+  }))
+}
+
+async function foreshadowLedgerRun(context = {}) {
+  const graph = await resolveFactGraph(context)
+  if (!graph) {
+    return { empty: false, mode: 'text', notice: NOTICE_NO_FACT, rows: ledgerRowsFromText(context.layout), bookId: '' }
+  }
+  const rows = ledgerRowsFromGraph(graph, listOf(context.entries))
+  const cross = crossWithFact(foreshadowTextRun(context), graph)
+  return {
+    empty: rows.length === 0, mode: 'fact', notice: '', rows,
+    suspicious: cross.suspicious,
+    bookId: text(context.bookId) || text(graph.bookId)
+  }
+}
+
+function foreshadowLedgerRender(result, view = {}) {
+  const notice = result.notice ? `<p class="fs-notice">${esc(result.notice)}</p>` : ''
+  if (result.empty) {
+    return notice + emptyHtml(view, '账本干净——当前没有 open 的悬念（已种未收）。')
+  }
+  const rows = result.rows.slice(0, 20).map((row) => {
+    const chapters = row.chapters.length ? row.chapters.map((chapter) => `第${chapter}章`).join('/') : '未记章'
+    const meta = `${row.danglingRounds === null ? '悬拍 —' : `已悬 ${row.danglingRounds} 拍`} · ${chapters} · 来源 ${row.source || '未记'}`
+    // data-ss-entry 是故事源条目详情的既有跳转目标；analyze-to-source 复用右栏「在故事源中查看」。
+    return `<button class="fs-ledger-row" data-action="analyze-to-source" data-module-id="foreshadow-ledger" data-ss-entry="${esc(row.id)}" title="${esc(row.label)}">
+      <span class="fs-ledger-main">${esc(text(row.label).slice(0, 40) || '（未记内容）')}</span>
+      <span class="fs-ledger-meta">${esc(meta)}</span>
+    </button>`
+  }).join('')
+  const suspicious = listOf(result.suspicious)
+  const actions = suspicious.length
+    ? `<div class="fs-actions">${suspicious.slice(0, 8).map((item) => `<button class="fs-resolve" data-action="foreshadow-resolve" data-entry-id="${esc(item.entryId)}"${item.chapter !== null ? ` data-chapter="${num(item.chapter)}"` : ''}${item.round !== null ? ` data-round="${num(item.round)}"` : ''}${result.bookId ? ` data-book-id="${esc(result.bookId)}"` : ''}>标记了结 · ${esc(text(item.label).slice(0, 20))}</button>`).join('')}</div>`
+    : ''
+  return notice + statHtml([['open', result.rows.length], ['展示', Math.min(result.rows.length, 20)]]) +
+    `<div class="am-list fs-ledger">${rows}</div>` + actions
 }
 
 /* ---------- 剧情密度（scope: work）---------- */
@@ -578,9 +846,25 @@ export const ANALYSIS_MODULES = Object.freeze([
     id: 'foreshadow-audit',
     label: '伏笔回收',
     scope: 'work',
-    hint: '埋 / 收 / 未收',
+    hint: '埋 / 收 / 未收（有 fact 库时双向三态对照）',
     run: foreshadowAuditRun,
     render: foreshadowAuditRender
+  }),
+  Object.freeze({
+    id: 'structure-lint',
+    label: '结构 lint',
+    scope: 'work',
+    hint: '自环 / 死支线 / 单点依赖 / 悬空超龄',
+    run: structureLintRun,
+    render: structureLintRender
+  }),
+  Object.freeze({
+    id: 'foreshadow-ledger',
+    label: '伏笔负债表',
+    scope: 'work',
+    hint: '全部 open hypothesis：已悬拍数 / 关联章节 / 来源',
+    run: foreshadowLedgerRun,
+    render: foreshadowLedgerRender
   }),
   Object.freeze({
     id: 'timeline',

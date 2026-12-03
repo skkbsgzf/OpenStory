@@ -2,6 +2,50 @@
 export function createAnalysisViews(scope) {
   const { state, esc, hiddenModules, chapterNoFromFile, analyzeEnabled, analyzeModulesFor, analyzeModuleById, chartsModule, analysisModules, moduleCard, missingText } = scope
 
+  // OS-271：把 /api/fact/graph 的只读数据闸挂到全局钩子（前端模块互不 import，S2.2）；
+  // 端点报错返回 null，两卡自动回退文本扫描并标注。
+  globalThis.__osFactGraphProvider = async () => {
+    const root = state.current?.path || ''
+    if (!root) return null
+    try {
+      const response = await fetch(`/api/fact/graph?root=${encodeURIComponent(root)}`)
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || !payload?.ok) return null
+      return { graph: payload.graph, validation: payload.validation, bookId: payload.bookId }
+    } catch {
+      return null
+    }
+  }
+
+  // 「标记了结」是唯一写路径：只在作者点按钮时 POST，成功后就地标记，不自动收束。
+  if (typeof document !== 'undefined' && !globalThis.__os271ResolveBound) {
+    globalThis.__os271ResolveBound = true
+    document.addEventListener('click', async (event) => {
+      const button = event.target.closest?.('[data-action="foreshadow-resolve"]')
+      if (!button || button.disabled) return
+      const root = state.current?.path || ''
+      const entryId = button.dataset.entryId || ''
+      if (!root || !entryId) return
+      button.disabled = true
+      try {
+        const body = { root, entryId }
+        if (button.dataset.bookId) body.bookId = button.dataset.bookId
+        if (button.dataset.chapter) body.chapter = Number(button.dataset.chapter)
+        if (button.dataset.round) body.round = Number(button.dataset.round)
+        const response = await fetch('/api/fact/hypothesis/resolve', {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+        })
+        const payload = await response.json().catch(() => null)
+        if (!response.ok || !payload?.ok) throw new Error(payload?.error?.message || '标记了结失败')
+        button.textContent = '已了结'
+        button.classList.add('resolved')
+      } catch (error) {
+        button.disabled = false
+        button.title = String(error?.message || error)
+      }
+    })
+  }
+
 function sparkline(values, opts) {
   const options = opts || {}
   const width = options.width || 260

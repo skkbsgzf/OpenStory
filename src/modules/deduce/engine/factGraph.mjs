@@ -523,7 +523,155 @@ export function auditInevitableRoots(graph) {
   return { ok: issues.length === 0, issues }
 }
 
-/** 综合校验：无环 + 种收对账 + 必然回放。 */
+/* ---------- OS-271 结构 lint（四项：自环复用上面 detectCausalCycles）---------- */
+
+/** 单点依赖入度阈值：严格大于 5 起报（可经 options.inDegreeLimit 覆盖）。 */
+export const LINT_IN_DEGREE_LIMIT = 5
+/** 悬空超龄阈值：有章锚点按章计、否则按拍计（可经 options 覆盖）。 */
+export const LINT_OVERDUE_CHAPTERS = 3
+export const LINT_OVERDUE_ROUNDS = 10
+
+function lintEdges(graph) {
+  return (Array.isArray(graph?.edges) ? graph.edges : [])
+    .filter((edge) => edge && typeof edge.from === 'string' && edge.from && typeof edge.to === 'string' && edge.to)
+}
+
+function lintNodes(graph) {
+  return Array.isArray(graph?.nodes) ? graph.nodes.filter((node) => node && typeof node.id === 'string' && node.id) : []
+}
+
+function integerOf(value) {
+  return Number.isInteger(value) ? value : null
+}
+
+/**
+ * lint ① 死支线：入度出度双零（整张图里既不指向别人、也没人指向它的孤立节点）。
+ */
+export function lintDeadBranches(graph) {
+  const edges = lintEdges(graph)
+  const connected = new Set()
+  for (const edge of edges) { connected.add(edge.from); connected.add(edge.to) }
+  const issues = lintNodes(graph)
+    .filter((node) => !connected.has(node.id))
+    .map((node) => ({
+      code: 'DEAD_BRANCH',
+      nodeId: node.id,
+      kind: node.kind ?? 'unknown',
+      message: `死支线：节点 ${node.id} 入度与出度均为 0`
+    }))
+  return { ok: issues.length === 0, issues }
+}
+
+/**
+ * lint ② 单点依赖：某节点入度爆高（strictly > 阈值，默认 5）。
+ */
+export function lintSinglePointDependencies(graph, options = {}) {
+  const limit = Number.isInteger(options?.inDegreeLimit) ? options.inDegreeLimit : LINT_IN_DEGREE_LIMIT
+  const indegree = new Map()
+  for (const edge of lintEdges(graph)) indegree.set(edge.to, (indegree.get(edge.to) ?? 0) + 1)
+  const issues = lintNodes(graph)
+    .filter((node) => (indegree.get(node.id) ?? 0) > limit)
+    .map((node) => ({
+      code: 'SINGLE_POINT_DEPENDENCY',
+      nodeId: node.id,
+      inDegree: indegree.get(node.id),
+      threshold: limit,
+      message: `单点依赖：节点 ${node.id} 入度 ${indegree.get(node.id)} > ${limit}`
+    }))
+  return { ok: issues.length === 0, issues, threshold: limit }
+}
+
+/**
+ * lint ③ 悬空超龄：open hypothesis 挂得太久。
+ * 有章锚点（chapter 或 seededAt.chapter）用章计，否则用拍计；
+ * 参照点取图中最大章号/拍号（纯函数，不读当前库与时钟）。
+ */
+export function lintOverdueDangling(graph, options = {}) {
+  const chapterLimit = Number.isInteger(options?.maxChapters) ? options.maxChapters : LINT_OVERDUE_CHAPTERS
+  const roundLimit = Number.isInteger(options?.maxRounds) ? options.maxRounds : LINT_OVERDUE_ROUNDS
+  const nodes = lintNodes(graph)
+  let maxChapter = null
+  let maxRound = null
+  for (const node of nodes) {
+    const chapter = integerOf(node.chapter) ?? integerOf(node.seededAt?.chapter)
+    if (chapter !== null) maxChapter = Math.max(maxChapter ?? chapter, chapter)
+    const round = integerOf(node.round) ?? integerOf(node.seededAt?.round)
+    if (round !== null) maxRound = Math.max(maxRound ?? round, round)
+    // seededAt 的裸数字也是锚点：本节点有章按章计，否则按拍计
+    const bare = integerOf(node.seededAt)
+    if (bare !== null) {
+      if (chapter !== null) maxChapter = Math.max(maxChapter ?? bare, bare)
+      else maxRound = Math.max(maxRound ?? bare, bare)
+    }
+  }
+  const issues = []
+  for (const node of nodes) {
+    if (node.kind !== 'hypothesis' || node.open !== true) continue
+    const seeded = node.seededAt
+    const seededChapter = integerOf(node.chapter) ?? integerOf(seeded?.chapter)
+    const seededRound = integerOf(seeded?.round) ?? integerOf(node.round)
+      ?? (seededChapter === null ? integerOf(seeded) : null)
+    let age = null
+    let metric = ''
+    let limit = 0
+    if (seededChapter !== null && maxChapter !== null) {
+      age = maxChapter - seededChapter
+      metric = 'chapter'
+      limit = chapterLimit
+    } else if (seededRound !== null && maxRound !== null) {
+      age = maxRound - seededRound
+      metric = 'round'
+      limit = roundLimit
+    }
+    if (age !== null && age > limit) {
+      issues.push({
+        code: 'OVERDUE_DANGLING',
+        nodeId: node.id,
+        age,
+        metric,
+        threshold: limit,
+        message: `悬空超龄：悬念 ${node.id} 已悬 ${age} ${metric === 'chapter' ? '章' : '拍'}（阈值 ${limit}）`
+      })
+    }
+  }
+  return { ok: issues.length === 0, issues, thresholds: { chapters: chapterLimit, rounds: roundLimit } }
+}
+
+/**
+ * 结构 lint 综合投影：自环直接调 detectCausalCycles（无第二份环检测），
+ * 另加死支线 / 单点依赖 / 悬空超龄三项纯函数。
+ */
+export function lintFactGraph(graph, options = {}) {
+  const cycles = detectCausalCycles(graph).cycles
+  const dead = lintDeadBranches(graph)
+  const single = lintSinglePointDependencies(graph, options)
+  const overdue = lintOverdueDangling(graph, options)
+  const issues = [
+    ...cycles.map((cycle) => ({
+      code: 'CAUSAL_CYCLE', cycle,
+      message: `检测到因果环：${cycle.join(' → ')}`
+    })),
+    ...dead.issues,
+    ...single.issues,
+    ...overdue.issues
+  ]
+  return {
+    ok: issues.length === 0,
+    issues,
+    cycles,
+    counts: {
+      causalCycle: cycles.length,
+      deadBranch: dead.issues.length,
+      singlePointDependency: single.issues.length,
+      overdueDangling: overdue.issues.length
+    },
+    thresholds: single.threshold !== undefined
+      ? { inDegreeLimit: single.threshold, ...overdue.thresholds }
+      : overdue.thresholds
+  }
+}
+
+/** 综合校验：无环 + 种收对账 + 必然回放（lint 另附，不混入 ok/issues 语义）。 */
 export function validateFactGraph(graph) {
   const cycleResult = detectCausalCycles(graph)
   const balanceResult = auditHypothesisBalance(graph)
@@ -542,6 +690,8 @@ export function validateFactGraph(graph) {
     cycles: cycleResult.cycles,
     hypothesisIssues: balanceResult.issues,
     inevitableIssues: rootResult.issues,
-    issues
+    issues,
+    // OS-271：结构 lint 是只读附加投影，四条各自计数；不改变上面三条的 ok/issues 口径。
+    lint: lintFactGraph(graph)
   }
 }
