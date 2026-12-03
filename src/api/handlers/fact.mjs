@@ -1,6 +1,8 @@
 /**
- * fact 域 handler（OS-141 daemon 拆分）——27 端点，与 contracts/fact.mjs 一一对应：
- * factCurveGet/factEntriesGet/factBooksGet/factEntriesImport（故事源条目层）、
+ * fact 域 handler（OS-141 daemon 拆分）——契约域共 29 个端点，本文件实现其中宿主自有的
+ * 10 个（故事源条目层 4＋enrich 3＋本机文件面 2＋OS-266 因果图 1）；deduce/roleplay 独占
+ * 端点的 handler 在 src/modules/roleplay/handlers.mjs 经 activate() 贡献登记。
+ * factCurveGet/factEntriesGet/factBooksGet/factGraphGet/factEntriesImport（故事源条目层）、
  * deduceOpeningGet/deducePresent/deduceSettle/deduceTurn/deduceBranch/deduceArchive/
  * deduceSessionGet/deduceSessionPut/deduceSessionsGet/deduceSessionManage/deduceExport/
  * deducePromote/deducePendingSettle/deduceImage/deduceAssets/deduceAssetFile（推演文游层）、
@@ -18,7 +20,7 @@ import { API_ERROR_CODES, isPlainObject, validateResponse } from '../contracts.m
 import { sendError, sendJson, text } from '../../host/http.mjs'
 import { authorizeRoot, resolveInsideRoot } from '../../host/authorize.mjs'
 import {
-  resolveFactCapability, resolveAgentRuntimeCapability
+  resolveFactCapability, resolveAgentRuntimeCapability, resolveDeduceCapability
 } from '../../host/capabilityBindings.mjs'
 import { pickFile, pickFolder, revealPath, readBrowseMemory, writeBrowseMemory, nativeDialogUnusable, markNativeDialogUnusable, NATIVE_DIALOG_TIMEOUT_MS } from '../../host/nativePicker.mjs'
 import { submitJob } from '../../host/jobCenter.mjs'
@@ -215,6 +217,35 @@ export async function factBooksGet(ctx) {
   }
   const checked = validateResponse('factBooksGet', payload)
   if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '书目清单响应形状不符合契约', { errors: checked.errors })
+  return sendJson(res, 200, payload)
+}
+
+/**
+ * OS-266：因果图（章 × 线头泳道 DAG 的数据面）。
+ * 只读：deduce.factGraphState（条目＋fronts 原样账本＋session）→ buildFactGraph 纯投影
+ * → validateFactGraph 三条结构校验。不写盘、不落日志。
+ * metrics 恒 null：OS-274 的指标占位，前端与 MCP 都按「未提供」处理，不许伪造。
+ */
+export async function factGraphGet(ctx) {
+  const { res, request, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const resolved = await resolveDeduceCapability(authorized.root)
+  if (!resolved.ok) return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, resolved.message, resolved.details)
+  const { readFactGraphState, buildFactGraph, validateFactGraph } = resolved.capability
+  if (typeof readFactGraphState !== 'function' || typeof buildFactGraph !== 'function' || typeof validateFactGraph !== 'function') {
+    return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, 'deduce.engine 缺 factGraph 只读能力（readFactGraphState／buildFactGraph／validateFactGraph）')
+  }
+  const state = readFactGraphState({ root: authorized.root, bookId: request.bookId })
+  if (!state?.ok) {
+    // 多书未指定 bookId → details.books 列出书名（与 compose 同口径），前端据此让作者选书。
+    return sendError(res, state?.code ?? API_ERROR_CODES.INVALID_ENTRY, state?.message ?? '因果图状态读不了', state?.details)
+  }
+  const graph = buildFactGraph({ entries: state.entries, session: state.session, fronts: state.fronts })
+  const validation = validateFactGraph(graph)
+  const payload = { ok: true, graph, validation, metrics: null, bookId: state.bookId }
+  const checked = validateResponse('factGraphGet', payload)
+  if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '因果图响应形状不符合契约', { errors: checked.errors })
   return sendJson(res, 200, payload)
 }
 
@@ -450,6 +481,7 @@ export const handlers = {
   factCurveGet,
   factEntriesGet,
   factBooksGet,
+  factGraphGet,
   factEntriesImport,
   enrichRun,
   enrichStatus,

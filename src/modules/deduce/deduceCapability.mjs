@@ -10,6 +10,7 @@ import {
   deducePresent,
   deduceSettle,
   loadEntries,
+  readFactGraphState,
   readLastTurn
 } from './deduceEngine.mjs'
 import {
@@ -69,7 +70,9 @@ export const deduceCapability = Object.freeze({
   detectCausalCycles,
   auditHypothesisBalance,
   auditInevitableRoots,
-  validateFactGraph
+  validateFactGraph,
+  // OS-266：因果图只读状态（entries／fronts 原样账本／session）——端点与 MCP 经本能力面取。
+  readFactGraphState
 })
 
 export const deduceCapabilities = Object.freeze({ 'deduce.engine': deduceCapability })

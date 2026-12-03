@@ -105,7 +105,9 @@ test('待决回合：空候选兜底三条（修掉原 who/where 后置声明的
 })
 
 test('已知信息牌与 Agent 表单：分区金样', () => {
-  const data = { narrative: { identity: { name: '林砚' }, scene: { others: [{ name: '鲁达' }], where: '山神庙' }, recap: { story: '前情' } }, fronts: [{ name: '追兵', filled: 1, max: 4 }] }
+  // fronts 用 summarizeFronts 的真实输出形状（OS-266 返工）：filled 是布尔＝账本已满格，
+  // 侧栏 Number(true)=1 折算成「已点亮格数」。不再保留固化错误键（filled:1）的手工夹具。
+  const data = { narrative: { identity: { name: '林砚' }, scene: { others: [{ name: '鲁达' }], where: '山神庙' }, recap: { story: '前情' } }, fronts: [{ id: 'front-1', name: '追兵', value: 4, filled: true, max: 4, resolved: false }] }
   const side = deduceSideHtml(data, { esc })
   assert.match(side, /你扮演/u)
   assert.match(side, /在你面前/u)

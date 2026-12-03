@@ -40,67 +40,19 @@ const MODULE_LABEL = Object.freeze({ style: '文风', ooc: 'OOC', plot: '剧情'
 
 const SEVERITY_LABEL = Object.freeze({ high: '高', medium: '中', low: '低', info: '提示' })
 
-/** 从旧结果挖锚点（与协议层同口径）。 */
-function anchorFrom(value, lines) {
-  if (value?.anchor && (Number.isInteger(Number(value.anchor.para)) || value.anchor.quote)) {
-    return { para: prim().paragraphOf(value.anchor.para), quote: prim().normalizeQuote(value.anchor.quote), offset: Number(value.anchor.offset) || 0, ...(value.anchor.stale ? { stale: true } : {}) }
-  }
-  const quote = prim().normalizeQuote(value?.quote ?? value?.excerpt ?? value?.evidence)
-  let para = prim().paragraphOf(value?.paragraph ?? value?.para)
-  if (para === null && quote) {
-    const index = lines.findIndex((line) => line.includes(quote))
-    para = index >= 0 ? index : null
-  }
-  return { para, quote, offset: 0 }
-}
 
-/** 点评 / OOC / 剧情结果 → 统一 annotation（与协议层适配器同一口径）。 */
+/**
+ * 点评 / OOC / 剧情 / 文风结果 → 统一 annotation。
+ * OS-269 复核：此前这里有一份与协议层平行的第二实现（severity 兜底被静默忽略、零测试），
+ * 已删——统一走 `src/protocol/analysisAnnotation.mjs` 的适配器（daemon 共享路由托管同一份）。
+ * 本函数只保留「按模块分发」的调用点签名。
+ */
 export function moduleAnnotationsFrom(module, value, text = '') {
-  const lines = prim().splitParagraphs(text)
-  if (module === 'editor') {
-    return prim().assignIds((Array.isArray(value) ? value : []).map((note) => ({
-      module: 'editor',
-      severity: prim().severityOf(note?.severity, 'medium'),
-      anchor: anchorFrom(note, lines),
-      title: String(note?.title ?? '').trim() || '编辑意见',
-      detail: String(note?.detail ?? '').trim(),
-      suggestion: String(note?.suggestion ?? '').trim(),
-      actions: ['locate', 'dismiss', 'discuss'],
-      source: String(note?.source ?? 'agent')
-    })))
-  }
-  if (module === 'ooc') {
-    const entries = Array.isArray(value) ? value.map((item) => [String(item?.characterId ?? item?.name ?? ''), item]) : Object.entries(value && typeof value === 'object' ? value : {})
-    return prim().assignIds(entries.map(([key, note]) => {
-      const name = String(note?.name ?? note?.characterName ?? key).split(/[\\/]/u).pop()?.replace(/\.md$/iu, '') || key
-      const verdict = String(note?.verdict ?? '').trim()
-      return {
-        module: 'ooc',
-        severity: prim().severityOf(note?.severity, verdict === '不像' ? 'high' : verdict === '有点偏' ? 'medium' : 'info'),
-        anchor: anchorFrom(note, lines),
-        title: String(note?.title ?? '').trim() || `${name}：${verdict || '未判定'}`,
-        detail: String(note?.detail ?? note?.evidence ?? '').trim(),
-        suggestion: String(note?.suggestion ?? '').trim(),
-        actions: ['locate', 'dismiss', 'discuss'],
-        source: String(note?.source ?? 'agent')
-      }
-    }))
-  }
-  if (module === 'plot') {
-    if (!value || typeof value !== 'object') return []
-    return prim().assignIds([{
-      module: 'plot',
-      severity: prim().severityOf(value.severity, 'medium'),
-      anchor: anchorFrom(value, lines),
-      title: String(value.title ?? '').trim() || '剧情优化提案',
-      detail: String(value.detail ?? value.proposal ?? '').trim(),
-      suggestion: String(value.suggestion ?? '').trim(),
-      actions: ['discuss', 'propose', 'dismiss'],
-      source: String(value.source ?? 'agent'),
-      kind: 'proposal',
-      diff: typeof value.diff === 'string' ? value.diff : ''
-    }])
-  }
+  const opts = { text }
+  if (module === 'editor') return prim().fromEditorNotes(Array.isArray(value) ? value : [], opts)
+  if (module === 'ooc') return prim().fromOocNotes(value ?? {}, opts)
+  if (module === 'plot') return prim().fromPlotProposal(value, opts)
+  if (module === 'style') return prim().fromChapterIssues(Array.isArray(value) ? value : [], opts)
   return []
 }
 

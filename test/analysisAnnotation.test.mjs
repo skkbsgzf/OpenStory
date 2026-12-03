@@ -64,10 +64,13 @@ test('文风 issue → 目标形状：段号、引文、动作集、来源是 ha
   ], { text: TEXT })
   const all = [habit, cliche]
   for (const item of all) {
-    assert.deepEqual(Object.keys(item).sort(), SHAPE_KEYS, 'annotation 形状必须唯一')
+    // style 条目带 legacyId（源 issue.id，迁移用途）；键集合 = SHAPE_KEYS + legacyId
+    assert.deepEqual(Object.keys(item).sort(), [...SHAPE_KEYS, 'legacyId'].sort(), 'annotation 形状必须唯一')
     assert.equal(item.module, 'style')
     assert.deepEqual(item.actions, ['locate', 'dismiss'])
   }
+  // 复核 P2 修复：legacyId 必须等于源 issue.id——旧文风卡的「解决」靠它映射到统一指纹
+  assert.equal(habit.legacyId, 'habit-word-忽然-0', 'legacyId 必须带上源 issue.id（dismiss 死桥修复）')
   // 多段命中：一个 issue 展开成两条，段号 0/1 各一条
   const multi = fromChapterIssues([{ type: 'habit', severity: 'high', label: '禁用词「忽然」', excerpt: '忽然', detail: 'd', paragraph: 0, paragraphs: [0, 1] }], { text: TEXT })
   assert.deepEqual(multi.map((item) => item.anchor.para), [0, 1])

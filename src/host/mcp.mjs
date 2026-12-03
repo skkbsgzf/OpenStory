@@ -545,6 +545,30 @@ const tools = [
       return await daemon('/api/fact/curve', { query: { root, bookId: args.bookId } })
     }
   },
+  {
+    name: 'openstory_fact_graph',
+    title: '因果图（fact）',
+    description: '读故事源事实链的因果图投影（OS-266）：四类节点（事件/时钟/悬念/账本）＋五类边（causes/reveals/advances/resolves/ghost）＋结构校验（无环/种收对账/必然回放）。推演会话的前线账本折算进 clock 节点的 chain/value/max 与 advances 边——响应不含 fronts/trace 原文；metrics 恒为 null（指标位待后续）。分析「谁导致谁、时钟压到哪、伏笔收没收」用这个。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        bookId: { type: 'string', description: '事实书 id（库里多本时必须指定，先用 openstory_fact_books 查）' }
+      },
+      required: ['root'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      const payload = await daemon('/api/fact/graph', { query: cleanBody({ root, bookId: args.bookId }) })
+      return {
+        bookId: payload.bookId,
+        graph: payload.graph,
+        validation: payload.validation,
+        metrics: payload.metrics ?? null
+      }
+    }
+  },
 
   /* ===== analysis（本地计算，不经 daemon） ===== */
   {

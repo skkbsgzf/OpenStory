@@ -1,6 +1,6 @@
 # OpenStory 本地 MCP · 总览（对外分发材料）
 
-OpenStory 是跑在本机的小说工作台。MCP 当前对外提供 **70 个工具**：覆盖小说与剧本载体、世界书、独立知识库、习惯、故事源事实与富化、确定性推演、多角色扮演、多局会话、素材、建库与套件、升级确认链、导入导出、技能、分析和插件投影。工具名、参数与描述以 `src/host/mcp.mjs` 导出的 `MCP_TOOL_NAMES` 和运行时 `tools/list` 为唯一真源；本目录只讲能力边界与使用顺序。
+OpenStory 是跑在本机的小说工作台。MCP 当前对外提供 **71 个工具**：覆盖小说与剧本载体、世界书、独立知识库、习惯、故事源事实与富化、确定性推演、多角色扮演、多局会话、素材、建库与套件、升级确认链、导入导出、技能、分析和插件投影。工具名、参数与描述以 `src/host/mcp.mjs` 导出的 `MCP_TOOL_NAMES` 和运行时 `tools/list` 为唯一真源；本目录只讲能力边界与使用顺序。
 
 ## 连接
 
@@ -23,7 +23,7 @@ OpenStory 是跑在本机的小说工作台。MCP 当前对外提供 **70 个工
 | 独立知识库 | `openstory_knowledge_libraries`、`openstory_knowledge_search`、`openstory_knowledge_read`、`openstory_ask`：跨项目储备知识的清单、统一检索、只读文档与带引用的问答 | [knowledge.md](knowledge.md) |
 | 习惯 | `openstory_habits_read`、`openstory_habits_put`：作者写作规矩，成文前必读必守 | 见下 |
 | 视觉与生图 | `openstory_vision_describe`：为库内图片写文学白描；`openstory_image_generate`：为世界书条目生成设定图 | [assets.md](assets.md) |
-| 故事源事实 | `openstory_fact_books`、`openstory_fact_entries`、`openstory_fact_entries_import`：事实书定位、条目读取与整份替换 | [fact.md](fact.md) |
+| 故事源事实 | `openstory_fact_books`、`openstory_fact_entries`、`openstory_fact_graph`、`openstory_fact_entries_import`：事实书定位、条目读取、因果图投影与整份替换 | [fact.md](fact.md) |
 | 富化与确定性推演 | `openstory_enrich_run`、`openstory_enrich_status`、`openstory_enrich_graph`、`openstory_fact_curve`、`openstory_deduce_present`、`openstory_deduce_settle`：派生知识图谱、章级曲线与种子化拍循环 | [deduce.md](deduce.md) |
 | 多局与多角色扮演 | `openstory_sessions`、`openstory_session_get`、`openstory_session_new`、`openstory_session_switch`、`openstory_session_delete`、`openstory_session_put`、`openstory_roleplay_turn`、`openstory_roleplay_archive`、`openstory_roleplay_export`、`openstory_roleplay_promote`、`openstory_roleplay_pending`、`openstory_roleplay_branch`、`openstory_roleplay_opening`、`openstory_roleplay_scene_turn` | [sessions.md](sessions.md)、[deduce.md](deduce.md) |
 | 扮演素材 | `openstory_assets`、`openstory_asset_read`、`openstory_asset_put`、`openstory_deduce_image`：角色/场景/BGM 素材盘点、读取、受限写入与推演生图 | [assets.md](assets.md) |

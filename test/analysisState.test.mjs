@@ -61,6 +61,16 @@ test('dismissed 落独立文件：PUT dismiss → 刷新 GET 仍回；模块结�
   })
 })
 
+test('复核 P2 回归：文风 annotation 带 legacyId，dismiss 指纹后旧卡过滤表同步（死桥修复）', async () => {
+  const { fromChapterIssues } = await import('../src/protocol/analysisAnnotation.mjs')
+  const chapterText = '忽然一阵怪风。\n\n第二段。'
+  const list = fromChapterIssues([
+    { id: 'habit-word-忽然-0', type: 'habit', severity: 'high', label: '禁用词「忽然」', excerpt: '忽然一阵怪风', detail: 'd', paragraph: 0 }
+  ], { text: chapterText })
+  assert.equal(list.length, 1)
+  assert.equal(list[0].legacyId, 'habit-word-忽然-0', 'legacyId 必须带上源 issue.id——旧卡「解决」按钮靠它映射到统一指纹')
+})
+
 test('按模块合并：只跑 OOC 不清点评与剧情', async () => {
   await withTempDaemon(async (fixture) => {
     await putState(fixture, {

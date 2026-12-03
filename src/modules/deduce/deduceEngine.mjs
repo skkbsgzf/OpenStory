@@ -16,6 +16,7 @@ import { getFactStore } from './engine/factPort.mjs' // OS-193 K2：fact 能力�
 import { openDeduceSession, presentTurn, applyDirectorAction, settleChoice } from './engine/index.mjs'
 import { normalizeDeduceRules } from './engine/candidates.mjs'
 import { buildNarrativeContext, firstPersonify, readWikiSafe } from './deduceNarrative.mjs'
+import { readActiveSessionId } from './deduceSession.mjs'
 import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
 import { namingEntry } from '../../protocol/naming.mjs'
 
@@ -37,12 +38,19 @@ export function deduceStatePath(root, bookId, sessionId = '') {
   return join(root, DEDUCE_DIR, `${safe}@${sid}.json`)
 }
 
-/** 读库内故事源条目（fact 通道，与 /api/entries 同源）。 */
+/** 读库内故事源条目（fact 通道，与 /api/entries 同源）。
+ *  OS-266 返工：不带 limit——store.list 的 limit 是「合并清单」的全局截断，
+ *  旧的 {limit:5000} 会把排在后面的书整本静默丢掉（aaa 5005 条 + zzz 10 条 → zzz 拿 0）。
+ *  这里必须取全量，条目数与 total 不符直接报错，不许静默丢。 */
 export function loadEntries(root) {
   const store = factStore.createFactFileStore({ root })
-  const listed = store.list({ limit: 5000 })
+  const listed = store.list({})
   if (!listed.ok) return { ok: false, message: text(listed.error?.message || '条目读取失败') }
-  return { ok: true, entries: listed.entries ?? [] }
+  const entries = listed.entries ?? []
+  if (entries.length !== Number(listed.total)) {
+    return { ok: false, message: `故事源条目读取不完整（声明 ${Number(listed.total)} 条、实读 ${entries.length} 条）：拒绝静默丢条目` }
+  }
+  return { ok: true, entries }
 }
 
 /**
@@ -362,13 +370,114 @@ export function humanizeFateText(trace) {
 
 function summarizeFronts(fronts) {
   const list = Array.isArray(fronts) ? fronts : (fronts?.fronts ?? [])
-  return list.map((front) => ({
-    id: text(front.id),
-    name: text(front.name),
-    value: Number(front.value) || 0,
-    max: Number(front.max) || 6,
-    resolved: front.resolved === true
-  }))
+  return list.map((front) => {
+    // OS-266：原实现读 front.value / front.max / front.resolved——fronts 账本里根本没有
+    // 这些顶层字段（时钟在 fronts[].clocks.impending、结清在 fronts[].status），
+    // 结果 value/max 恒 0/6、resolved 恒 false。改读真实账本位置；
+    // 补 filled（旧扮演侧栏 deduceViews 读 f.filled），账本 filled 与「已满格」都算点亮。
+    const clock = front?.clocks?.impending
+    const value = Number(clock?.value)
+    const max = Number(clock?.max)
+    const safeValue = Number.isFinite(value) ? value : 0
+    const safeMax = Number.isFinite(max) && max > 0 ? max : 6
+    return {
+      id: text(front.id),
+      name: text(front.name),
+      value: safeValue,
+      max: safeMax,
+      filled: clock?.filled === true || safeValue >= safeMax,
+      resolved: front?.status === 'resolved'
+    }
+  })
+}
+
+/**
+ * OS-266：因果图只读状态（`deduce.factGraphState`）。
+ *
+ * 返回 { ok, entries, fronts, session, bookId }：
+ *   · entries 取该书全部 fact 条目（与 /api/entries 同源，含 bookId/sourceFile 投影）；
+ *   · fronts 原样透出引擎账本（clocks / trace / fromHypothesis / status / resolvedAtRound 全保留），
+ *     不是 summarizeFronts 的裁剪版——因果图投影要靠 trace 画时钟走格边；
+ *   · session 是当前推演会话（引擎态 .openstory/deduce/<bookId>@<sid>.json），没有则 null。
+ *
+ * OS-266 返工：规范 bookId＝文件名（与 factBooksGet／factEntriesGet 同口径）。顶层 book.id
+ * 与文件名不一致时（推演结算把 provenance.book_id 写成 worldHash.slice(0,8)），建
+ * 「book.id → 文件名」别名映射把查询归一到文件名——同一份文件绝不数成两本书；
+ * 两个身份都对不上的 bookId → NOT_FOUND（details.books 带现有书名），不回静默空图。
+ */
+export function readFactGraphState({ root, bookId } = {}) {
+  const loaded = loadEntries(root)
+  if (!loaded.ok) return { ok: false, code: 'INVALID_ENTRY', message: loaded.message }
+  const allEntries = loaded.entries
+  const fileIds = listFactBookFileIds(root)
+  const aliasToFileName = new Map()
+  for (const entry of allEntries) {
+    const alias = text(entry?.bookId).trim()
+    const file = text(entry?.sourceFile).trim().replace(/\.json$/u, '')
+    if (alias && file && fileIds.includes(file)) aliasToFileName.set(alias, file)
+  }
+  const normalize = (id) => aliasToFileName.get(id) ?? id
+  const candidates = [...new Set([...fileIds, ...aliasToFileName.keys()])]
+  const canonicalBooks = [...new Set(candidates.map(normalize))]
+    .sort((left, right) => left.localeCompare(right, 'zh-Hans-CN'))
+  const wanted = text(bookId).trim()
+  let resolved = ''
+  if (wanted) {
+    if (!candidates.includes(wanted)) {
+      return {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: `故事源里没有这本书：${wanted}`,
+        details: { bookId: wanted, books: canonicalBooks }
+      }
+    }
+    resolved = normalize(wanted)
+  } else if (canonicalBooks.length === 1) {
+    resolved = canonicalBooks[0]
+  } else if (canonicalBooks.length > 1) {
+    return {
+      ok: false,
+      code: 'INVALID_ENTRY',
+      message: `库里有 ${canonicalBooks.length} 本事实书，请用 bookId 指定因果图按哪本书生成`,
+      details: { books: canonicalBooks }
+    }
+  } else {
+    return { ok: false, code: 'INVALID_ENTRY', message: '这个库还没有故事源条目' }
+  }
+  const fileName = `${resolved}.json`
+  const entries = allEntries.filter((entry) => (text(entry?.sourceFile).trim()
+    ? text(entry.sourceFile).trim() === fileName
+    : text(entry?.bookId).trim() === resolved))
+  const sid = readActiveSessionId(root, resolved)
+  const session = loadState(root, resolved, sid)
+  const fronts = Array.isArray(session?.fronts) ? session.fronts : []
+  return { ok: true, bookId: resolved, entries, fronts, session }
+}
+
+/**
+ * 库内事实书 id（按 `故事源/<id>.json` 文件名枚举）——规范 bookId 就是文件名，
+ * 与 `src/modules/fact/fact/books.mjs` 的 `isFactBookFileName` 及 prose/compose 的
+ * listBookIds 口径等价（纯函数按 S2.1 不能跨模块 import，故此处等价实现）：
+ *   · 必须是真实文件（同名目录不算）；排除 `.wiki.json`、`.operations`；
+ *   · 排除点开头隐藏档（编辑器临时档）；排除旧库旁路档 拆解汇总.json／拆解索引.json。
+ * 顶层 book.id ≠ 文件名的书不在这里出现——别名归一在 readFactGraphState 的映射里做。
+ */
+function listFactBookFileIds(root) {
+  let names = []
+  try { names = readdirSync(join(root, namingEntry('storysource').dir), { withFileTypes: true }) } catch { names = [] }
+  const ids = new Set()
+  for (const item of names) {
+    if (!item.isFile()) continue
+    const name = item.name
+    const lower = name.toLowerCase()
+    if (!lower.endsWith('.json')) continue
+    if (lower.endsWith('.wiki.json')) continue
+    if (lower.includes('.operations')) continue
+    if (name.startsWith('.')) continue
+    if (name === '拆解汇总.json' || name === '拆解索引.json') continue
+    ids.add(name.replace(/\.json$/u, ''))
+  }
+  return [...ids].sort((left, right) => left.localeCompare(right, 'zh-Hans-CN'))
 }
 
 /**

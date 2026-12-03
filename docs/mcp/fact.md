@@ -8,7 +8,19 @@
 |---|---|---|---|
 | `openstory_fact_books` | `root` | 列事实书的 `bookId`、标题、条目数与 revision | read |
 | `openstory_fact_entries` | `root` | 读条目；`bookId/layer/q/offset/limit` 可选，返回 revision、total、entries、layers | read |
+| `openstory_fact_graph` | `root` | 读因果图投影；`bookId` 可选（多书必填）。返回 `graph`（四类节点/五类边/stats/warnings）、`validation`（无环/种收对账/必然回放）、`metrics`（当前恒 null，指标位待后续）、`bookId`。`bookId` 对不上任何文件与条目别名 → `NOT_FOUND` | read |
 | `openstory_fact_entries_import` | `root,bookId,entries` | 用完整条目数组整份替换事实书；`title/wiki/operationId` 可选 | create |
+
+## 因果图（`openstory_fact_graph`，只读）
+
+`GET /api/fact/graph` 的薄适配：把该事实书的全部条目与当前推演会话账本投影成因果图。
+
+- **节点四类**：`event`（事件，带来源徽章 ▮必然/⚙命运/✦戏剧 与戏剧功能）、`clock`（fronts 压力时钟，`chain` 如 `0/3→1/3→2/3`）、`hypothesis`（悬念，`open===true` 为悬空）、`ledger`（POV／读者／世界三本账写入）。
+- **边五类**：`causes`（事件之间）、`reveals`（事件→悬念/账本）、`advances`（事件→时钟走格，来自 `front.trace` 落格记录）、`resolves`（事件→时钟/悬念收束）、`ghost`（被筛候选虚影，无数据时为空——不伪造）。
+- **响应不含 `fronts`/`trace` 原文**：推演会话的前线账本在投影时折算——时钟状态进 clock 节点的 `chain`/`value`/`max`/`status`，走格记录进 `advances` 边（带 `round`/`value`/`note`），结清记录进 `resolves` 边。要看原文用 `openstory_session_get`／推演页。
+- 规范 bookId＝文件名；顶层 `book.id` 与文件名不一致时按别名归一，查询任一身份都能命中同一本书。库内多于一本事实书且未给 `bookId` → `INVALID_ENTRY`，`details.books` 列出书名；`bookId` 对不上 → `NOT_FOUND`（不回静默空图）。
+- `validation` 是三条结构校验的合并结果：因果无环、铺垫/揭示种收对账、▮必然节点可沿 `causes` 回放到根；有问题逐条列在 `issues`。
+- `metrics` 恒为 `null`——指标位留给后续工单，不要把 `null` 当错误或自行补值。
 
 ## 合法写入链
 

@@ -83,6 +83,21 @@ export const factEndpoints = {
     errors: ['INVALID_ENTRY', 'NOT_FOUND', 'FACT_EMPTY', 'FACT_UNREADABLE']
   },
 
+  factGraphGet: {
+    method: 'GET',
+    path: '/api/fact/graph',
+    // OS-266 因果图（章 × 线头泳道 DAG 的数据面）：deduce.factGraphState 只读能力 ＋
+    // buildFactGraph 纯投影 ＋ validateFactGraph 三条结构校验。
+    // 条目取该书全部 fact；fronts 在能力面原样读取，但本端点响应不含 fronts/trace 原文——
+    // 时钟折算成 clock 节点的 chain/value/max 与 advances 边。
+    // bookId 可选：库内多本事实书时必须显式指定（不给＝INVALID_ENTRY，details.books 列书名）；
+    // 库里只有一本时自动用它。bookId 对不上任何文件与条目别名 → NOT_FOUND（不回静默空图）。
+    // metrics 恒为 null——OS-274 的指标占位，不许删。
+    request: { query: { root: 'string', bookId: 'string?' } },
+    response: { ok: 'true', graph: 'object', validation: 'object', metrics: 'object?', bookId: 'string' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PLUGIN_DEGRADED']
+  },
+
   factBooksGet: {
     method: 'GET',
     path: '/api/fact/books',

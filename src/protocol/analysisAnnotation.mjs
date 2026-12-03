@@ -210,7 +210,10 @@ export function fromChapterIssues(issues, { text = '' } = {}) {
         detail: String(issue?.detail ?? '').trim(),
         suggestion: String(issue?.suggestion ?? '').trim(),
         actions: actionsOf('style', issue?.actions),
-        source: sourceOf(source)
+        source: sourceOf(source),
+        // OS-269 复核：旧文风卡（issue.id）与统一指纹是两套 id——带上 legacyId，
+        // dismiss 落指纹时同步旧卡过滤表，旧面板「解决」后 gutter 立即消失、刷新不复活。
+        legacyId: String(issue?.id ?? '').trim() || undefined
       })
     }
   }

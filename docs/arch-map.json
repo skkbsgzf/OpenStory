@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-03T07:53:48.452Z",
+  "at": "2026-12-03T10:19:10.127Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -761,6 +761,7 @@
         "test/deduceSession.test.mjs",
         "test/deduceTurn.test.mjs",
         "test/os263CausalFactGraph.test.mjs",
+        "test/os266FactGraph.test.mjs",
         "test/os276EmptyFields.test.mjs"
       ],
       "ui": "n/a",
@@ -865,7 +866,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "11 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "12 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },
@@ -1047,6 +1048,7 @@
         "test/os211WriteBoundaries.test.mjs",
         "test/os213McpBuildPrimitives.test.mjs",
         "test/os263CausalFactGraph.test.mjs",
+        "test/os266FactGraph.test.mjs",
         "test/os276EmptyFields.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
         "test/script-fact.test.mjs",
@@ -1154,7 +1156,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "22 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+          "detail": "23 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
         }
       ]
     },
@@ -2439,6 +2441,7 @@
         "test/os214SharedStaticModules.test.mjs",
         "test/os217AssetWriteEndpoint.test.mjs",
         "test/os263CausalFactGraph.test.mjs",
+        "test/os266FactGraph.test.mjs",
         "test/os276EmptyFields.test.mjs",
         "test/roleplay.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
@@ -2550,7 +2553,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "17 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
+          "detail": "18 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
         }
       ]
     },

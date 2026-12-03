@@ -30,7 +30,8 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
     'changeLogGet', 'changeLogEntry', 'changeLogRestore', 'changeLogSummary', 'draftPut'
   ],
   'fact 共享读与拆解链（多方共用，停用任一模块都不该让事实链消失）': [
-    'factCurveGet', 'factEntriesGet', 'factBooksGet', 'factEntriesImport',
+    // OS-266：factGraphGet 是共享 fact 读通道（因果图投影），归宿主白名单而不是某个工作台。
+    'factCurveGet', 'factEntriesGet', 'factBooksGet', 'factGraphGet', 'factEntriesImport',
     'enrichRun', 'enrichStatus', 'enrichGraph', 'syncCheck'
   ],
   '本机原生选择器（弹系统对话框/资源管理器，无库上下文）': ['nativePick', 'nativeReveal'],

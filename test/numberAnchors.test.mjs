@@ -70,7 +70,8 @@ test('机器锚与静态实测、当前文档互相一致', () => {
   assert.deepEqual(actual.modules, { total: 21, workbench: 11, kernel: 8, hostComposition: 2 })
   assert.deepEqual(actual.endpoints, {
     // OS-265：composeGet 让端点 142 → 143（模块独占 62）。
-    total: 143, moduleOwned: 62, hostOwned: 81, hostDomain: 0, hostDomainIds: []
+    // OS-266：factGraphGet 让端点 143 → 144（宿主共享读，模块独占仍 62）。
+    total: 144, moduleOwned: 62, hostOwned: 82, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

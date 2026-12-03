@@ -1,6 +1,6 @@
 # OpenStory MCP 工具速查表（build-project）
 
-> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **70 个工具**；本表是 build-project 的**常用子集**（约 61 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 70 个。
+> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **71 个工具**；本表是 build-project 的**常用子集**（约 62 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 71 个。
 > 通用：业务错误 `isError:true`＋错误码文本；参数/schema 错误 JSON-RPC `-32602`；未知工具/方法 `-32601`。所有工具都接受 `confirm` 实参，写工具按注册表门槛强制校验；`confirm` 不转发给 daemon。
 
 ## 元信息（2）
@@ -89,12 +89,13 @@
 | `openstory_suite_enable` | `id,enabled` | 启停套件；`root` 可选 | create |
 | `openstory_suite_settings` | `id,values` | 覆盖传入设置键；`root` 可选 | create |
 
-## 事实链（3）
+## 事实链（4）
 
 | 工具 | 必填参数 | 用途 | 确认 |
 |---|---|---|---|
 | `openstory_fact_books` | `root` | 列事实书 bookId/revision | read |
 | `openstory_fact_entries` | `root` | 读条目；`bookId/layer/q/offset/limit` 可选 | read |
+| `openstory_fact_graph` | `root` | 因果图投影（四类节点/五类边/validation；bookId 多书必填，响应不含 fronts 原文） | read |
 | `openstory_fact_entries_import` | `root,bookId,entries` | **整份替换**；逐条 v3 校验；备份/operationId 幂等 | create |
 
 ## exchange（2）
