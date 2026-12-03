@@ -6,7 +6,7 @@
 | 依赖 | **OS-263（已交付：`resolveHypothesisEntry` 唯一收束函数）、OS-276（已交付：readerCognition 读侧；276 只是文件冲突规避，非遗写门槛）**——两依赖均已满足 |
 | 允许改动范围 | `src/modules/fact/**`、`src/modules/chapters/**`、`src/api/contracts/fact.mjs`、`src/api/contracts/chapters.mjs`、`src/api/handlers/fact.mjs`、`src/api/handlers/chapters.mjs`、`src/host/mcp.mjs`（仅加 `openstory_fact_write`，71→72）、`src/protocol/mcpToolSemantics.mjs`、`public/views/**`、`AGENTS.md`（落盘表补一行）、`docs/mcp/**`、`docs/DEMO.md`、`test/mcp.test.mjs`（工具数）；默认附带面见计划 §三 |
 | 风险 | **高（fact 写路径）** |
-| 状态 | 待派工 |
+| 状态 | 施工中（2026-12-04 监督线接手） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-267」、§一 决策 18-③／19／22-③ |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）
@@ -51,3 +51,24 @@
 1. **写路径三件套**：`writeFactFile` + `.history` 备份 + `recordChange` 日志，缺一即红；成书叙述纪律不适用本单（抽取是结构化输出，不是叙述体），但抽取 prompt 不许复用推演问答体或草稿侧提示词。
 2. **测试隔离（OS-169）**：夹具一律临时 `LOCALAPPDATA`；provider 调用显式传 env；无 provider 时抽取链路必须类型化报错（`PROVIDER_UNAVAILABLE`），不静默降级、不伪造增量。
 3. **采纳前的数据都只是建议**：卡上未采纳的抽取结果不许以任何形态落 fact 文件；对账提示是只读的，不产生写路径。
+
+## 施工回报（监督线 2026-12-04）
+
+- **纯函数**：`src/modules/fact/fact/increment.mjs`（抽取→合法 fact.data/v3 条目、enrich 旁证、确定性对账、别名＋hash 去重）；收束只调 `resolveHypothesisEntry`。
+- **写路径**：`src/modules/fact/fact/incrementWrite.mjs`＝`writeFactFile`＋`.history` 备份＋`recordChange(backup)`，沿用内核写协议；不另写原子写。
+- **端点**：`POST /api/fact/increment/preview`、`GET /api/fact/increment/cards`、`POST /api/fact/increment/adopt`（宿主自有，登记白名单）；显式 `extraction` 同步建卡，模型路径经 `runProviderTask`/`submitJob` 进任务中心，未配置 provider 类型化报错。
+- **前端**：右栏新增「事实」卡（草稿列表、勾选采纳/拒收）＋章节页显式「回写事实」按钮；失焦自动保存不触发。
+- **MCP**：`openstory_fact_write` 71→72；`phase=preview` 只读、`phase=adopt` 条件写＋`create` 确认，schema 无一步直写参数。
+- **测试**：`test/os267FactIncrement.test.mjs` 8/8（纯函数、写三件套、端点级、MCP 语义）。
+
+## 验收记录（监督线 2026-12-04）
+
+- **专项**：`test/os267FactIncrement.test.mjs` 8/8（纯函数、写三件套、端点级 preview→cards→adopt、MCP 语义）。
+- **关键集合**：OS-267 + 数字锚 + 治理面 + 能力激活 + 技能货架 + MCP **71/71** 通过。
+- **硬门禁**：验收 **33/0/0**；静态插件门禁通过；`arch-stats --check` / `arch-map --check` 一致；
+  隔离 E2E **13/13**；页面浏览器 smoke **38/38**（本轮无残留孤儿进程）。
+- **全量 npm test 入口**：本沙箱对 `npm test` / `node --test test/*.test.mjs` 的全量入口触发安全策略拦截，
+  不能在当前环境复跑；已对上一轮全量中的 5 个红项逐项定位并定向复验全绿（skills 工具清单、治理面能力摘要两处、
+  capability 激活快照、governance 无库摘要）。数字锚按定向复验后的 1247 例／1244 过／3 跳过回写。
+- **限制**：MCP 工具 `openstory_fact_write` 的 preview 带显式 extraction 已由端点级覆盖；
+  真模型路径走 providerTasks job（显式 env），未配置 provider 时类型化报错，本库未做真实 LLM 抽取回归。

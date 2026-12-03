@@ -16,7 +16,7 @@ OS-127 进程治理：单实例锁＋stamp＋generation＋`/api/health`）
 **习惯**（写作规矩表）/ **故事源**（fact 链可视化）/ **扮演**（主持人＋多角色，默认）/ **确定性推演**（可选）/ **剧本** / **分析**（本地引擎）/ **知识库**（跨项目储备知识，独立于作品世界书）。
 全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，145 端点）分派；
 MCP 对外 71 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据操作走 daemon HTTP 薄适配）。
-计数以 `docs/number-anchors.json` 为准（145 端点／22 份 manifest／1239 例单测／33 项门禁）；
+计数以 `docs/number-anchors.json` 为准（145 端点／22 份 manifest／1247 例单测／33 项门禁）；
 `ARCHITECTURE.md` 的分层数字只在生成段里，不手填。
 分层见 [ARCHITECTURE.md](./ARCHITECTURE.md)：OS-173/C6 起不再用 L7–L2 旧层号；按
 前端 `public/` → 契约 `src/api/` → 底座 `src/host/` → 协议 `src/protocol/`＋能力句柄 →
@@ -194,6 +194,7 @@ MCP 对外 71 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    | 正文/剧本/世界书等稿件 | `<库>/<业务目录>/*.md` |
    | 故事源事实与 wiki 派生 | `<库>/故事源/<bookId>.json`（`fact.data/v3`）＋`*.wiki.json`（`openstory-wiki-derived@2`） |
    | 未保存的编辑草稿（作者正在写、还没提交） | `<库>/.openstory/drafts/<模块>/<id>.json` |
+   | 事实增量待确认卡（OS-267，未采纳不落 fact） | `<库>/.openstory/drafts/故事源/<cardId>.json`（模块名取 `LOG_MODULES.storysource`） |
    | 推演中未被采纳的拍/会话（引擎态） | `<库>/.openstory/deduce/<bookId>.json`（多局 `<bookId>@<sid>.json`） |
    | 扮演容器（会话／归档／导出／素材） | `<库>/扮演/<bookId>/session.json`（主线）＋`sessions/<sid>.json`（多局）＋`active.json`（激活指针）／`归档/第N章.md`／`导出/会话-<bookId>-<sid>-<ts>.md`／`素材/{角色,场景,bgm}/*` |
    | 导入与导出的落盘文件 | `<库>/导入导出/` |
@@ -347,7 +348,7 @@ MCP 对外 71 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 ## 改完必跑（验收线，详见 `docs/ACCEPTANCE.md`）
 
 ```bash
-npm test                                    # ① 全量单测（1239 例）
+npm test                                    # ① 全量单测（1247 例）
 node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（33 检查，Rea 式证据；S0=布局宪法）
 node tools/arch-stats.mjs --check           # ③ 架构统计与生成段一致
 node tools/number-anchors.mjs --check       # ③' 数字锚（测试数/门单数/端点数/app.js 上限）

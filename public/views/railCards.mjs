@@ -28,13 +28,14 @@ const ICONS = Object.freeze({
   changelog: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5v3h3"/><path d="M3.4 7.4A5 5 0 1 1 4.2 11"/><path d="M8 5.4v3l2 1.2"/></svg>'
 })
 
-export function createRailCards({ analyzePanelHtml, analysisHubHtml = () => '', refModuleBodyHtml, outlineHtml = () => '', filesHtml = () => '', worldbookHtml = () => '' }) {
+export function createRailCards({ analyzePanelHtml, analysisHubHtml = () => '', refModuleBodyHtml, outlineHtml = () => '', filesHtml = () => '', worldbookHtml = () => '', factHtml = () => '' }) {
   return Object.freeze([
     { id: 'rail-analysis', label: '分析', short: '分析', icon: ICONS.analysis, hint: '本章统计/节奏/情绪/文风', order: 10, render: () => analysisHubHtml() || analyzePanelHtml() },
     { id: 'rail-files', label: '文件', short: '文件', icon: ICONS.files, hint: '当前体裁的文件：新建/切换', order: 5, noFile: true, render: () => filesHtml() },
     { id: 'rail-outline', label: '大纲', short: '大纲', icon: ICONS.outline, hint: '作者大纲：加/改/看', order: 15, noFile: true, render: () => outlineHtml() },
 
     { id: 'rail-worldbook', label: '世界书', short: '世界书', icon: ICONS.graph, hint: '条目/关系/检索', order: 30, noFile: true, render: () => worldbookHtml() },
+    { id: 'rail-fact', label: '事实', short: '事实', icon: ICONS.summary, hint: '本章增量回写／待采纳卡', order: 25, noFile: true, render: () => factHtml() },
     { id: 'rail-changelog', label: '本模块修改', short: '修改', icon: ICONS.changelog, hint: '每次保存的 diff 与时间', order: 50, render: () => refModuleBodyHtml('changelog') || '<div class="rail-note">还没有修改记录：保存一次正文后，这里会出现 diff 与时间。</div>' }
   ])
 }

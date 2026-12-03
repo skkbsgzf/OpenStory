@@ -59,3 +59,11 @@
 
 - `openstory_script_to_fact` 只把剧本文本映射成 fact 条目骨架，不写盘。先检查骨架，再纳入完整数组交给 `openstory_fact_entries_import`。
 - `openstory_exchange_import` 是另一条受支持的外部格式入口，先 `dryRun:true` 预览，再真写；它的写入同样走 fact 写协议。格式与边界见 [exchange.md](exchange.md)。
+
+## openstory_fact_write（OS-267 两步回写）
+
+- `phase:'preview'`：只读抽取并落 `.openstory/drafts/故事源/<cardId>.json` 待确认卡；不写 fact 主档。
+  返回 `jobId`（模型路径）或 `card`（显式 extraction）。
+- `phase:'adopt'`：必须带 preview 产出的 `cardId`；`action:'adopt'|'reject'`，可选 `entryIds` 勾选子集。
+  adopt 走 writeFactFile ＋ `.history` 备份 ＋ recordChange 三件套；reject 只删卡。schema 里没有一步直写参数。
+- 语义条件写：仅 `phase=adopt` 触发 `create` 级确认闸；preview 为只读。

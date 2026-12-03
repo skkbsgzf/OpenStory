@@ -42,7 +42,8 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
     'agentSessionGet', 'agentSessionRename', 'agentSessionDelete', 'agentChat',
     'agentCardCreate', 'agentCardAdopt', 'agentCardReject',
     // OS-261：智能分析任务中心端点（宿主全局任务球，不属于单一工作面）
-    'analysisRun', 'analysisStateGet', 'analysisStatePut'
+    'analysisRun', 'analysisStateGet', 'analysisStatePut',
+    'factIncrementPreview', 'factIncrementCards', 'factIncrementAdopt'
   ],
   '写作规则资源（风格包/技能/体裁是宿主静态资产，不是工作面）': [
     'stylesGet', 'skillsGet', 'skillGet', 'genresGet'

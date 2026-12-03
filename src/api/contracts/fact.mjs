@@ -235,6 +235,33 @@ export const factEndpoints = {
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
 
+  factIncrementPreview: {
+    method: 'POST',
+    path: '/api/fact/increment/preview',
+    // OS-267：本章事实增量抽取 → .openstory/drafts/故事源/ 待确认卡。
+    // 显式 extraction 同步建卡（测试/程序化入口）；不带 extraction 则提交 provider job。
+    request: { body: { root: 'string', bookId: 'string?', file: 'string?', chapter: 'number?', extraction: 'object?' } },
+    response: { ok: 'true', card: 'object?', jobId: 'string?', async: 'boolean' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PROVIDER_UNAVAILABLE', 'AGENT_UPSTREAM_ERROR']
+  },
+
+  factIncrementCards: {
+    method: 'GET',
+    path: '/api/fact/increment/cards',
+    request: { query: { root: 'string', bookId: 'string?' } },
+    response: { ok: 'true', cards: 'array' },
+    errors: ['INVALID_ENTRY']
+  },
+
+  factIncrementAdopt: {
+    method: 'POST',
+    path: '/api/fact/increment/adopt',
+    // 勾选采纳走 writeFactFile＋.history＋recordChange；拒收只删卡，不落 fact。
+    request: { body: { root: 'string', cardId: 'string', action: 'string?', entryIds: 'array?' } },
+    response: { ok: 'true', action: 'string', cardId: 'string', entryIds: 'array?', revision: 'number?', backup: 'string?' },
+    errors: ['INVALID_ENTRY', 'NOT_FOUND', 'REVISION_MISMATCH', 'WRITE_PROTOCOL_IO_FAILED', 'PLUGIN_DEGRADED']
+  },
+
   deduceDraft: {
     method: 'POST',
     path: '/api/deduce/draft',

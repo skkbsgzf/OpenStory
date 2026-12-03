@@ -56,7 +56,7 @@ test('OS-201·模型：三组 8/11/2 顺序固定，摘要按位置口径，surf
   assert.equal(result.total, 21)
   assert.deepEqual(result.groups.map((group) => group.id), ['kernel', 'workbench', 'host'])
   assert.deepEqual(result.groups.map((group) => group.cards.length), [8, 11, 2])
-  assert.equal(cardOf('fact', result).summary, '供给 7 项 · 被 9 件依赖')
+  assert.equal(cardOf('fact', result).summary, '供给 8 项 · 被 9 件依赖')
   assert.match(cardOf('roleplay', result).summary, /页签/u)
   assert.match(cardOf('analysis', result).summary, /右栏/u)
   assert.match(cardOf('exchange', result).summary, /顶栏动作/u)
@@ -137,7 +137,7 @@ test('OS-201·没开库：开关置灰并提示先开库；页头写未打开库
   const html = views.governanceHtml()
   assert.match(html, /未打开库/u)
   assert.match(html, /disabled title="先打开一个库——启停按库分别记"/u)
-  assert.match(html, /供给 7 项 · 被 9 件依赖/u, '没开库时能力照常可看')
+  assert.match(html, /供给 8 项 · 被 9 件依赖/u, '没开库时能力照常可看')
   assert.match(html, /右栏 · 依赖 1 项/u, '没开库时依赖照常可看')
 })
 
@@ -166,7 +166,7 @@ test('OS-205a·没开库真实条件：不传 options 时 11 个开关全置灰�
     assert.match(toggle, /aria-disabled="true"/u, '没开库要 aria-disabled')
     assert.match(toggle, /title="先打开一个库——启停按库分别记"/u, '提示先打开一个库')
   }
-  assert.match(html, /供给 7 项 · 被 9 件依赖/u, '能力照常可看')
+  assert.match(html, /供给 8 项 · 被 9 件依赖/u, '能力照常可看')
   assert.match(html, /右栏 · 依赖 1 项/u, '依赖照常可看')
 })
 

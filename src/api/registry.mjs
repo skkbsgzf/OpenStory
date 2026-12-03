@@ -12,6 +12,7 @@
 import { handlers as libraryHandlers } from './handlers/library.mjs'
 import { handlers as chaptersHandlers } from './handlers/chapters.mjs'
 import { handlers as factHandlers } from './handlers/fact.mjs'
+import { handlers as factIncrementHandlers } from './handlers/factIncrement.mjs'
 import { handlers as referenceHandlers } from './handlers/reference.mjs'
 import { handlers as agentHandlers } from './handlers/agent.mjs'
 import { handlers as pluginsHandlers } from './handlers/plugins.mjs'
@@ -23,6 +24,7 @@ export const HOST_HANDLERS = Object.freeze({
   ...libraryHandlers,
   ...chaptersHandlers,
   ...factHandlers,
+  ...factIncrementHandlers,
   ...referenceHandlers,
   ...agentHandlers,
   ...pluginsHandlers,

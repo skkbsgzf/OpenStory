@@ -935,6 +935,49 @@ const tools = [
 
   /* ---------- fact 原语（OS-213）：事实链读写与导入 ---------- */
   {
+    name: 'openstory_fact_write',
+    title: '事实增量回写（两步）',
+    description: '事实增量回写：phase=preview 只抽取并落待确认卡（零写入 fact）；phase=adopt 必须带 preview 返回的 cardId 才算写。没有一步直写参数。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        phase: { type: 'string', enum: ['preview', 'adopt'] },
+        bookId: { type: 'string' },
+        file: { type: 'string' },
+        chapter: { type: 'number' },
+        extraction: { type: 'object' },
+        cardId: { type: 'string' },
+        action: { type: 'string', enum: ['adopt', 'reject'] },
+        entryIds: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['root', 'phase'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      const phase = String(args.phase || '')
+      if (phase === 'preview') {
+        const payload = await daemon('/api/fact/increment/preview', {
+          method: 'POST',
+          body: cleanBody({ root, bookId: args.bookId, file: args.file, chapter: args.chapter, extraction: args.extraction })
+        })
+        return { ok: true, jobId: payload.jobId || '', card: payload.card || null, async: payload.async === true }
+      }
+      if (phase === 'adopt') {
+        if (!args.cardId) throw invalidArgs('cardId')
+        const payload = await daemon('/api/fact/increment/adopt', {
+          method: 'POST',
+          body: cleanBody({ root, cardId: args.cardId, action: args.action || 'adopt', entryIds: args.entryIds })
+        })
+        return { ok: true, action: payload.action, cardId: payload.cardId, entryIds: payload.entryIds || [], revision: payload.revision || null, backup: payload.backup || '' }
+      }
+      throw invalidArgs('phase')
+    }
+  },
+
+
+  {
     name: 'openstory_fact_books',
     title: '列事实书',
     description: '列一个库里的全部事实书（bookId/标题/条目数/revision）。任何 fact 操作前先调它拿 bookId。',

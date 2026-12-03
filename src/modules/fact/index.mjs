@@ -7,6 +7,13 @@ import { writeFactEntries } from './fact/importWrite.mjs'
 import { derivePseudoChapters, hasRealChapters } from './enrich/pseudoChapters.mjs'
 import { causalSummary } from './enrich/metrics.mjs'
 import { enrichBook, enrichGraph } from './enrich/engine.mjs'
+import * as increment from './fact/increment.mjs'
+import { writeFactIncrement } from './fact/incrementWrite.mjs'
+
+const incrementHandle = Object.freeze({
+  ...increment,
+  writeFactIncrement
+})
 
 const domainHandle = Object.freeze({
   ...domain,
@@ -31,7 +38,8 @@ export const factCapability = Object.freeze({
   'fact.engine': Object.freeze({ enrichBook, enrichGraph }),
   'fact.books': Object.freeze({ ...books }),
   'fact.write': Object.freeze({ writeFactEntries }),
-  'fact.domain': domainHandle
+  'fact.domain': domainHandle,
+  'fact.increment': incrementHandle
 })
 
 export async function activate(context) {

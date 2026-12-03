@@ -3473,6 +3473,20 @@ html:has(.doc-workspace-sticky.has-analyze) #job-ball-host { right: calc(var(--r
 .an-card-act { font-size: var(--ui-fs-2xs); border: 0; border-radius: var(--pill); padding: var(--ui-gap-3xs) var(--ui-gap-sm); color: var(--muted); background: color-mix(in srgb, var(--ink) 5%, var(--bg)); }
 .an-card-act:hover { color: var(--ink); background: var(--hair); }
 .an-degraded { font-size: var(--ui-fs-2xs); color: var(--warn-ink); background: color-mix(in srgb, var(--warn) 8%, var(--bg)); border-left: 2px solid var(--warn); padding: 3px 8px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+/* OS-267：事实回写卡 */
+.fw { display: flex; flex-direction: column; gap: var(--rail-gap); }
+.fw-top { display: flex; justify-content: flex-end; }
+.fw-card { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 8px; }
+.fw-card-head { display: flex; align-items: baseline; gap: 8px; font-size: var(--ui-fs-sm); color: var(--ink); margin-bottom: 5px; }
+.fw-card-head span { color: var(--meta); font-size: var(--ui-fs-2xs); }
+.fw-entries { display: flex; flex-direction: column; gap: 3px; }
+.fw-row { display: flex; align-items: center; gap: 6px; font-size: var(--ui-fs-xs); color: var(--ink-2); }
+.fw-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-layer { font-size: var(--ui-fs-2xs); color: var(--meta); }
+.fw-warnings { margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--hair); }
+.fw-warn-head { font-size: var(--ui-fs-2xs); color: var(--meta); margin-bottom: 3px; }
+.fw-warn { font-size: var(--ui-fs-2xs); color: var(--warn); line-height: 1.5; }
+.fw-ops { display: flex; justify-content: flex-end; gap: 5px; margin-top: 7px; }
 </style>
 </head>
 <body>

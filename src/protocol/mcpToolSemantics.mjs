@@ -77,6 +77,8 @@ export const MCP_TOOL_SEMANTICS = Object.freeze({
   openstory_enrich_status: read,
   openstory_enrich_graph: read,
   openstory_fact_curve: read,
+  // OS-267：phase=adopt 才写；schema 里没有一步直写参数。
+  openstory_fact_write: write({ mutatesWhen: { parameter: 'phase', equals: 'adopt', effect: 'write', requiredConfirm: 'create' }, parameterEffects: { phase: 'write' } }),
   // OS-266：因果图只读投影（事实链＋推演账本），不写盘、不落日志。
   openstory_fact_graph: read,
 
