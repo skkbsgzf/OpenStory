@@ -3345,6 +3345,28 @@ html:has(.doc-workspace-sticky.has-analyze) #job-ball-host { right: calc(var(--r
 .an-local { font-size: var(--ui-fs-2xs); font-weight: 400; color: var(--meta); margin-left: 6px; }
 .an-proposal, .an-merge { width: 100%; min-height: 88px; border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink-2); font-size: var(--ui-fs-xs); line-height: 1.6; padding: 6px; resize: vertical; margin: 5px 0; }
 .an-stale { font-size: var(--ui-fs-2xs); color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--bg)); border-left: 2px solid var(--warn); padding: 4px 8px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+/* OS-269：四个分析模块共用的统一 annotation 卡（module 色点 / severity / title / detail / 段号 / 建议 / 动作） */
+.an-list { display: flex; flex-direction: column; gap: var(--ui-gap-xs); }
+.an-card { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: var(--ui-gap-xs) var(--ui-gap-sm); background: var(--surface-card); font-size: var(--ui-fs-sm); }
+.an-card-head { display: flex; align-items: baseline; gap: var(--ui-gap-2xs); margin-bottom: var(--ui-gap-3xs); }
+.an-dot { flex: 0 0 auto; align-self: center; width: 6px; height: 6px; border-radius: 50%; background: var(--meta); }
+.an-dot.mod-style { background: var(--accent); }
+.an-dot.mod-ooc { background: var(--warn); }
+.an-dot.mod-plot { background: var(--ok); }
+.an-dot.mod-editor { background: var(--muted); }
+.an-sev { flex: 0 0 auto; font-size: var(--ui-fs-2xs); color: var(--meta); }
+.an-card.sev-high .an-sev { color: var(--danger); }
+.an-card.sev-medium .an-sev { color: var(--warn-ink); }
+.an-title { font-weight: 600; color: var(--ink); }
+.an-para { margin-left: auto; font-size: var(--ui-fs-2xs); color: var(--meta); font-variant-numeric: tabular-nums; }
+.an-card p { margin: 2px 0; font-size: var(--ui-fs-xs); color: var(--ink-2); line-height: 1.6; }
+.an-card .an-quote { color: var(--meta); }
+.an-card .an-suggest { color: var(--accent); }
+.an-stale-row { color: var(--warn); }
+.an-card-ops { display: flex; flex-wrap: wrap; gap: var(--ui-gap-2xs); margin-top: var(--ui-gap-2xs); }
+.an-card-act { font-size: var(--ui-fs-2xs); border: 0; border-radius: var(--pill); padding: var(--ui-gap-3xs) var(--ui-gap-sm); color: var(--muted); background: color-mix(in srgb, var(--ink) 5%, var(--bg)); }
+.an-card-act:hover { color: var(--ink); background: var(--hair); }
+.an-degraded { font-size: var(--ui-fs-2xs); color: var(--warn-ink); background: color-mix(in srgb, var(--warn) 8%, var(--bg)); border-left: 2px solid var(--warn); padding: 3px 8px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 </style>
 </head>
 <body>

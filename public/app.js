@@ -167,7 +167,7 @@ let knowledgeBaseViews = null, knowledgeBaseController = null
 let artifactsController = null
 let outlineController = null
 let worldbookController = null, analysisHub = null
-const outlineControllerReady = Promise.all([import('./views/outlineController.mjs'), import('./views/worldbookController.mjs'), import('./views/analysisHub.mjs')]).then(([outline, worldbook, hub]) => { outlineController = outline.createOutlineController({ state, api, render, esc, text, renderMd: (value) => renderDocBody(value), currentChapter: () => { if (state.view === 'dir:剧本') { const m = String(dirWork('剧本').file || '').match(/(\d+)/u); return m ? Number(m[1]) : null } const hit = (state.write.chapters || []).find((item) => item.file === state.chapterFile); return hit?.no ?? null } }); worldbookController = worldbook.createWorldbookController({ state, api, render, esc, text, renderMd: (value) => renderDocBody(value), currentChapter: () => { if (state.view === 'dir:剧本') { const m = String(dirWork('剧本').file || '').match(/(\d+)/u); return m ? Number(m[1]) : null } const hit = (state.write.chapters || []).find((item) => item.file === state.chapterFile); return hit?.no ?? null } }); analysisHub = hub.createAnalysisHub({ state, api, render, esc, text, analyzePanelHtml, chapterText: () => state.chapterText }); return outline }).catch(() => null)
+const outlineControllerReady = Promise.all([import('./views/outlineController.mjs'), import('./views/worldbookController.mjs'), import('./views/analysisHub.mjs')]).then(([outline, worldbook, hub]) => { outlineController = outline.createOutlineController({ state, api, render, esc, text, renderMd: (value) => renderDocBody(value), currentChapter: () => { if (state.view === 'dir:剧本') { const m = String(dirWork('剧本').file || '').match(/(\d+)/u); return m ? Number(m[1]) : null } const hit = (state.write.chapters || []).find((item) => item.file === state.chapterFile); return hit?.no ?? null } }); worldbookController = worldbook.createWorldbookController({ state, api, render, esc, text, renderMd: (value) => renderDocBody(value), currentChapter: () => { if (state.view === 'dir:剧本') { const m = String(dirWork('剧本').file || '').match(/(\d+)/u); return m ? Number(m[1]) : null } const hit = (state.write.chapters || []).find((item) => item.file === state.chapterFile); return hit?.no ?? null } }); analysisHub = hub.createAnalysisHub({ state, api, render, esc, text, analyzePanelHtml, chapterText: () => state.chapterText }), hub.loadAnnotationPrimitives().catch(() => null); return outline }).catch(() => null)
 const artifactsControllerReady = import('./views/artifactsController.mjs').then((mod) => {
   artifactsController = mod.createArtifactsController({
     state, api, render, esc, text, go, loadChapter, openDirWork, loadDirFile,
@@ -1443,6 +1443,8 @@ async function runAnalysis() {
     rememberAgentError(error)
   }
   state.analyze.busy = false
+  // OS-269：本章文风结果交给 hub，四 tab 共用同一套 annotation（含文风批注）。
+  analysisHub?.setStyleResult?.(state.analyze.result)
   renderAnalyzePanel()
   paintDocAnnotations()
   if (analyzeEnabled().some((id) => analyzeModuleById(id)?.scope === 'work')) loadWorkAnalysis()
@@ -1682,32 +1684,10 @@ function docScroller() {
 /** 吸顶同步（OS-33）：本体已随右栏一起搬进 views/workbenchRail.mjs。 */
 function syncAnalyzeScroll(opts) { return railViews?.syncScroll(opts) }
 
-/** 文档内标注（OS-33）：只给有问题的段落挂可点竖条——点它＝跳到那段＋右栏对齐；空槽位不预渲染。 */
+/** 文档内标注（OS-33）：只给有问题的段落挂可点竖条——点它＝跳到那段＋右栏对齐；空槽位不预渲染。
+ *  OS-269：本体迁 views/analysisHub.mjs（paintAnnotations），这里只接线；旧 result.issues 兜底。 */
 function paintDocAnnotations() {
-  const result = state.analyze.result
-  for (const line of document.querySelectorAll('.doc-line')) {
-    line.classList.remove('has-issue', 'sev-high', 'sev-medium', 'sev-low')
-    line.querySelector('.doc-gutter')?.remove()
-  }
-  if (!result) return
-  const byParagraph = new Map()
-  const rank = { high: 3, medium: 2, low: 1 }
-  for (const issue of result.issues) {
-    if (state.analyze.dismissed[issue.id]) continue
-    const list = Array.isArray(issue.paragraphs) && issue.paragraphs.length ? issue.paragraphs : [issue.paragraph]
-    for (const n of list) {
-      if (!Number.isInteger(n) || n < 0) continue
-      const prev = byParagraph.get(n)
-      if (!prev || (rank[issue.severity] || 0) > (rank[prev] || 0)) byParagraph.set(n, issue.severity)
-    }
-  }
-  for (const [index, severity] of byParagraph) {
-    const line = document.querySelector(`.doc-line[data-line="${index}"]`)
-    // 空块（--- 分隔线等）没有可批注正文，不挂竖条
-    if (!line || !line.querySelector('.doc-block')?.textContent.trim()) continue
-    line.classList.add('has-issue', 'sev-' + severity)
-    line.insertAdjacentHTML('afterbegin', `<button class="doc-gutter has-issue sev-${severity}" data-action="gutter-jump" data-block-index="${index}" title="第 ${index + 1} 段的批注" aria-label="第 ${index + 1} 段的批注"></button>`)
-  }
+  return analysisHub?.paintAnnotations?.({ doc: document, legacyIssues: () => state.analyze.result?.issues ?? [] }) ?? []
 }
 
 function toggleAnalyzePanel() {
@@ -1723,8 +1703,10 @@ function toggleAnalyzePanel() {
   }
 }
 
+/** 忽略一条批注：OS-269 起落库（hub.dismiss → dismissed.json），刷新不复活。 */
 function dismissIssue(issueId) {
   state.analyze.dismissed[issueId] = true
+  if (analysisHub) return analysisHub.dismiss(issueId).then(() => { renderAnalyzePanel(); paintDocAnnotations() })
   renderAnalyzePanel()
   paintDocAnnotations()
 }

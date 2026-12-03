@@ -130,7 +130,22 @@ function chapterEditorialHtml(result, view = {}) {
   const viewPara = Number.isInteger(view.activePara) ? view.activePara : -1
 
   const rhythmValues = result.rhythm.map((item) => item.chars)
-  const openIssues = result.issues.filter((issue) => !dismissed[issue.id])
+  // OS-269：优先统一 annotations；旧 result.issues 兜底（形状差异在这里抹平，卡片只用一种）。
+  const unifiedIssues = Array.isArray(result.annotations)
+    ? result.annotations.map((item) => ({
+      id: item.id,
+      type: item.module,
+      severity: item.severity,
+      label: item.title,
+      excerpt: item.anchor?.quote ?? '',
+      detail: item.detail,
+      paragraph: Number.isInteger(item.anchor?.para) ? item.anchor.para : null,
+      paragraphs: Number.isInteger(item.anchor?.para) ? [item.anchor.para] : [],
+      suggestion: item.suggestion
+    }))
+    : null
+  const sourceIssues = unifiedIssues ?? result.issues
+  const openIssues = sourceIssues.filter((issue) => !dismissed[issue.id])
   // 每条问题可能落在多段（重复用词/套话）：paragraphs 是全集，paragraph 只是首段
   const parasOf = (issue) => {
     const list = Array.isArray(issue.paragraphs) && issue.paragraphs.length

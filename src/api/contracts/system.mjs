@@ -349,16 +349,20 @@ export const systemEndpoints = {
     method: 'GET',
     path: '/api/analysis/state',
     // 分析结果落库内本地文件（.openstory/analysis/），刷新/换设备不丢；带 textHash 判定是否过期。
+    // OS-269：state 可为 null（还没跑过），契约原先写死 object 是错的；dismissed 单独落
+    // dismissed.json（按 file + fingerprint），同一次 GET 一起回。
     request: { query: { root: 'string', file: 'string' } },
-    response: { ok: 'true', state: 'object' },
+    response: { ok: 'true', state: 'object?', dismissed: 'object?', legacy: 'boolean?' },
     errors: ['NOT_FOUND']
   },
 
   analysisStatePut: {
     method: 'PUT',
     path: '/api/analysis/state',
-    request: { body: { root: 'string', file: 'string', textHash: 'string', modules: 'object' } },
-    response: { ok: 'true', state: 'object' },
+    // OS-269：按模块合并——只更新传入的模块键；dismissed 单独写 dismissed.json（日志 op:'dismiss'）。
+    // 两者各写各的文件：只给 dismissed 时 state 回 null；只给 modules 时不重写 dismissed。
+    request: { body: { root: 'string', file: 'string', textHash: 'string?', modules: 'object?', dismissed: 'object?' } },
+    response: { ok: 'true', state: 'object?', dismissed: 'object?' },
     errors: ['INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED']
   },
 
@@ -366,8 +370,15 @@ export const systemEndpoints = {
     method: 'POST',
     path: '/api/analysis/run',
     // 智能分析短任务（编辑点评/OOC/剧情提案）：一律进全局任务中心，任务球可见。
-    request: { body: { root: 'string', module: 'string', label: 'string?', prompt: 'string', maxTokens: 'number?' } },
-    response: { ok: 'true', jobId: 'string', async: 'boolean' },
+    // OS-269：带 chapter/file/view/bookId 时宿主先取 prose.compose 备课包（按模块选视角）；
+    // 取不到就明确降级（响应 compose.degraded ＋任务进度如实说明），不静默假装用了。
+    request: {
+      body: {
+        root: 'string', module: 'string', label: 'string?', prompt: 'string', maxTokens: 'number?',
+        chapter: 'integer?', file: 'string?', view: 'string?', bookId: 'string?'
+      }
+    },
+    response: { ok: 'true', jobId: 'string', async: 'boolean', compose: 'object?' },
     errors: ['INVALID_ENTRY', 'PROVIDER_UNAVAILABLE']
   },
 

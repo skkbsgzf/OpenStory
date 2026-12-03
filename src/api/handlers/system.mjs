@@ -12,7 +12,7 @@
  * handler 文件之间不许互相 import；共用逻辑走 src/host/*、src/services/*、src/protocol/*。
  */
 import { existsSync, statSync } from 'node:fs'
-import { appendFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { API_ERROR_CODES, isPlainObject, validateResponse } from '../contracts.mjs'
@@ -25,7 +25,7 @@ import { loadGenres, readBrief, writeBrief } from '../../services/genres.mjs'
 import { listJobs, submitJob, cancelJob, clearSettled, activeCount } from '../../host/jobCenter.mjs'
 import { readBrowseMemory, writeBrowseMemory, defaultBrowseRoot } from '../../host/nativePicker.mjs'
 import {
-  resolveAgentRuntimeCapability, resolveMediaCapability, resolveStorageCapability
+  resolveAgentRuntimeCapability, resolveCapability, resolveMediaCapability, resolveStorageCapability
 } from '../../host/capabilityBindings.mjs'
 
 /** OS-195a：配置真源在 agent.runtime 内核件，契约层经句柄取，不 import 兼容叶。 */
@@ -39,6 +39,8 @@ async function agentRuntimeOrError(res) {
 }
 import { readUiState, writeUiState } from '../../protocol/libState.mjs'
 import { deriveModuleStateChange } from '../../protocol/modules.mjs'
+import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
+import { migrateLegacyModules } from '../../protocol/analysisAnnotation.mjs'
 import { graphInputsFor } from '../../host/moduleRuntime.mjs'
 import { defaultUiPreferencesPath, readUiPreferences, writeUiSkin } from '../../host/uiPreferences.mjs'
 
@@ -408,20 +410,59 @@ export async function providerConfigPut(ctx) {
 const ANALYSIS_DIR = '.openstory/analysis'
 const ANALYSIS_LOG_DIR = '.openstory/log/分析'
 const analysisKey = (file) => String(file || '').replace(/[\\/]/gu, '__').replace(/\.md$/iu, '') || 'chapter'
+const DISMISSED_FILE = 'dismissed.json'
+/** 状态文件只收这四个模块键：旧客户端或将来新增的键不许混进来。 */
+const ANALYSIS_MODULES = Object.freeze(['style', 'ooc', 'editor', 'plot'])
 
-/** 分析结果：落 .openstory/analysis/<file>.json（与 diff log 同一 .openstory 树）。 */
+/** 读 dismissed 表：`{ "<file>": { "<fingerprint>": true } }`；读不到＝空表。 */
+async function readDismissedTable(root) {
+  try {
+    const parsed = JSON.parse(await readFile(join(root, ANALYSIS_DIR, DISMISSED_FILE), 'utf-8'))
+    return isPlainObject(parsed?.dismissed) ? parsed.dismissed : {}
+  } catch {
+    return {}
+  }
+}
+
+/** 只保留合法模块键。 */
+function pickModules(value) {
+  const out = {}
+  if (!isPlainObject(value)) return out
+  for (const key of ANALYSIS_MODULES) {
+    if (Object.prototype.hasOwnProperty.call(value, key)) out[key] = value[key]
+  }
+  return out
+}
+
+/**
+ * 分析结果：落 .openstory/analysis/<file>.json（与 diff log 同一 .openstory 树）。
+ *
+ * OS-269：旧档（只有 modules、没有 annotations）在这里**只读**迁移出统一 annotations；
+ * 迁移失败就原样回旧档（`legacy:true`），调用方按旧形状只读展示——绝不覆盖旧档。
+ */
 export async function analysisStateGet(ctx) {
   const { res, request, allowlist } = ctx
   const authorized = authorizeRoot(allowlist, request.root)
   if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
   const file = text(request.file).trim()
   if (!file) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'file 必填')
+  let state = null
   try {
     const raw = await readFile(join(authorized.root, ANALYSIS_DIR, analysisKey(file) + '.json'), 'utf-8')
-    return sendJson(res, 200, { ok: true, state: JSON.parse(raw) })
+    state = JSON.parse(raw)
   } catch {
-    return sendJson(res, 200, { ok: true, state: null })
+    state = null
   }
+  let legacy = false
+  if (state && !Array.isArray(state.annotations)) {
+    // 正文只在迁移里当「段/引文」参考，不写回任何文件。
+    const migrated = migrateLegacyModules(state.modules ?? {}, { text: '' })
+    if (migrated.ok) state = { ...state, annotations: migrated.annotations, migratedAt: new Date().toISOString() }
+    else legacy = true
+  }
+  // OS-269：dismissed 与模块结果分开存（各写各的文件），同一次 GET 一起回。
+  const table = await readDismissedTable(authorized.root)
+  return sendJson(res, 200, { ok: true, state, dismissed: table[file] ?? {}, ...(legacy ? { legacy: true } : {}) })
 }
 
 export async function analysisStatePut(ctx) {
@@ -429,25 +470,96 @@ export async function analysisStatePut(ctx) {
   const authorized = authorizeRoot(allowlist, request.root)
   if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
   const file = text(request.file).trim()
+  if (!file) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'file 必填')
   const textHash = text(request.textHash).trim()
-  if (!file || !textHash) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'file 与 textHash 必填')
-  const state = { file, textHash, modules: isPlainObject(request.modules) ? request.modules : {}, updatedAt: new Date().toISOString() }
+  const incoming = pickModules(request.modules)
+  const dismissedPatch = isPlainObject(request.dismissed) ? request.dismissed : null
+  if (!dismissedPatch && (!textHash || !Object.keys(incoming).length)) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '要么给 dismissed，要么给 textHash 与至少一个模块键')
+  }
+  const dir = join(authorized.root, ANALYSIS_DIR)
   try {
-    const dir = join(authorized.root, ANALYSIS_DIR)
     await mkdir(dir, { recursive: true })
-    await writeFile(join(dir, analysisKey(file) + '.json'), JSON.stringify(state, null, 2) + '\n', 'utf-8')
-    // 与 diff log 同树：追加一条分析留痕（不含正文 diff，只记模块与摘要）
-    const month = new Date().toISOString().slice(0, 7)
-    const logDir = join(authorized.root, ANALYSIS_LOG_DIR)
-    await mkdir(logDir, { recursive: true })
-    await appendFile(join(logDir, month + '.jsonl'), JSON.stringify({
-      at: state.updatedAt, file, textHash,
-      modules: Object.keys(state.modules), op: 'analysis'
-    }) + '\n', 'utf-8')
-    return sendJson(res, 200, { ok: true, state })
+    let state = null
+    // ① 模块结果：按模块合并——只更新传入的模块键，不重写 dismissed 文件。
+    if (textHash && Object.keys(incoming).length) {
+      const target = join(dir, analysisKey(file) + '.json')
+      let previous = null
+      try { previous = JSON.parse(await readFile(target, 'utf-8')) } catch { previous = null }
+      state = {
+        file,
+        textHash,
+        modules: { ...(isPlainObject(previous?.modules) ? previous.modules : {}), ...incoming },
+        updatedAt: new Date().toISOString()
+      }
+      await atomicWriteFile(target, JSON.stringify(state, null, 2) + '\n')
+      const month = state.updatedAt.slice(0, 7)
+      const logDir = join(authorized.root, ANALYSIS_LOG_DIR)
+      await mkdir(logDir, { recursive: true })
+      // 与 diff log 同树：追加一条分析留痕（不含正文 diff，只记模块与摘要）
+      await appendFile(join(logDir, month + '.jsonl'), JSON.stringify({
+        at: state.updatedAt, file, textHash, modules: Object.keys(incoming), op: 'analysis'
+      }) + '\n', 'utf-8')
+    }
+    // ② dismissed：单独写 dismissed.json，不动模块结果文件；日志 op:'dismiss'。
+    let dismissed = null
+    if (dismissedPatch) {
+      const target = join(dir, DISMISSED_FILE)
+      const table = await readDismissedTable(authorized.root)
+      const current = isPlainObject(table[file]) ? { ...table[file] } : {}
+      for (const [key, value] of Object.entries(dismissedPatch)) {
+        const fingerprint = String(key ?? '').trim()
+        if (!fingerprint) continue
+        if (value === true) current[fingerprint] = true
+        else if (value === false) delete current[fingerprint]
+      }
+      table[file] = current
+      const at = new Date().toISOString()
+      await atomicWriteFile(target, JSON.stringify({ schema: 'openstory.analysis-dismissed@1', dismissed: table, updatedAt: at }, null, 2) + '\n')
+      const logDir = join(authorized.root, ANALYSIS_LOG_DIR)
+      await mkdir(logDir, { recursive: true })
+      await appendFile(join(logDir, at.slice(0, 7) + '.jsonl'), JSON.stringify({
+        at, file, op: 'dismiss', fingerprints: Object.keys(dismissedPatch)
+      }) + '\n', 'utf-8')
+      dismissed = current
+    }
+    if (!dismissed) {
+      dismissed = (await readDismissedTable(authorized.root))[file] ?? {}
+    }
+    return sendJson(res, 200, { ok: true, state, dismissed })
   } catch (error) {
     return sendError(res, API_ERROR_CODES.WRITE_PROTOCOL_IO_FAILED, text(error?.message || error))
   }
+}
+
+/** 按模块选备课包视角（OS-269）：editor 写手视角、plot 全知视角、ooc 只要世界书格。 */
+const COMPOSE_VIEW_OF_MODULE = Object.freeze({ editor: 'writer', plot: 'author', ooc: 'writer', style: 'writer' })
+
+/** 文件名 → 章号（NNN- 前缀）；认不出返回 0（不猜）。 */
+function chapterNumberOfFile(file) {
+  const match = String(file ?? '').match(/(\d+)/u)
+  return match ? Number(match[1]) : 0
+}
+
+/** 备课包 → 提示词片段。ooc 只取世界书格（角色卡全文仍走 reference/note，前端读）。 */
+function composePromptBlock(pack, module) {
+  const lines = []
+  const entries = Array.isArray(pack?.worldbook?.entries) ? pack.worldbook.entries : []
+  if (module === 'ooc') {
+    lines.push('【本章在场候选角色（世界书格）】')
+    lines.push(entries.length ? entries.map((entry) => `- ${entry.title}`).join('\n') : '（世界书没有本章相关条目）')
+    return lines.join('\n')
+  }
+  lines.push(`【备课包 · 第${pack.chapter}章 · ${pack.view}】`)
+  if (pack?.outline?.text) lines.push('大纲：\n' + pack.outline.text)
+  if (entries.length) {
+    lines.push('世界书（本章相关条目）：')
+    for (const entry of entries) {
+      lines.push(`- ${entry.title}${entry.reason ? `（${entry.reason}）` : ''}${entry.excerpt ? `：${entry.excerpt}` : ''}`)
+    }
+  }
+  if (pack?.recap?.text) lines.push('前情：\n' + pack.recap.text)
+  return lines.join('\n')
 }
 
 export async function analysisRun(ctx) {
@@ -461,18 +573,61 @@ export async function analysisRun(ctx) {
   const loaded = await readProviderConfig(env)
   const ready = purposeReady(loaded.config, 'text')
   if (!ready.ok) return sendError(res, API_ERROR_CODES.PROVIDER_UNAVAILABLE, '文本 provider 不可用：' + ready.reason)
+
+  // OS-269：宿主经能力句柄取备课包（S2.1 合规，不 import 模块内部）。取不到就明确降级。
+  const chapterNo = Number(request.chapter) > 0 ? Number(request.chapter) : chapterNumberOfFile(request.file)
+  const wantedView = text(request.view).trim()
+  const view = (wantedView === 'writer' || wantedView === 'author')
+    ? wantedView
+    : (COMPOSE_VIEW_OF_MODULE[module] ?? 'writer')
+  let composePayload = { ok: false, degraded: true, message: '备课包不可用，已退回正文直读' }
+  let promptBlock = ''
+  if (!chapterNo) {
+    composePayload = { ok: false, degraded: true, message: '备课包不可用（缺章节号），已退回正文直读' }
+  } else {
+    try {
+      const resolved = await resolveCapability(authorized.root, 'prose.compose', { min: 1 }, env)
+      if (!resolved.ok) {
+        composePayload = { ok: false, degraded: true, message: `备课包不可用（${resolved.message ?? '能力未解析'}），已退回正文直读` }
+      } else {
+        const pack = await resolved.capability.compose({
+          root: authorized.root, chapter: chapterNo, view, bookId: text(request.bookId).trim() || undefined
+        })
+        if (!pack?.ok) {
+          // 多本事实书未指定 bookId 等数据条件是调用方错误，如实回错而不是当作「能力不可用」。
+          const code = pack?.code === 'INVALID_ENTRY' ? API_ERROR_CODES.INVALID_ENTRY : (pack?.code ?? API_ERROR_CODES.INVALID_ENTRY)
+          return sendError(res, code, pack?.message ?? '备课包生成失败', pack?.details)
+        }
+        promptBlock = composePromptBlock(pack, module)
+        composePayload = {
+          ok: true,
+          chapter: pack.chapter,
+          view: pack.view,
+          ...(pack.bookId ? { bookId: pack.bookId } : {}),
+          worldbook: Array.isArray(pack.worldbook?.entries) ? pack.worldbook.entries.map((entry) => entry.title) : [],
+          clipped: Array.isArray(pack.clipped) ? pack.clipped : []
+        }
+      }
+    } catch (error) {
+      composePayload = { ok: false, degraded: true, message: `备课包不可用（${text(error?.message || error)}），已退回正文直读` }
+    }
+  }
+
   const job = submitJob({
     kind: 'analysis',
     label: text(request.label).trim() || `分析：${module}`,
     root: authorized.root,
     run: async ({ update }) => {
       update('分析任务开始')
-      const result = await runTextOnce({ prompt, maxTokens: Number(request.maxTokens) > 0 ? Number(request.maxTokens) : 700 }, env)
+      if (composePayload.ok) update(`已装入备课包（第${composePayload.chapter}章 · ${composePayload.view}）`)
+      else update(composePayload.message)
+      const finalPrompt = promptBlock ? `${promptBlock}\n\n${prompt}` : prompt
+      const result = await runTextOnce({ prompt: finalPrompt, maxTokens: Number(request.maxTokens) > 0 ? Number(request.maxTokens) : 700 }, env)
       update('分析任务完成')
       return result
     }
   })
-  return sendJson(res, 200, { ok: true, jobId: job.id, async: true })
+  return sendJson(res, 200, { ok: true, jobId: job.id, async: true, compose: composePayload })
 }
 
 export async function providerProbe(ctx) {

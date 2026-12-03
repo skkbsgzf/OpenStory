@@ -1,7 +1,7 @@
 {
   "schema": "openstory.number-anchors/v1",
   "appJs": {
-    "lines": 9136,
+    "lines": 9118,
     "maxLines": 10500,
     "convention": "physical-lines; CRLF/LF normalized; blank and comment lines included; trailing newline not counted"
   },
@@ -18,11 +18,11 @@
     "hostDomain": 0,
     "hostDomainIds": []
   },
-  "testFiles": 151,
+  "testFiles": 154,
   "gateCount": 33,
   "tests": {
-    "total": 1186,
-    "pass": 1183,
+    "total": 1209,
+    "pass": 1206,
     "fail": 0,
     "skipped": 3,
     "ok": true,

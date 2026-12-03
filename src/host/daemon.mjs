@@ -99,7 +99,10 @@ const TEXT_ENGINE_FILE = join(REPO_ROOT, 'src', 'modules', 'text', 'analysis.mjs
 const SHARED_PURE_MODULES = Object.freeze({
   '/src/modules/chapters/scriptParse.mjs': join(REPO_ROOT, 'src', 'modules', 'chapters', 'scriptParse.mjs'),
   '/src/modules/chapters/scriptFact.mjs': join(REPO_ROOT, 'src', 'modules', 'chapters', 'scriptFact.mjs'),
-  '/src/modules/chapters/textForm.mjs': join(REPO_ROOT, 'src', 'modules', 'chapters', 'textForm.mjs')
+  '/src/modules/chapters/textForm.mjs': join(REPO_ROOT, 'src', 'modules', 'chapters', 'textForm.mjs'),
+  // OS-269：annotation 归一化是纯形状转换（零 I/O、零 DOM），前后端必须同一份——
+  // 否则指纹算法分叉，dismiss 的指纹在两端对不上。只加这一条精确只读路由。
+  '/src/protocol/analysisAnnotation.mjs': join(REPO_ROOT, 'src', 'protocol', 'analysisAnnotation.mjs')
 })
 /** OS-80：当前监听的真实端口（port=0 时由系统分配）——handler 里要拼回环 URL 用。
  * 由 startDaemon 的 listen 回调写，handler 读。 */

@@ -143,7 +143,7 @@ async function chaptersNarrowFlow(browser, fixture, log) {
   }
 }
 
-/** 智能分析四模块：点评 / OOC（按角色隔离）/ 剧情提案与权限。 */
+/** 智能分析四模块：点评 / OOC（按角色隔离）/ 剧情提案与权限（OS-269 起四 tab 共用 .an-card）。 */
 async function analysisModulesFlow(browser, fixture, log) {
   await openPage(browser, fixture, 'chapters')
   await browser.wait('#view .rail-nav', 12000)
@@ -151,8 +151,19 @@ async function analysisModulesFlow(browser, fixture, log) {
   await browser.wait('#view .an-tabs', 9000)
   await browser.click('#view [data-action="an-tab"][data-tab="editor"]')
   await browser.click('#view [data-action="an-editor-run"]')
-  await browser.wait('#view .editor-pane .an-result', 12000)
-  step(log, '点评', await browser.evaluate("document.querySelector('#view .editor-pane .an-result-head')?.textContent || ''"))
+  await browser.wait('#view .editor-pane .an-card, #view .editor-pane .an-result', 12000)
+  const editorCard = await browser.evaluate("(() => { const card = document.querySelector('#view .editor-pane .an-card'); if (card) return { kind: 'annotation', text: card.querySelector('.an-title')?.textContent || '', module: card.dataset.module || '' }; const head = document.querySelector('#view .editor-pane .an-result-head'); return { kind: 'legacy', text: head?.textContent || '', module: '' } })()")
+  if (editorCard.kind === 'annotation' && editorCard.module !== 'editor') throw new Error('点评卡应带 module=editor，实际 ' + editorCard.module)
+  step(log, '点评', editorCard.text)
+  // OS-269：dismiss 必须落库（刷新不复活）——点「忽略」再回读状态
+  const fingerprint = await browser.evaluate("(() => document.querySelector('#view .editor-pane [data-action=\"an-dismiss\"]')?.dataset.fingerprint || '')()")
+  if (fingerprint) {
+    await browser.click('#view .editor-pane [data-action="an-dismiss"]')
+    await new Promise((r) => setTimeout(r, 800))
+    const saved = await httpJson(fixture, 'GET', `/api/analysis/state?root=${encodeURIComponent(fixture.root)}&file=${encodeURIComponent('正文/001-第一回 张天师祈禳瘟疫.md')}`)
+    if (!saved.payload?.dismissed?.[fingerprint]) throw new Error('dismiss 没有落库：' + JSON.stringify(saved.payload?.dismissed))
+    step(log, '忽略落库', fingerprint.slice(0, 24))
+  }
   await browser.click('#view [data-action="an-tab"][data-tab="ooc"]')
   await browser.wait('#view .ooc-row', 10000)
   await browser.click('#view .ooc-row')
@@ -166,6 +177,11 @@ async function analysisModulesFlow(browser, fixture, log) {
   await browser.wait('#view .an-proposal', 12000)
   await browser.click('#view [data-action="an-perm"][data-perm="merge"]')
   await browser.wait('#view .an-merge', 6000)
+  // OS-269：剧情状态必须是提案形状（kind:'proposal'），不得存整章正文 base
+  const plotState = await httpJson(fixture, 'GET', `/api/analysis/state?root=${encodeURIComponent(fixture.root)}&file=${encodeURIComponent('正文/001-第一回 张天师祈禳瘟疫.md')}`)
+  const plot = plotState.payload?.state?.modules?.plot
+  if (plot && plot.kind !== 'proposal') throw new Error('剧情结果不是提案形状：' + JSON.stringify(plot).slice(0, 160))
+  if (plot && plot.base) throw new Error('剧情状态仍存整章 base')
   step(log, '剧情', '提案可复制，合入需确认')
 }
 

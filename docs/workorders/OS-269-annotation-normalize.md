@@ -6,7 +6,7 @@
 | 依赖 | OS-265（已交付） |
 | 允许改动范围 | **新增** `src/protocol/analysisAnnotation.mjs`；`src/protocol/README.md`（登记）、`src/api/handlers/system.mjs`（三个分析 handler）、`src/api/contracts/system.mjs`、`public/views/analysisHub.mjs`、`public/app.js`（只减不增）、`public/analysisModules.mjs`、`public/views/analysisViews.mjs`（如需）；默认附带面见计划 §三 |
 | 风险 | 中（改前端主路径＋宿主 handler） |
-| 状态 | 施工中 |
+| 状态 | 施工完成（待监督线验收） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-269」；设计原文 [`OS-261-analysis-modules-design.md`](OS-261-analysis-modules-design.md) §四／§九／§十 |
 
 ## 立项前的关键决策（监督线 2026-12-03 定，不要再改）
@@ -86,8 +86,46 @@
 
 ## 施工回报
 
-（编排器归档）
+**2026-12-03 子 agent 施工，交付物**
+
+- **新增 `src/protocol/analysisAnnotation.mjs`**（纯函数零 I/O）：唯一 annotation 形状、四适配器（`fromChapterIssues`／`fromEditorNotes`／`fromOocNotes`／`fromPlotProposal`）、稳定指纹（`module+归一化title+quote+para+同段第n次`，禁止数组序号）、`relocateAnchor` 四级二次定位、`severity` 含 `info`、`source` 五词表、按模块默认 `actions`、`migrateLegacyModules`、`filterDismissed`。已登记进 `src/protocol/README.md`。
+- `src/api/handlers/system.mjs`：`analysisStateGet` 回 `dismissed` 并只读迁移旧档；`analysisStatePut` **按模块合并**＋`dismissed.json` 独立文件＋`atomicWriteFile`＋`op:'dismiss'` 日志；`analysisRun` 经 `resolveCapability(root,'prose.compose')` 接备课包（按模块选视角，compose 不可用时明确降级）。
+- `public/views/analysisHub.mjs`：状态按 `root+chapterFile` 分键、换章清四块（修跨章串）、`saveState(modules)` 只提交变更模块、`dismiss(fingerprint)` 落库、统一 `.an-card` 卡片、修 `parseJson` 丢失的 `\s`、剧情改 `kind:'proposal'`＋`diff`。
+- `public/app.js`：`paintDocAnnotations`／`dismissIssue` 改薄封装委托 hub；**9,136 → 9,118 行（净减 18）**。
+- 三份新测试（`analysisAnnotation` 10 例、`analysisHubState` 3 例、`analysisState` 10 例），`tools/plugin-test/ui.mjs` 的 flow 同步。
+
+**四条缺陷都先跑红再修**（施工方按工单要求做的）：
+
+| # | 缺陷 | 复现证据（修前红） | 修法 |
+|---|---|---|---|
+| 1 | 跨章串结果 | `test/analysisHubState.test.mjs:93` 同一 fixture 两章先 A 后 B，修前断言失败 | 按 `root+chapterFile` 分键，换键清 `saved/stale/editorNotes/oocResults/plotResult/annotations/dismissed` 再重载 |
+| 2 | 单模块重跑清空其它模块 | `:101` 修前 `Object.keys(modules)` 为三块 | 前端只提交变更模块；后端读旧档按模块键合并 |
+| 3 | dismiss 刷新复活 | `test/analysisState.test.mjs:30` | 落 `.openstory/analysis/dismissed.json`；模块结果 PUT 不清 dismissed |
+| 4 | 剧情存整章正文 | `test/analysisHubState.test.mjs:106` 修前 `plot.kind === undefined` | 只留 `kind:'proposal'`＋`diff`，无 `base` |
+
+**监督线在交付后做的改动（必须记）**
+
+施工方的 LIMITATIONS 里承认 `analysisHub.mjs` 留了一份与协议层**同口径的指纹实现**，理由是「前端静态根不托管 `src/protocol/`」。核实后该理由**当时就不成立**：`src/host/daemon.mjs` 的 `SHARED_PURE_MODULES` 已在精确托管 3 个 `src/` 纯函数模块。已加第 4 条精确只读路由（`/src/protocol/analysisAnnotation.mjs`），前端改为动态 import 同一份，测试经 `__setAnnotationPrimitives` 注入 Node 侧同一模块——两端一套算法，不是两份实现。
+
+**这次改动我犯了一个错并已修**：删重复块时按行号一刀切，把 `styleAnnotationsFrom`（前端专属适配器，不是重复品）一起删了，导致整站 34 页报 `ReferenceError`。已改用协议层的 `fromChapterIssues(issues, {text})`。教训：删「重复实现」前必须列出被删块的每个 export、逐个在协议层找对应签名，形状不同的要留或改调用点。
 
 ## 验收记录
 
-（监督线填）
+监督线 2026-12-03，对七条验收点逐条给结论：
+
+| # | 验收点 | 结论 | 证据 |
+|---|---|---|---|
+| 1 | normalize 单测 | **通过** | `test/analysisAnnotation.test.mjs` 10 例：四模块形状、多段命中、quote 四级定位、id 稳定性、迁移成功/失败保留旧档 |
+| 2 | dismiss 单测 | **通过** | `test/analysisState.test.mjs` 10 例：PUT→GET 仍过滤、换章不串、同指纹不复活、模块 PUT 不清 dismissed |
+| 3 | 四条回归反例 | **通过** | 三条在 `analysisHubState`（先红后绿），一条在 `analysisState`；证据见上表 |
+| 4 | 端点测试 | **通过** | 无 provider 回 `PROVIDER_UNAVAILABLE`；compose 多书未指定 `bookId` 回 `INVALID_ENTRY`；旧 `modules.{editor,ooc,plot}` 只读迁移可见 |
+| 5 | 页面矩阵 | **通过** | 37/37，报告完整、无脚本错误（含 `.an-card` 新 DOM 的 flow 断言） |
+| 6 | `app.js` 净减 | **通过** | 9,136 → 9,118（净减 18） |
+| 7 | 硬门禁 | **通过** | 单测 1209 例 1206 过／3 跳过／0 挂；验收 33／0／0；数字锚／架构／架构图／CI 结构一致；隔离 E2E 全绿 |
+
+**限制（如实记录）**
+
+1. **服务端迁移旧档时正文按 `text:''` 传入**（GET 不读稿件），旧档派生出的 `anchor.quote` 只来自旧结果自带 excerpt，旧条目的 `para` 可能为 null。要完整回填需迁移时额外读章节正文（本单为不让 GET 引入读盘而未做）。
+2. **`analysisHub.mjs` 依赖 daemon 的共享路由**：将来若改这个纯模块的路径，前端会加载失败。已在 `daemon.mjs` 的 `SHARED_PURE_MODULES` 加注释说明。
+3. **未验证真实模型的语义质量**（工单明确不做 OOC 判定质量优化）。
+4. **多段命中展开成多条 annotation**（未引入 `groupId`），如需按 issue 聚合展示要另做。

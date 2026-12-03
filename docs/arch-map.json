@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-03T06:04:51.505Z",
+  "at": "2026-12-03T07:53:48.452Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -385,7 +385,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "1 个专属测试：analysis.test.mjs"
+          "detail": "4 个专属测试：analysis.test.mjs、analysisAnnotation.test.mjs、analysisHubState.test.mjs"
         }
       ]
     },
@@ -3010,6 +3010,7 @@
       ],
       "tests": [
         "test/agentRuntimeMedia.test.mjs",
+        "test/analysisHubState.test.mjs",
         "test/knowledgeAndWorldbookEndpoints.test.mjs",
         "test/newLibrarySkeleton.test.mjs",
         "test/os211WriteBoundaries.test.mjs",
@@ -3120,7 +3121,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "8 个专属测试：agentRuntimeMedia.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs、newLibrarySkeleton.test.mjs"
+          "detail": "9 个专属测试：agentRuntimeMedia.test.mjs、analysisHubState.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs"
         }
       ]
     }
