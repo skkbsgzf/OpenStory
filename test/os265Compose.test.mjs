@@ -186,7 +186,9 @@ test('P1-1 tag 笔记不参与候选，但行内标签参与 tag 关联（与 re
   }, {})
 })
 
-test('OS-265 端点：水浒第 5 章 writer 出三格、每格在预算内、clipped 与实测相符且不落盘', async () => {
+// OS-270 合法改写（原断言 `knowledge === null` 是「留位给 OS-270」，本单正是点亮它）：
+// 改为断言第四格在位、≤2 问、独立预算，且无知识库时降级如实标注（不静默成没有这格）。断言不弱于原来。
+test('OS-270 端点：水浒第 5 章 writer 出四格、每格在预算内、clipped 与实测相符且不落盘', async () => {
   await withTempDaemon(async (fx) => {
     const outlineBody = '### 一句话概括\n林冲在白虎堂前被高俅设局。\n\n### 核心故事经过\n- 高俅卖刀诱骗\n- 鲁智深在野猪林接应'
     await writeOutline(fx.root, 5, outlineBody)
@@ -213,7 +215,17 @@ test('OS-265 端点：水浒第 5 章 writer 出三格、每格在预算内、cl
     assert.equal(payload.recap.source, 'wiki', '样例库有 enrich 产物，前情应来自 chapterSummaries')
     assert.deepEqual(payload.recap.chapters, [1, 2, 3, 4], '前情只拼到 N−1')
     assert.equal(payload.recap.degraded, undefined)
-    assert.equal(payload.knowledge, null, '知识格留位给 OS-270')
+    assert.equal(payload.knowledge?.enabled, true, '知识格已点亮（不再是 null 留位）')
+    assert.ok(Array.isArray(payload.knowledge.questions))
+    assert.ok(payload.knowledge.questions.length <= 2, '知识格 ≤2 问')
+    assert.ok(payload.knowledge.items.length <= 2)
+    assert.equal(payload.budget.knowledge.maxQuestions, 2, '知识格独立预算')
+    // 夹具未接知识库：降级必须如实标注且带类型化 code，不许静默成「没有这格」。
+    if (payload.knowledge.degraded) {
+      assert.equal(payload.knowledge.degraded, 'knowledge-unavailable')
+      assert.ok(payload.knowledge.error?.code, '类型化错误必须带 code')
+      assert.match(payload.knowledge.note, /无考据/)
+    }
     assert.ok(Array.isArray(payload.clipped))
     assert.ok(!payload.clipped.includes('outline'))
     if (payload.worldbook.candidates <= 8) assert.ok(!payload.clipped.includes('worldbook'))

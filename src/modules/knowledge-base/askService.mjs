@@ -200,7 +200,10 @@ export async function askKnowledge({ service, query, scope, categories, libraryI
       index: item.index,
       libraryId: trimmed(item.hit?.libraryId),
       documentRef: trimmed(item.hit?.documentRef ?? item.hit?.ref),
-      title: trimmed(item.hit?.title)
+      title: trimmed(item.hit?.title),
+      // OS-270：带上命中的文档段原文（限 MAX_CHUNK_CHARS）——推演考据段要「引用」而不是
+      // 模型转述；这不是答案正文，回答纪律（引用序号校验）完全不变。
+      body: item.body
     })),
     libraries,
     noEvidence: !parsed.answer,

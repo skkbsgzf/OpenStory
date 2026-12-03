@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-03T20:54:23.696Z",
+  "at": "2026-12-03T22:00:55.174Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -621,6 +621,7 @@
         "test/os214ScriptFactEndpoints.test.mjs",
         "test/os214SharedStaticModules.test.mjs",
         "test/os265Compose.test.mjs",
+        "test/os270KnowledgeSlot.test.mjs",
         "test/pageApiSmoke.test.mjs",
         "test/pageNecessaryApi.test.mjs",
         "test/script-fact.test.mjs",
@@ -730,7 +731,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "16 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
+          "detail": "17 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
         }
       ]
     },
@@ -764,6 +765,7 @@
         "test/os266CausalGraphView.test.mjs",
         "test/os266FactGraph.test.mjs",
         "test/os268CandidateAxesScreening.test.mjs",
+        "test/os270KnowledgeSlot.test.mjs",
         "test/os271StructureLintForeshadow.test.mjs",
         "test/os273RhythmTensionCurve.test.mjs",
         "test/os274PlotStandardLine.test.mjs",
@@ -871,7 +873,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "17 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "18 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },
@@ -1505,6 +1507,7 @@
         "test/knowledgeSearchService.test.mjs",
         "test/moduleSettingsConsumers.test.mjs",
         "test/os264KnowledgeAsk.test.mjs",
+        "test/os270KnowledgeSlot.test.mjs",
         "test/pageNecessaryApi.test.mjs"
       ],
       "ui": "n/a",
@@ -1609,7 +1612,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "16 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
+          "detail": "17 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
         }
       ]
     },
@@ -1708,6 +1711,7 @@
         "test/knowledgeSearchService.test.mjs",
         "test/knowledgeWorkbench.test.mjs",
         "test/os264KnowledgeAsk.test.mjs",
+        "test/os270KnowledgeSlot.test.mjs",
         "test/pageApiSmoke.test.mjs"
       ],
       "ui": "flow 通过",
@@ -1812,7 +1816,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "10 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+          "detail": "11 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
         }
       ]
     },
@@ -2219,7 +2223,8 @@
         "test/chapters.test.mjs",
         "test/factGuard.test.mjs",
         "test/historyRetention.test.mjs",
-        "test/os265Compose.test.mjs"
+        "test/os265Compose.test.mjs",
+        "test/os270KnowledgeSlot.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -2323,7 +2328,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "4 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
+          "detail": "5 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
         }
       ]
     },
@@ -2453,6 +2458,7 @@
         "test/os263CausalFactGraph.test.mjs",
         "test/os266FactGraph.test.mjs",
         "test/os268CandidateAxesScreening.test.mjs",
+        "test/os270KnowledgeSlot.test.mjs",
         "test/os276EmptyFields.test.mjs",
         "test/roleplay.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
@@ -2564,7 +2570,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "19 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
+          "detail": "20 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
         }
       ]
     },

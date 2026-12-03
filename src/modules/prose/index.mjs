@@ -43,6 +43,9 @@ export const proseCapability = Object.freeze({
     outlineFileOf: composeKit.outlineFileOf,
     outlineSectionOf: composeKit.outlineSectionOf,
     selectWorldbook: composeKit.selectWorldbook,
+    // OS-270：知识格概念抽取/问生成的确定性规则对外暴露，测试逐字钉死「问什么」。
+    extractKnowledgeConcepts: composeKit.extractKnowledgeConcepts,
+    buildKnowledgeQuestions: composeKit.buildKnowledgeQuestions,
     // P1-1：世界书纯函数投影对外暴露，测试拿它跟 referenceStore 逐字对照防语义漂移。
     maskCodeLocal: composeKit.maskCodeLocal,
     extractInlineTagsLocal: composeKit.extractInlineTagsLocal,
@@ -58,6 +61,12 @@ export async function activate(context) {
   const pack = context.resolve('fact.pack', { min: 1 })
   guard.setFactGuardHandles({ store, pack })
   // OS-265：备课包读前情/op 兜底也要事实链——同一 fact.store 句柄注入 compose。
-  composeKit.setComposeHandles({ store })
+  // OS-270（隐藏缺口 2）：知识格问知识库走底座端点分派，不 import knowledge-base 内部；
+  // 宿主工具袋的 invokeEndpoint 就是 handlerFor('knowledgeAsk', root) 的唯一生产入口。
+  const invoke = typeof context.host?.invokeEndpoint === 'function' ? context.host.invokeEndpoint : null
+  const ask = invoke
+    ? (root, request) => invoke('knowledgeAsk', root, { ...request, wait: true }, context.host.env)
+    : null
+  composeKit.setComposeHandles({ store, ask })
   return { capabilities: proseCapability }
 }

@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-03T20:54:23.696Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-03T22:00:55.174Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -90,7 +90,7 @@
 | 能力 | 提供者 | 消费者 | 实现/端点 | 测试 | 完备度 |
 |---|---|---|---|---|---|
 | `agent.runtime` | agent-runtime | agentbar、deduce、knowledge、worldbook | 能力句柄 | 8 个文件 | 100% |
-| `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 14 个文件 | 100% |
+| `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 15 个文件 | 100% |
 | `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook | 能力句柄 | 21 个文件 | 100% |
 | `fact.pack` | fact | deduce、prose | 能力句柄 | 21 个文件 | 100% |
 | `fact.enrich` | fact | storysource | 能力句柄 | 21 个文件 | 100% |
@@ -102,8 +102,8 @@
 | `knowledge.retrieval` | knowledge-runtime | — | 能力句柄 | 1 个文件 | 100% |
 | `media.generate` | media | imagegen、worldbook | 能力句柄 | 2 个文件 | 100% |
 | `media.describe` | media | imagegen | 能力句柄 | 2 个文件 | 100% |
-| `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 4 个文件 | 100% |
-| `prose.compose` | prose | chapters | 能力句柄 | 4 个文件 | 100% |
+| `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 5 个文件 | 100% |
+| `prose.compose` | prose | chapters | 能力句柄 | 5 个文件 | 100% |
 | `storage.roots` | storage | agentbar、artifacts、exchange、library | 能力句柄 | 8 个文件 | 100% |
 | `library.list` | storage | library | 能力句柄 | 8 个文件 | 100% |
 | `storage.scaffold` | storage | library | 能力句柄 | 8 个文件 | 100% |
@@ -116,13 +116,13 @@
 |---|---|---|---|---|---|---|---|---|---|
 | 分析（analysis） | 右栏 | 0 | analysis | text.analyze | 0 | n/a | 静态 · pass | 67% | 无专属测试 |
 | 产物（artifacts） | 页签 | 3 | artifacts | storage.roots、storage.inventory | 5 | flow 通过 | http＋ui＋静态 · pass | 92% | 端点 1/3 被测试调用 |
-| 故事（chapters） | 页签 | 10 | chapters | prose.write、prose.compose、fact.store | 16 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
+| 故事（chapters） | 页签 | 10 | chapters | prose.write、prose.compose、fact.store | 17 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
 | 导入导出（exchange） | 宿主动作 | 2 | exchange | fact.store、fact.domain、storage.roots、prose.write | 2 | n/a | 静态 · pass | 100% | — |
 | 习惯（habits） | 页签 | 2 | habits | text.analyze | 4 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
 | 生图与识图（imagegen） | 设置 | 2 | imagegen | deduce.engine、media.generate、media.describe | 1 | n/a | 静态 · pass | 100% | — |
-| 知识库（knowledge） | 设置 | 4 | knowledge | agent.runtime | 15 | n/a | 静态 · pass | 100% | — |
-| 知识库（knowledge-base） | 页签/宿主动作 | 13 | knowledge-base | base.write | 10 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
-| 扮演（roleplay） | 页签 | 18 | roleplay | deduce.engine、fact.store、prose.write、text.analyze | 19 | 仅冒烟 | 静态 · pass | 92% | 前端仅冒烟，无交互 flow |
+| 知识库（knowledge） | 设置 | 4 | knowledge | agent.runtime | 16 | n/a | 静态 · pass | 100% | — |
+| 知识库（knowledge-base） | 页签/宿主动作 | 13 | knowledge-base | base.write | 11 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
+| 扮演（roleplay） | 页签 | 18 | roleplay | deduce.engine、fact.store、prose.write、text.analyze | 20 | 仅冒烟 | 静态 · pass | 92% | 前端仅冒烟，无交互 flow |
 | 故事源（storysource） | 页签 | 0 | storysource | fact.store、fact.enrich | 0 | 仅冒烟 | 静态 · pass | 70% | 前端仅冒烟，无交互 flow；无专属测试 |
 | 世界书（worldbook） | 页签 | 8 | worldbook | fact.store、media.generate、agent.runtime | 9 | flow 通过 | http＋ui＋静态 · pass | 100% | — |
 

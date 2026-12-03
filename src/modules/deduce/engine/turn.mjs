@@ -11,7 +11,7 @@ import { braidFronts, advanceFront, pendingTriggers, tensionReading, tensionText
 
 /** 呈现一拍：局面卡（who/where/张力/钩子 四字段简笔）＋ 2–4 个混合候选。
  *  OS-268：functionRecipe 经既有通道进提议器；OS-273：没显式给时按近 5 拍功能分布自动算。 */
-export async function presentTurn({ state, entries, pov, llmPort, seed, seedPrompt, span, extraKnown, rules, functionRecipe = null } = {}) {
+export async function presentTurn({ state, entries, pov, llmPort, seed, seedPrompt, span, extraKnown, rules, functionRecipe = null, root = '' } = {}) {
   const begin = state.round + 1
   state.log.push({ round: begin, kind: 'round-begin' })
   state.round = begin
@@ -35,8 +35,8 @@ export async function presentTurn({ state, entries, pov, llmPort, seed, seedProm
   state.openHypothesesCache = context.openHypotheses
   const braided = braidFronts(state.fronts, context.openHypotheses, { round: state.round })
   if (braided.length) pushLog(state, 'fronts-braid', { created: braided.map((item) => ({ id: item.id, name: item.name })) })
-  const { candidates, rng, sceneContext } = await generateCandidates({
-    entries, state, pov, llmPort, seed, seedPrompt, sceneContext: context, rules
+  const { candidates, rng, sceneContext, research } = await generateCandidates({
+    entries, state, pov, llmPort, seed, seedPrompt, sceneContext: context, rules, root
   })
   const pack = buildSceneCard({
     sceneContext, pov, candidates, seed: rng, fronts: state.fronts,
@@ -45,6 +45,7 @@ export async function presentTurn({ state, entries, pov, llmPort, seed, seedProm
   })
   return {
     candidates,
+    research: research ?? null,
     sceneCard: pack.sceneCard,
     rngState: pack.rngState,
     sceneContext,

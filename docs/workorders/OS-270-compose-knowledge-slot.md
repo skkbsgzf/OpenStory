@@ -41,3 +41,18 @@
 
 1. **概念抽取是本地词面匹配**，不调模型、不加 LLM 调用点；问什么（2 问的生成规则）写死确定性规则并在测试里钉住。
 2. **测试隔离（OS-169）**：假 `askKnowledge` handler 注入（经 handlerFor 的测试替身或契约层 stub），不依赖真实知识库/venv；无知识库环境的降级路径必须有测试。
+
+## 独立复核与返工（监督线 2026-12-04）
+
+首轮裁定「需返工」：1 个 P0 + 4 个 P1，均已修。
+
+| # | 缺陷 | 修法 |
+|---|---|---|
+| P0 | 推演侧 `root` 没贯通：deduceEngine→presentTurn→generateCandidates 断链，生产环境恒走「无考据」，知识句柄零调用 | 三处透传 root；deducePresent 响应带 `research` 状态供前端标注；补生产链测试（假句柄计数 + 单测路径断言） |
+| P1-1 | 知识格预算截断只算 answer，不计 question，实测超 1200 字 | budgetKnowledge 截断时扣 question 长度＋分隔符 |
+| P1-2 | 响应/UI 无「无考据」标注，仅 system prompt 有 | 响应新增 research 状态字段，前端可据此标注 |
+| P1-3 | invokeEndpoint 对全部模块开放、无白名单 | 限端点 `knowledgeAsk`，其他端点类型化拒收 |
+| P1-4 | RESEARCH_HINTS 含单字「礼/官/典/制」，会误触发 | 改成「朝仪/礼制/官制/考据」等多字组合 |
+
+**复验**：专项 10/10；关键集合 56/56；全量串行 1287/1284/0/3；验收 33/0/0；arch-stats/arch-map 一致；E2E 13/13；页面矩阵 38/38。
+**范围外最小接入**：`src/host/hostTools.mjs` 的 `invokeEndpoint`（已有白名单）、`src/modules/deduce/index.mjs` 的一行注入，均为端点分派所需，未引入 knowledge-base 静态 import。

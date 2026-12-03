@@ -7,6 +7,141 @@ import { getFact } from './factPort.mjs'
 import { spendAi, pushScreenRejected, SCREEN_REJECT_LIMIT_PER_ROUND } from './sessionState.mjs'
 import { buildSceneContext, refsWithinKnown, visibleNamesOf } from './sceneContext.mjs'
 import defaultRules from '../../../../suites/deduce-rules/rules.json' with { type: 'json' }
+
+/* ---------- OS-270：推演 ✦ 知识通道（考据段＝引用，不是转述答案） ---------- */
+
+/** 装载期注入：经 handlerFor 分派 knowledgeAsk 的宿主适配（deduce/index.mjs 注入）。 */
+let knowledgeAskHandle = null
+export function setKnowledgeAskHandle(ask = null) {
+  knowledgeAskHandle = typeof ask === 'function' ? ask : null
+}
+function knowledgeAsk() { return knowledgeAskHandle }
+
+/** 考据段条数上限（可溯源引用，宁少不滥）。 */
+export const RESEARCH_BRIEF_LIMIT = 3
+/** ✦ 简报字符预算：超限先砍考据段，再砍 factPack 的非事实装饰。 */
+export const BRIEF_MAX_CHARS = 1400
+/** 考据场景判定词：官礼/考据类（世界书考据标记由 seedPrompt / 实体名透传进来）。 */
+const RESEARCH_HINTS = Object.freeze(['考据', '典故', '形制', '诰命', '封号', '朝仪', '礼制', '官制'])
+
+/**
+ * 考据段：只从 citations/evidence 取「命中文档段＋引用形态」，绝不带 answer 转述。
+ * 每条 = { index, title, documentRef, libraryId, contentRevision, quote }，
+ * quote 来自 evidence.body（检索命中的原文段），按 (库, 文档, 段) 去重。
+ */
+export function researchBriefOf(result = {}, limit = RESEARCH_BRIEF_LIMIT) {
+  const citations = Array.isArray(result?.citations) ? result.citations : []
+  const evidence = Array.isArray(result?.evidence) ? result.evidence : []
+  // 按 (库, 文档) 去重：citations 带 chunkId 而 evidence 不一定带，按三段键会把同一处
+  // 命中算成两条；考据段宁少不滥，同文档只留一条，quote 取检索命中的原文段。
+  const keyOf = (item) => [
+    String(item?.libraryId ?? '').trim(),
+    String(item?.documentRef ?? item?.ref ?? '').trim()
+  ].join('\u0000')
+  const items = new Map()
+  for (const entry of citations) {
+    const key = keyOf(entry)
+    items.set(key, {
+      index: Number(entry?.index) || 0,
+      title: String(entry?.title ?? '').trim() || String(entry?.documentRef ?? '').trim() || '未命名文档',
+      documentRef: String(entry?.documentRef ?? '').trim(),
+      libraryId: String(entry?.libraryId ?? '').trim(),
+      contentRevision: String(entry?.contentRevision ?? '').trim(),
+      quote: ''
+    })
+  }
+  for (const entry of evidence) {
+    const key = keyOf(entry)
+    const quote = String(entry?.body ?? entry?.text ?? entry?.quote ?? entry?.snippet ?? '').trim().slice(0, 600)
+    const hit = items.get(key)
+    if (hit) { if (quote && !hit.quote) hit.quote = quote; continue }
+    if (!quote) continue
+    items.set(key, {
+      index: Number(entry?.index) || 0,
+      title: String(entry?.title ?? '').trim() || String(entry?.documentRef ?? '').trim() || '未命名文档',
+      documentRef: String(entry?.documentRef ?? '').trim(),
+      libraryId: String(entry?.libraryId ?? '').trim(),
+      contentRevision: String(entry?.contentRevision ?? '').trim(),
+      quote
+    })
+  }
+  return [...items.values()].slice(0, Math.max(0, limit))
+}
+
+/** 考据问的生成规则写死：POV 可见实体/规则名（≤3）＋场景锚定（≤60 字）。 */
+export function buildResearchQuestion({ sceneContext = {}, seedPrompt = '' } = {}) {
+  const names = [
+    ...(Array.isArray(sceneContext?.present) ? sceneContext.present.map((item) => item?.name ?? item) : []),
+    ...(Array.isArray(sceneContext?.rules) ? sceneContext.rules.map((item) => item?.name ?? item) : [])
+  ].map((name) => String(name ?? '').trim()).filter(Boolean)
+  const anchor = String(seedPrompt ?? '').trim().slice(0, 60)
+  const top = [...new Set(names)].slice(0, 3).join('、')
+  return `${top ? `${top}相关` : '本场景'}官礼、形制与典故有什么可考据的出处？${anchor ? ` 场景锚定：${anchor}` : ''}`
+}
+
+/** 官礼/考据类场景判定：确定性词面匹配，不调模型。 */
+export function needsResearch({ sceneContext = {}, seedPrompt = '' } = {}) {
+  const names = [
+    ...(Array.isArray(sceneContext?.present) ? sceneContext.present.map((item) => item?.name ?? item) : []),
+    ...(Array.isArray(sceneContext?.rules) ? sceneContext.rules.map((item) => item?.name ?? item) : [])
+  ].map((name) => String(name ?? '').trim())
+  return RESEARCH_HINTS.some((word) => [...names, String(seedPrompt ?? '')].join(' ').includes(word))
+}
+
+/**
+ * 简报预算：先砍考据段，factPack 完整保留；只有 factPack 自身仍超预算时才裁其
+ * 「叙述性装饰」（recentEvents/fixedEndpoints/present/rules/openHooks 的条数），
+ * 实体名与悬念 id 本体不丢。返回 { brief, researchKept, factPackKept, clipped }。
+ */
+export function composeBrief({ factPack = {}, research = null, maxChars = BRIEF_MAX_CHARS } = {}) {
+  const withResearch = research ? { ...factPack, research } : { ...factPack }
+  if (JSON.stringify(withResearch).length <= maxChars) {
+    return { brief: withResearch, researchKept: Boolean(research), factPackKept: true, clipped: false }
+  }
+  // 第一刀：砍考据段——fact 素材优先级高于外部考据。
+  if (research) {
+    const plain = { ...factPack }
+    if (JSON.stringify(plain).length <= maxChars) {
+      return { brief: plain, researchKept: false, factPackKept: true, clipped: true }
+    }
+    // 第二刀：factPack 本身仍超预算——只裁装饰，不裁实体/悬念本体。
+    const trimmed = { ...plain }
+    if (Array.isArray(trimmed.recentEvents)) trimmed.recentEvents = trimmed.recentEvents.slice(0, 1).map((line) => String(line ?? '').slice(0, 40))
+    if (Array.isArray(trimmed.fixedEndpoints)) trimmed.fixedEndpoints = trimmed.fixedEndpoints.slice(0, 2)
+    if (Array.isArray(trimmed.present)) trimmed.present = trimmed.present.slice(0, 4)
+    if (Array.isArray(trimmed.rules)) trimmed.rules = trimmed.rules.slice(0, 3)
+    if (Array.isArray(trimmed.openHooks)) trimmed.openHooks = trimmed.openHooks.slice(0, 2)
+    return { brief: trimmed, researchKept: false, factPackKept: false, clipped: true }
+  }
+  return { brief: withResearch, researchKept: false, factPackKept: false, clipped: true }
+}
+
+/** 调一次知识库取考据段；不可用时回类型化降级信封，不静默成「没有这格」。 */
+export async function researchSectionOf({ root, sceneContext, seedPrompt = '' } = {}) {
+  const ask = knowledgeAsk()
+  if (!ask || !root) {
+    return { status: 'unavailable', reason: 'KNOWLEDGE_UNAVAILABLE', note: '无考据（知识库端点未接入）', items: [], error: { code: 'KNOWLEDGE_UNAVAILABLE', message: '知识库端点未接入' } }
+  }
+  if (!needsResearch({ sceneContext, seedPrompt })) return { status: 'not-needed', note: '', items: [] }
+  const question = buildResearchQuestion({ sceneContext, seedPrompt })
+  let result
+  try {
+    result = await ask(root, { query: question, scope: 'global', wait: true })
+  } catch (error) {
+    result = { ok: false, code: String(error?.code || 'PLUGIN_DEGRADED'), message: String(error?.message || error) }
+  }
+  if (!result?.ok) {
+    const code = String(result?.code || 'PLUGIN_DEGRADED')
+    return {
+      status: 'unavailable', reason: code, items: [],
+      note: `无考据（${code}）`,
+      error: { code, message: String(result?.message || '知识库问答失败') }
+    }
+  }
+  const items = researchBriefOf(result)
+  if (!items.length) return { status: 'no-evidence', question, items: [], note: '无考据（知识库无相关依据）' }
+  return { status: 'ok', question, items, note: '' }
+}
 /**
  * 游玩 / 推演提议用的 system prompt（双叙述纪律的「游玩侧」常量）。
  * 这是主持问答 / 候选提议体：提议剧情走向、输出候选 JSON，面向推演会话，
@@ -16,7 +151,7 @@ import defaultRules from '../../../../suites/deduce-rules/rules.json' with { typ
  * OS-268 提议器 v2：proposals schema 扩 function/cost/reveals；「功能配方」段 OS-273 起
  * 由近 N 拍功能分布自动算出，只是建议——不硬限候选数、不替作者选。
  */
-export const DEDUCE_DRAMA_SYSTEM_PROMPT = '你是剧情推演提议器。基于事实包提出候选剧情走向，输出 JSON：{"proposals":[{"text":"一句话走向","refs":["涉及的已有实体名"],"function":"推进|转折|揭示|压制|缓冲|铺垫|人物","cost":"这一步要付出的代价，没有就空串","reveals":["已埋悬念的 id 或名字（仅揭示/铺垫用）"]}]}。refs 只能引用事实包里存在的实体；function 必须从给定枚举里单选；reveals 只能指向事实包里已存在的悬念条目。本拍功能配方段：下方「本拍功能配方」由近五拍功能分布算出，只是建议权重，不强制、不替作者选，请按局面自然分配功能。'
+export const DEDUCE_DRAMA_SYSTEM_PROMPT = '你是剧情推演提议器。基于事实包提出候选剧情走向，输出 JSON：{"proposals":[{"text":"一句话走向","refs":["涉及的已有实体名"],"function":"推进|转折|揭示|压制|缓冲|铺垫|人物","cost":"这一步要付出的代价，没有就空串","reveals":["已埋悬念的 id 或名字（仅揭示/铺垫用）"]}]}。refs 只能引用事实包里存在的实体；function 必须从给定枚举里单选；reveals 只能指向事实包里已存在的悬念条目。本拍功能配方段：下方「本拍功能配方」由近五拍功能分布算出，只是建议权重，不强制、不替作者选，请按局面自然分配功能。OS-270 考据纪律：简报「考据段」只给命中文档与引用（[来源：文档名]），不是可转述的答案——官礼/考据类场景的 ✦ 候选须在文本内带【考据：文档名】来源徽章，只写有出处的说法；简报标「无考据」时须写「（无考据）」，不许凭记忆补考据。'
 
 /** 台面五种戏剧功能（词表唯一真源在 fact.domain；句柄没给时退回同一枚举字面量）。 */
 export function dramaticFunctions() {
@@ -215,11 +350,13 @@ export function recentFunctionRecipe(log = [], options = {}) {
  * P-WIRE：简报只给 POV 此刻可用的东西（sceneContext），不给整本世界书的目录。
  * OS-268 提议器 v2：schema 扩 function/cost/reveals；拒收规则（function 不在枚举、
  * reveals 指向不存在的 hypothesis、refs 含未知实体）拒收该条并留痕（reason 进 rejected）。 */
-export async function dramaCandidates({ state, pov, llmPort, seedPrompt, limit = 2, sceneContext = null, known = null, aliasIndex = null } = {}) {
+export async function dramaCandidates({ state, pov, llmPort, seedPrompt, limit = 2, sceneContext = null, known = null, aliasIndex = null, root = '' } = {}) {
   if (!llmPort || typeof llmPort.complete !== 'function') return { candidates: [], rejected: [] }
   if (state.aiActionsLeft <= 0) return { candidates: [], rejected: [] }
   const hooks = (sceneContext?.openHypotheses ?? [])
-  const brief = JSON.stringify({
+  // OS-270：考据段经端点分派取「命中文档段＋引用」；不可用照常出 ✦，只是带「无考据」标注。
+  const research = await researchSectionOf({ root, sceneContext, seedPrompt })
+  const factPack = {
     pov,
     round: state.round,
     // P-WIRE：简报里给的是「POV 此刻可用的东西」，不是整个世界的目录。
@@ -236,16 +373,19 @@ export async function dramaCandidates({ state, pov, llmPort, seedPrompt, limit =
       ? { fixedEndpoints: state.replayEndpoints.slice(0, 6).map((item) => `第${item.round ?? '?'}拍：${item.text}`) }
       : {}),
     recentEvents: state.log.filter((l) => l.kind === 'settle').slice(-3).map((l) => l.text ?? '')
-  })
+  }
+  // 预算：先砍考据段，factPack 完整保留（fact 素材优先级高于外部考据）。
+  const composed = composeBrief({ factPack, research })
+  const brief = JSON.stringify(composed.brief)
   const spend = spendAi(state, 1)
-  if (spend === 0) return { candidates: [], rejected: [] }
+  if (spend === 0) return { candidates: [], rejected: [], research }
   try {
     const answer = await llmPort.complete({
-      system: DEDUCE_DRAMA_SYSTEM_PROMPT + '最多 ' + limit + ' 条。' + (seedPrompt ? `\n锚定：${seedPrompt}` : '') + `\n本拍功能配方：${recipeText(state.functionRecipe)}\n事实包简报：${brief}`,
+      system: DEDUCE_DRAMA_SYSTEM_PROMPT + '最多 ' + limit + ' 条。' + (seedPrompt ? `\n锚定：${seedPrompt}` : '') + `\n本拍功能配方：${recipeText(state.functionRecipe)}\n事实包简报：${brief}` + (research?.note ? `\n考据状态：${research.note}` : ''),
       maxTokens: 500
     })
     const match = /\{[\s\S]*\}/.exec(String(answer?.text ?? ''))
-    if (!match) return { candidates: [], rejected: [] }
+    if (!match) return { candidates: [], rejected: [], research }
     const parsed = JSON.parse(match[0])
     // spendAi 已扣预算：模型调用之后才判预算只在调用前有意义，这里不再二次扣。
     // OS-268：不先按 limit 切——被拒收的条目不占名额，合格条数到达 limit 才停（坏条目不能挤掉好条目）。
@@ -311,9 +451,10 @@ export async function dramaCandidates({ state, pov, llmPort, seedPrompt, limit =
         characterDelta: item?.characterDelta
       }))
     }
-    return { candidates, rejected }
+    return { candidates, rejected, research, brief: composed }
   } catch {
-    return { candidates: [], rejected: [] } // 失败隔离：戏剧层缺席不阻塞必然/命运
+    // 失败隔离：戏剧层缺席不阻塞必然/命运；考据状态照回，便于如实标「无考据」。
+    return { candidates: [], rejected: [], research }
   }
 }
 
@@ -329,7 +470,7 @@ export async function dramaCandidates({ state, pov, llmPort, seedPrompt, limit =
  * OS-268：每一次筛落都写 state.log（kind='screen-rejected'，tier=world|pov，≤8／拍）——
  * 这就是 factGraph ghost 边的生产数据源；被筛候选只留文本与理由，不留推演展开。
  */
-export async function generateCandidates({ entries, state, pov, llmPort, seed = 1, seedPrompt, sceneContext = null, rules = defaultRules } = {}) {
+export async function generateCandidates({ entries, state, pov, llmPort, seed = 1, seedPrompt, sceneContext = null, rules = defaultRules, root = '' } = {}) {
   const normalized = normalizeDeduceRules(rules)
   const known = knownNames(entries)
   const aliasIndex = getFact().createAliasIndex(Array.isArray(entries) ? entries : [])
@@ -338,7 +479,7 @@ export async function generateCandidates({ entries, state, pov, llmPort, seed = 
   const rng = mulberry32(seed)
   const drama = await dramaCandidates({
     state, pov, llmPort, seedPrompt, sceneContext: context, limit: normalized.limits.drama,
-    known, aliasIndex
+    known, aliasIndex, root
   })
   // 提议器自身拒收的条目：拒收即留痕（world 档，理由由拒收规则给出）。
   for (const item of Array.isArray(drama.rejected) ? drama.rejected : []) {
@@ -381,5 +522,5 @@ export async function generateCandidates({ entries, state, pov, llmPort, seed = 
     if (!picked.some((x) => x.text === extra[0].text)) picked.push(extra[0])
     else break
   }
-  return { candidates: picked.slice(0, normalized.limits.mixed), rng, sceneContext: context }
+  return { candidates: picked.slice(0, normalized.limits.mixed), rng, sceneContext: context, research: drama.research ?? null }
 }

@@ -288,7 +288,7 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     // 自己返回空数组，必然/命运两层照常跑，推演永远不被模型不可用卡死）。
     // OS-93：seedPrompt＝玩家选的开头（剧情骨架段）——戏剧候选围绕它锚定。
     turn = await presentTurn({
-      state, entries, pov: pov || state.pov || null, seed: useSeed,
+      state, entries, root, pov: pov || state.pov || null, seed: useSeed,
       ...(seedPrompt ? { seedPrompt } : {}), ...(safeLlmPort ? { llmPort: safeLlmPort } : {}), rules: normalizedRules,
       // OS-268：功能配方占位——本单只是透传字段，273 才自动算。
       ...(functionRecipe && typeof functionRecipe === 'object' ? { functionRecipe } : {})
@@ -342,6 +342,8 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     round: state.round ?? 0,
     sceneCard: turn.sceneCard ?? null,
     candidates: mappedCandidates,
+    // OS-270：知识库不可用/未接入时如实带出，前端据此标「无考据」，不靠模型回显。
+    research: turn.research ? { status: turn.research.status, note: turn.research.note || '', items: turn.research.items || [], error: turn.research.error || null } : null,
     tension: turn.tension ?? null
   }
   // OS-268：本拍被筛候选留痕（state.log 里 kind='screen-rejected'）原样带出，
@@ -367,6 +369,8 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     seed: useSeed,
     sceneCard: turn.sceneCard,
     candidates: mappedCandidates,
+    // OS-270：生产链研究状态（前端据此标「无考据」，不靠模型回显）。
+    research: state.lastTurn?.research ?? null,
     tension: turn.tension ?? null,
     fronts: summarizeFronts(state.fronts),
     budget: { used: state.aiSpent ?? 0, max: state.budgetMax ?? 8 },

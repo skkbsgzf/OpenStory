@@ -1,5 +1,6 @@
 /**
- * 备课包 v1（OS-265）：写第 N 章之前的**有界上下文**——大纲格＋世界书格＋前情格。
+ * 备课包 v2（OS-265 三格＋OS-270 知识格）：写第 N 章之前的**有界上下文**——
+ * 大纲格＋世界书格＋前情格＋知识格。
  *
  * 设计口径（工单 OS-265 / 计划 §四）：
  *   · 大纲格：`正文/大纲/part-NN.md` 的 `## 第N章` 一节（OS-260 文件布局，100 章一片），全量不裁；
@@ -20,7 +21,10 @@
  *     （S2.1 静态边界门禁无白名单：跨模块 import 一律红）。
  *   · 大纲/世界书路径先过 `resolveInsideRoot` 做库根内校验；它挡 `..`/绝对路径/`.openstory`，
  *     **不解析符号链接或 Windows junction**（既有读侧共同缺口，见 LIMITATIONS）。
- *   · 不写盘、不建缓存——备课包是可重算的纯投影。
+ *   · 备课包本体不落盘（可重算纯投影）；仅知识格的问答结果按「章 hash＋问题」落
+ *     `.openstory/drafts/knowledge/`（OS-270 决策 10），正文变即失效并重问；
+ *   · 知识格经宿主工具袋 `invokeEndpoint`（内部 `handlerFor('knowledgeAsk', root)`）
+ *     分派端点，不 import knowledge-base 模块内部，也不 import 任何宿主实现；
  *   · 事实只读经 `fact.store` 能力句柄（activate 时注入），不自己拼 `故事源/` 路径。
  *
  * 世界书语义对齐：世界书工作面没有对外能力句柄，跨模块静态 import 被 S2.1 禁止，
@@ -31,10 +35,12 @@
  * 反例测试（`test/os265Compose.test.mjs`）直接拿 referenceStore 的 `maskCode`／
  * `extractInlineTags` 对本文件导出的同名实现做逐字对照，防止两边语义漂移。
  */
+import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { resolveInsideRoot } from '../../protocol/rootPath.mjs'
 import { namingEntry } from '../../protocol/naming.mjs'
+import { loadDraft, saveDraft } from '../../protocol/libState.mjs'
 
 const PART_SIZE = 100
 const MAX_WORLDBOOK_ENTRIES = 8
@@ -45,20 +51,38 @@ const FACT_DIR = namingEntry('storysource').dir
 const NOTE_EXTENSIONS = Object.freeze(['.md', '.markdown', '.txt'])
 const MAX_SCAN_DEPTH = 4
 const MAX_EVENT_LABEL = 40
+// OS-270：知识格独立预算——最多 2 问、每格 ≤1200 字；超限裁剪并记 clipped（照 trimNote 口径）。
+const MAX_KNOWLEDGE_QUESTIONS = 2
+const MAX_KNOWLEDGE_CHARS = 1200
+/** 与 OS-264 问答草稿同一目录（`.openstory/drafts/knowledge/`），不另起模块名。 */
+const KNOWLEDGE_DRAFT_MODULE = 'knowledge-base'
+/** 考据标记：世界书 frontmatter `research: true`、tags/别名命中，或大纲点名这些词。 */
+const RESEARCH_TAGS = Object.freeze(['考据', '官礼', '礼制', '典故', '形制', '官职', '礼仪'])
 
 /** 格子预算（只读快照；工单决策 13：超限裁剪不报错，但裁剪要记账）。 */
 export const COMPOSE_BUDGET = Object.freeze({
   outline: Object.freeze({ maxChars: null, note: '大纲节全量' }),
   worldbook: Object.freeze({ maxEntries: MAX_WORLDBOOK_ENTRIES }),
   recap: Object.freeze({ maxChars: MAX_RECAP_CHARS }),
-  knowledge: Object.freeze({ enabled: false, note: '知识格留位给 OS-270' })
+  knowledge: Object.freeze({
+    maxQuestions: MAX_KNOWLEDGE_QUESTIONS,
+    maxChars: MAX_KNOWLEDGE_CHARS,
+    note: '知识格 ≤2 问；本地词面匹配抽概念；结果按章 hash＋问题缓存'
+  })
 })
 
 let handles = null
 
-/** 装载期注入：fact.store 句柄（只经能力句柄取事实链，不静态 import fact 实现）。 */
-export function setComposeHandles({ store } = {}) {
-  handles = Object.freeze({ store: store ?? null })
+/**
+ * 装载期注入：fact.store 句柄（只经能力句柄取事实链）；ask 是「经 handlerFor 分派
+ * knowledgeAsk」的宿主适配（prose/index.mjs 从 context.host.invokeEndpoint 包好后注入）。
+ * 未提供的字段保留旧值，便于测试只替换 ask 而不丢 store。
+ */
+export function setComposeHandles({ store, ask } = {}) {
+  handles = Object.freeze({
+    store: store === undefined ? handles?.store ?? null : store ?? null,
+    ask: ask === undefined ? handles?.ask ?? null : ask ?? null
+  })
 }
 
 function text(value) {
@@ -277,11 +301,17 @@ async function scanWorldbookNotes(root) {
       : 0
     // 标签＝frontmatter ∪ 行内（先掩码，代码示例里的 #tag 不算）。
     const tags = [...new Set([...frontmatterTags(data.tags ?? data.tag), ...extractInlineTagsLocal(body)])]
+    // OS-270：概念抽取的召回用条目名＋别名；考据标记让官礼/考据类场景优先问考据。
+    const aliases = [...new Set(frontmatterTags(data.aliases ?? data.alias).filter(Boolean))]
+    const research = data.research === true || text(data.research).trim().toLowerCase() === 'true'
+      || tags.some((tag) => RESEARCH_TAGS.includes(tag))
     notes.push({
       path: `${WORLDBOOK_DIR}/${rel}`,
       rel,
       title: titleOf(data, body, rel),
+      aliases,
       tags,
+      research,
       firstChapter,
       isTagNote: text(data.kind).trim().toLowerCase() === 'tag',
       links: extractWikiLinksLocal(body),
@@ -588,6 +618,194 @@ function buildRecap(store, bookId, entries, chapter) {
   }
 }
 
+/* ---------- 知识格（OS-270）：本地抽概念 → ≤2 问 → 端点分派问答 → 按章 hash 缓存 ---------- */
+
+/**
+ * 概念抽取：本地词面匹配——世界书条目名（＋别名）对大纲文本做 indexOf，不调模型。
+ * 命中按大纲出现次序排；同名条目只留一条（问什么是确定性规则，测试逐字钉住）。
+ */
+export function extractKnowledgeConcepts({ outlineText = '', notes = [] } = {}) {
+  const outline = text(outlineText)
+  const out = []
+  const seen = new Set()
+  for (const note of (Array.isArray(notes) ? notes : [])) {
+    if (!note || note.isTagNote) continue
+    const names = [note.title, ...(Array.isArray(note.aliases) ? note.aliases : [])]
+      .map((name) => text(name).trim()).filter(Boolean)
+    let hit = null
+    for (const name of names) {
+      const at = outline.indexOf(name)
+      // 别名命中也算这个概念，但对外一律回条目标题（规范名），不让别名另起一个概念。
+      if (at >= 0) { hit = { name: text(note.title).trim() || name, at }; break }
+    }
+    if (!hit || seen.has(hit.name)) continue
+    seen.add(hit.name)
+    out.push({ name: hit.name, at: hit.at, research: Boolean(note.research), path: text(note.path) })
+  }
+  return out.sort((left, right) => left.at - right.at || left.name.localeCompare(right.name, 'zh-Hans-CN'))
+}
+
+/**
+ * 问什么（写死的确定性规则）：
+ *   ① 命中的考据条目（或大纲点名考据词时的首个命中条目）→ 问形制/礼制/典故；
+ *   ② 其余命中条目 → 问典籍记载与来历；
+ *   ③ 无标记但命中多于 3 条 → 前后各半各问一问；
+ *   ④ 命中 0 条 → 0 问（知识格空态，如实标注，不编问题）。
+ * 两问上限由 MAX_KNOWLEDGE_QUESTIONS 截死；超限裁剪记账由 clipped 反映。
+ */
+export function buildKnowledgeQuestions({ outlineText = '', notes = [] } = {}) {
+  const outline = text(outlineText)
+  const concepts = extractKnowledgeConcepts({ outlineText: outline, notes })
+  const outlineResearch = RESEARCH_TAGS.some((word) => outline.includes(word))
+  const marked = concepts.filter((item) => item.research)
+  // 考据条目优先；大纲点名考据词但没有标记条目时，让第一个命中概念占考据问，
+  // 余下的仍走来历问——两问各问各的，不把全部概念挤进一问。
+  const first = marked.length ? marked
+    : outlineResearch ? concepts.slice(0, concepts.length > 1 ? 1 : concepts.length) : []
+  const second = concepts.filter((item) => !first.includes(item))
+  const namesOf = (list) => list.slice(0, 3).map((item) => item.name).join('、')
+  const questions = []
+  if (first.length) questions.push(`${namesOf(first)}的形制、礼制与典故有什么考据？`)
+  if (second.length) questions.push(`${namesOf(second)}在典籍中有什么记载与来历？`)
+  if (!questions.length && concepts.length > 3) {
+    const half = Math.ceil(concepts.length / 2)
+    questions.push(`${namesOf(concepts.slice(0, half))}在典籍中有什么记载与来历？`)
+    questions.push(`${namesOf(concepts.slice(half))}的形制、礼制与典故有什么考据？`)
+  }
+  return {
+    questions: questions.slice(0, MAX_KNOWLEDGE_QUESTIONS),
+    concepts: concepts.map((item) => item.name),
+    research: first.length > 0 || outlineResearch
+  }
+}
+
+/** 章 hash：正文（大纲节）变即失效——hash 不入缓存键就一定会读到旧答案。 */
+function knowledgeHashOf({ chapter, view, outlineText, concepts }) {
+  return createHash('sha256').update(JSON.stringify({
+    chapter, view, outline: text(outlineText), concepts
+  })).digest('hex')
+}
+
+/**
+ * 单问：先按「章 hash＋问题」读草稿；命中且 contentHash 一致才复用（不重调 ask）。
+ * 正文变了 hash 就变，旧草稿一律不认，重新问并覆盖；失败不落缓存，下次仍可重试。
+ */
+async function askWithCache({ root, chapter, view, question, contentHash, ask }) {
+  const questionHash = createHash('sha256').update(question).digest('hex').slice(0, 12)
+  const id = `compose-${chapter}-${contentHash.slice(0, 16)}-${questionHash}`
+  const loaded = await loadDraft(root, KNOWLEDGE_DRAFT_MODULE, id)
+  if (loaded?.ok && loaded.draft?.meta?.compose === true && loaded.draft.meta.contentHash === contentHash) {
+    const meta = loaded.draft.meta
+    return {
+      hit: true,
+      result: {
+        ok: true,
+        answer: text(loaded.draft.text),
+        citations: Array.isArray(meta.citations) ? meta.citations : [],
+        evidence: Array.isArray(meta.evidence) ? meta.evidence : [],
+        libraries: Array.isArray(meta.libraries) ? meta.libraries : [],
+        noEvidence: meta.noEvidence === true,
+        diagnostics: []
+      }
+    }
+  }
+  if (typeof ask !== 'function') {
+    return { hit: false, result: { ok: false, code: 'KNOWLEDGE_UNAVAILABLE', message: '知识库端点未接入（知识格回空态）' } }
+  }
+  let result
+  try {
+    result = await ask(root, { query: question, scope: 'global', wait: true })
+  } catch (error) {
+    result = { ok: false, code: text(error?.code) || 'PLUGIN_DEGRADED', message: text(error?.message || error) }
+  }
+  if (result?.ok) {
+    // 写盘失败不吞答案：知识格照常返回，下次因无缓存会重问（如实、可重试）。
+    await saveDraft(root, {
+      module: KNOWLEDGE_DRAFT_MODULE,
+      id,
+      text: text(result.answer),
+      meta: {
+        compose: true, chapter, view, contentHash, question,
+        citations: Array.isArray(result.citations) ? result.citations : [],
+        evidence: Array.isArray(result.evidence) ? result.evidence : [],
+        libraries: Array.isArray(result.libraries) ? result.libraries : [],
+        noEvidence: result.noEvidence === true
+      }
+    })
+  }
+  return { hit: false, result }
+}
+
+/** 知识格独立预算：超限先截断最后一条并记账，不报错、不跨格共享预算。 */
+function budgetKnowledge(items, maxChars) {
+  const kept = []
+  let total = 0
+  let clipped = false
+  for (const item of items) {
+    const line = `${item.question}\n${item.answer}`
+    const add = (kept.length ? 1 : 0) + line.length
+    if (total + add <= maxChars) {
+      kept.push(item)
+      total += add
+      continue
+    }
+    clipped = true
+    const separator = kept.length ? 1 : 0
+    const questionCost = text(item.question).length + 1
+    const remain = maxChars - total - separator - questionCost
+    if (remain > 24 && text(item.answer).length > 24) {
+      kept.push({ ...item, answer: `${text(item.answer).slice(0, remain - 1)}…` })
+    }
+    break
+  }
+  return {
+    items: kept,
+    chars: kept.map((item) => `${item.question}\n${item.answer}`).join('\n').length,
+    clipped
+  }
+}
+
+async function buildKnowledge({ root, chapter, view, outlineText, notes, ask }) {
+  const { questions, concepts, research } = buildKnowledgeQuestions({ outlineText, notes })
+  const contentHash = knowledgeHashOf({ chapter, view, outlineText, concepts })
+  const base = {
+    enabled: true, questions, concepts, research, items: [], count: 0,
+    maxQuestions: MAX_KNOWLEDGE_QUESTIONS, contentHash, chars: 0,
+    clipped: false, degraded: null, error: null, note: null
+  }
+  if (!questions.length) {
+    return { ...base, degraded: 'no-concepts', note: '大纲未点名世界书条目，知识格空态（无概念可问）' }
+  }
+  const items = []
+  let error = null
+  for (const question of questions) {
+    const { result } = await askWithCache({ root, chapter, view, question, contentHash, ask })
+    if (!result?.ok) {
+      error = { code: text(result?.code) || 'PLUGIN_DEGRADED', message: text(result?.message) || '知识库问答失败' }
+      break
+    }
+    items.push({
+      question,
+      answer: text(result.answer),
+      citations: Array.isArray(result.citations) ? result.citations : [],
+      evidence: Array.isArray(result.evidence) ? result.evidence : [],
+      noEvidence: result.noEvidence === true
+    })
+  }
+  const budgeted = budgetKnowledge(items, MAX_KNOWLEDGE_CHARS)
+  if (error) {
+    return {
+      ...base, items: budgeted.items, count: budgeted.items.length, chars: budgeted.chars,
+      clipped: budgeted.clipped, degraded: 'knowledge-unavailable', error,
+      note: `无考据（${error.code}）：${error.message}`
+    }
+  }
+  return {
+    ...base, items: budgeted.items, count: budgeted.items.length, chars: budgeted.chars,
+    clipped: budgeted.clipped || questions.length > MAX_KNOWLEDGE_QUESTIONS
+  }
+}
+
 /* ---------- 入口 ---------- */
 
 /**
@@ -638,11 +856,16 @@ export async function compose({ root, chapter, view, bookId } = {}) {
     view: wantedView
   })
   const { recap, clipped: recapClipped } = buildRecap(store, resolvedBook, entries, chapterNo)
+  const knowledge = await buildKnowledge({
+    root: projectRoot, chapter: chapterNo, view: wantedView,
+    outlineText: outlineResult.outline?.text ?? '', notes, ask: handles?.ask
+  })
 
   const clipped = []
   if (recapClipped) clipped.push('recap')
   if (worldbook.clipped) clipped.push('worldbook')
   if (!outlineResult.outline) clipped.push('outline')
+  if (knowledge.clipped) clipped.push('knowledge')
 
   return {
     ok: true,
@@ -658,12 +881,18 @@ export async function compose({ root, chapter, view, bookId } = {}) {
       filtered: wantedView !== 'author'
     },
     recap,
-    knowledge: null,
+    knowledge,
     budget: {
       outline: { maxChars: null, chars: outlineResult.outline?.chars ?? 0 },
       worldbook: { maxEntries: MAX_WORLDBOOK_ENTRIES, count: worldbook.count },
       recap: { maxChars: MAX_RECAP_CHARS, chars: recap.chars },
-      knowledge: { enabled: false, limit: 0 }
+      knowledge: {
+        enabled: true,
+        maxQuestions: MAX_KNOWLEDGE_QUESTIONS,
+        count: knowledge.count,
+        maxChars: MAX_KNOWLEDGE_CHARS,
+        chars: knowledge.chars
+      }
     },
     clipped
   }
