@@ -71,10 +71,22 @@
 2. **没有数据就画空，不许编**：幽灵边、时钟 trace、读者知情节点缺数据时，图上如实标注缺口，不造假节点。
 3. **手连边是写路径**：必须走 `factFileStore.writeFactFile`，不许绕过；成环检测在前端与后端各做一次。
 
+## 后端部分验收记录（2026-12-03，先于前端交付）
+
+**交付物**：`deduce.factGraphState` 只读能力（fronts 原样透出 clocks/trace/fromHypothesis/status/resolvedAtRound）；`GET /api/fact/graph`（graph/validation/metrics:null/bookId，多书未指定 bookId 报 INVALID_ENTRY 带归一书名）；MCP `openstory_fact_graph`（70→71）；顺手修 `summarizeFronts` 两个读错字段的既有 bug（`value/max` 恒 0/6、`resolved` 读不存在的 `front.resolved`）＋补 `filled` 布尔。
+
+**两轮复核**：第一轮判需返工（P1 bookId/文件名错配 → 静默空图；P2 `limit:5000` 全局截断静默丢书）；返工后第二轮判**可放行**——错配文件自动归一、别名查询返回同一本书、5005+10 两书全量不再丢、整块 deepEqual 入测试、契约 errors 补 `NOT_FOUND`/`PLUGIN_DEGRADED`、速查表与 handler 注释同步。
+
+**监督线裁定（复核留的两个小项）**：① 旧侧栏 `filled` 布尔语义接受（遗留视图，SVG 视图会画真实压力条）；② 零条目书回 ok:true 空图（与 compose 口径一致，响应真实不伪造）。
+
+**范围扩展（监督线批准）**：`tools/acceptance/moduleCoverage.mjs` 宿主白名单补 `factGraphGet`（归「fact 共享读」组，因果图是共享读不属于单一工作面；不登记则归属门禁必红，立单漏项）。
+
+**后端门禁**：单测 1218 例 1215 过／3 跳过／0 挂；验收 33／0／0；数字锚（端点 144、app.js 9118）／架构／架构图／CI 结构一致；隔离 E2E 全绿。
+
 ## 施工回报
 
-（编排器归档）
+（编排器归档——后端部分见上；SVG 视图施工时归档于此）
 
 ## 验收记录
 
-（监督线填）
+（监督线填——后端已验收，整单在前端交付后闭单）
