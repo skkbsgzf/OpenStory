@@ -1,0 +1,80 @@
+# OS-266 · 因果图视图（章 × 线头泳道 DAG）
+
+| 项 | 值 |
+|---|---|
+| 批次 | OS-263～277（W3） |
+| 依赖 | **OS-275（已交付）、OS-263（已交付）**；OS-277 只影响「水浒出图有边」这条验收（可用 263 夹具开发） |
+| 允许改动范围 | `public/views/**`（新渲染件＋`storySourceViews.mjs`/`storySourceController.mjs`）、`public/index.html`、`public/app.js`（只减不增）、`public/views/registry.mjs`（如需）、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`src/host/mcp.mjs`（仅加 `openstory_fact_graph`）、`src/protocol/mcpToolSemantics.mjs`、`src/modules/deduce/{deduceEngine.mjs,deduceCapability.mjs}`（**隐藏缺口 1：扩只读 `deduce.factGraphState`**）、`skills/build-project/SKILL.md`、`docs/mcp/**`、`docs/DEMO.md`、`test/helpers/pageMatrix.mjs`、`tools/plugin-test/ui.mjs`；默认附带面见计划 §三 |
+| 风险 | 中高（新视图 + 手连边写路径） |
+| 状态 | 施工中 |
+| 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-266」、§二 隐藏缺口 1；§一 决策 20／21 |
+
+## 三件必须知道的事（监督线核实，不要再改）
+
+1. **`buildFactGraph` 投影侧已完整**（`src/modules/deduce/engine/factGraph.mjs:206-240`）：时钟节点读 `fronts[].clocks.impending`、`fronts[].trace`、`fronts[].fromHypothesis`。**问题是生产侧没人喂这些**——`deduceEngine.mjs:363-372` 的 `summarizeFronts` 只回 `{id,name,value,max,resolved}`，把 `clocks`／`trace`／`fromHypothesis` 全丢了；且 `value`／`max` 读的是不存在的顶层字段，实际恒 `0/6`。
+2. **故事源页已经有「看结构 · 因果」入口**（OS-275 交付的占位，`storySourceViews.mjs:128-140`）。本单是填这个占位，不是新建页签。
+3. **幽灵边（ghost）本单**只能画空**：`candidates.mjs:73-79` 的 `screen()` 只静默过滤，不落 `screen-rejected` 记录。数据源归 OS-268。**不要伪造**——没数据就画空，并在图上如实标注「被筛候选需要先跑推演」。
+
+## 任务
+
+### 一、后端：扩 `deduce.factGraphState` 只读能力（隐藏缺口 1）
+
+- `src/modules/deduce/deduceEngine.mjs`：新增 `readFactGraphState({ root, bookId })`，返回 `{ ok, entries, fronts, session }`——`fronts` 要**原样透出** `clocks`／`trace`／`fromHypothesis`／`status`／`resolvedAtRound`（不是 `summarizeFronts` 的五字段）。
+- `src/modules/deduce/deduceCapability.mjs`：把 `readFactGraphState` 加进 `deduce.engine@1` 的能力面。
+- **注意**：`summarizeFronts` 的 `value`/`max` 读错字段是个既有 bug，顺手修（改读 `clocks.impending.value` / `.max`），但要确认既有消费方（`deduceEngine.mjs:236`、`:330` 的返回）不会被改坏。
+
+### 二、后端：端点与 MCP
+
+- `GET /api/fact/graph`（fact 域契约 + handler）：query `root`、`bookId?`；内部经 `resolveDeduceCapability` 取 `readFactGraphState` + `buildFactGraph` + `validateFactGraph`，返回 `{ ok, graph, validation, metrics: null, bookId }`。
+  - **`metrics: null` 是给 OS-274 留的占位**，别删。
+  - bookId 未指定且库内多书 → 与 compose 同口径报 `INVALID_ENTRY` 并列书名。
+- MCP `openstory_fact_graph`（工具数 70 → 71），只读。
+
+### 三、前端：SVG 泳道 DAG
+
+新建渲染件（`public/views/causalGraphViews.mjs` 或并入 `storySourceViews.mjs`，你定）。
+
+- **主布局＝章 × 线头泳道图**（确定性，同一份数据位置恒定）：横轴＝章（叙事时间），纵轴＝线头（未收悬念／活跃前线／脉络）；边从左向右；**伏笔的种与收是一道横跨多章的弧**，未收的右端虚线接「？」；时钟是泳道顶部压力条（格子数＝`max`，`value` 格点亮）。
+- **第二布局＝因果分层**（按 `causes` 层级分列）；两布局切换用位移动画；**动了位置的就是倒叙/闪回**。
+- 节点卡片：事件名（截断）＋功能色条（读 `function`，无则灰）＋来源徽章（▮⚙✦，读事件来源）。边三色。
+- **窗口而非全图**：默认当前章 ±2 章；顶部缩略条可跳；选中节点高亮上下游、其余降到 15% 透明；点空白复位。
+- **写作前沿线**：已写区在左、未来区斜线底纹在右，中间一条竖虚线。
+- **手连边＝点 A → 点 B 两步**：点第一个进连线态（高亮、其余淡出、顶部提示条），点第二个成边；Esc 取消；键盘可达（Tab 到节点、Enter 起连/确认）；成环时第二个节点抖动＋行内提示，不弹窗。删除边同理。**经 fact 写通道**（`writeFactFile`）＋`recordChange`。
+- **窄面板**：≤675px 退化为「当前章因果卡片」（每事件一张卡，列上游三条、下游三条）；画布横向可滚。
+- **SVG + CSS 令牌，零依赖**：不用 canvas、不用 ECharts、不改 `public/graph.mjs`。规模口径 ≤500 节点／≤800 边。
+
+### 四、故事源页
+
+- 填 OS-275 留的「因果」占位；形态 id 用 `causal`（已被 `storySourceViews.mjs` 接受）。
+- 页面矩阵加 `storysource-causal` 页（三档视口）。
+
+## 不做
+
+不画幽灵边真实数据（OS-268 产）；不做反事实游览与设计板（OS-272）；不做叙事顺序自动规划；不改 `public/graph.mjs`；不引 d3／DAGre；不做「出版级」美化。
+
+## 验收点
+
+1. **用 OS-263 的夹具**（`test/fixtures/test001-five-beats.json`）能出图：事件节点、时钟链（毒宴 0/3→3/3）、悬空悬念、四类边；**不依赖水浒样本**。
+2. **时钟压力条有真实数据**：`readFactGraphState` 透出的 `fronts[].clocks.impending` 与 `trace` 能驱动压力条与走格边；构造一条带 `trace` 的会话断言链显示正确（不是恒 0/6）。
+3. 两布局可切、有位移动画（用 `prefers-reduced-motion` 降级）。
+4. **手连边落账**：点 A 点 B 后 fact 条目多出 `causes`，`.history` 有备份、`recordChange` 有日志；成环被拒且不写盘。
+5. 675px／420px 退化形态可用，无横向溢出。
+6. MCP 71 工具；`openstory_fact_graph` 真调用返回 `{graph, validation, metrics:null}`。
+7. 页面矩阵全绿（含新增 `storysource-causal`）。
+8. 硬门禁全绿；`app.js` 净减或持平。
+
+## 纪律
+
+以 [`COMMON-RULES.md`](COMMON-RULES.md) 与 [`DISPATCH-RULES.md`](DISPATCH-RULES.md) 为准。本单补充三条：
+
+1. **SVG 位置必须确定性**：同一份数据两次渲染，节点坐标必须完全相同（测试断言）。力导向每次重排会让作者记不住位置——这是本单的设计前提。
+2. **没有数据就画空，不许编**：幽灵边、时钟 trace、读者知情节点缺数据时，图上如实标注缺口，不造假节点。
+3. **手连边是写路径**：必须走 `factFileStore.writeFactFile`，不许绕过；成环检测在前端与后端各做一次。
+
+## 施工回报
+
+（编排器归档）
+
+## 验收记录
+
+（监督线填）
