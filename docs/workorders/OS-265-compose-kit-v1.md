@@ -64,4 +64,33 @@
 
 ## 验收记录
 
-（监督线填）
+监督线 2026-12-03，对八条验收点逐条给结论：
+
+| # | 验收点 | 结论 | 证据 |
+|---|---|---|---|
+| 1 | 水浒第 5 章 `view=writer` 三格在预算内；`clipped[]` 与实际相符 | **通过** | `test/os265Compose.test.mjs` 端到端；三格独立预算 |
+| 2 | `view=author` 世界书条目 ≥ `view=writer` | **通过** | 两轮返工后不变量改为 **author ⊇ writer（按 path）**；原反例 writer 8/author 1 → 修复后 writer 4 / author 8；500 组随机夹具属性测试 0 失败 |
+| 3 | 无 enrich 产物时 `degraded='no-enrich'` 并用事件兜底 | **通过** | 端到端用例；另新增 `no-summary`（有 wiki 但 N 前无摘要） |
+| 4 | 第 N 章无大纲节时 `outline:null`，其余两格照常 | **通过** | 端到端用例 |
+| 5 | 测试经过生产处理器 | **通过** | 20 例中 8 例走真实 `GET /api/compose`（临时 daemon＋临时 `LOCALAPPDATA`） |
+| 6 | 能力经 `context.resolve('prose.compose')` 取到 | **通过** | `chapters/index.mjs:11`；能力图与独立激活门禁照过 |
+| 7 | MCP 70 工具；语义表与技能声明同步；文档同步 | **通过** | 70 工具；`mcpToolSemantics`、`build-project`、`docs/mcp/*`、速查表已同步 |
+| 8 | 范围与硬门禁 | **通过** | 单测 1173 例 1170 过／3 跳过／0 挂；验收 33／0／0；数字锚／架构／架构图／CI 结构一致；隔离 E2E 全绿 |
+
+**监督线补修的四处（复核第二轮点名，均配反例测试）**
+
+| 项 | 问题 | 修法 |
+|---|---|---|
+| P1 | `listBookIds` 把旧库旁路档（`拆解汇总.json`／`拆解索引.json`）、同名目录、点开头隐藏档当成书 → 只有一本真书的老库直接报「多书」 | 改 `readdir({withFileTypes})` 只收真实文件；排除旁路档与点开头档；规则与 `fact/books.mjs` 的 `isFactBookFileName` 等价（跨模块不可 import，靠反例测试钉死） |
+| P1 | 多章条目（`provenance.chapters:[2,4]`）按最小章归位后把第 4 章事件拼进「第 3 章之前」的前情（剧透） | 事件带章号按 `< N` 裁；不带章号且条目跨章时丢弃（宁少不剧透） |
+| P2 | `author` 的 `candidates` 报 author 池、`count` 却含 writer 结果 → 出现 `count 8 / candidates 1` 自相矛盾 | `candidates` 改报 writer ∪ author 的并集 |
+| P3 | 文档缺口：速查表声称 70 行实际 61 行、MCP 描述未提 `no-summary` 与 `bookId`、工单仍写「裁剪顺序」 | 速查表改口径为「常用子集，完整以 tools/list 为准」；MCP 描述补齐；工单改为「三格独立预算」 |
+
+**限制（如实记录）**
+
+1. **世界书语义是等价副本**：worldbook 无能力句柄且 S2.1 禁跨模块 import，compose 内做了等价实现（`maskCode`／行内标签／双链），靠「逐字对照反例测试」防漂移，不是编译期共享。彻底解决需把纯函数下沉 `src/protocol/` 并让两边共用——另开单。
+2. **路径式双链比世界书图谱更宽**：`[[世界书/人物/乙.md]]` 在 compose 能解析、`referenceStore` 图谱不建边。不会漏条目，但「与图谱同口径」的说法不成立。
+3. **大纲节右边界沿用 OS-260**：`## 第1章外传` 会被当成第 1 章（既有缺陷，与 `outlineController.mjs` 同款）。
+4. **每次全量扫描**：compose 无缓存，269／270 的高频调用会放大成本，挂账。
+5. **路径安全不解析符号链接/junction**：与既有读侧共同缺口。
+6. `recap.degraded` 新增 `no-summary` 是契约面可见变化；消费方（269／270）须按「非空字符串」判，不能只匹配 `no-enrich`。
