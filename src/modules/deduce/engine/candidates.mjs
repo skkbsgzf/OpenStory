@@ -13,10 +13,10 @@ import defaultRules from '../../../../suites/deduce-rules/rules.json' with { typ
  * 不是小说叙述体。成书渲染走 turnProse.mjs 的 DEDUCE_PROSE_SYSTEM，
  * 两者绝不共用、绝不拼接（fact-render.test.mjs 断言两常量互不等）。
  *
- * OS-268 提议器 v2：proposals schema 扩 function/cost/reveals；「功能配方」段是占位字段
- * （本拍请求的功能分布），OS-273 才按近 N 拍自动计算并填充。
+ * OS-268 提议器 v2：proposals schema 扩 function/cost/reveals；「功能配方」段 OS-273 起
+ * 由近 N 拍功能分布自动算出，只是建议——不硬限候选数、不替作者选。
  */
-export const DEDUCE_DRAMA_SYSTEM_PROMPT = '你是剧情推演提议器。基于事实包提出候选剧情走向，输出 JSON：{"proposals":[{"text":"一句话走向","refs":["涉及的已有实体名"],"function":"推进|转折|揭示|压制|缓冲|铺垫|人物","cost":"这一步要付出的代价，没有就空串","reveals":["已埋悬念的 id 或名字（仅揭示/铺垫用）"]}]}。refs 只能引用事实包里存在的实体；function 必须从给定枚举里单选；reveals 只能指向事实包里已存在的悬念条目。功能配方：本拍请求的功能分布——本单只是占位字段（后续按近几拍自动计算），请按下方给出的分布建议分配功能。'
+export const DEDUCE_DRAMA_SYSTEM_PROMPT = '你是剧情推演提议器。基于事实包提出候选剧情走向，输出 JSON：{"proposals":[{"text":"一句话走向","refs":["涉及的已有实体名"],"function":"推进|转折|揭示|压制|缓冲|铺垫|人物","cost":"这一步要付出的代价，没有就空串","reveals":["已埋悬念的 id 或名字（仅揭示/铺垫用）"]}]}。refs 只能引用事实包里存在的实体；function 必须从给定枚举里单选；reveals 只能指向事实包里已存在的悬念条目。本拍功能配方段：下方「本拍功能配方」由近五拍功能分布算出，只是建议权重，不强制、不替作者选，请按局面自然分配功能。'
 
 /** 台面五种戏剧功能（词表唯一真源在 fact.domain；句柄没给时退回同一枚举字面量）。 */
 export function dramaticFunctions() {
@@ -163,12 +163,52 @@ export function fateCandidates(state, rng, limit = 1, rules = defaultRules) {
   return out
 }
 
-/** 功能配方段（OS-268 占位字段）：本拍请求的功能分布。空＝不指定。
- *  OS-273 才按近 N 拍功能分布自动算并填进 state.functionRecipe；本单只把它拼进 system prompt。 */
+/** 功能配方段：本拍请求的功能分布。空＝不指定（OS-268 占位，OS-273 起自动算）。 */
 export function recipeText(recipe = {}) {
   const entries = Object.entries(recipe ?? {}).filter(([, weight]) => Number(weight) > 0)
   if (!entries.length) return '（本拍未指定功能配方——按局面自然推进，功能自选）'
   return entries.map(([fn, weight]) => `${fn}×${Number(weight)}`).join('、')
+}
+
+/* ---------- OS-273：节奏调节配方（纯函数；词表只有 OS-268 的七功能枚举） ---------- */
+
+/** 近 N 拍窗口与「同类过密」阈值——常量起步，不落设置页、不持久化。 */
+export const RECIPE_WINDOW = 5
+export const RECIPE_COUNTER_THRESHOLD = 3
+/** 对冲映射只列需要纠偏的两类：连续铺垫过密→转折、压制过久→缓冲。 */
+const RECIPE_COUNTERS = Object.freeze({ 铺垫: '转折', 压制: '缓冲' })
+
+/** 近 N 拍功能分布：喂字符串数组或 settle 日志行（读 item.function），只数枚举内的功能。
+ *  纯函数——不读 state、不碰文件；functions 缺省取 OS-268 的唯一枚举。 */
+export function functionDistribution(recent = [], options = {}) {
+  const window = Number.isInteger(options.window) && options.window > 0 ? options.window : RECIPE_WINDOW
+  const functions = Array.isArray(options.functions) && options.functions.length ? options.functions : dramaticFunctions()
+  const counts = Object.fromEntries(functions.map((fn) => [fn, 0]))
+  for (const item of (Array.isArray(recent) ? recent : []).slice(-window)) {
+    const fn = typeof item === 'string' ? item.trim() : String(item?.function ?? '').trim()
+    if (Object.prototype.hasOwnProperty.call(counts, fn)) counts[fn] += 1
+  }
+  return counts
+}
+
+/** 分布 → 下一拍配方建议：同类 ≥3 推对冲功能（权重 1）；正常分布空对象。
+ *  只是建议——调用方绝不据此过滤候选、不改 limit。 */
+export function computeFunctionRecipe(distribution = {}, options = {}) {
+  const functions = Array.isArray(options.functions) && options.functions.length ? options.functions : dramaticFunctions()
+  const threshold = Number.isInteger(options.threshold) && options.threshold > 0 ? options.threshold : RECIPE_COUNTER_THRESHOLD
+  const recipe = {}
+  for (const [source, target] of Object.entries(RECIPE_COUNTERS)) {
+    // 同源守卫：source 也必须仍在该词表里，否则词表演进后配方会静默失效。
+    if (!functions.includes(source) || !functions.includes(target)) continue
+    if (Number(distribution?.[source] ?? 0) >= threshold) recipe[target] = 1
+  }
+  return recipe
+}
+
+/** 一步到位：日志 → { distribution, recipe }（引擎调用点用；纯函数，直接喂对象即可测）。 */
+export function recentFunctionRecipe(log = [], options = {}) {
+  const distribution = functionDistribution(log, options)
+  return { distribution, recipe: computeFunctionRecipe(distribution, options) }
 }
 
 /** L-戏剧✦：LlmPort 基于事实包提议（proposed——作者选了才转正）。预算耗尽/端口缺失/解析失败→隔离返回空。

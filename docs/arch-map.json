@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-03T19:27:10.955Z",
+  "at": "2026-12-03T20:06:38.831Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -765,6 +765,7 @@
         "test/os266FactGraph.test.mjs",
         "test/os268CandidateAxesScreening.test.mjs",
         "test/os271StructureLintForeshadow.test.mjs",
+        "test/os273RhythmTensionCurve.test.mjs",
         "test/os276EmptyFields.test.mjs"
       ],
       "ui": "n/a",
@@ -869,7 +870,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "15 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "16 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },
@@ -1056,6 +1057,7 @@
         "test/os267FactIncrement.test.mjs",
         "test/os268CandidateAxesScreening.test.mjs",
         "test/os271StructureLintForeshadow.test.mjs",
+        "test/os273RhythmTensionCurve.test.mjs",
         "test/os276EmptyFields.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
         "test/script-fact.test.mjs",
@@ -1163,7 +1165,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "26 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+          "detail": "27 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
         }
       ]
     },

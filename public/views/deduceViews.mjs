@@ -218,6 +218,31 @@ export function deduceWhoChipsHtml(who, { assets = {}, dedAssetUrl, esc } = {}) 
   }).join('')
 }
 
+/** OS-273：节奏配方面板——当前建议＋近 5 拍功能分布小条；无推演数据出空态。
+ *  纯函数：只读局面卡上的 functionRecipe／functionDistribution，不参与候选取舍。 */
+export function deduceRecipeHtml(data, { esc, text } = {}) {
+  const html = esc ?? ((value) => String(value ?? ''))
+  const card = data?.sceneCard
+  if (!card || (!card.functionRecipe && !card.functionDistribution)) {
+    return '<section class="ded-recipe is-empty"><h4>节奏配方</h4><p class="sub">还没有推演数据——开一局后这里显示当前功能建议与近 5 拍分布。</p></section>'
+  }
+  const recipe = card.functionRecipe && typeof card.functionRecipe === 'object' ? card.functionRecipe : {}
+  const dist = card.functionDistribution && typeof card.functionDistribution === 'object' ? card.functionDistribution : {}
+  const advice = Object.entries(recipe).filter(([, weight]) => Number(weight) > 0)
+  const adviceHtml = advice.length
+    ? advice.map(([fn, weight]) => `<span class="ded-recipe-tag" data-function="${html(fn)}" title="只是建议，不强制">${html(fn)} ×${html(weight)}</span>`).join('')
+    : '<span class="sub">本拍无纠偏建议——按局面自然推进</span>'
+  const bars = Object.entries(dist).filter(([, count]) => Number(count) > 0)
+  const max = Math.max(1, ...bars.map(([, count]) => Number(count) || 0))
+  const barsHtml = bars.length
+    ? bars.map(([fn, count]) => `<span class="ded-recipe-bar" data-function="${html(fn)}" title="${html(fn)} ${html(count)} 拍"><i style="width:${Math.round((Number(count) / max) * 100)}%"></i><b>${html(fn)}</b><em>${html(count)}</em></span>`).join('')
+    : '<span class="sub">还没有已结算的拍</span>'
+  return `<section class="ded-recipe"><h4>节奏配方 <span class="sub">近 5 拍功能分布 · 只是建议</span></h4>
+    <div class="ded-recipe-advice">${adviceHtml}</div>
+    <div class="ded-recipe-bars">${barsHtml}</div>
+  </section>`
+}
+
 /** 待决回合：流末候选（必然/戏剧/眼前）＋否决。候选为空时从局面推三条确定性分支。
  *  OS-268：候选卡显示功能徽标（推进/转折/揭示/压制/缓冲/铺垫/人物）与代价；
  *  本拍被筛候选（screenRejected）跟在候选下面如实列出档位与理由——幽灵边在界面侧的即时视图。 */
@@ -289,6 +314,7 @@ export function deducePendingHtml(data, { engine = {}, esc, text, whoChipsHtml }
     <p class="fl-prompt">轮到你了——选一条走向，或在下面说你自己的动作</p>
     ${busyNote}
     ${optRows || (engine.busy || engine.turnBusy ? '' : '<p class="fl-no-cand">这一拍没有候选——事实包不够（世界观／角色／剧情条目太少）或预算用尽。点下方自己写一拍，或去设置里重掷。</p>')}
+    ${deduceRecipeHtml(data, { esc: html, text: asText })}
     ${rejectedHtml}
   </section>`
 }

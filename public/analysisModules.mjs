@@ -427,35 +427,91 @@ async function runChapterEditorial(context = {}) {
  * 数据源＝storySource 的 stats.charts.curve（张力×事件密度），这里只挑峰、给结论。
  */
 
-function plotCurveRun({ layout } = {}) {
-  const curve = listOf(layout?.stats?.charts?.curve)
-  if (!curve.length) return { empty: true, chapters: 0, points: [], peaks: [], densest: [], avgTension: 0, maxTension: 0, totalEvents: 0 }
-  const peaks = [...curve].sort((left, right) => right.tension - left.tension).slice(0, 3)
-  const densest = [...curve].sort((left, right) => right.density - left.density).slice(0, 3)
-  const totalEvents = sumOf(curve, (point) => point.density)
+/** 张力来源图例：按章拼接的连续区段，标明推演区／文本区／混合，接缝不产生 NaN。 */
+const CURVE_SOURCE_LABEL = { deduce: '推演区', text: '文本区', mixed: '混合' }
+
+function curveSegments(points) {
+  const segments = []
+  for (const point of points) {
+    const source = point.source === 'deduce' || point.source === 'mixed' || point.source === 'text' ? point.source : 'text'
+    const last = segments[segments.length - 1]
+    if (last && last.source === source && last.to === num(point.chapter) - 1) last.to = num(point.chapter)
+    else segments.push({ from: num(point.chapter), to: num(point.chapter), source })
+  }
+  return segments
+}
+
+/** OS-273：剧情曲线接 fronts 时钟数据（graph.tensionCurve，服务端用引擎纯函数投影）。
+ *  有推演数据用 clock 张力；没开的章回退文本情绪；两者都有＝混合，按章拼接。 */
+async function plotCurveRun(context = {}) {
+  const { layout } = context
+  const textCurve = listOf(layout?.stats?.charts?.curve)
+  const graph = await resolveFactGraph(context)
+  const deducePoints = listOf(graph?.tensionCurve?.points)
+    .filter((point) => Number.isInteger(point.chapter) && Number.isFinite(num(point.tension)))
+  const textByChapter = new Map()
+  for (const point of textCurve) {
+    const chapter = num(point.chapter)
+    if (Number.isInteger(point?.chapter)) textByChapter.set(chapter, point)
+  }
+  const deduceByChapter = new Map()
+  for (const point of deducePoints) deduceByChapter.set(num(point.chapter), point)
+  if (!textCurve.length && !deducePoints.length) {
+    return { empty: true, mode: 'text', notice: '', chapters: 0, points: [], peaks: [], densest: [], avgTension: 0, maxTension: 0, totalEvents: 0, segments: [] }
+  }
+  const chapters = [...new Set([...textByChapter.keys(), ...deduceByChapter.keys()])].sort((a, b) => a - b)
+  const points = chapters.map((chapter) => {
+    const text = textByChapter.get(chapter) ?? {}
+    const clock = deduceByChapter.get(chapter)
+    const tension = clock ? num(clock.tension) : num(text.tension)
+    if (clock && text.tension !== undefined) return { ...text, chapter, tension, source: 'mixed', deduceTension: num(clock.tension), textTension: num(text.tension) }
+    if (clock) return { ...text, chapter, tension, source: 'deduce' }
+    return { ...text, chapter, tension, source: 'text' }
+  })
+  const hasDeduce = points.some((point) => point.source === 'deduce' || point.source === 'mixed')
+  const hasText = points.some((point) => point.source === 'text' || point.source === 'mixed')
+  const peaks = [...points].sort((left, right) => num(right.tension) - num(left.tension)).slice(0, 3)
+  const densest = [...points].sort((left, right) => num(right.density) - num(left.density)).slice(0, 3)
+  const segments = curveSegments(points)
   return {
     empty: false,
-    chapters: curve.length,
-    points: curve,
+    mode: hasDeduce && hasText ? 'mixed' : hasDeduce ? 'deduce' : 'text',
+    notice: hasDeduce ? '' : '无推演时钟数据，张力取文本情绪',
+    chapters: points.length,
+    points,
     peaks,
     densest,
-    avgTension: Math.round(sumOf(curve, (point) => point.tension) / curve.length),
-    maxTension: peaks[0]?.tension ?? 0,
-    totalEvents
+    avgTension: Math.round(sumOf(points, (point) => num(point.tension)) / points.length),
+    maxTension: num(peaks[0]?.tension),
+    totalEvents: sumOf(points, (point) => num(point.density)),
+    segments
   }
+}
+
+function curveLegendHtml(result) {
+  const segments = listOf(result?.segments)
+  if (!segments.length) return ''
+  return '<div class="curve-source-legend">' + segments.map((segment) => {
+    const label = CURVE_SOURCE_LABEL[segment.source] || '文本区'
+    const where = segment.from === segment.to ? `第${segment.from}章` : `第${segment.from}–${segment.to}章`
+    return `<span class="curve-source ${esc(segment.source)}" title="张力来源：${esc(label)}">${esc(where)} · ${esc(label)}</span>`
+  }).join('') + '</div>'
 }
 
 function plotCurveRender(result, view = {}) {
   if (result.empty) return emptyHtml(view, '这本书还没有章级的张力/事件数据——先在故事源里铺开条目，再跑 enrich。')
   const peakRows = result.peaks.map((point) => rowHtml(
     `第${point.chapter}章${point.title && point.title !== `第${point.chapter}章` ? ` · ${point.title}` : ''}`,
-    `张力 ${point.tension}${point.function ? ` · ${point.function}` : ''}${point.emotion ? ` / ${point.emotion}` : ''}`
+    `张力 ${point.tension}${point.function ? ` · ${point.function}` : ''}${point.emotion ? ` / ${point.emotion}` : ''}${point.source ? ` · ${CURVE_SOURCE_LABEL[point.source] || point.source}` : ''}`
   )).join('')
+  const legend = curveLegendHtml(result)
   if (view.plot) {
-    return chartHostHtml(`张力＝章功能 45% ＋ 情绪 55%（enrich 同表换算）；事件密度取 fact 事件流逐章计数。全 ${result.chapters} 章，均张力 ${result.avgTension}，峰值第 ${result.peaks[0]?.chapter ?? '—'} 章。`)
+    return chartHostHtml(`张力＝章功能 45% ＋ 情绪 55%（文本区，enrich 同表换算）／fronts 时钟 value÷max×100（推演区）；事件密度取 fact 事件流逐章计数。全 ${result.chapters} 章，均张力 ${result.avgTension}，峰值第 ${result.peaks[0]?.chapter ?? '—'} 章。${result.notice}`) + legend
   }
   return statHtml([['章', result.chapters], ['均张力', result.avgTension], ['事件', result.totalEvents]]) +
-    sparkline(result.points.map((point) => point.tension), { color: 'var(--accent)' }) +
+    sparkline(result.points.map((point) => num(point.tension)), { color: 'var(--accent)' }) +
+    legend +
+    (result.notice ? `<p class="sub">${esc(result.notice)}</p>` : '') +
     `<div class="am-list">${peakRows}</div>` +
     '<p class="sub">峰章按张力排序；完整曲线去故事源「图表 → 剧情曲线」看。</p>'
 }

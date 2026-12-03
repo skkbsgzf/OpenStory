@@ -58,7 +58,13 @@ function oneTurn(seed) {
 
 const GOLDEN = {
   1: {
-    sceneCard: { who: ['林砚', '沈禾'], where: '未标记地点', tension: '封渡之雾 0/4', hook: '伏笔·雾里传来桨声，却不见船。' },
+    // OS-273：配方与近 N 拍分布随局面卡出到面板；开局首拍无结算记录，两项都为空——
+    // 新增字段同样纳入确定性金样锁（断言只收紧不放宽）。
+    sceneCard: {
+      who: ['林砚', '沈禾'], where: '未标记地点', tension: '封渡之雾 0/4', hook: '伏笔·雾里传来桨声，却不见船。',
+      functionRecipe: {},
+      functionDistribution: { 推进: 0, 转折: 0, 揭示: 0, 压制: 0, 缓冲: 0, 铺垫: 0, 人物: 0 }
+    },
     tension: { version: 'fronts-clock@1', active: 1, resolved: 0, heat: 0, level: 'low', filled: [] },
     candidates: [
       { id: 'necessity-w1', source: '必然', text: '雾港规则——雾起时渡口不开船。', trace: null },
@@ -66,7 +72,13 @@ const GOLDEN = {
     ]
   },
   424242: {
-    sceneCard: { who: ['林砚', '沈禾'], where: '未标记地点', tension: '封渡之雾 0/4', hook: '伏笔·雾里传来桨声，却不见船。' },
+    // OS-273：配方与近 N 拍分布随局面卡出到面板；开局首拍无结算记录，两项都为空——
+    // 新增字段同样纳入确定性金样锁（断言只收紧不放宽）。
+    sceneCard: {
+      who: ['林砚', '沈禾'], where: '未标记地点', tension: '封渡之雾 0/4', hook: '伏笔·雾里传来桨声，却不见船。',
+      functionRecipe: {},
+      functionDistribution: { 推进: 0, 转折: 0, 揭示: 0, 压制: 0, 缓冲: 0, 铺垫: 0, 人物: 0 }
+    },
     tension: { version: 'fronts-clock@1', active: 1, resolved: 0, heat: 0, level: 'low', filled: [] },
     candidates: [
       { id: 'necessity-w1', source: '必然', text: '雾港规则——雾起时渡口不开船。', trace: null },

@@ -4,19 +4,21 @@
  * P-WIRE：局面卡四字段全部改从 factPack 投影出来的 sceneContext 取数——
  * 在场角色只有 POV 认识的人、地点只有 POV 知道的地方、钩子优先取已埋的悬置伏笔。
  * 旧写法（取前 4 个角色名／第一个地点条目）会让第一视角在开场就报出角色这辈子没见过的地方。 */
-import { generateCandidates } from './candidates.mjs'
+import { generateCandidates, recentFunctionRecipe, functionDistribution } from './candidates.mjs'
 import { pushLog, pushScreenRejected } from './sessionState.mjs'
 import { buildSceneContext } from './sceneContext.mjs'
 import { braidFronts, advanceFront, pendingTriggers, tensionReading, tensionText, tickIdleFronts, touchFront, resolveFront } from './fronts.mjs'
 
 /** 呈现一拍：局面卡（who/where/张力/钩子 四字段简笔）＋ 2–4 个混合候选。
- *  OS-268：functionRecipe（本拍请求的功能分布）随状态给候选提议器——本单只是占位字段。 */
+ *  OS-268：functionRecipe 经既有通道进提议器；OS-273：没显式给时按近 5 拍功能分布自动算。 */
 export async function presentTurn({ state, entries, pov, llmPort, seed, seedPrompt, span, extraKnown, rules, functionRecipe = null } = {}) {
   const begin = state.round + 1
   state.log.push({ round: begin, kind: 'round-begin' })
   state.round = begin
-  // OS-268：功能配方占位——调用方给了就记，没给保留上次（默认空对象＝不指定）。
+  // OS-273：显式给定的配方优先（OS-268 通道不变）；没给就按近 N 拍自动算——
+  // 只是建议，候选筛选与 limit 完全不看它。
   if (functionRecipe && typeof functionRecipe === 'object') state.functionRecipe = functionRecipe
+  else state.functionRecipe = recentFunctionRecipe(state.log).recipe
   // P-M4：挂机推进先跑——同一条 frontline 连续多拍没被碰过就自己走一格。
   // 放在候选生成之前，于是这一拍的张力读数与候选都看得到「世界刚刚逼近了一步」。
   const idleAdvances = tickIdleFronts(state.fronts, { round: state.round })
@@ -36,7 +38,11 @@ export async function presentTurn({ state, entries, pov, llmPort, seed, seedProm
   const { candidates, rng, sceneContext } = await generateCandidates({
     entries, state, pov, llmPort, seed, seedPrompt, sceneContext: context, rules
   })
-  const pack = buildSceneCard({ sceneContext, pov, candidates, seed: rng, fronts: state.fronts })
+  const pack = buildSceneCard({
+    sceneContext, pov, candidates, seed: rng, fronts: state.fronts,
+    // OS-273：面板读局面卡上的当前配方与近 5 拍分布（无推演数据时这两项为空）。
+    functionRecipe: state.functionRecipe, functionDistribution: functionDistribution(state.log)
+  })
   return {
     candidates,
     sceneCard: pack.sceneCard,
@@ -49,7 +55,7 @@ export async function presentTurn({ state, entries, pov, llmPort, seed, seedProm
   }
 }
 
-function buildSceneCard({ sceneContext, pov, candidates, seed, fronts }) {
+function buildSceneCard({ sceneContext, pov, candidates, seed, fronts, functionRecipe = {}, functionDistribution = {} }) {
   const context = sceneContext ?? {}
   const present = (Array.isArray(context.present) ? context.present : []).map((item) => item.name)
   const locations = (Array.isArray(context.locations) ? context.locations : []).map(String)
@@ -69,7 +75,10 @@ function buildSceneCard({ sceneContext, pov, candidates, seed, fronts }) {
       // 地点只列 POV 知道的；一个都不知道时如实说「未标记」，不编一个世界书里的地名顶上。
       where: locations[0] ?? '未标记地点',
       tension,
-      hook: openHook ? `伏笔·${openHook.definition || openHook.name}` : (candidateHook?.text ?? '……')
+      hook: openHook ? `伏笔·${openHook.definition || openHook.name}` : (candidateHook?.text ?? '……'),
+      // OS-273：配方与近 5 拍分布随局面卡出到面板（纯建议，不参与候选取舍）。
+      functionRecipe,
+      functionDistribution
     },
     rngState: seed,
     tension: tensionReading(fronts),

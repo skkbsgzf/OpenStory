@@ -20,6 +20,8 @@
  *   3. auditInevitableRoots   ▮ 必然节点可沿 causes 边回放到根
  */
 
+import { clockTensionCurve } from './tensionCurve.mjs'
+
 export const FACT_GRAPH_VERSION = 'fact-graph@1'
 
 function isPlainObject(value) {
@@ -378,7 +380,10 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
       nodesByKind: countBy(nodes, 'kind'),
       edgesByKind: countBy(edges, 'kind'),
       danglingHypotheses: nodes.filter((n) => n.kind === 'hypothesis' && n.open === true).length
-    }
+    },
+    // OS-273：fronts 时钟张力的服务端投影（分析卡只读它，不在浏览器侧另算一套）。
+    // 纯函数、无 clock 时 points 为空；lint 结构与既有字段一个不动。
+    tensionCurve: clockTensionCurve({ nodes, edges })
   }
 }
 
