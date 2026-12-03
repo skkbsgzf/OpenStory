@@ -5,15 +5,18 @@
  * 在场角色只有 POV 认识的人、地点只有 POV 知道的地方、钩子优先取已埋的悬置伏笔。
  * 旧写法（取前 4 个角色名／第一个地点条目）会让第一视角在开场就报出角色这辈子没见过的地方。 */
 import { generateCandidates } from './candidates.mjs'
-import { pushLog } from './sessionState.mjs'
+import { pushLog, pushScreenRejected } from './sessionState.mjs'
 import { buildSceneContext } from './sceneContext.mjs'
 import { braidFronts, advanceFront, pendingTriggers, tensionReading, tensionText, tickIdleFronts, touchFront, resolveFront } from './fronts.mjs'
 
-/** 呈现一拍：局面卡（who/where/张力/钩子 四字段简笔）＋ 2–4 个混合候选。 */
-export async function presentTurn({ state, entries, pov, llmPort, seed, seedPrompt, span, extraKnown, rules } = {}) {
+/** 呈现一拍：局面卡（who/where/张力/钩子 四字段简笔）＋ 2–4 个混合候选。
+ *  OS-268：functionRecipe（本拍请求的功能分布）随状态给候选提议器——本单只是占位字段。 */
+export async function presentTurn({ state, entries, pov, llmPort, seed, seedPrompt, span, extraKnown, rules, functionRecipe = null } = {}) {
   const begin = state.round + 1
   state.log.push({ round: begin, kind: 'round-begin' })
   state.round = begin
+  // OS-268：功能配方占位——调用方给了就记，没给保留上次（默认空对象＝不指定）。
+  if (functionRecipe && typeof functionRecipe === 'object') state.functionRecipe = functionRecipe
   // P-M4：挂机推进先跑——同一条 frontline 连续多拍没被碰过就自己走一格。
   // 放在候选生成之前，于是这一拍的张力读数与候选都看得到「世界刚刚逼近了一步」。
   const idleAdvances = tickIdleFronts(state.fronts, { round: state.round })
@@ -80,6 +83,12 @@ function buildSceneCard({ sceneContext, pov, candidates, seed, fronts }) {
 export function applyDirectorAction({ state, action, candidate, name, definition, frontId, note, entries = [] } = {}) {
   if (action === 'veto') {
     pushLog(state, 'director-veto', { candidateId: candidate?.id })
+    // OS-268：作者否决也是筛落的一档（author）——只留候选文本与理由，幽灵边据此可画。
+    pushScreenRejected(state, {
+      tier: 'author',
+      text: candidate?.text ?? '',
+      reason: note ? `作者否决：${String(note).slice(0, 80)}` : '作者否决这条走向'
+    })
     return { action: 'veto', entry: null }
   }
   if (action === 'reroll') {

@@ -2363,6 +2363,16 @@ html[data-doc-auto-gap="off"] .doc-block { margin-bottom: 0; }
 .ded-meta { display: flex; flex-wrap: wrap; gap: var(--ui-gap-md); margin-top: var(--ui-gap-md); padding-top: var(--ui-gap-sm); border-top: 1px dashed var(--hair); font-size: var(--ui-fs-xs); color: var(--meta); font-variant-numeric: tabular-nums; }
 .ded-badge { font-size: var(--ui-fs-2xs); border-radius: var(--pill); padding: calc(1px * var(--ui-scale)) var(--ui-gap-sm); background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink-2); }
 .ded-cand-note { font-size: var(--ui-fs-xs); color: var(--meta); }
+/* OS-268：候选五轴——功能徽标（七种戏剧功能）与代价行；被筛候选折叠块 */
+.ded-fn { font-size: var(--ui-fs-2xs); border-radius: var(--pill); padding: calc(1px * var(--ui-scale)) var(--ui-gap-sm); background: color-mix(in srgb, var(--cat-workbench) 14%, transparent); color: var(--cat-workbench); border: 1px solid color-mix(in srgb, var(--cat-workbench) 30%, transparent); }
+.ded-opt-cost { font-size: var(--ui-fs-xs); color: var(--warn-ink); }
+.ded-rejected { margin-top: var(--ui-gap-xs); font-size: var(--ui-fs-xs); color: var(--muted); }
+.ded-rejected summary { cursor: pointer; color: var(--meta); }
+.ded-rejected ul { margin: var(--ui-gap-2xs) 0 0; padding-left: var(--ui-gap-md); display: flex; flex-direction: column; gap: var(--ui-gap-3xs); }
+.ded-rejected li { display: flex; gap: var(--ui-gap-xs); flex-wrap: wrap; }
+.ded-rej-tier { color: var(--danger); }
+.ded-rej-text { color: var(--ink-2); }
+.ded-rej-reason { color: var(--meta); }
 .ded-cand-ops { display: flex; gap: var(--ui-gap-xs); }
 .ded-front { margin-bottom: var(--ui-gap-sm); }
 .ded-front-row { display: flex; justify-content: space-between; font-size: var(--ui-fs-sm); color: var(--ink-2); margin-bottom: var(--ui-gap-2xs); }

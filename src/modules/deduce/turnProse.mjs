@@ -17,6 +17,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
 import { deduceStatePath } from './deduceEngine.mjs'
+import { DEDUCE_DRAFT_SYSTEM_PROMPT, buildDraftPrompt } from './deduceNarrative.mjs'
 import { text } from '../../protocol/authorize.mjs' // OS-142：宿主文本归一经协议层叶子转出（模块纪律：modules 不直引 host）
 
 // OS-195b：上游对话通道由 deduce.activate(context) 经 context.resolve('agent.runtime') 取到后
@@ -110,6 +111,31 @@ export async function generateTurnProse({ context, root, node, previousProse }) 
   })
   if (out.error || !out.text) return { prose: '', proseError: '模型不可用' }
   return { prose: out.text, proseError: '' }
+}
+
+/**
+ * OS-268 ✦ 草稿：把一条被采纳的戏剧候选写成「成书叙述体」正文（可直接进卷）。
+ * 双叙述纪律：system 用 DEDUCE_DRAFT_SYSTEM_PROMPT（草稿侧），与提议器
+ * DEDUCE_DRAMA_SYSTEM_PROMPT（候选 JSON 侧）是两份不同常量，绝不共用或拼接。
+ * 产出只回给调用方（待确认卡），不在这里写任何文件——采纳走快照闸。
+ *
+ * 入参 candidate 是 deducePresent 映射后的候选（含 id/source/function/cost…）；
+ * narrative 由调用方给（宿主 handler 从 present 响应/会话重建），没有就不编人物档案。
+ */
+export async function generateCandidateDraft({ context, root, candidate, round, pov, narrative = null, previousProse = '' } = {}) {
+  const channel = upstreamChannel()
+  const upstream = await channel.resolveUpstreamSafe({ context })
+  if (!upstream) return { prose: '', proseError: '模型不可用' }
+  const out = await channel.chatCompleteViaUpstream({
+    upstream,
+    system: DEDUCE_DRAFT_SYSTEM_PROMPT,
+    user: buildDraftPrompt({ candidateText: candidate?.text ?? '', pov, round, narrative, previousProse }),
+    maxTokens: 1600,
+    temperature: 0.8,
+    cwd: root
+  })
+  if (out.error || !out.text) return { prose: '', proseError: '模型不可用' }
+  return { prose: text(out.text), proseError: '' }
 }
 
 /** OS-82：推演戏剧候选的 llmPort——从全局文本模型配置构建；没配模型返回 null

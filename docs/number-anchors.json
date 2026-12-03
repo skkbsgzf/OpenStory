@@ -12,17 +12,17 @@
     "hostComposition": 2
   },
   "endpoints": {
-    "total": 144,
+    "total": 145,
     "moduleOwned": 62,
-    "hostOwned": 82,
+    "hostOwned": 83,
     "hostDomain": 0,
     "hostDomainIds": []
   },
-  "testFiles": 156,
+  "testFiles": 157,
   "gateCount": 33,
   "tests": {
-    "total": 1225,
-    "pass": 1222,
+    "total": 1239,
+    "pass": 1236,
     "fail": 0,
     "skipped": 3,
     "ok": true,

@@ -31,8 +31,9 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
   ],
   'fact 共享读与拆解链（多方共用，停用任一模块都不该让事实链消失）': [
     // OS-266：factGraphGet 是共享 fact 读通道（因果图投影），归宿主白名单而不是某个工作台。
+    // OS-268：deduceDraft 是推演事实域宿主端点（候选→成书草稿→Agent 待确认卡，跨 deduce 与 Agent 两域）。
     'factCurveGet', 'factEntriesGet', 'factBooksGet', 'factGraphGet', 'factEntriesImport',
-    'enrichRun', 'enrichStatus', 'enrichGraph', 'syncCheck'
+    'enrichRun', 'enrichStatus', 'enrichGraph', 'syncCheck', 'deduceDraft'
   ],
   '本机原生选择器（弹系统对话框/资源管理器，无库上下文）': ['nativePick', 'nativeReveal'],
   'Agent 栏与会话（宿主自带对话面，Agent 模块未插件化）': [

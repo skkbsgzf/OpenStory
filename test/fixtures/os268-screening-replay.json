@@ -1,0 +1,373 @@
+{
+  "fixture": "os268-screening-replay",
+  "source": "OS-268 账本性质测试夹具：与 test001-five-beats.json 同构，但预置本局事件链（causes 首尾相接）、开放悬念与毒宴前线，供 TEST-001 五拍确定性重放使用（场次与时钟终态对齐蓝图 §8.3）。",
+  "entries": [
+    {
+      "schema": "fact.data/v3",
+      "id": "0b3de35c74e2",
+      "layer": "worldview",
+      "name": "赐宴规矩",
+      "domain": "三盏安神",
+      "slot": "rules",
+      "status": "adopted",
+      "definition": "节庆赐宴必经尚仪局；安神汤是皇后指定的席上药膳。",
+      "fronts": {
+        "name": "毒宴",
+        "threat": "三巡安神汤，盏盏慢毒",
+        "danger": "high",
+        "max": 3,
+        "idleThreshold": 1,
+        "trigger": "贵妃饮尽第三盏当夜毒发"
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "11d2821c0378",
+      "layer": "worldview",
+      "name": "宫规",
+      "domain": "三盏安神",
+      "slot": "power_levels",
+      "rank": 1,
+      "status": "adopted",
+      "definition": "卑不动尊，典药女无权直谏贵妃。",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "115b6148e46c",
+      "layer": "character",
+      "name": "贵妃·沈氏",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "机敏多疑，近来总觉口中发苦。",
+      "appearances": 9,
+      "castRole": {
+        "tier": "protagonist"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "赐宴规矩",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": null
+          }
+        },
+        {
+          "fromEntry": "宫规",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": null
+          }
+        },
+        {
+          "fromEntry": "阿蘅",
+          "kind": "event",
+          "atSpan": {
+            "from": 0,
+            "to": null
+          }
+        },
+        {
+          "fromEntry": "福安",
+          "kind": "event",
+          "atSpan": {
+            "from": 0,
+            "to": null
+          }
+        },
+        {
+          "fromEntry": "燕喜堂",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": null
+          }
+        },
+        {
+          "fromEntry": "安神汤",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": null
+          }
+        }
+      ],
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3c05af397a3a",
+      "layer": "character",
+      "name": "阿蘅",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "新入宫的典药女，其兄因贡药案下狱。",
+      "appearances": 4,
+      "castRole": {
+        "tier": "supporting"
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c9c77f9ee945",
+      "layer": "character",
+      "name": "福安",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "掌事太监，贵妃心腹，只知宴席是皇后张罗。",
+      "appearances": 3,
+      "castRole": {
+        "tier": "minor"
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "bcd067d1a592",
+      "layer": "worldview",
+      "name": "燕喜堂",
+      "domain": "三盏安神",
+      "slot": "locations",
+      "status": "adopted",
+      "definition": "临水的赐宴厅堂。",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "b5dd4a169eca",
+      "layer": "worldview",
+      "name": "安神汤",
+      "domain": "三盏安神",
+      "slot": "items",
+      "status": "adopted",
+      "definition": "已掺慢毒的药膳，连续服用伤根本。",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "260fea9cd78f",
+      "layer": "plot",
+      "name": "H1·贡药案能否翻、谁先动手",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": true,
+      "seededAt": 0,
+      "definition": "贡药案能否翻、谁先动手？",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cd4884e9875e",
+      "layer": "plot",
+      "name": "H2·阿蘅会不会为救贵妃暴露自己",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": true,
+      "seededAt": 0,
+      "definition": "阿蘅会不会为救贵妃暴露自己？",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c7ae9dcb9349",
+      "layer": "plot",
+      "name": "前提·三月前贡药案发",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "isRoot": true,
+      "function": "铺垫",
+      "definition": "皇后构陷贡药案，阿蘅兄下狱。",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os268",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os268@1",
+        "source": "必然",
+        "round": 0
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "root-ev",
+          "index": 1,
+          "track": "fact",
+          "title": "贡药案发",
+          "content": "皇后构陷贡药案",
+          "isRoot": true,
+          "source": "必然",
+          "function": "铺垫",
+          "round": 0,
+          "chapter": 0,
+          "reveals": [
+            "260fea9cd78f"
+          ]
+        }
+      ]
+    }
+  ],
+  "recipe": {
+    "推进": 2,
+    "揭示": 1
+  },
+  "diceScript": [
+    [
+      4,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      5,
+      2
+    ]
+  ],
+  "expected": {
+    "rounds": 5,
+    "clockFinal": {
+      "value": 3,
+      "max": 3,
+      "filled": true
+    },
+    "note": "五拍：clock 由 idle/fate-fail 推进，第三拍满格触发；事件条数＝既有 root 1＋五拍采纳事件 5＝6（按需种下的悬念不计入事件数）"
+  }
+}

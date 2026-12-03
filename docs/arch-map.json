@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-03T11:37:52.681Z",
+  "at": "2026-12-03T16:37:01.638Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -763,6 +763,7 @@
         "test/os263CausalFactGraph.test.mjs",
         "test/os266CausalGraphView.test.mjs",
         "test/os266FactGraph.test.mjs",
+        "test/os268CandidateAxesScreening.test.mjs",
         "test/os276EmptyFields.test.mjs"
       ],
       "ui": "n/a",
@@ -867,7 +868,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "13 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "14 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },
@@ -1050,6 +1051,7 @@
         "test/os213McpBuildPrimitives.test.mjs",
         "test/os263CausalFactGraph.test.mjs",
         "test/os266FactGraph.test.mjs",
+        "test/os268CandidateAxesScreening.test.mjs",
         "test/os276EmptyFields.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
         "test/script-fact.test.mjs",
@@ -1157,7 +1159,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "23 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+          "detail": "24 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
         }
       ]
     },
@@ -2443,6 +2445,7 @@
         "test/os217AssetWriteEndpoint.test.mjs",
         "test/os263CausalFactGraph.test.mjs",
         "test/os266FactGraph.test.mjs",
+        "test/os268CandidateAxesScreening.test.mjs",
         "test/os276EmptyFields.test.mjs",
         "test/roleplay.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
@@ -2554,7 +2557,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "18 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
+          "detail": "19 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
         }
       ]
     },

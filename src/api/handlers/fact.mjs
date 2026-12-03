@@ -20,8 +20,9 @@ import { API_ERROR_CODES, isPlainObject, validateResponse } from '../contracts.m
 import { sendError, sendJson, text } from '../../host/http.mjs'
 import { authorizeRoot, resolveInsideRoot } from '../../host/authorize.mjs'
 import {
-  resolveFactCapability, resolveAgentRuntimeCapability, resolveDeduceCapability
+  resolveFactCapability, resolveAgentRuntimeCapability, resolveDeduceCapability, resolveProseCapability
 } from '../../host/capabilityBindings.mjs'
+import { appendSession, createSession, fileSnapshot, listSessions, newCardId, readSession } from '../../modules/agentbar/agentStore.mjs'
 import { pickFile, pickFolder, revealPath, readBrowseMemory, writeBrowseMemory, nativeDialogUnusable, markNativeDialogUnusable, NATIVE_DIALOG_TIMEOUT_MS } from '../../host/nativePicker.mjs'
 import { submitJob } from '../../host/jobCenter.mjs'
 import { namingEntry } from '../../protocol/naming.mjs'
@@ -250,6 +251,98 @@ export async function factGraphGet(ctx) {
 }
 
 /* ---------- 推演引擎层（OS-54/61/86/93/96）---------- */
+
+/**
+ * OS-268 ✦ 草稿（宿主端点，契约归 fact 域）：
+ * 取本拍候选 → deduce.engine.generateCandidateDraft（成书叙述体）→ 落一张 Agent 待确认卡
+ * （建卡时取目标正文快照；作者在 Agent 栏采纳＝快照闸重读比对，被改过就拒写）。
+ * 模型不可用＝AGENT_UPSTREAM_ERROR，不建空卡、不伪造正文。
+ */
+export async function deduceDraft(ctx) {
+  const { res, request, context, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const root = authorized.root
+  const resolved = await resolveDeduceCapability(root)
+  if (!resolved.ok) return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, resolved.message, resolved.details)
+  const { readLastTurn, generateCandidateDraft } = resolved.capability
+  if (typeof readLastTurn !== 'function' || typeof generateCandidateDraft !== 'function') {
+    return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, 'deduce.engine 缺草稿能力（readLastTurn／generateCandidateDraft）')
+  }
+  const bookId = text(request.bookId).trim() || 'default'
+  const sid = text(request.sessionId).trim()
+  const lastTurn = readLastTurn(root, bookId, sid)
+  const candidates = Array.isArray(lastTurn?.candidates) ? lastTurn.candidates : []
+  const round = Number(lastTurn?.round) || 0
+  const candidateId = text(request.candidateId).trim()
+  // 候选 id 可以带映射后缀（deducePresent 映射为 `${id}-${index}`）——两种匹配都认。
+  const candidate = candidates.find((item) => text(item?.id) === candidateId)
+    ?? candidates.find((item) => text(item?.id).startsWith(`${candidateId}-`))
+    ?? null
+  if (!candidate) return sendError(res, API_ERROR_CODES.NOT_FOUND, `本拍没有这条候选：${candidateId || '（空）'}`)
+  if (text(candidate.source) !== '戏剧') {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '只有「戏剧✦」候选才有正文草稿：必然/命运候选直接结算即可')
+  }
+  const drafted = await generateCandidateDraft({
+    context,
+    root,
+    candidate,
+    round,
+    pov: text(request.pov).trim()
+  })
+  if (!drafted.prose) return sendError(res, API_ERROR_CODES.AGENT_UPSTREAM_ERROR, drafted.proseError || '模型不可用：草稿没有产出正文')
+  // 目标正文快照 + 待确认卡（与 Agent 栏建卡同一份快照闸实现）。
+  const proseResult = await resolveProseCapability(root)
+  if (!proseResult.ok) return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, proseResult.message, proseResult.details)
+  // file 缺省＝正文目录最后一章（纯视图按钮不带文件路径）；一章都没有＝明说，不凭空造文件。
+  let targetFile = text(request.file).trim()
+  if (!targetFile) {
+    const listing = await proseResult.capability.listChapters(root, '正文')
+    if (!listing.ok) return sendError(res, listing.code ?? API_ERROR_CODES.INVALID_ENTRY, listing.message)
+    const last = (listing.chapters ?? []).at(-1)
+    if (!last?.file) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '正文里还没有章节——先建一章，草稿才有地方落')
+    targetFile = last.file
+  }
+  const carrier = proseResult.capability.assertCarrierWrite(targetFile)
+  if (!carrier.ok) return sendError(res, carrier.code, carrier.message, carrier.details)
+  const resolvedFile = resolveInsideRoot(root, targetFile)
+  if (!resolvedFile.ok) return sendError(res, resolvedFile.code, resolvedFile.message, resolvedFile.details)
+  let snapshot
+  try { snapshot = fileSnapshot(resolvedFile.path) } catch (error) {
+    return sendError(res, API_ERROR_CODES.WRITE_PROTOCOL_IO_FAILED, `目标文件快照失败：${text(error?.message || error)}`, { file: request.file })
+  }
+  // 一个库对应一个「推演草稿」Agent 会话：不存在就建；卡落这条会话（作者在 Agent 栏看得见、能采纳）。
+  const agentDir = context.agentSessionsDir
+  let sessionId = text(request.agentSessionId).trim()
+  if (!sessionId) {
+    const sessions = await listSessions(agentDir, root)
+    const found = sessions.find((item) => text(item.title) === '推演草稿')
+    sessionId = found ? found.id : (await createSession(agentDir, root, '推演草稿')).id
+  } else if (!(await readSession(agentDir, root, sessionId))) {
+    return sendError(res, API_ERROR_CODES.NOT_FOUND, `Agent 会话不存在：${sessionId}`)
+  }
+  const card = {
+    t: 'card',
+    id: newCardId(),
+    state: 'open',
+    file: resolvedFile.relative,
+    text: drafted.prose,
+    note: `推演第 ${round} 拍 · 戏剧✦ 草稿${candidate.cost ? ` · 代价：${candidate.cost}` : ''}`,
+    chars: drafted.prose.length,
+    snapshot,
+    createdAt: new Date().toISOString()
+  }
+  await appendSession(agentDir, root, sessionId, [card])
+  return sendJson(res, 200, {
+    ok: true,
+    card: {
+      kind: 'card', id: card.id, state: card.state, file: card.file, text: card.text,
+      note: card.note, chars: card.chars, snapshot: card.snapshot, createdAt: card.createdAt
+    },
+    agentSessionId: sessionId,
+    prose: drafted.prose
+  })
+}
 
 /* 推演会话存储层（OS-61）：「文游」容器——读/整存会话、归档一章。 */
 
@@ -483,6 +576,7 @@ export const handlers = {
   factBooksGet,
   factGraphGet,
   factEntriesImport,
+  deduceDraft,
   enrichRun,
   enrichStatus,
   enrichGraph,

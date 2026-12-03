@@ -12,6 +12,10 @@
  *   · wiki.characterProfiles   → POV 角色的身份/目标/性格
  *   · fact character 条目      → 角色的 identity / anchors.speech
  *   · 推演会话 nodes           → 前几拍实际发生了什么（最近 3 拍正文）
+ *
+ * OS-268：✦ 候选采纳后的「成书叙述体」草稿提示词也住这里（DEDUCE_DRAFT_SYSTEM_PROMPT）。
+ * 双叙述纪律：它与提议器 system prompt（engine/candidates.mjs 的 DEDUCE_DRAMA_SYSTEM_PROMPT）
+ * 绝不共用、绝不拼接——一个产出候选 JSON，一个产出可直接入卷的小说正文。
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -20,6 +24,35 @@ import { namingEntry } from '../../protocol/naming.mjs'
 const FACT_DIR = namingEntry('storysource').dir
 
 const text = (v) => String(v ?? '')
+
+/**
+ * OS-268 成书叙述体 system prompt（草稿侧常量）。
+ * 与提议器（DEDUCE_DRAMA_SYSTEM_PROMPT）是两份不同文体：这里写第三视角的小说正文，
+ * 不是候选 JSON。测试断言两者互不相等、互不包含。
+ */
+export const DEDUCE_DRAFT_SYSTEM_PROMPT = '你是这本小说的作者。把这一拍发生的事写成可直接入卷的正文：成书叙述体，第三人称；只写发生了什么——场景、动作、对话、必要的心理侧写；不称读者为「你」，不写候选、不写选项、不写解释或标题，不要 markdown 围栏。保持与前后文的视角和语气一致，细节具体，对话贴人物；篇幅 300–500 字。'
+
+/** 草稿 user 提示（纯函数）：局面四字段＋选定走向＋人物身份提示＋上一拍正文结尾。 */
+export function buildDraftPrompt({ candidateText, pov, round, narrative = null, previousProse = '' } = {}) {
+  const identity = narrative?.identity ?? null
+  const scene = narrative?.scene ?? {}
+  const lines = [
+    `【第 ${Number(round) || 0} 拍 · 选定走向】${text(candidateText)}`,
+    `【视角人物】${text(pov) || text(identity?.name) || '未标记'}`
+  ]
+  if (identity && !identity.missing) {
+    const bits = [identity.archetype, identity.identity].filter(Boolean).join('，')
+    if (bits) lines.push(`【人物档案】${bits}${identity.goal ? `；目标：${identity.goal}` : ''}`)
+  }
+  if (scene.where) lines.push(`【地点】${text(scene.where)}`)
+  if (Array.isArray(scene.others) && scene.others.length) {
+    lines.push(`【在场】${scene.others.map((item) => text(item?.name)).filter(Boolean).join('、')}`)
+  }
+  const tail = text(previousProse).trim().slice(-240)
+  if (tail) lines.push(`【上一拍正文结尾（自然衔接，不要重复）】……${tail}`)
+  lines.push('把这一拍写成 300–500 字的成书正文。')
+  return lines.join('\n')
+}
 
 /** OS-92：把文本里的 POV 角色名换成人称——选项＝「我」（我的决定），世界反馈/场景＝「你」（对你说）。
  *  POV 名字不再当第三人称主语（引擎侧与叙事侧共用同一份转换）。 */

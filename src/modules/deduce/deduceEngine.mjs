@@ -182,7 +182,15 @@ function normalizeLlmPort(llmPort) {
           notes.push('llmPort.propose 有条目形状坏（缺 text）：已丢弃')
           continue
         }
-        proposals.push({ text: item.text, refs: Array.isArray(item.refs) ? item.refs.map(String) : [] })
+        proposals.push({
+          text: item.text,
+          refs: Array.isArray(item.refs) ? item.refs.map(String) : [],
+          // OS-268：旧 propose 形状只有 text/refs，表达不了戏剧功能——适配层补默认「推进」，
+          // 不让老端口因为缺新字段整条被拒（提议器 v2 的枚举校验只针对显式给错的 function）。
+          ...(typeof item.function === 'string' ? { function: item.function } : { function: '推进' }),
+          ...(item.cost !== undefined ? { cost: item.cost } : {}),
+          ...(item.reveals !== undefined ? { reveals: item.reveals } : {})
+        })
       }
       return { text: JSON.stringify({ proposals }) }
     }
@@ -190,7 +198,7 @@ function normalizeLlmPort(llmPort) {
   return { port, notes }
 }
 
-export async function deducePresent({ root, bookId = 'default', pov = '', seed = null, reset = false, peek = false, llmPort = null, sessionId = '', seedPrompt = '', chapterLimit = null, rules = null } = {}) {
+export async function deducePresent({ root, bookId = 'default', pov = '', seed = null, reset = false, peek = false, llmPort = null, sessionId = '', seedPrompt = '', chapterLimit = null, rules = null, functionRecipe = null } = {}) {
   const loaded = loadEntries(root)
   if (!loaded.ok) return { ok: false, code: 'INVALID_ENTRY', message: loaded.message }
   // OS-96：chapterLimit 给了＝世界书词条按首次出现章节过滤（写 到30 章 的库不给 31 章以后的知识）
@@ -227,6 +235,8 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     return {
       ok: true,
       peek: true,
+      // OS-268：响应带 root——✦ 草稿按钮在纯视图里直接发 POST（视图拿不到 state.current，只能从数据带）。
+      root,
       bookId,
       round: state.round ?? 0,
       seed: state.seed ?? null,
@@ -245,6 +255,8 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
       budget: { used: state.aiSpent ?? 0, max: state.budgetMax ?? 8 },
       pov,
       narrative,
+      // OS-268：这一拍被筛候选留痕（重建/刷新后仍如实显示，上限 8 由引擎落档时保证）。
+      ...(Array.isArray(last?.screenRejected) && last.screenRejected.length ? { screenRejected: last.screenRejected } : {}),
       characters: entries
         .filter((entry) => text(entry?.layer).trim().toLowerCase() === 'character')
         .map((entry) => text(entry?.name).trim())
@@ -277,7 +289,9 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     // OS-93：seedPrompt＝玩家选的开头（剧情骨架段）——戏剧候选围绕它锚定。
     turn = await presentTurn({
       state, entries, pov: pov || state.pov || null, seed: useSeed,
-      ...(seedPrompt ? { seedPrompt } : {}), ...(safeLlmPort ? { llmPort: safeLlmPort } : {}), rules: normalizedRules
+      ...(seedPrompt ? { seedPrompt } : {}), ...(safeLlmPort ? { llmPort: safeLlmPort } : {}), rules: normalizedRules,
+      // OS-268：功能配方占位——本单只是透传字段，273 才自动算。
+      ...(functionRecipe && typeof functionRecipe === 'object' ? { functionRecipe } : {})
     })
   } catch (error) {
     return { ok: false, code: text(error?.code || 'INVALID_ENTRY'), message: text(error?.message || error) }
@@ -292,8 +306,16 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
       : firstPersonify(candidate.text, state.pov),
     refs: Array.isArray(candidate.refs) ? candidate.refs : [],
     trace: candidate.trace ?? null,
-    ...(candidate.function ? { function: candidate.function } : {}),
-    ...(candidate.reveals !== undefined ? { reveals: candidate.reveals } : {})
+    // OS-268：戏剧候选被选中＝作者之笔——proposed 必须随候选带下去，否则结算一律记成命运之笔。
+    ...(candidate.proposed === true ? { proposed: true } : {}),
+    // OS-268 候选五轴：功能徽标与代价是面板与 273/274 的输入；其余三轴原样透传（没给＝空）。
+    // OS-268：五轴恒在形状里（function 单选、cost 可空串）——面板与 273/274 都按字段存在读。
+    function: candidate.function || '推进',
+    ...(candidate.reveals !== undefined ? { reveals: candidate.reveals } : {}),
+    cost: text(candidate.cost),
+    ...(Array.isArray(candidate.clockEffects) && candidate.clockEffects.length ? { clockEffects: candidate.clockEffects } : {}),
+    ...(Array.isArray(candidate.ledgerWrites) && candidate.ledgerWrites.length ? { ledgerWrites: candidate.ledgerWrites } : {}),
+    ...(candidate.characterDelta && typeof candidate.characterDelta === 'object' ? { characterDelta: candidate.characterDelta } : {})
   }))
   // OS-93 候选保底：命运不进选项，模型缺席＋事实包薄时可见候选可能为 0——
   // 开局永远有得选：从局面本身（在场/钩子/地点）推确定性分支，标记「眼前」。
@@ -309,16 +331,24 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     ].filter(Boolean)
     for (const item of pool.slice(0, 2)) {
       mappedCandidates.push({
-        id: item.id, source: '眼前', text: item.text, refs: item.refs, trace: null
+        // OS-268：保底分支也带五轴（功能单选取「推进」）——每拍候选都必须有功能可读。
+        id: item.id, source: '眼前', text: item.text, refs: item.refs, trace: null, function: '推进', cost: ''
       })
     }
   }
   // 存最后一面（OS-60）：进入推演页时 peek 回放这一面，不额外推进
+  // OS-268：lastTurn 带 round 与筛除留痕计数——✦ 草稿端点要知道这一拍是哪一拍。
   state.lastTurn = {
+    round: state.round ?? 0,
     sceneCard: turn.sceneCard ?? null,
     candidates: mappedCandidates,
     tension: turn.tension ?? null
   }
+  // OS-268：本拍被筛候选留痕（state.log 里 kind='screen-rejected'）原样带出，
+  // 面板可如实显示「这一拍筛掉了什么」，幽灵边也能立刻对上拍号。
+  const screenRejected = (Array.isArray(state.log) ? state.log : [])
+    .filter((item) => item && item.kind === 'screen-rejected' && item.round === state.round)
+  state.lastTurn.screenRejected = screenRejected
   await saveState(root, bookId, state, sessionId)
   // OS-79：present 也带叙事上下文（与 peek 同结构），开局那一次就能看到「我是谁/前情/场景」
   const presentPov = text(state.pov || (turn.sceneCard?.who ?? [])[0] || '').trim()
@@ -329,6 +359,9 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
   })
   return {
     ok: true,
+    // OS-268：响应带 root／sessionId（同上——纯视图里的 ✦ 草稿按钮要它们才能打端点）。
+    root,
+    sessionId: text(sessionId).trim() || 'main',
     bookId,
     round: state.round ?? 0,
     seed: useSeed,
@@ -339,6 +372,11 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     budget: { used: state.aiSpent ?? 0, max: state.budgetMax ?? 8 },
     pov: presentPov,
     narrative: presentNarrative,
+    // OS-268：本拍被筛候选（档位＋理由＋候选文本）如实带出——面板显示「筛掉了什么」，
+    // 也是幽灵边在界面侧的即时数据（持久数据在引擎 state.log）。
+    ...(Array.isArray(state.lastTurn?.screenRejected) && state.lastTurn.screenRejected.length
+      ? { screenRejected: state.lastTurn.screenRejected }
+      : {}),
     // OS-155：坏 llmPort 的形状问题如实带出（前端可忽略；不写日志、不落库，纯本拍信息）
     ...(llmPortNotes.length ? { llmPortNote: llmPortNotes.join('；') } : {}),
     // POV 候选（OS-54）：条目页签剔除后，角色名单由 present 响应直接带——
@@ -489,7 +527,11 @@ export async function deduceSettle({ root, bookId = 'default', candidateId = '',
   if (!state) return { ok: false, code: 'NOT_FOUND', message: '还没有推演会话：先呈现一拍' }
   const loaded = loadEntries(root)
   if (!loaded.ok) return { ok: false, code: 'INVALID_ENTRY', message: loaded.message }
-  const candidates = state.lastCandidates ?? []
+  // OS-268：引擎态的候选可能还没桥接进 lastCandidates（veto 等非 choose 动作不经过 bridge）——
+  // 只为「找到这一拍候选」读 lastTurn 的同源副本，不写回、不伪造。
+  const candidates = Array.isArray(state.lastCandidates) && state.lastCandidates.length
+    ? state.lastCandidates
+    : (Array.isArray(state.lastTurn?.candidates) ? state.lastTurn.candidates : [])
   const candidate = candidates.find((item) => text(item.id) === text(candidateId))
   if (action === 'choose' && !candidate) {
     return { ok: false, code: 'INVALID_ENTRY', message: `候选不在本拍里：${text(candidateId)}` }

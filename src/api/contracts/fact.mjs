@@ -115,7 +115,9 @@ export const factEndpoints = {
     // 引擎确定性（种子化 2d6）；LLM 只是「戏剧」候选可选来源。worldview 缺失＝WORLD_EMPTY 如实报。
     // seedPrompt（OS-93）＝开局选中的开头（剧情条目 definition）——戏剧候选围绕它锚定。
     request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', pov: 'string?', seed: 'integer?', seedPrompt: 'string?', chapterLimit: 'integer?', reset: 'boolean?', rules: 'object?' } },
-    response: { ok: 'true', round: 'integer', sceneCard: 'object', candidates: 'array', tension: 'object?', fronts: 'array?', budget: 'object?' },
+    // OS-268：response 增 root（纯视图里的 ✦ 草稿按钮要 root 才能直发 /api/deduce/draft）与
+    // screenRejected（本拍被筛候选档位＋理由，供面板如实展示；持久数据在引擎 state.log）。
+    response: { ok: 'true', root: 'string?', round: 'integer', sceneCard: 'object', candidates: 'array', tension: 'object?', fronts: 'array?', budget: 'object?', screenRejected: 'array?' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
 
@@ -231,6 +233,19 @@ export const factEndpoints = {
     request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', pendingId: 'string', action: 'string?' } },
     response: { ok: 'true', action: 'string', session: 'object', revision: 'integer?' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
+  },
+
+  deduceDraft: {
+    method: 'POST',
+    path: '/api/deduce/draft',
+    // OS-268 ✦ 草稿：把一条被采纳的戏剧候选写成「成书叙述体」正文，并落成 Agent 待确认卡
+    // （创建时取目标正文快照；采纳走 /api/agent/cards/adopt 的快照闸，作者在 Agent 栏点采纳）。
+    // 草稿提示词是草稿侧常量（DEDUCE_DRAFT_SYSTEM_PROMPT），与提议器绝不共用。
+    // 模型不可用＝AGENT_UPSTREAM_ERROR（不建空卡、不伪造正文）。
+    // file 缺省＝取正文目录最后一章（纯视图按钮只带 root＋candidateId；指定则按指定落）。
+    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', candidateId: 'string?', pov: 'string?', file: 'string?', agentSessionId: 'string?', title: 'string?' } },
+    response: { ok: 'true', card: 'object', prose: 'string', agentSessionId: 'string' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PATH_ESCAPE', 'WRITE_PROTOCOL_IO_FAILED', 'AGENT_UPSTREAM_ERROR', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
 
   deduceSessionsGet: {

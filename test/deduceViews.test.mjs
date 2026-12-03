@@ -104,6 +104,39 @@ test('待决回合：空候选兜底三条（修掉原 who/where 后置声明的
   assert.match(withCand, /追出去/u)
 })
 
+test('OS-268 候选五轴面板：功能徽标与代价上卡；戏剧候选带 ✦ 草稿；被筛候选折叠列出三档', () => {
+  const data = {
+    round: 2, pov: '林砚', root: '/库/根',
+    sceneCard: { who: ['林砚', '沈禾'], where: '山神庙', hook: '雾' },
+    candidates: [
+      { id: 'c1', source: '必然', text: '雾起封渡', function: '推进', cost: '' },
+      { id: 'c2', source: '戏剧', text: '我举灯照向雾里', function: '揭示', cost: '灯油见底' }
+    ],
+    screenRejected: [
+      { tier: 'world', text: '我向鬼王借兵', reason: '世界级拒：引用了世界里不存在的实体「鬼王」' },
+      { tier: 'pov', text: '我向旧主问事', reason: '视角级拒：主视角此刻不知晓「旧主」' },
+      { tier: 'author', text: '我独自离场', reason: '作者否决这条走向' }
+    ]
+  }
+  const html = deducePendingHtml(data, { engine: {}, esc, text })
+  // 功能徽标（每个候选一枚）与代价行
+  assert.match(html, /class="ded-fn" data-function="推进"/u)
+  assert.match(html, /class="ded-fn" data-function="揭示"/u)
+  assert.match(html, /代价：灯油见底/u, '候选卡要显示代价')
+  // 戏剧候选才有 ✦ 草稿按钮（带 root 与候选 id，纯视图自己发端点）
+  assert.match(html, /data-candidate-id="c2"[^>]*data-root="\/库\/根"/u)
+  assert.match(html, /✦ 草稿/u)
+  assert.doesNotMatch(html, /data-candidate-id="c1"[^>]*data-root/u, '必然候选不该有草稿按钮')
+  // 被筛候选折叠：三档标签与理由都在，只列文本与理由
+  assert.match(html, /本拍筛掉 3 条/u)
+  assert.match(html, /世界级拒/u)
+  assert.match(html, /视角级拒/u)
+  assert.match(html, /作者否决/u)
+  assert.match(html, /我向鬼王借兵/u)
+  // 纯函数可复现
+  assert.equal(html, deducePendingHtml(data, { engine: {}, esc, text }))
+})
+
 test('已知信息牌与 Agent 表单：分区金样', () => {
   // fronts 用 summarizeFronts 的真实输出形状（OS-266 返工）：filled 是布尔＝账本已满格，
   // 侧栏 Number(true)=1 折算成「已点亮格数」。不再保留固化错误键（filled:1）的手工夹具。

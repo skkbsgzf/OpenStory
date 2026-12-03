@@ -51,6 +51,25 @@
 
 （编排器归档）
 
+交付：候选五轴（withAxes/dramaticFunctions/recipeText）、提议器 v2 schema＋拒收三规则、dice.script 录点、筛除留痕三档（`pushScreenRejected` 唯一落档口，≤8/拍）、采纳回写带边（function/cost/causes/isRoot＋揭示调 `resolveHypothesisEntry`）、✦ 草稿链路（`deduceDraft` 端点→快照闸）、面板徽标/代价/被筛折叠、10 例测试＋五拍重放夹具。
+
 ## 验收记录
 
-（监督线填）
+监督线 2026-12-04，两轮独立复核＋返工后提交。
+
+**第一轮复核（独立子 agent）：判定「需返工」**，两条 P1 均以探针复现：
+
+| # | 缺陷 | 根因 | 修法 |
+|---|---|---|---|
+| P1-1 | 名字挂靠落账不归一 id：模型按名字回 `reveals` 时原始名字写进 fact 条目 → factGraph 投影悬空、`validateFactGraph` 红（REVEAL_WITHOUT_HYPOTHESIS），274 的「收了没种」将误报 | `settle.mjs:131` 用 `targets.targetIds` 而非 `targets.matched` 的 id | 落账统一 `matched.map(item => item.id)`＋同拍种下的 hypothesis id；补「名字挂靠→落账为 id→校验绿」端到端断言 |
+| P1-2 | 空文本 proposal 让整层候选归零：循环体内 `return` 掉已收候选与拒收留痕（正是缺陷①要消灭的形态且为本单新引入回归） | `candidates.mjs:227` `if (!text.trim()) return` | 改 `rejected.push({tier:'world',...}); continue`；补含空文本提案的断言 |
+
+P2 一并处理：proposed 透传补端到端断言（戏剧候选采纳后 `provenance.decidedBy==='author'`）；性质测至少一个种子配桩上游真跑揭示/铺垫采纳（不变量不再空真）；`SCREEN_REJECT_LIMIT_PER_ROUND` 单源化（sessionState 定义、candidates 导入）。
+
+**监督线裁定**：① 范围越界两处追认——`public/index.html`（deduceViews 新类唯一令牌样式落点）与 `tools/acceptance/moduleCoverage.mjs`（新宿主端点不登记即红，门禁机械必需）；② `deduceViews.mjs` 内联 onclick 接受不修（app.js 只减不增约束下的权宜，行为经端点测试覆盖）。
+
+**复验（监督线）**：五项返工全部落盘且各有专项断言；`node --test test/os268CandidateAxesScreening.test.mjs` **13/13 绿**（10 原有＋3 新增）。
+
+**硬门禁**：单测 **1239 例／1236 过／3 跳过／0 挂**；验收 **33／0／0**；数字锚（145 端点／1239 例／app.js 9,118）一致；arch-stats／arch-map／CI 结构一致；隔离 E2E 全绿。
+
+**页面矩阵（如实记录限制）**：全量矩阵存在与代码无关的顺序/环境敏感不稳——HEAD 基线（stash 工作树）全量 **34/4**，工作树全量 35/3→清掉一个残留测试进程后 **36/2**；挂项集合随环境漂移（治理台计数/知识库等待超时类）。三个同类页**单页跑全绿**（HEAD 与工作树），挂项在 HEAD 同样存在（非本单引入），本单相对 HEAD 净改善（4 挂→2 挂）。遗留根因初判：页面矩阵前序页写临时库 ui-state 后 `after restoreUi` 未完全恢复＋本机残留进程干扰；归入测试基础设施待办，不在本单修。
