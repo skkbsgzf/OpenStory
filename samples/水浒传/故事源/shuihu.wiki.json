@@ -341,9 +341,9 @@
     ]
   },
   "failures": [],
-  "factEntryCount": 39,
+  "factEntryCount": 144,
   "derivedFrom": {
-    "factRevision": 1,
+    "factRevision": 6,
     "schema": "openstory-wiki-derived@2"
   }
 }

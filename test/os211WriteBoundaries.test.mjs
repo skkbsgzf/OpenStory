@@ -587,8 +587,10 @@ test('OS-211 ⑤ 修复路径：旧 7 条非法 fact 的迁移证据与当前新
   // 旧非法形态保留为独立内存夹具，继续证明同一 validator 会拒收旧数据。
   const samplePath = new URL('../samples/水浒传/故事源/shuihu.json', import.meta.url)
   const sample = JSON.parse(readFileSync(samplePath, 'utf-8'))
-  const { SHUIHU_10CH_FACTS } = await import('../tools/samples/shuihu-10ch-facts.mjs')
-  assert.equal(sample.entries.length, SHUIHU_10CH_FACTS.length, '样本事实链条数应与 10 回受控配方一致')
+  // OS-277：样本已由真实模型重抽到拍级；39 条受控配方降为历史基线，不再是当前样本的条数锚。
+  // 等价断言改为「拍级事件 ≥40 条且每章 4–8 条」，由 os277ShuihuResample.test.mjs 逐章校验。
+  const beats = sample.entries.filter((entry) => entry.layer === 'plot' && entry.hypothesis !== true)
+  assert.ok(beats.length >= 40, `OS-277 拍级事件应 ≥40，实际 ${beats.length}`)
   for (const entry of sample.entries) {
     const checked = validateFactEntry(entry)
     assert.equal(checked.ok, true, `新样本条目必须合法：${entry.id} ${JSON.stringify(checked.errors)}`)

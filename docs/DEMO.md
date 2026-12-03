@@ -5,7 +5,7 @@
 > | 库 | 载体 | 用途 |
 > |---|---|---|
 > | **水浒传**（`samples/水浒传/`） | novel | 长篇：正文、世界书图谱、故事源三形态、扮演文游 |
-> | **水浒传前 10 回知识包**（`knowledge-packs/shuihu-10ch/`） | knowledge-base | 41 篇文档：39 条事实＋索引＋干扰项 |
+> | **水浒传前 10 回知识包**（`knowledge-packs/shuihu-10ch/`） | knowledge-base | 41 篇文档：重抽前 39 条事实＋索引＋干扰项（历史快照，OS-277 未重生成） |
 >
 > 在仓根启动：`npm start`（daemon 127.0.0.1:8807），浏览器打开 `http://127.0.0.1:8807`。
 > MCP：`npm run mcp`（前置同 daemon）。
@@ -15,10 +15,12 @@
 > 一份配置好的工作台，不必重设页签与套件。
 >
 > 说明：本样本由 `tools/verify/verify-shuihu-10ch.mjs` 从空目录经 113 次真实 MCP 调用重建
-> （`--recipe-10ch`）。业务内容来自 `tools/samples/shuihu-input/`（第 1 回）与
+> （`--recipe-10ch`），随后经 `tools/samples/resample-shuihu-10ch.mjs` 走 267 处理器＋真实模型逐章重抽到拍级。
+> 业务内容来自 `tools/samples/shuihu-input/`（第 1 回）与
 > `tools/samples/shuihu-input-10ch/`（第 2–10 回）的受控配方；**唯一事实源＝前 10 回的
-> 39 条 `fact.data/v3` 条目＋wiki 派生层**，正文只作逐字出处（FACT-FIRST）。
-> 主档与 wiki revision 一致，gold query 见 `knowledge-packs/shuihu-10ch/gold.json`。
+> 144 条 `fact.data/v3` 条目（77 条拍级事件，每章 6–8 条）＋wiki 派生层**，正文只作逐字出处（FACT-FIRST）。
+> 主档与 wiki revision 一致（3/3），本次 operationId `os277-shuihu-resample-2026-12-03T22-59-05-831Z`；
+> gold query 见 `knowledge-packs/shuihu-10ch/gold.json`（对应重抽前快照）。
 > clean-room 使用假文本上游验证协议与落盘，**不 BYOK、不声称真实 enrich/扮演/识图/生图或语义检索质量通过**
 > （`semanticModelVerified:false`）。复现与回滚见 `samples/水浒传/README.md`。
 

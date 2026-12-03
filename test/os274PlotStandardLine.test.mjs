@@ -115,26 +115,21 @@ test('OS-274 ② 三既有审计函数原样复用，新判定不重写环/根',
 
 /* ---------- ③ 无数据不判绿 ---------- */
 
-test('OS-274 ③ 水浒样本 0 causes：五区间全报数据不足，UI 与 metrics 双面一致', async () => {
+test('OS-274 ③ 水浒重抽后：真实 causes 出边，体检按实报不判默认绿', async () => {
   const sample = JSON.parse(await readFile(new URL('../samples/水浒传/故事源/shuihu.json', import.meta.url), 'utf-8'))
   const graph = buildFactGraph({ entries: sample.entries })
   const metrics = computePlotMetrics(graph)
-  assert.equal(metrics.dataStatus.causes, false)
-  assert.equal(metrics.dataStatus.hypothesis, false)
-  for (const interval of metrics.intervals) {
-    assert.equal(interval.band, 'insufficient', `${interval.id} 不许默认绿`)
-    assert.equal(interval.value, null)
-    assert.equal(interval.reason, PLOT_INSUFFICIENT_TEXT)
-  }
-  assert.equal(metrics.hardDefects.some((item) => item.hit), false, '无数据不进硬伤统计')
-  assert.ok(metrics.hardDefects.every((item) => item.skipped && item.count === 0))
-
+  // OS-277 拍级重抽后 causes 已落 id：必须有边，不能再用「0 causes」空转。
+  assert.equal(metrics.dataStatus.causes, true)
+  assert.ok(graph.edges.length >= 40, `水浒因果边应 ≥40，实际 ${graph.edges.length}`)
+  assert.equal(metrics.intervals.length, 5)
+  // 真实模型产物的结构问题（揭示/铺垫未挂 hypothesis）如实进红区，不手工润色成假绿。
+  assert.ok(metrics.hardDefects.some((item) => item.hit), '真实产物的结构问题必须进硬伤统计')
   const mod = moduleById('plot-standard-check')
   const result = await runModule('plot-standard-check', { graph: { ...graph, metrics } })
   assert.equal(result.empty, false)
   const html = mod.render(result)
-  assert.match(html, /数据不足（先回写事实或手连因果边）/u)
-  assert.doesNotMatch(html, />红</u, '水浒样本不出现红色区间')
+  assert.match(html, /五硬伤/u)
 })
 
 /* ---------- ④ 五区间报最差窗口；带宽常量可单测 ---------- */
@@ -251,11 +246,11 @@ test('OS-274 ⑥ GET /api/fact/graph 填实 metrics，不改旧形状；MCP 仍 
     assert.equal(payload.graph.version, 'fact-graph@1')
     assert.ok(payload.graph.stats.nodeCount > 0)
     assert.equal(typeof payload.validation.ok, 'boolean')
-    // OS-274：metrics 从 null 占位换成对象，水浒当前态如实报数据不足。
+    // OS-274：metrics 从 null 占位换成对象；OS-277 后水浒样本已有真实 causes 出边。
     assert.equal(typeof payload.metrics, 'object')
     assert.equal(payload.metrics.version, PLOT_STANDARD_VERSION)
-    assert.equal(payload.metrics.dataStatus.causes, false)
-    assert.equal(payload.metrics.intervals.every((interval) => interval.band === 'insufficient'), true)
+    assert.equal(payload.metrics.dataStatus.causes, true)
+    assert.equal(payload.metrics.intervals.length, 5)
     assert.equal(MCP_TOOL_NAMES.length, 72)
     assert.equal(MCP_TOOL_NAMES.includes('openstory_fact_graph'), true)
   }, {})

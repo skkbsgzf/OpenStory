@@ -37,6 +37,16 @@
 | `relations[]` | 实体关系 |
 | `status` | `fact` / `proposed`（假设） |
 
+### 拍级事件口径（OS-277 · 水浒前 10 回样本）
+
+上面 `events[]` 是通用信封；**拍级事件**是本仓样本抽取的粒度约定，取以下硬口径：
+
+- **一条事件＝谁（`who`）在什么动机（`motivation`）下做了什么（`content`），导致什么状态变化（`stateChange`）**。四段都要能在正文里回指；只写「鲁达打郑屠」这类动作短语不算一条拍级事件。
+- **一章 4–8 条**：下限 4 不是目标，按正文实际节拍抽；超过 8 说明把动作切片切碎了，合并到 8 以内。
+- **章锚点＋章内序**：每条必须落 `provenance.chapters = [章号]`（章锚点），并带顶层 `index`（本章内序，1..N 整数）；跨章不复归零的拍号用 `seededAt`/`round`，不拿 `index` 冒充。
+- **因果与戏剧功能**：每条带 `causes[]`（前置事件名／条目 id，可空数组）与 `function`（推进／转折／揭示／压制／缓冲／铺垫／人物），沿用 OS-263 的同一词表；`causes` 的悬空引用由 `factGraph` 跳过并告警，不静默连边。
+- **落盘形态**：267 抽取处理器把一条拍级事件建成一个**无 `events[]` 的 beat 级 `plot` 条目**，`who`／`content`／`motivation`／`stateChange`／`index`／`chapter` 与 `causes`／`function` 都挂条目顶层（schema 允许的可选键，不改 `fact.data/v3` 格式名）。`wiki.chapterSummaries` 的章级脉络保留作旁证，不替代拍级事件。
+
 **派生层（本仓新增，也是事实链的一部分）**：
 
 | 产物 | 位置 | 内容 |

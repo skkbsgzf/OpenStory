@@ -239,12 +239,13 @@ const subviews = [
     assertions: ['故事源图表或兜底表格可见']
   }),
   // OS-266 因果图（章 × 线头泳道 DAG）：样例库没有 causes 边——用真实写通道
-  // （/api/fact/entries/import，固定 operationId 幂等）播种一条 causes 链再出图；
+  // （/api/fact/entries/import，固定 operationId 幂等）播种一条 causes 链再出图。
+  // OS-277 后拍级事件是无 events[] 的 beat 条目、causes 挂顶层，播种兼容两种形状；
   // 断言出图、两布局切换、至少一条边、窄档退化卡片。
   page('storysource-causal', 'dir:故事源', '故事源因果图', {
     entry: [
       click('#tabs .tab[data-view="dir:故事源"]'), wait('#view .ss-wrap', 15000),
-      evaluate("(async () => { const root=state.current.path; const r1=await fetch(`/api/fact/entries?root=${encodeURIComponent(root)}&bookId=shuihu&limit=500`); const d1=await r1.json(); if(!d1.ok) return 'no-entries'; const strip=(e)=>{const{bookId,bookName,sourceFile,revision,...rest}=e;return rest}; const entries=d1.entries.map(strip); const plots=entries.filter((e)=>e.layer==='plot'&&Array.isArray(e.events)&&e.events.length); for(let i=1;i<Math.min(plots.length,4);i++){const prev=plots[i-1].id; const ev=plots[i].events[0]; ev.causes=Array.isArray(ev.causes)?ev.causes:[]; if(!ev.causes.includes(prev)) ev.causes.push(prev);} const r2=await fetch('/api/fact/entries/import',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({root,bookId:'shuihu',entries,operationId:'os266-smoke-causes-v1'})}); await r2.json(); return r2.status })()"),
+      evaluate("(async () => { const root=state.current.path; const r1=await fetch(`/api/fact/entries?root=${encodeURIComponent(root)}&bookId=shuihu&limit=500`); const d1=await r1.json(); if(!d1.ok) return 'no-entries'; const strip=(e)=>{const{bookId,bookName,sourceFile,revision,...rest}=e;return rest}; const entries=d1.entries.map(strip); const plots=entries.filter((e)=>e.layer==='plot'&&e.hypothesis!==true); for(let i=1;i<Math.min(plots.length,4);i++){const prev=plots[i-1].id; const cur=plots[i]; cur.causes=Array.isArray(cur.causes)?cur.causes:[]; if(!cur.causes.includes(prev)) cur.causes.push(prev); if(Array.isArray(cur.events)&&cur.events.length){const ev=cur.events[0]; ev.causes=Array.isArray(ev.causes)?ev.causes:[]; if(!ev.causes.includes(prev)) ev.causes.push(prev);}} const r2=await fetch('/api/fact/entries/import',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({root,bookId:'shuihu',entries,operationId:'os266-smoke-causes-v1'})}); await r2.json(); return r2.status })()"),
       evaluate("state.factView.ss.view='causal'; state.factView.causal=null; render()"),
       wait('#view .cg-stage', 15000),
       wait('#view #cg-nodes .cg-node', 15000)

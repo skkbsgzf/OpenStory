@@ -102,12 +102,19 @@ test('OS-276 金样：无新键条目（旧夹具＋TEST-001 夹具）的 factPa
       `TEST-001 夹具查询 ${JSON.stringify(query)} 的输出偏离开工前快照`
     )
   })
-  // 水浒 39 条样本（真实回归面）：无任何新键 → 包形状与计数不变、无新键外溢
+  // 水浒样本（真实回归面）：OS-277 重抽后条数按样本实数取，不再写死 39；
+  // 276 字段首次真实落地，等价断言从「不许长出 relations」改为「有就如实透传、无就不凭空造」。
   const shuihu = JSON.parse(await readFile(join(ROOT, 'samples', '水浒传', '故事源', 'shuihu.json'), 'utf8'))
   const pack = buildFactPack(shuihu.entries)
-  assert.equal(pack.counts.entries, 39)
+  assert.equal(pack.counts.entries, shuihu.entries.length)
+  const sourceCharacters = shuihu.entries.filter((entry) => entry.layer === 'character')
   for (const character of Object.values(pack.characters)) {
-    assert.equal(Object.prototype.hasOwnProperty.call(character, 'relations'), false, '水浒人物无 relations，包里不许凭空长出')
+    const source = sourceCharacters.find((entry) => entry.name === character.name)
+    assert.equal(Object.prototype.hasOwnProperty.call(character, 'relations'), Array.isArray(source?.relations),
+      `${character.name} 的 relations 透传必须与样本一致`)
+    if (Array.isArray(source?.knowledge)) {
+      assert.equal(character.knowledge.length, source.knowledge.length, `${character.name} 的 knowledge 条数必须与样本一致`)
+    }
   }
   for (const event of [...pack.events.facts, ...pack.events.hypotheses]) {
     assert.equal(Object.prototype.hasOwnProperty.call(event, 'rhythmSpec'), false, '水浒剧情无 rhythmSpec，包里不许凭空长出')

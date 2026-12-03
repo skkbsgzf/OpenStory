@@ -17,7 +17,7 @@
 - **生图与识图**：ComfyUI 双后端生图（世界书条目配图）＋vision 文学化白描（读库内图片）
 - **全局设施**：任务中心（悬浮球轮询）、产物与版本（全库文件字数、最近修改、版本链与 diff，恢复前自动备份）、界面状态/草稿落 `.openstory/`、设置页本体/插件中心两组、MCP server（71 工具，零依赖 stdio；含建库、套件、fact/exchange、剧本、多局、素材、ui-state、项目升级与独立知识库）、Windows 原生文件夹选择器/资源管理器唤起（新建库与本地路径位）
 
-创作知识与参考资料以**全局知识库文档插件**提供：跨项目共享文档目录、按内容分类、Markdown 阅读和右上角 RAG 搜索。知识库不是 Wiki；Wiki 标签树、双链、反链与关系图谱只属于世界书。官方《水浒传前 10 回》样板包已随仓提供（41 篇文档、16 条黄金 query）；隔离演示与真实语义验收分开，详见 [DEMO.md](docs/DEMO.md)。
+创作知识与参考资料以**全局知识库文档插件**提供：跨项目共享文档目录、按内容分类、Markdown 阅读和右上角 RAG 搜索。知识库不是 Wiki；Wiki 标签树、双链、反链与关系图谱只属于世界书。官方《水浒传前 10 回》样板包已随仓提供（样本库 144 条拍级事实／77 条事件；知识库历史快照 41 篇文档、16 条黄金 query）；隔离演示与真实语义验收分开，详见 [DEMO.md](docs/DEMO.md)。
 
 ## 三条边界
 
@@ -72,7 +72,7 @@ L1  磁盘库                     文件即真相（.openstory 运行态；旧�
 
 仓根零 `.mjs`（OS-159 布局宪法）：入口直跑 `src/host/daemon.mjs` / `src/host/mcp.mjs`，实现都在 `src/` 六目录。
 
-当前实测：21 份内置 manifest（11 workbench＋8 kernel＋2 宿主组合面）、149 个契约端点、1287 例单测（1284 过／3 跳过）、33 项验收检查,`app.js` 9,121 行；MCP 72 工具、内置技能 32＋套件捆绑 2。数字由 `ARCHITECTURE.md` 生成段与 `docs/number-anchors.json` 校验，不手写承诺。
+当前实测：21 份内置 manifest（11 workbench＋8 kernel＋2 宿主组合面）、149 个契约端点、1292 例单测（1289 过／3 跳过）、33 项验收检查,`app.js` 9,121 行；MCP 72 工具、内置技能 32＋套件捆绑 2。数字由 `ARCHITECTURE.md` 生成段与 `docs/number-anchors.json` 校验，不手写承诺。
 
 CI 是合入门禁：推送与合并请求在 Node 24 上跑两轮 `npm test`、验收与架构核对，再用临时 daemon/库/院子跑隔离全栈 E2E；独立 `browser-smoke` job 用 Chromium 跑完整页面矩阵并上传 manifest 与截图。本地等价命令见 [ACCEPTANCE.md](docs/ACCEPTANCE.md)，不连接 8807 或作者真库。
 

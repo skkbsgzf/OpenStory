@@ -71,7 +71,7 @@
 | `public/app.js` 行数 | 9,121 |
 | `public/views/*.mjs` 文件数 | 30 |
 | 契约端点数（`ENDPOINTS` 键数） | 149 |
-| 测试文件数（`test/*.test.mjs`） | 162 |
+| 测试文件数（`test/*.test.mjs`） | 163 |
 
 **模块清单（由 `src/modules/*/module.manifest.json` 自动生成）**
 

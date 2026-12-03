@@ -9,15 +9,16 @@ OpenStory 的示例库（公版内容，可自由使用）。用库切换器 →
 ```bash
 node tools/verify/verify-shuihu-10ch.mjs --out <临时目录>
 node tools/samples/install-shuihu-sample.mjs --candidate <临时目录> --recipe-10ch
+node tools/samples/resample-shuihu-10ch.mjs   # OS-277：接 267 处理器，真实模型逐章抽到拍级并走写通道回写
 ```
 
-- 建库、套件、习惯、18 篇世界书、**39 条合法 fact**、**第 1–10 回正文**、**第 1–10 回剧本**、
+- 建库、套件、习惯、18 篇世界书、**144 条合法 fact**（OS-277 拍级重抽后）、**第 1–10 回正文**、**第 1–10 回剧本**、
   会话/多局、归档、素材、exchange 导出全部来自 MCP 调用；构建脚本自身只创建隔离环境与审计文件。
-- 113 次工具调用；语义 digest：`d7482f63cd590c755dd97454d96bd458c227a63feb644d25dc5e155ee7a60c10`。
-- **唯一事实源＝前 10 回的事实链**（39 条 `fact.data/v3` 条目＋wiki 派生层）；正文只作逐字出处——遵循 [FACT-FIRST](../../docs/FACT-FIRST.md)。
-- 主档与派生 wiki 的 revision 一致（1/1）；18 篇世界书、6 节点会话、第 1 章归档、2 个角色立绘、1 个场景图与 BGM 保留。
+- 113 次工具调用；语义 digest：`d7482f63cd590c755dd97454d96bd458c227a63feb644d25dc5e155ee7a60c10`（该 digest 对应 OS-277 重抽前的 clean-room 构建，重抽产物未重跑 clean-room 全链）。
+- **唯一事实源＝前 10 回的事实链**（144 条 `fact.data/v3` 条目，其中 77 条拍级事件／每章 6–8 条，＋wiki 派生层）；正文只作逐字出处——遵循 [FACT-FIRST](../../docs/FACT-FIRST.md)。
+- 主档与派生 wiki 的 revision 一致（6/6）；本次 operationId `os277-shuihu-resample-2026-12-03T22-59-05-831Z`，causes 归一化 `os277-shuihu-resolve-…`（wiki 同步 `os277-shuihu-wiki-…`），`.history` 备份由写通道真实产生、不随样例门面分发；18 篇世界书、6 节点会话、第 1 章归档、2 个角色立绘、1 个场景图与 BGM 保留。
 - 内容输入冻结在 `tools/samples/shuihu-input/`（第 1 回正文）与 `tools/samples/shuihu-input-10ch/`（第 2–10 回正文、第 1–10 回剧本）；
-  事实链在 `tools/samples/shuihu-10ch-facts.mjs`，派生层在 `tools/samples/shuihu-10ch-wiki.mjs`。
+  **当前事实链＝`故事源/shuihu.json`（OS-277 真实抽取产物）**；`tools/samples/shuihu-10ch-facts.mjs` 是重抽前的受控配方（历史基线），派生层在 `tools/samples/shuihu-10ch-wiki.mjs`（章级脉络保留作旁证）。
 
 ## 剧本体量
 
@@ -47,7 +48,7 @@ node tools/samples/build-shuihu-kb.mjs --out knowledge-packs/shuihu-10ch   # 从
 node tools/samples/build-shuihu-gold.mjs --out knowledge-packs/shuihu-10ch/gold.json
 ```
 
-- `knowledge.base.json`（`openstory.knowledge-base@1`）＋ `docs/`（39 篇事实文档＋索引＋干扰项，共 41 篇）＋ `gold.json`。
+- `knowledge.base.json`（`openstory.knowledge-base@1`）＋ `docs/`（41 篇：重抽前 39 篇事实文档＋索引＋干扰项，历史快照，OS-277 未重生成）＋ `gold.json`。
 - 登记只在知识库工作台经 **preview → confirm** 执行，不会被本样本或构建脚本自动登记。
 - 知识库是跨项目资产，与作品世界书不共享数据语义，只共用中性 wiki 呈现层。
 
@@ -63,7 +64,7 @@ node tools/samples/build-shuihu-gold.mjs --out knowledge-packs/shuihu-10ch/gold.
 1. 世界书：18 篇条目、标签树、双链、反链与图谱。
 2. 正文：第 1–10 回纯净写作面、习惯命中、分析面板、故事源三形态与回目对偶。
 3. 剧本：第 1–10 回剧本（21,284 字，多幕多角色），可试剧本↔fact 互转。
-4. 故事源：39 条合法事实、10 回章纲、剧情曲线、因果图、世界书关联与 wiki 派生。
+4. 故事源：144 条合法事实（77 条拍级事件，每条带章锚点／章内序／`causes`／`function`）、10 回章纲、剧情曲线、因果图、世界书关联与 wiki 派生。
 5. 扮演：主线 6 节点、MCP 分局、第 1 章归档、角色/场景/BGM 素材。
 6. 知识库：登记 `knowledge-packs/shuihu-10ch/` 后可浏览 41 篇事实文档、标签分类与图谱，并检索。
 

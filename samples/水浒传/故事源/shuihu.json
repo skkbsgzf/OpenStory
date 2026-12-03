@@ -1,778 +1,9 @@
 {
   "book": {
     "id": "shuihu",
-    "title": "水浒传"
+    "title": "shuihu"
   },
   "entries": [
-    {
-      "schema": "fact.data/v3",
-      "id": "a5790ad446c3",
-      "layer": "worldview",
-      "name": "一百单八魔君",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          1
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "slot": "creatures",
-      "definition": "上清宫后殿镇压的一百单八个魔君，被洪太尉误放，散作百十道金光投四方。全书一百单八将即应此数。"
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "a1f724e9e5b6",
-      "layer": "worldview",
-      "name": "天师试探",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          1
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "slot": "abilities",
-      "definition": "龙虎山天师以吊睛白额虎与雪花大蛇试探洪太尉心志，非真兽。此设定确立「神异」基调。"
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "7afb9c0a0a9a",
-      "layer": "character",
-      "name": "洪信",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          1
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "殿前太尉，奉旨赴龙虎山宣请天师，性刚愎，误放一百单八魔君。",
-      "identity": "殿前太尉",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "请天师禳疫",
-        "plotFunction": "误放魔君，推动全书引线"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "4daaf5d61705",
-      "layer": "character",
-      "name": "范仲淹",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          1
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "参知政事，奏请宣嗣汉天师修罗天大醮禳灾。",
-      "identity": "参知政事",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "为京师禳灾",
-        "plotFunction": "提出请天师"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "6a1890707c6e",
-      "layer": "character",
-      "name": "张天师",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          1
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "嗣汉天师，居龙虎山顶茅庵，性好清高，以虎蛇试洪太尉。",
-      "identity": "嗣汉天师",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "试探来使心志",
-        "plotFunction": "设下虎蛇试探"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "f8ded4b3999b",
-      "layer": "plot",
-      "name": "误走妖魔",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          1
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "洪太尉不听劝阻，强开上清宫后殿，放走一百单八魔君，散作金光投四方。全书由此起。",
-      "events": [
-        {
-          "index": 1,
-          "who": "洪信",
-          "channel": "action",
-          "content": "强开伏魔殿",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 6
-            }
-          ]
-        },
-        {
-          "index": 2,
-          "who": "一百单八魔君",
-          "channel": "action",
-          "content": "散作金光投四方",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 7
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "18f82faa7acc",
-      "layer": "plot",
-      "name": "京师瘟疫",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          1
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "嘉祐三年京师瘟疫盛行，仁宗命洪信赴龙虎山宣天师修醮禳灾——整个故事的动因。",
-      "events": [
-        {
-          "index": 1,
-          "who": "仁宗",
-          "channel": "action",
-          "content": "命洪信赴龙虎山",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 7
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "dc83c4b21753",
-      "layer": "character",
-      "name": "王进",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          2
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "八十万禁军教头，因高俅旧怨携母私走延安府，途经史家村收史进为徒。",
-      "identity": "八十万禁军教头",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "避祸投延安",
-        "plotFunction": "引出史进与高俅"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "30897262dec7",
-      "layer": "character",
-      "name": "高俅",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          2
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "殿帅府太尉，原为泼皮高二，记旧恨追拿王进。",
-      "identity": "殿帅府太尉",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "报复王进",
-        "plotFunction": "逼走王进，埋下林冲祸根"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "3a669327d8e8",
-      "layer": "character",
-      "name": "史进",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          2,
-          3
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "史家村少年，身刺九纹龙，拜王进为师，后烧庄投少华山。",
-      "identity": "九纹龙",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "寻师王进",
-        "plotFunction": "引出少华山与鲁达"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "3a5533d2ee39",
-      "layer": "plot",
-      "name": "王进私走延安府",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          2
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "高俅追拿旧怨，王进连夜撇下老母投延安，途中在史家村指点史进棒法。",
-      "events": [
-        {
-          "index": 1,
-          "who": "王进",
-          "channel": "action",
-          "content": "私走延安府",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 5
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "e9337e952e49",
-      "layer": "plot",
-      "name": "史进烧庄上华山",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          2
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "史进与少华山朱武等结义，猎户告密，官府围庄，史进烧庄夜走华阴县。",
-      "events": [
-        {
-          "index": 1,
-          "who": "史进",
-          "channel": "action",
-          "content": "烧庄投少华山",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 6
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "6e221020495a",
-      "layer": "character",
-      "name": "鲁达",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          3,
-          4
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "经略府提辖，拳打镇关西后逃亡，五台山出家法名智深。",
-      "identity": "鲁提辖／花和尚",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "除恶避祸",
-        "plotFunction": "除郑屠、护林冲"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "5a5ae7f43b7a",
-      "layer": "character",
-      "name": "郑屠",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          3
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "绰号镇关西，强占金翠莲，被鲁达三拳打死。",
-      "identity": "镇关西",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "欺压金氏父女",
-        "plotFunction": "引出鲁达拳打"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "b04d92934d6b",
-      "layer": "plot",
-      "name": "拳打镇关西",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          3
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "鲁达为金翠莲父女出头，到郑屠肉案前消遣，三拳打死镇关西，逃出渭州。",
-      "events": [
-        {
-          "index": 1,
-          "who": "鲁达",
-          "channel": "action",
-          "content": "三拳打死郑屠",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 6
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "9343231699c7",
-      "layer": "character",
-      "name": "智真长老",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          4
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "五台山文殊院长老，为鲁达剃度，赐法名智深，说他心直口快有佛性。",
-      "identity": "文殊院长老",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "点化智深",
-        "plotFunction": "收留并荐往东京"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "10938de26929",
-      "layer": "worldview",
-      "name": "五台山文殊院",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          4
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "slot": "locations",
-      "definition": "鲁达避难出家之所，智真长老住持，后因智深醉闹山门荐往东京大相国寺。"
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "1892166eb262",
-      "layer": "plot",
-      "name": "鲁智深大闹五台山",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          4
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "智深在寺中饮酒，醉后打坏金刚、拆亭，长老修书荐他往东京。",
-      "events": [
-        {
-          "index": 1,
-          "who": "鲁智深",
-          "channel": "action",
-          "content": "醉打山门",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 4
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "4d50073293c8",
-      "layer": "character",
-      "name": "林冲",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "八十万禁军教头，豹子头，因高衙内调戏妻子一再忍让，终被逼上梁山。",
-      "identity": "豹子头",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "忍辱求安",
-        "plotFunction": "官逼民反主线"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "369c942a2fd7",
-      "layer": "character",
-      "name": "高衙内",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          5,
-          6
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "高俅义子，调戏林冲娘子，又称病设谋害林冲。",
-      "identity": "高俅义子",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "谋占林妻",
-        "plotFunction": "逼害林冲的祸首"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "2a568e680706",
-      "layer": "worldview",
-      "name": "菜园泼皮",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          5
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "slot": "orgs",
-      "definition": "大相国寺菜园附近二三十个泼皮，被鲁智深降服后每日送酒肉。"
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "185fa7bd9746",
-      "layer": "plot",
-      "name": "倒拔垂杨柳",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          5
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "鲁智深在菜园徒手拔起绿杨树，偶遇林冲，两人结为兄弟。",
-      "events": [
-        {
-          "index": 1,
-          "who": "鲁智深",
-          "channel": "action",
-          "content": "倒拔垂杨柳",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 5
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "6561ac2a5963",
-      "layer": "character",
-      "name": "陆谦",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          6,
-          7
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "高俅心腹，献计骗林冲入白虎堂，又到沧州火烧草料场。",
-      "identity": "陆虞候",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "害林冲",
-        "plotFunction": "两次加害的直接执行者"
-      }
-    },
     {
       "schema": "fact.data/v3",
       "id": "41a32609b91e",
@@ -801,9 +32,9 @@
     },
     {
       "schema": "fact.data/v3",
-      "id": "665a979756c0",
+      "id": "2a568e680706",
       "layer": "worldview",
-      "name": "野猪林",
+      "name": "菜园泼皮",
       "domain": "水浒传",
       "status": "adopted",
       "provenance": {
@@ -811,7 +42,7 @@
         "book": "水浒传",
         "book_id": "shuihu",
         "chapters": [
-          6
+          5
         ],
         "scenes": [],
         "extractor": "os230-10ch-controlled-recipe"
@@ -822,307 +53,8 @@
           "source": "controlled-recipe"
         }
       },
-      "slot": "locations",
-      "definition": "沧州路上险地，董超薛霸欲在此结果林冲，被鲁智深救下。"
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "8c017e81e8f7",
-      "layer": "plot",
-      "name": "误入白虎堂",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          6
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "高俅使陆谦诱林冲带刀入白虎节堂，指为行刺，发配沧州；鲁智深野猪林相救。",
-      "events": [
-        {
-          "index": 1,
-          "who": "林冲",
-          "channel": "action",
-          "content": "带刀误入白虎堂",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 7
-            }
-          ]
-        },
-        {
-          "index": 2,
-          "who": "鲁智深",
-          "channel": "action",
-          "content": "野猪林救林冲",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 6
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "7f835073ca79",
-      "layer": "worldview",
-      "name": "山神庙",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          7
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "slot": "locations",
-      "definition": "沧州草料场附近，林冲因草屋被雪压塌在此栖身，听得陆谦阴谋。"
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "5c878e34c924",
-      "layer": "plot",
-      "name": "风雪山神庙",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          7
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "陆谦火烧草料场，林冲在山神庙听得阴谋，一枪搠倒三人，冒雪投梁山。",
-      "events": [
-        {
-          "index": 1,
-          "who": "林冲",
-          "channel": "action",
-          "content": "山神庙杀陆谦",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 6
-            }
-          ]
-        },
-        {
-          "index": 2,
-          "who": "陆谦",
-          "channel": "action",
-          "content": "火烧草料场",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 5
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "a9e411a50eed",
-      "layer": "character",
-      "name": "杨志",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          8
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "殿司制使，押送生辰纲被劫，后投二龙山。",
-      "identity": "青面兽",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "押纲复职",
-        "plotFunction": "引出智取生辰纲"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "c52003564269",
-      "layer": "character",
-      "name": "吴用",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          8,
-          9
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "秀才，号智多星，与晁盖等七星聚义，设计用蒙汗药取生辰纲。",
-      "identity": "智多星",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "劫纲聚义",
-        "plotFunction": "智取生辰纲的谋划者"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "2ed648e1cf11",
-      "layer": "worldview",
-      "name": "生辰纲",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          8
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "slot": "items",
-      "definition": "梁中书送给蔡京的十万贯金银担，杨志押送，在黄泥冈被晁盖等劫走。"
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "939e76009440",
-      "layer": "plot",
-      "name": "智取生辰纲",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          8
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "吴用设计，晁盖等扮贩枣客人在黄泥冈以蒙汗药酒麻倒押送军汉，劫走生辰纲。",
-      "events": [
-        {
-          "index": 1,
-          "who": "吴用",
-          "channel": "action",
-          "content": "黄泥冈下蒙汗药",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 7
-            }
-          ]
-        },
-        {
-          "index": 2,
-          "who": "晁盖",
-          "channel": "action",
-          "content": "劫走生辰纲",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 5
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "f3fe23c499c1",
-      "layer": "character",
-      "name": "晁盖",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          9
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
-      },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "definition": "郓城东溪村保正，七星聚义取生辰纲，上梁山后被推为寨主。",
-      "identity": "托塔天王",
-      "castRole": {
-        "tier": "supporting",
-        "goal": "聚义梁山",
-        "plotFunction": "梁山新寨主"
-      }
+      "slot": "orgs",
+      "definition": "大相国寺菜园附近二三十个泼皮，被鲁智深降服后每日送酒肉。"
     },
     {
       "schema": "fact.data/v3",
@@ -1153,9 +85,9 @@
     },
     {
       "schema": "fact.data/v3",
-      "id": "f0fbdb9af36f",
-      "layer": "plot",
-      "name": "火并王伦",
+      "id": "7f835073ca79",
+      "layer": "worldview",
+      "name": "山神庙",
       "domain": "水浒传",
       "status": "adopted",
       "provenance": {
@@ -1163,7 +95,7 @@
         "book": "水浒传",
         "book_id": "shuihu",
         "chapters": [
-          9
+          7
         ],
         "scenes": [],
         "extractor": "os230-10ch-controlled-recipe"
@@ -1174,19 +106,1365 @@
           "source": "controlled-recipe"
         }
       },
-      "fact": "王伦不肯接纳晁盖等，林冲怒杀王伦，众推晁盖为寨主，林冲坐第二把交椅。",
-      "events": [
+      "slot": "locations",
+      "definition": "沧州草料场附近，林冲因草屋被雪压塌在此栖身，听得陆谦阴谋。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "2ed648e1cf11",
+      "layer": "worldview",
+      "name": "生辰纲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "book_id": "shuihu",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "os230-10ch-controlled-recipe"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {
+          "source": "controlled-recipe"
+        }
+      },
+      "slot": "items",
+      "definition": "梁中书送给蔡京的十万贯金银担，杨志押送，在黄泥冈被晁盖等劫走。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a1f724e9e5b6",
+      "layer": "worldview",
+      "name": "天师试探",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "book_id": "shuihu",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "os230-10ch-controlled-recipe"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {
+          "source": "controlled-recipe"
+        }
+      },
+      "slot": "abilities",
+      "definition": "龙虎山天师以吊睛白额虎与雪花大蛇试探洪太尉心志，非真兽。此设定确立「神异」基调。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "10938de26929",
+      "layer": "worldview",
+      "name": "五台山文殊院",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "book_id": "shuihu",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "os230-10ch-controlled-recipe"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {
+          "source": "controlled-recipe"
+        }
+      },
+      "slot": "locations",
+      "definition": "鲁达避难出家之所，智真长老住持，后因智深醉闹山门荐往东京大相国寺。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "665a979756c0",
+      "layer": "worldview",
+      "name": "野猪林",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "book_id": "shuihu",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "os230-10ch-controlled-recipe"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {
+          "source": "controlled-recipe"
+        }
+      },
+      "slot": "locations",
+      "definition": "沧州路上险地，董超薛霸欲在此结果林冲，被鲁智深救下。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a5790ad446c3",
+      "layer": "worldview",
+      "name": "一百单八魔君",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "book_id": "shuihu",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "os230-10ch-controlled-recipe"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {
+          "source": "controlled-recipe"
+        }
+      },
+      "slot": "creatures",
+      "definition": "上清宫后殿镇压的一百单八个魔君，被洪太尉误放，散作百十道金光投四方。全书一百单八将即应此数。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a956a990ecc1",
+      "layer": "character",
+      "name": "曹正",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
         {
-          "index": 1,
-          "who": "林冲",
-          "channel": "action",
-          "content": "火并白衣秀士王伦",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 8
-            }
-          ]
+          "fromEntry": "杨志失纲投二龙",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "杨志",
+          "type": "劝投二龙山",
+          "how": "劝杨志投二龙山"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a1b814aa4161",
+      "layer": "character",
+      "name": "差拨",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [],
+      "relations": [
+        {
+          "to": "林冲",
+          "type": "被杀",
+          "how": "林冲杀富安、差拨三人（第七回原文事实）"
+        },
+        {
+          "to": "陆谦",
+          "type": "同场/疑同谋",
+          "how": "与陆谦、富安同在庙前被杀（第七回原文事实；同谋程度暂时无法确认）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c2dbde856188",
+      "layer": "character",
+      "name": "柴进",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [],
+      "relations": [
+        {
+          "to": "宋江",
+          "type": "收留/投奔",
+          "how": "第10回原文事实：宋江投沧州柴进庄上避难"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "f3fe23c499c1",
+      "layer": "character",
+      "name": "晁盖",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "郓城东溪村保正，七星聚义取生辰纲，上梁山后被推为寨主。",
+      "identity": "托塔天王",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "聚义梁山",
+        "plotFunction": "梁山新寨主"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "宋江私放晁盖",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "宋江",
+          "type": "受恩/遣使谢恩",
+          "how": "第10回原文事实：差刘唐带金银与书信下山相谢"
+        },
+        {
+          "to": "刘唐",
+          "type": "差遣",
+          "how": "第10回原文事实：差刘唐下山送书"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cc26645c6beb",
+      "layer": "character",
+      "name": "陈达",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "史进",
+          "type": "先被擒后结义",
+          "how": "陈达被史进打翻，后放人结义"
+        },
+        {
+          "to": "朱武",
+          "type": "同伙",
+          "how": "少华山强人"
+        },
+        {
+          "to": "杨春",
+          "type": "同伙",
+          "how": "少华山强人"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "af935be92a6c",
+      "layer": "character",
+      "name": "翠莲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "金老汉",
+          "type": "父女",
+          "how": "第3回同诉冤情"
+        },
+        {
+          "to": "郑屠",
+          "type": "受害",
+          "how": "第3回被强占"
+        },
+        {
+          "to": "赵员外",
+          "type": "夫妻",
+          "how": "第3回已嫁赵员外"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "f34d08145869",
+      "layer": "character",
+      "name": "董超",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "野猪林鲁智深救林冲",
+          "kind": "event",
+          "atSpan": {
+            "from": 6,
+            "to": 6
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "林冲",
+          "type": "押解公人/奉命害命",
+          "how": "第六回野猪林要结果林冲性命"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "4daaf5d61705",
+      "layer": "character",
+      "name": "范仲淹",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "参知政事，奏请宣嗣汉天师修罗天大醮禳灾。",
+      "identity": "参知政事",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "为京师禳灾",
+        "plotFunction": "提出请天师"
+      },
+      "relations": [
+        {
+          "to": "宋仁宗",
+          "type": "奏请",
+          "how": "第1回奏宣张天师禳瘟疫"
+        },
+        {
+          "to": "张天师",
+          "type": "举荐",
+          "how": "第1回请宣嗣汉天师"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "006066b04c28",
+      "layer": "character",
+      "name": "富安",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "陆谦富安火烧草料场",
+          "kind": "event",
+          "atSpan": {
+            "from": 7,
+            "to": 7
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "高俅",
+          "type": "主使/爪牙",
+          "how": "奉高俅之命谋害林冲（第七回原文事实）"
+        },
+        {
+          "to": "林冲",
+          "type": "谋害/被杀",
+          "how": "参与火烧草料场且被林冲所杀（第七回原文事实）"
+        },
+        {
+          "to": "陆谦",
+          "type": "同谋",
+          "how": "二人同至沧州谋害林冲（第七回原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "30897262dec7",
+      "layer": "character",
+      "name": "高俅",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "殿帅府太尉，原为泼皮高二，记旧恨追拿王进。",
+      "identity": "殿帅府太尉",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "报复王进",
+        "plotFunction": "逼走王进，埋下林冲祸根"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "陆谦富安火烧草料场",
+          "kind": "event",
+          "atSpan": {
+            "from": 7,
+            "to": 7
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "陆谦",
+          "type": "主使",
+          "how": "陆谦奉高俅之命谋害林冲（第七回原文事实）"
+        },
+        {
+          "to": "富安",
+          "type": "主使",
+          "how": "富安奉高俅之命谋害林冲（第七回原文事实）"
+        },
+        {
+          "to": "林冲",
+          "type": "谋害",
+          "how": "遣陆谦、富安火烧草料场害林冲（第七回原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "369c942a2fd7",
+      "layer": "character",
+      "name": "高衙内",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "高俅义子，调戏林冲娘子，又称病设谋害林冲。",
+      "identity": "高俅义子",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "谋占林妻",
+        "plotFunction": "逼害林冲的祸首"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "高衙内相思",
+          "kind": "event",
+          "atSpan": {
+            "from": 6,
+            "to": 6
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "林冲",
+          "type": "觊觎其妻/加害对象",
+          "how": "第六回见林冲娘子后相思"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "b82e5a7fcb1e",
+      "layer": "character",
+      "name": "公孙胜",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "智劫生辰纲",
+          "kind": "event",
+          "atSpan": {
+            "from": 8,
+            "to": 8
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "晁盖",
+          "type": "同伙",
+          "how": "第8回共同劫生辰纲"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "f0d3c51c22e2",
+      "layer": "character",
+      "name": "何涛",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "何涛被割耳放回",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "晁盖",
+          "type": "追捕",
+          "how": "带人来捕晁盖等"
+        },
+        {
+          "to": "阮氏三雄",
+          "type": "被擒",
+          "how": "被拿住割耳放回"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "7afb9c0a0a9a",
+      "layer": "character",
+      "name": "洪信",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "殿前太尉，奉旨赴龙虎山宣请天师，性刚愎，误放一百单八魔君。",
+      "identity": "殿前太尉",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "请天师禳疫",
+        "plotFunction": "误放魔君，推动全书引线"
+      },
+      "relations": [
+        {
+          "to": "宋仁宗",
+          "type": "奉旨",
+          "how": "第1回领旨往龙虎山"
+        },
+        {
+          "to": "张天师",
+          "type": "宣请",
+          "how": "第1回奉旨宣请天师"
+        },
+        {
+          "to": "住持真人",
+          "type": "受劝不从",
+          "how": "第1回真人苦劝勿开殿"
+        },
+        {
+          "to": "一百单八魔君",
+          "type": "误放",
+          "how": "第1回强开伏魔殿放出魔君"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "1572a305555c",
+      "layer": "character",
+      "name": "金老汉",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "翠莲",
+          "type": "父女",
+          "how": "第3回同诉冤情"
+        },
+        {
+          "to": "郑屠",
+          "type": "受害",
+          "how": "第3回被强占勒索"
+        },
+        {
+          "to": "鲁达",
+          "type": "受助",
+          "how": "第3回获赠银"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "88cd7c8454cc",
+      "layer": "character",
+      "name": "锦儿",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "锦儿报张氏受辱",
+          "kind": "event",
+          "atSpan": {
+            "from": 5,
+            "to": 5
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "张氏",
+          "type": "主仆",
+          "how": "第五回：使女报夫人受辱"
+        },
+        {
+          "to": "林冲",
+          "type": "主仆/报信",
+          "how": "第五回：慌慌跑来报信"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "8ef49a504649",
+      "layer": "character",
+      "name": "雷横",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "宋江躲地窖被通缉",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "宋江",
+          "type": "有意私放",
+          "how": "第10回原文事实：朱仝、雷横有意放他一马"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3254eebf4795",
+      "layer": "character",
+      "name": "李吉",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "史进",
+          "type": "告发",
+          "how": "李吉得知后报到官府"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "60c288cbcaa9",
+      "layer": "character",
+      "name": "李忠",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "史进",
+          "type": "同行",
+          "how": "第3回途中相遇"
+        },
+        {
+          "to": "鲁达",
+          "type": "同饮",
+          "how": "第3回酒楼相遇"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "8529993f4566",
+      "layer": "character",
+      "name": "梁中书",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "杨志受命押生辰纲",
+          "kind": "event",
+          "atSpan": {
+            "from": 8,
+            "to": 8
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "杨志",
+          "type": "委派押纲",
+          "how": "第8回委为提调押十万贯生辰纲"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "4d50073293c8",
+      "layer": "character",
+      "name": "林冲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "八十万禁军教头，豹子头，因高衙内调戏妻子一再忍让，终被逼上梁山。",
+      "identity": "豹子头",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "忍辱求安",
+        "plotFunction": "官逼民反主线"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "林冲火并王伦",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        },
+        {
+          "fromEntry": "晁盖为寨主",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "王伦",
+          "type": "火并",
+          "how": "当场拔出刀来，杀了王伦"
+        },
+        {
+          "to": "晁盖",
+          "type": "拥立",
+          "how": "共推晁盖为寨主，自坐第二把交椅"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "ed04e8a1b054",
+      "layer": "character",
+      "name": "刘太公",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "刘太公之女",
+          "type": "父女",
+          "how": "章四称庄主刘太公之女（原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cda3386625b6",
+      "layer": "character",
+      "name": "刘太公之女",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "周通",
+          "type": "被强娶对象",
+          "how": "章四周通要娶刘太公之女（原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "669136e3fddf",
+      "layer": "character",
+      "name": "刘唐",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "刘唐送书谢宋江",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "晁盖",
+          "type": "受差遣",
+          "how": "第10回原文事实：刘唐奉晁盖之命下山"
+        },
+        {
+          "to": "宋江",
+          "type": "送书谢恩",
+          "how": "第10回原文事实：刘唐带金银与书信相谢"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "6e221020495a",
+      "layer": "character",
+      "name": "鲁达",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "经略府提辖，拳打镇关西后逃亡，五台山出家法名智深。",
+      "identity": "鲁提辖／花和尚",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "除恶避祸",
+        "plotFunction": "除郑屠、护林冲"
+      },
+      "relations": [
+        {
+          "to": "智真长老",
+          "type": "剃度师徒",
+          "how": "章四长老为其剃度，法名智深（原文事实）"
+        },
+        {
+          "to": "周通",
+          "type": "结拜兄弟",
+          "how": "章四周通退亲后与鲁智深结拜（原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "bfa2d9fb8733",
+      "layer": "character",
+      "name": "鲁智深",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "野猪林鲁智深救林冲",
+          "kind": "event",
+          "atSpan": {
+            "from": 6,
+            "to": 6
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "林冲",
+          "type": "朋友/救者",
+          "how": "第六回野猪林救林冲"
+        },
+        {
+          "to": "董超",
+          "type": "敌对/打翻",
+          "how": "第六回救林冲"
+        },
+        {
+          "to": "薛霸",
+          "type": "敌对/打翻",
+          "how": "第六回救林冲"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "6561ac2a5963",
+      "layer": "character",
+      "name": "陆谦",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "高俅心腹，献计骗林冲入白虎堂，又到沧州火烧草料场。",
+      "identity": "陆虞候",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "害林冲",
+        "plotFunction": "两次加害的直接执行者"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "陆谦富安火烧草料场",
+          "kind": "event",
+          "atSpan": {
+            "from": 7,
+            "to": 7
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "高俅",
+          "type": "主使/爪牙",
+          "how": "奉高俅之命谋害林冲（第七回原文事实）"
+        },
+        {
+          "to": "林冲",
+          "type": "谋害/被杀",
+          "how": "火烧草料场且被林冲所杀（第七回原文事实）"
+        },
+        {
+          "to": "富安",
+          "type": "同谋",
+          "how": "二人同至沧州谋害林冲（第七回原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3d7aede9bc23",
+      "layer": "character",
+      "name": "阮氏三雄",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "何涛被割耳放回",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "何涛",
+          "type": "擒拿",
+          "how": "将其拿住，割了耳朵放回"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3a669327d8e8",
+      "layer": "character",
+      "name": "史进",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "史家村少年，身刺九纹龙，拜王进为师，后烧庄投少华山。",
+      "identity": "九纹龙",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "寻师王进",
+        "plotFunction": "引出少华山与鲁达"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "史进擒陈达并结义",
+          "kind": "event",
+          "atSpan": {
+            "from": 2,
+            "to": 2
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "王进",
+          "type": "师徒",
+          "how": "第3回寻师"
+        },
+        {
+          "to": "鲁达",
+          "type": "相识",
+          "how": "第3回茶坊相遇邀酒"
+        },
+        {
+          "to": "李忠",
+          "type": "同行",
+          "how": "第3回途中相遇"
+        },
+        {
+          "to": "朱武",
+          "type": "同伙",
+          "how": "第3回少华山相别"
         }
       ]
     },
@@ -1200,18 +1478,16 @@
       "provenance": {
         "mode": "author",
         "book": "水浒传",
-        "book_id": "shuihu",
         "chapters": [
           10
         ],
         "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
       },
       "fingerprint": {
         "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
+        "metrics": {}
       },
       "definition": "郓城押司，人称及时雨，私放晁盖，后怒杀阎婆惜逃亡。",
       "identity": "及时雨",
@@ -1219,7 +1495,443 @@
         "tier": "supporting",
         "goal": "仗义疏财",
         "plotFunction": "私放晁盖、杀惜逃亡"
-      }
+      },
+      "knowledge": [
+        {
+          "fromEntry": "刘唐送书谢宋江",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        },
+        {
+          "fromEntry": "阎婆惜窃见梁山书金",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "晁盖",
+          "type": "恩义/私放",
+          "how": "第10回原文事实：晁盖等想起宋江当日私放之恩"
+        },
+        {
+          "to": "阎婆惜",
+          "type": "相好/凶杀",
+          "how": "第10回原文事实：宋江素与阎婆惜相好，后杀之"
+        },
+        {
+          "to": "刘唐",
+          "type": "受谢",
+          "how": "第10回原文事实：刘唐带金银书信相谢"
+        },
+        {
+          "to": "朱仝、雷横",
+          "type": "同僚/被私放",
+          "how": "第10回原文事实：两都头有意放宋江一马"
+        },
+        {
+          "to": "柴进",
+          "type": "投奔",
+          "how": "第10回原文事实：宋江投沧州柴进庄避难"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a05d418f3972",
+      "layer": "character",
+      "name": "宋仁宗",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "洪信",
+          "type": "遣使",
+          "how": "第1回命洪信为天使往龙虎山"
+        },
+        {
+          "to": "范仲淹",
+          "type": "准奏",
+          "how": "第1回准范仲淹宣天师之奏"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "dc83c4b21753",
+      "layer": "character",
+      "name": "王进",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "八十万禁军教头，因高俅旧怨携母私走延安府，途经史家村收史进为徒。",
+      "identity": "八十万禁军教头",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "避祸投延安",
+        "plotFunction": "引出史进与高俅"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "高俅记恨索拿王进",
+          "kind": "event",
+          "atSpan": {
+            "from": 2,
+            "to": 2
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "史进",
+          "type": "师徒",
+          "how": "第3回被史进寻访"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "da0cdda0a9bd",
+      "layer": "character",
+      "name": "王进母",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "王进",
+          "type": "母子",
+          "how": "原文有“老母”“母亲”称谓"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "56ee9ede4da8",
+      "layer": "character",
+      "name": "王伦",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "王伦拒纳晁盖",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        },
+        {
+          "fromEntry": "林冲火并王伦",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "晁盖",
+          "type": "拒绝接纳",
+          "how": "依旧不肯接纳"
+        },
+        {
+          "to": "林冲",
+          "type": "被火并",
+          "how": "林冲拔刀杀王伦"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "ef804c77364b",
+      "layer": "character",
+      "name": "王升",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "王进",
+          "type": "父子",
+          "how": "原文称“其父王升”"
+        },
+        {
+          "to": "高俅",
+          "type": "旧怨",
+          "how": "曾棒打过泼皮高二"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "6484b009245c",
+      "layer": "character",
+      "name": "文彦博",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "宋仁宗",
+          "type": "奏事",
+          "how": "第1回与赵哲出班奏瘟疫"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c52003564269",
+      "layer": "character",
+      "name": "吴用",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "秀才，号智多星，与晁盖等七星聚义，设计用蒙汗药取生辰纲。",
+      "identity": "智多星",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "劫纲聚义",
+        "plotFunction": "智取生辰纲的谋划者"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "晁盖等劫生辰纲",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        },
+        {
+          "fromEntry": "何涛被割耳放回",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "晁盖",
+          "type": "同谋",
+          "how": "设下计策擒何涛"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "17c706d9b454",
+      "layer": "character",
+      "name": "薛霸",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "野猪林鲁智深救林冲",
+          "kind": "event",
+          "atSpan": {
+            "from": 6,
+            "to": 6
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "林冲",
+          "type": "押解公人/奉命害命",
+          "how": "第六回野猪林要结果林冲性命"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "bd3cb9d708fa",
+      "layer": "character",
+      "name": "巡检",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [],
+      "relations": [
+        {
+          "to": "林冲",
+          "type": "捉拿/押解",
+          "how": "林冲被巡检捉住，押解上梁山（第七回原文事实；捉拿动机暂时无法确认）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "77426fe99b77",
+      "layer": "character",
+      "name": "阎婆",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "宋江杀阎婆惜",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "阎婆惜",
+          "type": "母女",
+          "how": "第10回原文事实：阎婆见女儿倒地"
+        },
+        {
+          "to": "宋江",
+          "type": "告官",
+          "how": "第10回原文事实：阎婆哭告到官"
+        }
+      ]
     },
     {
       "schema": "fact.data/v3",
@@ -1231,18 +1943,16 @@
       "provenance": {
         "mode": "author",
         "book": "水浒传",
-        "book_id": "shuihu",
         "chapters": [
           10
         ],
         "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
       },
       "fingerprint": {
         "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
+        "metrics": {}
       },
       "definition": "宋江外室，与张文远有染，拾得梁山书信要挟宋江，被杀。",
       "identity": "阎婆惜",
@@ -1250,87 +1960,3160 @@
         "tier": "supporting",
         "goal": "要挟宋江",
         "plotFunction": "引出宋江逃亡"
-      }
-    },
-    {
-      "schema": "fact.data/v3",
-      "id": "6784034b69b5",
-      "layer": "plot",
-      "name": "私放晁天王",
-      "domain": "水浒传",
-      "status": "adopted",
-      "provenance": {
-        "mode": "author",
-        "book": "水浒传",
-        "book_id": "shuihu",
-        "chapters": [
-          10
-        ],
-        "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
       },
-      "fingerprint": {
-        "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
-      },
-      "fact": "宋江得晁盖书信，得知官府捉拿，私放晁盖，后收信被阎婆惜拾得。",
-      "events": [
+      "knowledge": [
         {
-          "index": 1,
-          "who": "宋江",
-          "channel": "action",
-          "content": "私放晁盖",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 4
-            }
-          ]
+          "fromEntry": "阎婆惜窃见梁山书金",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "宋江",
+          "type": "相好/要挟",
+          "how": "第10回原文事实：素与宋江相好，翻出梁山书信金条要拿把柄"
+        },
+        {
+          "to": "张文远",
+          "type": "有染",
+          "how": "第10回原文事实：与张三郎张文远有染"
+        },
+        {
+          "to": "阎婆",
+          "type": "母女",
+          "how": "第10回原文事实：阎婆见女儿倒地"
         }
       ]
     },
     {
       "schema": "fact.data/v3",
-      "id": "e1c2edae37ec",
-      "layer": "plot",
-      "name": "怒杀阎婆惜",
+      "id": "d28d5d14eca4",
+      "layer": "character",
+      "name": "杨春",
       "domain": "水浒传",
       "status": "adopted",
       "provenance": {
         "mode": "author",
         "book": "水浒传",
-        "book_id": "shuihu",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "史进",
+          "type": "结义兄弟",
+          "how": "四人结为兄弟"
+        },
+        {
+          "to": "朱武",
+          "type": "同伙",
+          "how": "少华山强人"
+        },
+        {
+          "to": "陈达",
+          "type": "同伙",
+          "how": "少华山强人"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a9e411a50eed",
+      "layer": "character",
+      "name": "杨志",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "殿司制使，押送生辰纲被劫，后投二龙山。",
+      "identity": "青面兽",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "押纲复职",
+        "plotFunction": "引出智取生辰纲"
+      },
+      "knowledge": [
+        {
+          "fromEntry": "杨志失纲投二龙",
+          "kind": "event",
+          "atSpan": {
+            "from": 9,
+            "to": 9
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "曹正",
+          "type": "听从劝告",
+          "how": "曹正劝投二龙山"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5a55483f373d",
+      "layer": "character",
+      "name": "张氏",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "高俅诬陷发配",
+          "kind": "event",
+          "atSpan": {
+            "from": 6,
+            "to": 6
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "林冲",
+          "type": "夫妻",
+          "how": "第六回拒受休书哭送丈夫"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "6a1890707c6e",
+      "layer": "character",
+      "name": "张天师",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "嗣汉天师，居龙虎山顶茅庵，性好清高，以虎蛇试洪太尉。",
+      "identity": "嗣汉天师",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "试探来使心志",
+        "plotFunction": "设下虎蛇试探"
+      },
+      "relations": [
+        {
+          "to": "洪信",
+          "type": "试探",
+          "how": "第1回真人言虎蛇乃天师试探"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cc3059b344d4",
+      "layer": "character",
+      "name": "张文远",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
         "chapters": [
           10
         ],
         "scenes": [],
-        "extractor": "os230-10ch-controlled-recipe"
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
       },
       "fingerprint": {
         "vec": null,
-        "metrics": {
-          "source": "controlled-recipe"
-        }
+        "metrics": {}
       },
-      "fact": "阎婆惜以梁山书信要挟，宋江被逼无奈拔刀杀之，连夜投柴进庄避难。",
-      "events": [
+      "knowledge": [],
+      "relations": [
         {
-          "index": 1,
-          "who": "宋江",
-          "channel": "action",
-          "content": "怒杀阎婆惜",
-          "segments": [
-            {
-              "index": 1,
-              "chars": 5
-            }
-          ]
+          "to": "阎婆惜",
+          "type": "有染",
+          "how": "第10回原文事实：阎婆惜与张三郎张文远有染"
         }
       ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "eb7609940e2e",
+      "layer": "character",
+      "name": "赵员外",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "鲁达",
+          "type": "引荐",
+          "how": "章四引上五台山文殊院（原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "36cb1f51e01b",
+      "layer": "character",
+      "name": "赵哲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "宋仁宗",
+          "type": "奏事",
+          "how": "第1回与文彦博出班奏瘟疫"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5a5ae7f43b7a",
+      "layer": "character",
+      "name": "郑屠",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "绰号镇关西，强占金翠莲，被鲁达三拳打死。",
+      "identity": "镇关西",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "欺压金氏父女",
+        "plotFunction": "引出鲁达拳打"
+      },
+      "relations": [
+        {
+          "to": "金老汉",
+          "type": "压迫",
+          "how": "第3回强占勒索"
+        },
+        {
+          "to": "翠莲",
+          "type": "强占",
+          "how": "第3回号镇关西强占"
+        },
+        {
+          "to": "鲁达",
+          "type": "敌对",
+          "how": "第3回被三拳打死"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5ac048445579",
+      "layer": "character",
+      "name": "知县",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "阎婆告官勘验",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "宋江",
+          "type": "缉拿",
+          "how": "第10回原文事实：知县派人勘验，官府行文捉拿"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "bcfd29a1f8c5",
+      "layer": "character",
+      "name": "智清禅师",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "鲁智深",
+          "type": "收留/指派",
+          "how": "第五回：收了他，派管菜园"
+        }
+      ],
+      "knowledge": []
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "9343231699c7",
+      "layer": "character",
+      "name": "智真长老",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "definition": "五台山文殊院长老，为鲁达剃度，赐法名智深，说他心直口快有佛性。",
+      "identity": "文殊院长老",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "点化智深",
+        "plotFunction": "收留并荐往东京"
+      },
+      "relations": [
+        {
+          "to": "鲁达",
+          "type": "剃度与荐书",
+          "how": "章四为其剃度并荐往大相国寺（原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "d27bc7d70418",
+      "layer": "character",
+      "name": "众泼皮",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "鲁智深投大相国寺管菜园",
+          "kind": "event",
+          "atSpan": {
+            "from": 5,
+            "to": 5
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "鲁智深",
+          "type": "由加害转为拜服",
+          "how": "第五回：设局反被踢入坑，每日送酒肉"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "34c970f09edd",
+      "layer": "character",
+      "name": "众僧",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "鲁达",
+          "type": "嫌恶告状",
+          "how": "章四嫌其不守清规并告长老（原文事实）"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "971d8a66b168",
+      "layer": "character",
+      "name": "周通",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "鲁智深",
+          "type": "分别",
+          "how": "第五回：鲁智深别了周通"
+        }
+      ],
+      "knowledge": []
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "6f36c3df49f7",
+      "layer": "character",
+      "name": "朱仝",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "knowledge": [
+        {
+          "fromEntry": "宋江躲地窖被通缉",
+          "kind": "event",
+          "atSpan": {
+            "from": 10,
+            "to": 10
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "宋江",
+          "type": "有意私放",
+          "how": "第10回原文事实：朱仝、雷横有意放他一马"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "dc49b7f8691c",
+      "layer": "character",
+      "name": "朱武",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "史进",
+          "type": "同伙",
+          "how": "第3回少华山相别"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "83acd1ad0b66",
+      "layer": "character",
+      "name": "住持真人",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "relations": [
+        {
+          "to": "洪信",
+          "type": "劝阻",
+          "how": "第1回再三苦劝勿开殿"
+        },
+        {
+          "to": "张天师",
+          "type": "解说",
+          "how": "第1回解说天师试探与伏魔殿"
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "627daee62390",
+      "layer": "plot",
+      "name": "晁盖等劫生辰纲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "推进",
+      "index": 1,
+      "chapter": 9,
+      "causes": [],
+      "who": "晁盖、吴用等",
+      "content": "劫得生辰纲后回石碣村",
+      "motivation": "劫取生辰纲",
+      "stateChange": "官府行文捉拿晁盖等",
+      "fact": "晁盖等劫得生辰纲，回到石碣村。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "06c6ab8f0b8e",
+      "layer": "plot",
+      "name": "晁盖决意投梁山",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "678f6b5e830f"
+      ],
+      "function": "推进",
+      "index": 4,
+      "chapter": 9,
+      "who": "晁盖及众人",
+      "content": "商议已定，连夜奔梁山泊",
+      "motivation": "石碣村难以久留",
+      "stateChange": "晁盖等转往梁山泊",
+      "fact": "此处难以久留，不如投梁山。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "d33c92b1a76c",
+      "layer": "plot",
+      "name": "晁盖为寨主",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "f32878e7918f"
+      ],
+      "function": "推进",
+      "index": 7,
+      "chapter": 9,
+      "who": "众头领、晁盖、林冲",
+      "content": "共推晁盖为寨主，林冲坐第二把交椅",
+      "motivation": "王伦既死，需立新寨主",
+      "stateChange": "晁盖掌梁山，林冲居第二位",
+      "fact": "众头领见状，共推晁盖为寨主，林冲坐了第二把交椅。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5db1ba8e03c3",
+      "layer": "plot",
+      "name": "陈达抢粮被史进擒获",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "转折",
+      "index": 5,
+      "chapter": 2,
+      "causes": [],
+      "who": "陈达、史进",
+      "content": "陈达下山抢粮，与史进斗五十合，被史进打翻绑缚",
+      "motivation": "陈达下山抢粮；史进拦阻",
+      "stateChange": "陈达被擒，史进与少华山冲突升级",
+      "fact": "第2回原文事实：陈达下山抢粮，被史进一棒打翻绑在庄上"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "185fa7bd9746",
+      "layer": "plot",
+      "name": "倒拔垂杨柳",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "6056364e9547"
+      ],
+      "function": "揭示",
+      "index": 3,
+      "chapter": 5,
+      "who": "鲁智深",
+      "content": "脱下直裰，将绿杨树连根拔起",
+      "motivation": "第五回：树上乌鸦聒噪，泼皮欲拆巢（原文事实）",
+      "stateChange": "绿杨树被连根拔起，众泼皮惊得拜倒",
+      "fact": "第五回：鲁智深右手向下，左手向上，将那株绿杨树带根拔起。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "b0dfdd878fdb",
+      "layer": "plot",
+      "name": "得看守草料场差事",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "铺垫",
+      "index": 1,
+      "chapter": 7,
+      "causes": [],
+      "who": "柴进、林冲",
+      "content": "柴进关照下，林冲在沧州牢城得看守草料场差事",
+      "motivation": "柴进关照；林冲服刑谋差",
+      "stateChange": "林冲任草料场看守，进入被谋害地点",
+      "fact": "林冲因柴进关照，得看守草料场差事。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "73b8fa5d9cc1",
+      "layer": "plot",
+      "name": "范仲淹奏请天师",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "18f82faa7acc"
+      ],
+      "function": "推进",
+      "index": 2,
+      "chapter": 1,
+      "who": "范仲淹",
+      "content": "奏请宣张天师设罗天大醮禳灾",
+      "motivation": "禳保民间瘟疫（原文事实）",
+      "stateChange": "仁宗准奏，降诏遣洪信",
+      "fact": "可宣嗣汉天师星夜临朝"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "9f7c220ef760",
+      "layer": "plot",
+      "name": "高俅记恨索拿王进",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "揭示",
+      "index": 1,
+      "chapter": 2,
+      "causes": [],
+      "who": "高俅",
+      "content": "高俅以殿帅府太尉身份点名拿王进",
+      "motivation": "记恨王进之父王升曾棒打自己",
+      "stateChange": "王进知祸在眼前",
+      "fact": "第2回原文事实：高俅记着旧恨，点名要拿王进"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "1cc12995f81a",
+      "layer": "plot",
+      "name": "高俅陆谦定计",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "93661fbc6938"
+      ],
+      "function": "推进",
+      "index": 2,
+      "chapter": 6,
+      "who": "高俅、陆谦",
+      "content": "定计诱林冲买刀并骗入白虎节堂",
+      "motivation": "为高衙内设计林冲",
+      "stateChange": "陷害林冲的计划启动",
+      "fact": "高俅爱子心切，与心腹陆谦定计：先诱林冲买刀"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "ae2dd89a2117",
+      "layer": "plot",
+      "name": "高俅诬陷发配",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "8c017e81e8f7"
+      ],
+      "function": "压制",
+      "index": 6,
+      "chapter": 6,
+      "who": "高俅、林冲",
+      "content": "指林冲行刺并拿下，后发配沧州",
+      "motivation": "高俅借机陷害林冲",
+      "stateChange": "林冲被枷发配沧州，临行写休书",
+      "fact": "高俅出面，指林冲「带刀擅入节堂，欲行刺」，喝令拿下。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "93661fbc6938",
+      "layer": "plot",
+      "name": "高衙内相思",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "铺垫",
+      "index": 1,
+      "chapter": 6,
+      "causes": [],
+      "who": "高衙内",
+      "content": "害相思病",
+      "motivation": "见林冲娘子后不舍",
+      "stateChange": "高衙内病，高俅爱子心切而介入",
+      "fact": "高衙内自那日见了林冲娘子，心下不舍，回家竟害起相思病来。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "678f6b5e830f",
+      "layer": "plot",
+      "name": "何涛被割耳放回",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "627daee62390"
+      ],
+      "function": "转折",
+      "index": 3,
+      "chapter": 9,
+      "who": "晁盖、吴用、阮氏三雄、何涛",
+      "content": "设伏芦苇荡擒何涛，割耳放回",
+      "motivation": "抗拒官府捉拿",
+      "stateChange": "何涛逃回济州，官府再不敢轻举妄动",
+      "fact": "阮氏三雄将其拿住，割了耳朵放回。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "e0da292ec16d",
+      "layer": "plot",
+      "name": "洪信奉旨赴龙虎山",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "73b8fa5d9cc1"
+      ],
+      "function": "推进",
+      "index": 3,
+      "chapter": 1,
+      "who": "洪信",
+      "content": "收拾行李，带从人离东京往信州",
+      "motivation": "奉圣旨宣请天师（原文事实）",
+      "stateChange": "洪信抵达龙虎山上清宫",
+      "fact": "洪信领了圣旨，不敢久停"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "ca98fa350fe2",
+      "layer": "plot",
+      "name": "洪信回京复旨",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "8add8728342e"
+      ],
+      "function": "缓冲",
+      "index": 7,
+      "chapter": 1,
+      "who": "洪信",
+      "content": "下山回东京",
+      "motivation": "惧祸复旨（合理推断）",
+      "stateChange": "洪信离山，误走妖魔成定局",
+      "fact": "急急收拾下山，回东京复旨去了"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "b9b6d6c1be73",
+      "layer": "plot",
+      "name": "洪信强开伏魔殿",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "b960ccc2f1cf"
+      ],
+      "function": "转折",
+      "index": 5,
+      "chapter": 1,
+      "who": "洪信",
+      "content": "强揭封皮推开伏魔殿门",
+      "motivation": "不信劝阻（原文事实）",
+      "stateChange": "伏魔殿封禁被破",
+      "fact": "喝令从人把封皮揭了，将门推开"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5e1d2f7da727",
+      "layer": "plot",
+      "name": "护送沧州看草料场",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "bcf982bbf87a"
+      ],
+      "function": "缓冲",
+      "index": 8,
+      "chapter": 6,
+      "who": "鲁智深、林冲",
+      "content": "鲁智深护送至沧州地界后辞别，林冲被派看草料场",
+      "motivation": "鲁智深护送；林冲服刑",
+      "stateChange": "林冲抵沧州牢城，看守草料场，鲁智深离开",
+      "fact": "鲁智深一路护送林冲到沧州地界，方才辞别。林冲到了沧州牢城，被派去看守草料场。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "2d1b510aafa5",
+      "layer": "plot",
+      "name": "黄泥冈贩枣客现身",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "da49565d6fc2"
+      ],
+      "function": "铺垫",
+      "index": 6,
+      "chapter": 8,
+      "who": "七个贩枣客人、杨志、军汉",
+      "content": "贩枣客歇凉挑酒，军汉欲买，杨志阻止",
+      "motivation": "贩枣客设计劫纲（合理推断）；军汉解渴，杨志防药",
+      "stateChange": "酒担出现，杨志戒备，军汉欲买不得",
+      "fact": "第8回：七个贩枣客人到冈上歇凉，一个挑酒上来；军汉要买，杨志怕蒙汗药不许。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cb4bd50c22c6",
+      "layer": "plot",
+      "name": "金老父女诉冤",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "505f5ebd9073"
+      ],
+      "function": "揭示",
+      "index": 3,
+      "chapter": 3,
+      "who": "金老汉、翠莲、鲁达",
+      "content": "金老父女诉说郑屠强占勒索",
+      "motivation": "鲁达问起隔壁啼哭根由",
+      "stateChange": "鲁达得知郑屠恶行",
+      "fact": "被恶霸郑屠号「镇关西」强占了翠莲，又追着索要典身钱"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "0dfb3139a156",
+      "layer": "plot",
+      "name": "锦儿报张氏受辱",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "29151d53a3d0"
+      ],
+      "function": "转折",
+      "index": 5,
+      "chapter": 5,
+      "who": "锦儿",
+      "content": "跑来告知张氏在东岳庙被恶人调戏",
+      "motivation": "第五回：夫人受辱，急向林冲报信（原文事实）",
+      "stateChange": "林冲得知妻子受辱，饮酒中断",
+      "fact": "第五回：使女锦儿慌慌跑来，说夫人张氏在东岳庙被恶人调戏。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "18f82faa7acc",
+      "layer": "plot",
+      "name": "京师瘟疫",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "铺垫",
+      "index": 1,
+      "chapter": 1,
+      "causes": [],
+      "who": "赵哲、文彦博",
+      "content": "奏报瘟疫，请释罪宽恩、省刑薄税",
+      "motivation": "禳天灾、救济万民（原文事实）",
+      "stateChange": "仁宗降赦免税、设醮禳灾；瘟疫转盛",
+      "fact": "目今京师瘟疫盛行，伤损军民甚多"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "87e26cd862d2",
+      "layer": "plot",
+      "name": "酒店题诗被捉押解",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "821545f7975f"
+      ],
+      "function": "推进",
+      "index": 7,
+      "chapter": 7,
+      "who": "林冲、巡检",
+      "content": "林冲途中酒店歇脚，饮酒题诗，被巡检捉住押解上梁山",
+      "motivation": "林冲歇脚饮酒题诗；巡检捉拿动机未明（暂时无法确认）",
+      "stateChange": "林冲被押解至梁山",
+      "fact": "林冲酒店饮酒题诗，被巡检捉住，押解上梁山。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "7866e282b04d",
+      "layer": "plot",
+      "name": "酒楼重会并闻翠莲嫁赵员外",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "28a052c609fd"
+      ],
+      "function": "缓冲",
+      "index": 7,
+      "chapter": 3,
+      "who": "史进、李忠、鲁达、金老汉",
+      "content": "史进遇李忠同行，又遇鲁达吃酒，闻金老消息",
+      "motivation": "史进寻师不着、鲁达流亡中重会",
+      "stateChange": "知翠莲已嫁赵员外，鲁达重会史进李忠",
+      "fact": "又听得金老汉说，翠莲已嫁与赵员外"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "4314807d7431",
+      "layer": "plot",
+      "name": "李吉告官围庄",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "995a39c21529"
+      ],
+      "function": "转折",
+      "index": 7,
+      "chapter": 2,
+      "who": "李吉、官府",
+      "content": "李吉得知结义事报官，官府派兵围史家庄",
+      "motivation": "李吉报官；官府差兵",
+      "stateChange": "史家庄被官兵围困",
+      "fact": "第2回原文事实：猎户李吉得知，报到官府，官府差兵围庄"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "29151d53a3d0",
+      "layer": "plot",
+      "name": "林冲观武结义",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "185fa7bd9746"
+      ],
+      "function": "推进",
+      "index": 4,
+      "chapter": 5,
+      "who": "林冲",
+      "content": "在墙缺处观看使禅杖后请鲁智深过来结拜",
+      "motivation": "第五回：见鲁智深武艺高强，有心结交（原文事实）",
+      "stateChange": "鲁智深与林冲结为兄弟",
+      "fact": "第五回：林冲见他武艺高强，令人请过来，两人结为兄弟。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "f32878e7918f",
+      "layer": "plot",
+      "name": "林冲火并王伦",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "44a916a162c2"
+      ],
+      "function": "转折",
+      "index": 6,
+      "chapter": 9,
+      "who": "林冲",
+      "content": "拔刀杀王伦",
+      "motivation": "早已忍耐不住",
+      "stateChange": "王伦死，梁山权力更替",
+      "fact": "当场拔出刀来，杀了王伦。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "f606d0137465",
+      "layer": "plot",
+      "name": "林冲买刀",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "1cc12995f81a"
+      ],
+      "function": "铺垫",
+      "index": 3,
+      "chapter": 6,
+      "who": "林冲",
+      "content": "在街市买刀",
+      "motivation": "爱宝刀",
+      "stateChange": "林冲得宝刀，为入府提供带刀口实",
+      "fact": "一日，林冲在街市买得一把宝刀，爱不释手。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "4e72842b4eec",
+      "layer": "plot",
+      "name": "林冲纳投名状",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "c056595c32f9"
+      ],
+      "function": "压制",
+      "index": 3,
+      "chapter": 8,
+      "who": "林冲、王伦",
+      "content": "林冲纳投名状留梁山，王伦仍旧刁难",
+      "motivation": "林冲为留梁山安身（合理推断）；王伦继续刁难（原文事实）",
+      "stateChange": "林冲正式留梁山，但对王伦心生不忿",
+      "fact": "第8回：林冲只得纳了投名状，留在梁山；王伦仍旧刁难，林冲心中不忿。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cf258e55c6a7",
+      "layer": "plot",
+      "name": "林冲忍辱避衙内",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "0dfb3139a156"
+      ],
+      "function": "压制",
+      "index": 6,
+      "chapter": 5,
+      "who": "林冲",
+      "content": "赶到庙里，拦住要打高衙内的鲁智深",
+      "motivation": "第五回：顾忌高衙内是高俅义子，不敢发作（原文事实/合理推断）",
+      "stateChange": "高衙内未受惩，林冲忍辱退让",
+      "fact": "第五回：林冲见是高衙内，先自软了，拦住鲁智深。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "d01c07ce13c6",
+      "layer": "plot",
+      "name": "林冲杀陆谦等三人",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "db3324531d94"
+      ],
+      "function": "转折",
+      "index": 5,
+      "chapter": 7,
+      "who": "林冲",
+      "content": "推开庙门，一枪搠倒陆谦，又杀富安、差拨",
+      "motivation": "怒不可遏，报仇",
+      "stateChange": "陆谦、富安、差拨死，林冲成命案凶身",
+      "fact": "林冲推门一枪搠倒陆谦，又杀富安、差拨。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5f70a3d5a643",
+      "layer": "plot",
+      "name": "林杨比武",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "推进",
+      "index": 1,
+      "chapter": 8,
+      "causes": [],
+      "who": "林冲、杨志",
+      "content": "林冲与杨志斗四十余合，王伦叫停",
+      "motivation": "王伦叫停前二人相斗；王伦欲观杨志武艺（合理推断）",
+      "stateChange": "胜负未分，王伦出面叫停，转向投名状要求",
+      "fact": "第8回：林冲与杨志斗了四十余合，不分胜负。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "d5ae3f0c5d12",
+      "layer": "plot",
+      "name": "刘唐送书谢宋江",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "推进",
+      "index": 1,
+      "chapter": 10,
+      "causes": [],
+      "who": "刘唐",
+      "content": "送金银与梁山书信给宋江",
+      "motivation": "谢宋江私放晁盖之恩",
+      "stateChange": "宋江收下书信金子，回书打发刘唐",
+      "fact": "第10回原文事实：晁盖差刘唐带金银与书信下山相谢"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3d801f896e29",
+      "layer": "plot",
+      "name": "刘唐谢宋江",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "d33c92b1a76c"
+      ],
+      "function": "揭示",
+      "index": 8,
+      "chapter": 9,
+      "who": "晁盖、刘唐、宋江",
+      "content": "差刘唐带金银谢宋江，并接取家眷",
+      "motivation": "谢宋江私放晁盖",
+      "stateChange": "引出宋江押司身份、及时雨名号及私放晁盖旧事",
+      "fact": "又差刘唐带金银去谢宋江"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a36981f41821",
+      "layer": "plot",
+      "name": "鲁达肉案三拳打郑屠",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "cb4bd50c22c6",
+        "4f1f60ee6306"
+      ],
+      "function": "转折",
+      "index": 5,
+      "chapter": 3,
+      "who": "鲁达、郑屠",
+      "content": "先要精肉肥肉软骨细切，掷肉臊激怒郑屠，三拳将其打倒",
+      "motivation": "除恶并激怒郑屠",
+      "stateChange": "郑屠挺地不动，鲁达成命案在身",
+      "fact": "只三拳：第一拳打在鼻上，第二拳打在眉际，第三拳打在太阳穴上"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "28a052c609fd",
+      "layer": "plot",
+      "name": "鲁达逃出渭州",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "a36981f41821"
+      ],
+      "function": "推进",
+      "index": 6,
+      "chapter": 3,
+      "who": "鲁达",
+      "content": "回经略府收拾行李逃出渭州",
+      "motivation": "惧吃官司",
+      "stateChange": "鲁达流亡，官府出榜捉拿",
+      "fact": "鲁达见势不妙，寻思须吃官司，拔步便走"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "4f1f60ee6306",
+      "layer": "plot",
+      "name": "鲁达赠银救金老父女",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "cb4bd50c22c6"
+      ],
+      "function": "人物",
+      "index": 4,
+      "chapter": 3,
+      "who": "鲁达、金老汉、翠莲",
+      "content": "赠银并命金老父女连夜回东京",
+      "motivation": "打抱不平",
+      "stateChange": "金老父女获银脱身",
+      "fact": "鲁达摸出银子赠与金老汉，命他父女连夜回东京去"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "2f2b1e4bcdbe",
+      "layer": "plot",
+      "name": "鲁智深不守清规",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "a01537615164"
+      ],
+      "function": "人物",
+      "index": 3,
+      "chapter": 4,
+      "who": "鲁智深、智真长老、众僧",
+      "content": "鲁智深喝酒吃肉，众僧嫌恶；长老称其有佛性并赐戒刀",
+      "motivation": "鲁智深粗豪本性；长老认可其佛性（章四，原文事实）",
+      "stateChange": "寺中清规冲突显现，长老仍护鲁智深",
+      "fact": "鲁智深不守清规，喝酒吃肉；长老赐戒刀（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "1892166eb262",
+      "layer": "plot",
+      "name": "鲁智深大闹五台山",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "2f2b1e4bcdbe"
+      ],
+      "function": "转折",
+      "index": 4,
+      "chapter": 4,
+      "who": "鲁智深",
+      "content": "鲁智深下山买酒吃醉，回寺打坏金刚并拆亭子",
+      "motivation": "吃酒兴起、醉归（章四，原文事实）",
+      "stateChange": "众僧惊惧告长老，鲁智深难再居五台山",
+      "fact": "回寺时已醉，在寺门前打坏金刚，又把亭子拆了（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "7dc1bae9e94e",
+      "layer": "plot",
+      "name": "鲁智深痛打周通",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "df0ee7eec655"
+      ],
+      "function": "转折",
+      "index": 7,
+      "chapter": 4,
+      "who": "鲁智深",
+      "content": "鲁智深钻进帐中痛打周通并劝其退亲",
+      "motivation": "救刘太公女、打抱不平（章四，合理推断；原文云痛打并劝退亲）",
+      "stateChange": "周通被打并被劝退亲",
+      "fact": "鲁智深钻进帐里，将周通痛打一顿，劝他退了亲（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "d22c724516ef",
+      "layer": "plot",
+      "name": "鲁智深投大相国寺管菜园",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "1892166eb262"
+      ],
+      "function": "铺垫",
+      "index": 1,
+      "chapter": 5,
+      "who": "鲁智深",
+      "content": "投大相国寺并被智清派管菜园",
+      "motivation": "第五回：别后行到东京投寺安身（合理推断）",
+      "stateChange": "鲁智深落脚大相国寺菜园，成为菜园管事",
+      "fact": "第五回：投大相国寺。智清禅师收了他，派他管菜园。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5ccf7fd15f60",
+      "layer": "plot",
+      "name": "陆谦富安火烧草料场",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "b0dfdd878fdb"
+      ],
+      "function": "揭示",
+      "index": 3,
+      "chapter": 7,
+      "who": "陆谦、富安（奉高俅之命）",
+      "content": "暗至沧州，贿通关防，放火烧草料场",
+      "motivation": "奉高俅之命结果林冲",
+      "stateChange": "草料场被烧，林冲遭谋害未遂",
+      "fact": "陆谦、富安奉高俅命，贿关防烧草料场害林冲。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "095021b260c1",
+      "layer": "plot",
+      "name": "陆谦唤林冲入府",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "1cc12995f81a",
+        "f606d0137465"
+      ],
+      "function": "推进",
+      "index": 4,
+      "chapter": 6,
+      "who": "陆谦、林冲",
+      "content": "陆谦唤林冲带刀入府",
+      "motivation": "陆谦奉高俅命诱骗；林冲不知是计",
+      "stateChange": "林冲携刀随陆谦进入高府",
+      "fact": "次日，陆谦来唤，说太尉要见教头，带了刀入府。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "6056364e9547",
+      "layer": "plot",
+      "name": "泼皮设局反被收服",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          5
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "d14ea752a2b44e53"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "d22c724516ef"
+      ],
+      "function": "转折",
+      "index": 2,
+      "chapter": 5,
+      "who": "鲁智深",
+      "content": "将设计掀他下粪坑的泼皮踢入坑中",
+      "motivation": "第五回：看破泼皮设局后反制立威（合理推断）",
+      "stateChange": "众泼皮由偷菜设局转为拜服，每日送酒肉",
+      "fact": "第五回：鲁智深早看破，反将两个泼皮踢入坑中，众泼皮拜服。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "db3324531d94",
+      "layer": "plot",
+      "name": "山神庙窃听阴谋",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "31cfe6e50ee3",
+        "5ccf7fd15f60"
+      ],
+      "function": "转折",
+      "index": 4,
+      "chapter": 7,
+      "who": "陆谦、富安、林冲",
+      "content": "二人在庙前避雪说出火烧草料场阴谋，林冲在庙内听得明白",
+      "motivation": "陆谦富安避雪并说出阴谋；林冲避雪栖身",
+      "stateChange": "林冲得知被害真相，怒不可遏",
+      "fact": "两人到山神庙前避雪，口说阴谋，林冲庙内听明。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c9c099433112",
+      "layer": "plot",
+      "name": "史进拜王进为师",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "3a5533d2ee39"
+      ],
+      "function": "人物",
+      "index": 3,
+      "chapter": 2,
+      "who": "史进",
+      "content": "拜王进为师，留其在庄上住，受王进指点棒法",
+      "motivation": "最爱使棒，见王进是教头",
+      "stateChange": "史进成为王进弟子，王进寄住史家庄",
+      "fact": "第2回原文事实：史进见王进是个教头，便拜为师"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "33553f2c1f3d",
+      "layer": "plot",
+      "name": "史进结交少华山强人",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "铺垫",
+      "index": 4,
+      "chapter": 2,
+      "causes": [],
+      "who": "史进",
+      "content": "与朱武、陈达、杨春往来，常请到庄上饮酒",
+      "motivation": "原文未明；合理推断为好武重义、江湖交往",
+      "stateChange": "史进与少华山强人建立往来",
+      "fact": "第2回原文事实：史进与少华山朱武、陈达、杨春往来"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "00438071bfd4",
+      "layer": "plot",
+      "name": "史进离华山寻师",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "e9337e952e49"
+      ],
+      "function": "推进",
+      "index": 1,
+      "chapter": 3,
+      "who": "史进",
+      "content": "别朱武等下山往延安府",
+      "motivation": "寻师父王进",
+      "stateChange": "离开少华山赴延安府",
+      "fact": "便别了三人，下山往延安府去"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "e9337e952e49",
+      "layer": "plot",
+      "name": "史进烧庄上华山",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "4314807d7431"
+      ],
+      "function": "转折",
+      "index": 8,
+      "chapter": 2,
+      "who": "史进、朱武等",
+      "content": "放火烧庄，与朱武等杀开路，夜走华阴县投少华山",
+      "motivation": "突围自保",
+      "stateChange": "史家庄焚毁，史进等投少华山；王进见事发别母自去延安府",
+      "fact": "第2回原文事实：史进放火烧了庄院，与朱武等投少华山"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "67b0ff389b49",
+      "layer": "plot",
+      "name": "宋江躲地窖被通缉",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "c2f2f9807e8c"
+      ],
+      "function": "压制",
+      "index": 6,
+      "chapter": 10,
+      "who": "宋江",
+      "content": "逃回家中躲进地窖，官府行文捉拿",
+      "motivation": "避祸",
+      "stateChange": "宋江被官府通缉",
+      "fact": "第10回原文事实：宋江逃回家躲地窖，官府行文捉拿"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "91e2b7949b82",
+      "layer": "plot",
+      "name": "宋江杀阎婆惜",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "d841b642447a"
+      ],
+      "function": "转折",
+      "index": 4,
+      "chapter": 10,
+      "who": "宋江",
+      "content": "拔刀杀死阎婆惜并卷走文书",
+      "motivation": "被逼无奈、夺回文书",
+      "stateChange": "阎婆惜死，宋江成杀人逃犯",
+      "fact": "第10回原文事实：宋江性起拔刀杀阎婆惜，卷文书下楼"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "d841b642447a",
+      "layer": "plot",
+      "name": "宋江讨书被拒",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "facd7d27e00c"
+      ],
+      "function": "压制",
+      "index": 3,
+      "chapter": 10,
+      "who": "宋江",
+      "content": "向阎婆惜讨要文书遭拒",
+      "motivation": "索回梁山书信",
+      "stateChange": "阎婆惜以告官要挟，矛盾激化",
+      "fact": "第10回原文事实：宋江讨书被拒，阎婆惜称要告官"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "985de8d40e03",
+      "layer": "plot",
+      "name": "宋江投柴进庄",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "fd7abb15bdc8"
+      ],
+      "function": "铺垫",
+      "index": 8,
+      "chapter": 10,
+      "who": "宋江",
+      "content": "连夜投奔沧州柴进庄",
+      "motivation": "避难",
+      "stateChange": "宋江离开郓城前往柴进庄，引出下回",
+      "fact": "第10回原文事实：宋江连夜投沧州柴进庄避难"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "df0ee7eec655",
+      "layer": "plot",
+      "name": "桃花庄遇周通强娶",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "da5d9378cacc"
+      ],
+      "function": "铺垫",
+      "index": 6,
+      "chapter": 4,
+      "who": "鲁智深、周通、刘太公之女",
+      "content": "鲁智深投宿桃花庄，遇刘太公之女被周通要娶",
+      "motivation": "周通强娶刘太公女；鲁智深投宿遇事（章四，原文事实）",
+      "stateChange": "鲁智深介入强娶事，冲突形成",
+      "fact": "途中投宿桃花庄，刘太公之女被强人周通要娶（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "b960ccc2f1cf",
+      "layer": "plot",
+      "name": "天师试探",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "e0da292ec16d"
+      ],
+      "function": "人物",
+      "index": 4,
+      "chapter": 1,
+      "who": "张天师",
+      "content": "化虎蛇惊吓洪信",
+      "motivation": "试探洪信（原文事实：真人明言）",
+      "stateChange": "洪信惊惧下山，不敢上山见天师",
+      "fact": "此乃天师试探，非真虎蛇也"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3a5533d2ee39",
+      "layer": "plot",
+      "name": "王进私走延安府",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "9f7c220ef760"
+      ],
+      "function": "推进",
+      "index": 2,
+      "chapter": 2,
+      "who": "王进",
+      "content": "连夜收拾行李，离东京取路望延安",
+      "motivation": "料知祸在眼前",
+      "stateChange": "王进离开东京，前往延安府",
+      "fact": "第2回原文事实：王进连夜收拾行李，投延安府去"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "44a916a162c2",
+      "layer": "plot",
+      "name": "王伦拒纳晁盖",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "06c6ab8f0b8e"
+      ],
+      "function": "压制",
+      "index": 5,
+      "chapter": 9,
+      "who": "王伦",
+      "content": "拒绝晁盖等入伙梁山",
+      "motivation": "依旧不肯接纳晁盖等",
+      "stateChange": "接纳受阻，矛盾激化",
+      "fact": "梁山寨主王伦依旧不肯接纳。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "b0de87c65838",
+      "layer": "plot",
+      "name": "王伦索投名状遇杨志",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "87e26cd862d2"
+      ],
+      "function": "铺垫",
+      "index": 8,
+      "chapter": 7,
+      "who": "王伦、林冲、杨志",
+      "content": "王伦索投名状，林冲下山等三日，遇杨志",
+      "motivation": "王伦嫉贤妒能；林冲求入伙",
+      "stateChange": "林冲入伙受阻，与杨志相遇",
+      "fact": "王伦索投名状，林冲下山等三日，遇着杨志。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "505f5ebd9073",
+      "layer": "plot",
+      "name": "渭州茶坊遇鲁达",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "00438071bfd4"
+      ],
+      "function": "人物",
+      "index": 2,
+      "chapter": 3,
+      "who": "史进、鲁达",
+      "content": "茶坊相遇并被鲁达邀去吃酒",
+      "motivation": "史进途中进茶坊；鲁达见好汉邀酒",
+      "stateChange": "史进与鲁达相识",
+      "fact": "史进进一家茶坊，遇着经略府提辖鲁达"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "8c017e81e8f7",
+      "layer": "plot",
+      "name": "误入白虎堂",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "095021b260c1"
+      ],
+      "function": "转折",
+      "index": 5,
+      "chapter": 6,
+      "who": "林冲、陆谦",
+      "content": "林冲被引入白虎节堂",
+      "motivation": "林冲受唤议事；陆谦引路设陷",
+      "stateChange": "林冲落入高俅预设陷阱",
+      "fact": "林冲不知是计，带着刀随陆谦进府，被引入白虎节堂。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "31cfe6e50ee3",
+      "layer": "plot",
+      "name": "雪压草屋投山神庙",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "b0dfdd878fdb"
+      ],
+      "function": "转折",
+      "index": 2,
+      "chapter": 7,
+      "who": "林冲",
+      "content": "草屋被雪压塌，携毡笠投附近山神庙",
+      "motivation": "避雪栖身",
+      "stateChange": "林冲离开草屋，夜宿山神庙",
+      "fact": "大雪压塌草屋，林冲携毡笠投山神庙栖身。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "821545f7975f",
+      "layer": "plot",
+      "name": "雪夜上梁山",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          7
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2a25d2b6f64b21a8"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "d01c07ce13c6"
+      ],
+      "function": "推进",
+      "index": 6,
+      "chapter": 7,
+      "who": "林冲",
+      "content": "冒雪投梁山泊",
+      "motivation": "料定官府必来追捕",
+      "stateChange": "林冲从逃亡者转向落草梁山",
+      "fact": "林冲料官府追捕，冒雪投梁山泊去。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c2f2f9807e8c",
+      "layer": "plot",
+      "name": "阎婆告官勘验",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "91e2b7949b82"
+      ],
+      "function": "推进",
+      "index": 5,
+      "chapter": 10,
+      "who": "阎婆",
+      "content": "哭告到官，知县派人勘验现场",
+      "motivation": "告女儿被杀",
+      "stateChange": "官府立案并追查宋江",
+      "fact": "第10回原文事实：阎婆哭告到官，知县派人勘验"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "facd7d27e00c",
+      "layer": "plot",
+      "name": "阎婆惜窃见梁山书金",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "d5ae3f0c5d12"
+      ],
+      "function": "转折",
+      "index": 2,
+      "chapter": 10,
+      "who": "阎婆惜",
+      "content": "翻衣箱发现梁山书信与金条",
+      "motivation": "拿住宋江把柄",
+      "stateChange": "阎婆惜掌握宋江私通梁山证据",
+      "fact": "第10回原文事实：阎婆惜翻出梁山书信与金条，欲拿把柄"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c056595c32f9",
+      "layer": "plot",
+      "name": "杨志拒留梁山",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "5f70a3d5a643"
+      ],
+      "function": "转折",
+      "index": 2,
+      "chapter": 8,
+      "who": "王伦、杨志",
+      "content": "王伦要求杨志纳投名状，杨志辞别下山",
+      "motivation": "杨志不愿久留梁山，欲往东京谋差事",
+      "stateChange": "杨志离梁山赴东京；梁山留人未成",
+      "fact": "第8回：王伦要杨志也纳投名状，杨志不愿久留，辞别下山往东京谋差事。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "da49565d6fc2",
+      "layer": "plot",
+      "name": "杨志苛催军汉",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "1d22aebc0c2c"
+      ],
+      "function": "压制",
+      "index": 5,
+      "chapter": 8,
+      "who": "杨志、军汉",
+      "content": "冒暑赶路，催促打骂军汉",
+      "motivation": "杨志急于押送生辰纲、防止有失（合理推断）",
+      "stateChange": "军汉疲惫不满，在黄泥冈松林歇倒",
+      "fact": "第8回：天气酷热，军汉埋怨，杨志一味催促，动辄打骂，行到黄泥冈众人歇倒。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "e36d93f2589f",
+      "layer": "plot",
+      "name": "杨志失纲投二龙",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          9
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "895c440e9ce74431"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "627daee62390"
+      ],
+      "function": "人物",
+      "index": 2,
+      "chapter": 9,
+      "who": "杨志、曹正",
+      "content": "遇曹正，听劝投二龙山",
+      "motivation": "不敢回北京",
+      "stateChange": "杨志转投二龙山",
+      "fact": "杨志失了生辰纲，不敢回北京。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "1d22aebc0c2c",
+      "layer": "plot",
+      "name": "杨志受命押生辰纲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "c056595c32f9"
+      ],
+      "function": "推进",
+      "index": 4,
+      "chapter": 8,
+      "who": "杨志、梁中书",
+      "content": "杨志通过门路见梁中书，受委提调，改装押担",
+      "motivation": "杨志谋差事；梁中书要送生辰纲上京",
+      "stateChange": "杨志成为生辰纲押纲人，一行人冒暑赶路",
+      "fact": "第8回：杨志到东京见梁中书，被委为提调，押送十万贯生辰纲上京。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "bcf982bbf87a",
+      "layer": "plot",
+      "name": "野猪林鲁智深救林冲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          6
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "10bb3ff308cb45db"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "ae2dd89a2117"
+      ],
+      "function": "转折",
+      "index": 7,
+      "chapter": 6,
+      "who": "鲁智深、董超、薛霸、林冲",
+      "content": "鲁智深跳出打翻公人，林冲拦住杀二人",
+      "motivation": "鲁智深救友；公人奉命害命",
+      "stateChange": "林冲免于野猪林被杀，由鲁智深护送",
+      "fact": "鲁智深闻知林冲遭难，追至野猪林，正见董超、薛霸要结果林冲性命"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "8add8728342e",
+      "layer": "plot",
+      "name": "一百单八魔君散作金光",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "e2b320094d09dc5b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "b9b6d6c1be73"
+      ],
+      "function": "揭示",
+      "index": 6,
+      "chapter": 1,
+      "who": "一百单八魔君",
+      "content": "黑气冲出散作金光",
+      "motivation": "挣脱镇压（合理推断）",
+      "stateChange": "一百单八魔君散作金光，望四方去",
+      "fact": "散作百十道金光，望四面八方去了"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "512d7be76198",
+      "layer": "plot",
+      "name": "诱饮蒙汗药酒",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "2d1b510aafa5"
+      ],
+      "function": "转折",
+      "index": 7,
+      "chapter": 8,
+      "who": "七个贩枣客人、军汉、杨志",
+      "content": "贩枣客先饮一桶，再舀第二桶给军汉，杨志依允",
+      "motivation": "贩枣客诱使杨志放松戒备以劫纲（合理推断）；杨志见无事后依允",
+      "stateChange": "军汉与杨志饮酒，药性发作前戒备解除",
+      "fact": "第8回：贩枣客先吃一桶，又舀第二桶与军汉，杨志见他们吃了无事，只得依允。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3ddefa826f9e",
+      "layer": "plot",
+      "name": "赵员外劝鲁达上五台山出家",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          3
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "2381c064d9281865"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "7866e282b04d",
+        "28a052c609fd"
+      ],
+      "function": "铺垫",
+      "index": 8,
+      "chapter": 3,
+      "who": "赵员外、鲁达",
+      "content": "赵员外建议鲁达上五台山文殊院出家",
+      "motivation": "帮鲁达避难",
+      "stateChange": "鲁达依从，决定上五台山避难",
+      "fact": "赵员外得知，建议他上五台山文殊院出家，躲避追捕"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "724381d70ae3",
+      "layer": "plot",
+      "name": "赵员外引鲁达上五台山",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "function": "推进",
+      "index": 1,
+      "chapter": 4,
+      "causes": [],
+      "who": "赵员外、鲁达",
+      "content": "赵员外引鲁达上五台山文殊院见智真长老",
+      "motivation": "合理推断：安置鲁达避祸（章四；原文仅云引上五台山）",
+      "stateChange": "鲁达入五台山文殊院并见长老",
+      "fact": "赵员外引鲁达上五台山文殊院，见了智真长老（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "b477ff194ef5",
+      "layer": "plot",
+      "name": "智劫生辰纲",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          8
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "1b23b7046056fabc"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "512d7be76198"
+      ],
+      "function": "揭示",
+      "index": 8,
+      "chapter": 8,
+      "who": "晁盖、吴用、公孙胜、刘唐、阮氏三雄",
+      "content": "药倒杨志一行，劫走金银担，投石碣村",
+      "motivation": "劫取十万贯生辰纲（原文事实：他们劫走金银担）",
+      "stateChange": "生辰纲丢失；杨志醒后欲跳冈自尽，遇一人走来",
+      "fact": "第8回：众人饮酒倒地，七个贩枣客正是晁盖等七人，劫金银担投石碣村；杨志醒后欲自尽，遇一人走来。"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "da5d9378cacc",
+      "layer": "plot",
+      "name": "智真长老荐往大相国寺",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "1892166eb262"
+      ],
+      "function": "推进",
+      "index": 5,
+      "chapter": 4,
+      "who": "智真长老",
+      "content": "长老修书荐鲁智深往东京大相国寺投智清禅师",
+      "motivation": "寺中难容，另荐去处（章四，合理推断；原文云众僧告长老后修书）",
+      "stateChange": "鲁智深领荐书下山往东京",
+      "fact": "修书一封，荐鲁智深往东京大相国寺，投智清禅师（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a01537615164",
+      "layer": "plot",
+      "name": "智真长老剃度鲁达",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "724381d70ae3"
+      ],
+      "function": "揭示",
+      "index": 2,
+      "chapter": 4,
+      "who": "智真长老",
+      "content": "长老为鲁达剃度并取法名智深",
+      "motivation": "收度鲁达为僧（章四，原文事实）",
+      "stateChange": "鲁达成为僧人，法名智深",
+      "fact": "长老为他剃度，法名智深（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "a99922c74821",
+      "layer": "plot",
+      "name": "周通退亲结拜鲁智深",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          4
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "ca6ca7d1a9289c97"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "7dc1bae9e94e"
+      ],
+      "function": "缓冲",
+      "index": 8,
+      "chapter": 4,
+      "who": "周通、鲁智深",
+      "content": "周通依从退亲，并与鲁智深结拜；鲁智深继续赶路",
+      "motivation": "周通服软退亲并结好（章四，合理推断；原文云依了结拜）",
+      "stateChange": "冲突化解为结拜，鲁智深继续赶路至荒村",
+      "fact": "周通依了，与鲁智深结拜（章四，原文事实）"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "fd7abb15bdc8",
+      "layer": "plot",
+      "name": "朱仝雷横私放宋江",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          10
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "c3bc8c90e0a313ca"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "67b0ff389b49"
+      ],
+      "function": "人物",
+      "index": 7,
+      "chapter": 10,
+      "who": "朱仝、雷横",
+      "content": "在捉拿中有意放水",
+      "motivation": "顾念宋江情义",
+      "stateChange": "宋江得脱追捕",
+      "fact": "第10回原文事实：朱仝、雷横有意放宋江一马"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "995a39c21529",
+      "layer": "plot",
+      "name": "朱武杨春赔罪结义",
+      "domain": "水浒传",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "水浒传",
+        "chapters": [
+          2
+        ],
+        "scenes": [],
+        "extractor": "fact-increment@1",
+        "operationTag": "f1f0f21a8712760b"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "causes": [
+        "5db1ba8e03c3"
+      ],
+      "function": "转折",
+      "index": 6,
+      "chapter": 2,
+      "who": "朱武、杨春、史进、陈达",
+      "content": "朱武、杨春跪庄前赔罪，史进放陈达，四人结义",
+      "motivation": "救陈达；史进见其义气",
+      "stateChange": "史进与少华山三人结为兄弟",
+      "fact": "第2回原文事实：朱武、杨春亲来赔罪，史进放陈达，四人结为兄弟"
     }
   ],
-  "revision": 1,
-  "updatedAt": "2026-11-27T18:52:41.733Z"
+  "revision": 6,
+  "updatedAt": "2026-12-03T23:36:07.915Z"
 }
