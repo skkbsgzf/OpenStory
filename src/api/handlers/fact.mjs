@@ -225,8 +225,8 @@ export async function factBooksGet(ctx) {
 /**
  * OS-266：因果图（章 × 线头泳道 DAG 的数据面）。
  * 只读：deduce.factGraphState（条目＋fronts 原样账本＋session）→ buildFactGraph 纯投影
- * → validateFactGraph 三条结构校验。不写盘、不落日志。
- * metrics 恒 null：OS-274 的指标占位，前端与 MCP 都按「未提供」处理，不许伪造。
+ * → validateFactGraph 三条结构校验；投影本身附带 OS-274 标准线读数。不写盘、不落日志。
+ * metrics 由 OS-274 纯函数填实：只替换原来的 null 占位，响应形状与其余字段一个不动。
  */
 export async function factGraphGet(ctx) {
   const { res, request, allowlist } = ctx
@@ -245,7 +245,9 @@ export async function factGraphGet(ctx) {
   }
   const graph = buildFactGraph({ entries: state.entries, session: state.session, fronts: state.fronts })
   const validation = validateFactGraph(graph)
-  const payload = { ok: true, graph, validation, metrics: null, bookId: state.bookId }
+  // OS-274：metrics 由 buildFactGraph 的纯函数投影附加在图上，端点只填已有占位。
+  const metrics = graph.metrics ?? null
+  const payload = { ok: true, graph, validation, metrics, bookId: state.bookId }
   const checked = validateResponse('factGraphGet', payload)
   if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '因果图响应形状不符合契约', { errors: checked.errors })
   return sendJson(res, 200, payload)

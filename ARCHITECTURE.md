@@ -54,16 +54,16 @@
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
 | 底座 | `src/host/`＋`src/kernel/` | 31 | 7,246 |
-| 契约 | `src/api/` | 20 | 5,364 |
+| 契约 | `src/api/` | 20 | 5,368 |
 | 协议 | `src/protocol/` | 39 | 7,793 |
-| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 69 | 14,671 |
+| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 70 | 15,259 |
 | 工作台（class: workbench，11） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/worldbook/` | 41 | 6,641 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |
 | 服务 | `src/services/` | 7 | 1,910 |
 | 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 63 | 3,361 |
 | 设计令牌 | `design-system/` | 3 | 145 |
-| 前端 | `public/` | 48 | 26,366 |
+| 前端 | `public/` | 48 | 26,498 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
 
 | 附加指标 | 实测 |
@@ -71,7 +71,7 @@
 | `public/app.js` 行数 | 9,121 |
 | `public/views/*.mjs` 文件数 | 30 |
 | 契约端点数（`ENDPOINTS` 键数） | 149 |
-| 测试文件数（`test/*.test.mjs`） | 160 |
+| 测试文件数（`test/*.test.mjs`） | 161 |
 
 **模块清单（由 `src/modules/*/module.manifest.json` 自动生成）**
 

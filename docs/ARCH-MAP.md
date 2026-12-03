@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-03T20:06:38.831Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-03T20:54:23.696Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -90,7 +90,7 @@
 | 能力 | 提供者 | 消费者 | 实现/端点 | 测试 | 完备度 |
 |---|---|---|---|---|---|
 | `agent.runtime` | agent-runtime | agentbar、deduce、knowledge、worldbook | 能力句柄 | 8 个文件 | 100% |
-| `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 13 个文件 | 100% |
+| `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 14 个文件 | 100% |
 | `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook | 能力句柄 | 21 个文件 | 100% |
 | `fact.pack` | fact | deduce、prose | 能力句柄 | 21 个文件 | 100% |
 | `fact.enrich` | fact | storysource | 能力句柄 | 21 个文件 | 100% |

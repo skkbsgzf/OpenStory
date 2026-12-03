@@ -84,17 +84,23 @@ test('四组能力出口形状锁（成员与顺序都是接触面契约）', ()
 })
 
 test('推演端子形状锁（OS-155 归扮演模块＋OS-263 因果图投影与校验：端子名字逐一锁定，模块命名空间不可改写）', () => {
+  // OS-274 新增四个纯函数出口（标准线读数／分档／两项新判定）；常量仍只在各自文件导出，
+  // 出口继续只含函数，形状锁逐名加强而非放宽。
   assert.deepEqual(Object.keys(deduceEngine), [
     'applyDirectorAction',
+    'auditClockViolations',
     'auditHypothesisBalance',
     'auditInevitableRoots',
+    'auditIsolatedEvents',
     'buildFactGraph',
+    'computePlotMetrics',
     'detectCausalCycles',
     'lintDeadBranches',
     'lintFactGraph',
     'lintOverdueDangling',
     'lintSinglePointDependencies',
     'openDeduceSession',
+    'plotBandOf',
     'presentTurn',
     'settleChoice',
     'validateFactGraph'

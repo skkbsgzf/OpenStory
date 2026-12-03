@@ -1,0 +1,605 @@
+{
+  "fixture": "os274-defect-clock-violation",
+  "base": "test/fixtures/test001-five-beats.json",
+  "patch": "把毒宴第 3 格 trace.value 从 3 改成 1（唯一改动）——走格倒退",
+  "entries": [
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "前提①·三月前贡药案发",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "isRoot": true,
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/test001@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-1",
+          "index": 1,
+          "track": "fact",
+          "title": "三月前贡药案发，阿蘅兄下狱",
+          "content": "皇后构陷贡药案，阿蘅兄下狱",
+          "isRoot": true,
+          "source": "必然",
+          "function": "铺垫",
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "皇后",
+            "阿蘅"
+          ],
+          "reveals": [
+            "260fea9cd78f"
+          ]
+        }
+      ],
+      "id": "ca593ab4307b"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "前提②·一月前阿蘅入宫当差",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/test001@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-2",
+          "index": 2,
+          "track": "fact",
+          "title": "一月前阿蘅入宫当差，目的翻案",
+          "content": "阿蘅入尚药局当差",
+          "source": "必然",
+          "function": "铺垫",
+          "causes": [
+            "ev-1"
+          ],
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "阿蘅"
+          ],
+          "reveals": [
+            "cd4884e9875e"
+          ]
+        }
+      ],
+      "id": "e59d6c152b36"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "前提③·三日前皇后安排赐宴",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "isRoot": true,
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/test001@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-3",
+          "index": 3,
+          "track": "fact",
+          "title": "三日前皇后借节庆安排赐宴，指定安神汤",
+          "content": "皇后借节庆安排赐宴，指定安神汤",
+          "isRoot": true,
+          "source": "必然",
+          "function": "压制",
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "皇后",
+            "安神汤"
+          ]
+        }
+      ],
+      "id": "e68878b6dc07"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "前提④·今日赐宴",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/test001@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-4",
+          "index": 4,
+          "track": "fact",
+          "title": "今日赐宴开席",
+          "content": "贵妃赴赐宴",
+          "source": "必然",
+          "function": "推进",
+          "causes": [
+            "ev-3"
+          ],
+          "round": 0,
+          "chapter": 1,
+          "refs": [
+            "贵妃",
+            "福安"
+          ]
+        }
+      ],
+      "id": "b58e168026ed"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "拍1·第一盏安神汤上桌与饮尽",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "deduce/test001@1",
+        "source": "必然",
+        "round": 1
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-5",
+          "index": 5,
+          "track": "fact",
+          "title": "汤以关怀名义上桌，贵妃留意典药女并饮尽第一盏",
+          "content": "2d6=7 留意典药女，饮尽第一盏",
+          "source": "必然",
+          "function": "推进",
+          "causes": [
+            "ev-4"
+          ],
+          "round": 1,
+          "chapter": 1,
+          "refs": [
+            "贵妃",
+            "阿蘅",
+            "安神汤"
+          ]
+        }
+      ],
+      "id": "156ef90db744"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "拍2·银针试膳无异照饮第二盏",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "deduce/test001@1",
+        "source": "命运",
+        "round": 2
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-6",
+          "index": 6,
+          "track": "fact",
+          "title": "银针试膳无异，贵妃照饮第二盏",
+          "content": "慢毒规避常检，2d6=5 照饮",
+          "source": "命运",
+          "function": "压制",
+          "causes": [
+            "ev-5"
+          ],
+          "round": 2,
+          "chapter": 1,
+          "refs": [
+            "贵妃",
+            "福安",
+            "安神汤"
+          ]
+        }
+      ],
+      "id": "f7c7e768d013"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "拍3·阿蘅医理跪谏未拦下，饮尽第三盏毒发",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "deduce/test001@1",
+        "source": "必然",
+        "round": 3
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-7",
+          "index": 7,
+          "track": "fact",
+          "title": "阿蘅医理跪谏被女官封回，贵妃饮尽第三盏当夜毒发",
+          "content": "clock 3/3 满触发不可逆毒发",
+          "source": "必然",
+          "function": "转折",
+          "causes": [
+            "ev-2",
+            "ev-6"
+          ],
+          "round": 3,
+          "chapter": 1,
+          "refs": [
+            "贵妃",
+            "阿蘅",
+            "安神汤"
+          ]
+        }
+      ],
+      "id": "dcbb3f261fa8"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "拍4·太医诊断遮蔽与阿蘅夜药暗手",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "deduce/test001@1",
+        "source": "命运",
+        "round": 4
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-8",
+          "index": 8,
+          "track": "fact",
+          "title": "太医诊断小产未复，阿蘅药中暗手被话术接住",
+          "content": "2d6=9 遮蔽成立，2d6=6 药中暗手",
+          "source": "命运",
+          "function": "缓冲",
+          "causes": [
+            "ev-7"
+          ],
+          "round": 4,
+          "chapter": 1,
+          "refs": [
+            "贵妃",
+            "阿蘅",
+            "福安"
+          ]
+        }
+      ],
+      "id": "d80e5bd83d12"
+    },
+    {
+      "schema": "fact.data/v3",
+      "layer": "plot",
+      "name": "拍5·暗查席单汤方并调阿蘅入宫",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "deduce/test001@1",
+        "source": "戏剧",
+        "round": 5
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-9",
+          "index": 9,
+          "track": "fact",
+          "title": "贵妃暗查席单汤方经手来路，调阿蘅入宫",
+          "content": "2d6=10 病中仍有决断，起查局",
+          "source": "戏剧",
+          "function": "揭示",
+          "causes": [
+            "ev-7",
+            "ev-8"
+          ],
+          "reveals": [
+            "cd4884e9875e"
+          ],
+          "round": 5,
+          "chapter": 1,
+          "refs": [
+            "贵妃",
+            "阿蘅",
+            "福安"
+          ]
+        }
+      ],
+      "id": "80492248c315"
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "260fea9cd78f",
+      "layer": "plot",
+      "name": "H1·贡药案能否翻、谁先动手",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": true,
+      "seededAt": 0,
+      "definition": "贡药案能否翻、谁先动手？",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/test001@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cd4884e9875e",
+      "layer": "plot",
+      "name": "H2·阿蘅会不会为救贵妃暴露自己",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": false,
+      "seededAt": 0,
+      "resolvedAt": 5,
+      "definition": "阿蘅医理跪谏与夜药暗手后已被贵妃调入宫中",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          0,
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/test001@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "7c71d5ec191b",
+      "layer": "plot",
+      "name": "H3·皇后既知阿蘅底细为何容她近局",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": true,
+      "seededAt": 5,
+      "definition": "皇后容阿蘅近局：预留的替罪之手？",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "test001",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "deduce/test001@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    }
+  ],
+  "session": {
+    "round": 5,
+    "pov": "贵妃·沈氏",
+    "fronts": [
+      {
+        "id": "front-poison-banquet",
+        "name": "毒宴",
+        "status": "resolved",
+        "resolvedAtRound": 4,
+        "clocks": {
+          "impending": {
+            "value": 3,
+            "max": 3,
+            "filled": true,
+            "triggeredAtRound": 3
+          }
+        },
+        "trace": [
+          {
+            "atRound": 1,
+            "eventId": "ev-5",
+            "clock": "impending",
+            "source": "idle",
+            "note": "饮尽第一盏无人识破",
+            "value": 1,
+            "filled": false,
+            "triggered": false
+          },
+          {
+            "atRound": 2,
+            "eventId": "ev-6",
+            "clock": "impending",
+            "source": "fate-fail",
+            "note": "银针无异照饮第二盏",
+            "value": 2,
+            "filled": false,
+            "triggered": false
+          },
+          {
+            "atRound": 3,
+            "eventId": "ev-7",
+            "clock": "impending",
+            "source": "fate-fail",
+            "note": "饮尽第三盏满格触发毒发",
+            "value": 1,
+            "filled": true,
+            "triggered": true
+          },
+          {
+            "atRound": 4,
+            "eventId": "ev-8",
+            "clock": "none",
+            "source": "director",
+            "note": "毒宴前线结清",
+            "value": null,
+            "filled": false,
+            "triggered": false
+          }
+        ]
+      },
+      {
+        "id": "front-investigate",
+        "name": "查局",
+        "status": "active",
+        "clocks": {
+          "impending": {
+            "value": 0,
+            "max": 3,
+            "filled": false
+          }
+        },
+        "trace": []
+      }
+    ],
+    "log": [
+      {
+        "kind": "ledger-write",
+        "id": "ledger-1",
+        "book": "pov",
+        "pov": "贵妃·沈氏",
+        "round": 1,
+        "eventId": "ev-5",
+        "label": "贵妃留意典药女阿蘅与汤中尾苦"
+      },
+      {
+        "kind": "ledger-write",
+        "id": "ledger-2",
+        "book": "pov",
+        "pov": "贵妃·沈氏",
+        "round": 3,
+        "eventId": "ev-7",
+        "label": "贵妃察觉中宫封死劝阻口子"
+      },
+      {
+        "kind": "ledger-write",
+        "id": "ledger-3",
+        "book": "pov",
+        "pov": "贵妃·沈氏",
+        "round": 4,
+        "eventId": "ev-8",
+        "label": "贵妃闻出夜药甘草暗手"
+      },
+      {
+        "kind": "ledger-write",
+        "id": "ledger-4",
+        "book": "pov",
+        "pov": "贵妃·沈氏",
+        "round": 5,
+        "eventId": "ev-9",
+        "label": "贵妃确认这场体面是照她尺寸裁的"
+      }
+    ]
+  }
+}

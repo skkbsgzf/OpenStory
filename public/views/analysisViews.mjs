@@ -11,7 +11,12 @@ export function createAnalysisViews(scope) {
       const response = await fetch(`/api/fact/graph?root=${encodeURIComponent(root)}`)
       const payload = await response.json().catch(() => null)
       if (!response.ok || !payload?.ok) return null
-      return { graph: payload.graph, validation: payload.validation, bookId: payload.bookId }
+      return {
+        graph: payload.graph,
+        validation: payload.validation,
+        metrics: payload.metrics ?? null,
+        bookId: payload.bookId
+      }
     } catch {
       return null
     }
@@ -43,6 +48,22 @@ export function createAnalysisViews(scope) {
         button.disabled = false
         button.title = String(error?.message || error)
       }
+    })
+  }
+
+  // OS-274：区间行跳转只走已存在的落点——负债表复用既有 analyze-to-source 语义，
+  // 因果图复用故事源页签（不新增 app.js 分发）。目标不存在时卡片上的按钮已禁用。
+  if (typeof document !== 'undefined' && !globalThis.__os274JumpBound) {
+    globalThis.__os274JumpBound = true
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest?.('[data-action="plot-standard-jump"]')
+      if (!button || button.disabled) return
+      const target = button.dataset.target
+      if (target === 'ledger') state.ssJump = { module: 'foreshadow-ledger' }
+      else if (target === 'causal') state.ssJump = { form: 'causal' }
+      else return
+      const tab = document.querySelector('[data-view="dir:故事源"]')
+      if (tab && !tab.hasAttribute('disabled')) tab.click()
     })
   }
 
@@ -97,7 +118,16 @@ function analyzeWorkCardHtml(mod) {
   let body
   if (!entry) body = '<div class="am-empty">正在取数…</div>'
   else if (entry.error) body = `<div class="warn-box">${esc(entry.error)}</div>`
-  else body = mod.render(entry.result, {})
+  else if (mod.id === 'plot-standard-check') {
+    // 双闸：卡级 analyzeEnabled 已由调用方过滤，这里再核模块级降级与落点是否存在。
+    const healthy = typeof moduleCard !== 'function' || moduleCard('analysis')?.status !== 'degraded'
+    const storySourceTab = typeof document !== 'undefined' ? document.querySelector('[data-view="dir:故事源"]') : null
+    const jumpTargets = {
+      ledger: Boolean(healthy && analyzeModuleById('foreshadow-ledger') && analyzeEnabled().includes('foreshadow-ledger')),
+      causal: Boolean(state.current?.path && (typeof document === 'undefined' || storySourceTab))
+    }
+    body = mod.render(entry.result, { jumpTargets })
+  } else body = mod.render(entry.result, {})
   return `<section class="analyze-sec am-card">
     <div class="am-card-head"><h4>${esc(mod.label)}</h4>
       <button class="am-goto" data-action="analyze-to-source" data-module-id="${esc(mod.id)}">在故事源中查看</button></div>

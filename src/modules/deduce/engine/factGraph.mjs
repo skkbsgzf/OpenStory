@@ -21,6 +21,9 @@
  */
 
 import { clockTensionCurve } from './tensionCurve.mjs'
+// OS-274：标准线读数作为投影的附加字段（同 OS-273 的 tensionCurve 口径），
+// 端点从图里读 metrics，不必让契约壳直连引擎内部实现（S2.1/S2.11 边界）。
+import { computePlotMetrics } from './plotStandardLine.mjs'
 
 export const FACT_GRAPH_VERSION = 'fact-graph@1'
 
@@ -147,6 +150,8 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
           source: source || null,
           badge: badgeForSource(source),
           function: fn,
+          // OS-274 下钻读数「有代价的收束占比」只从图读 OS-268 写下的 cost，不另算一套。
+          cost: ev.cost ?? null,
           isRoot: ev.isRoot === true || entry.isRoot === true,
           chapter: evChapter,
           round: evRound,
@@ -183,6 +188,7 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
         source: source || null,
         badge: badgeForSource(source),
         function: fn,
+        cost: entry.cost ?? null,
         isRoot: entry.isRoot === true,
         chapter: firstChapterOf(entry),
         round: evRound,
@@ -369,7 +375,7 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
     return out
   }
 
-  return {
+  const graph = {
     version: FACT_GRAPH_VERSION,
     nodes,
     edges,
@@ -385,6 +391,9 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
     // 纯函数、无 clock 时 points 为空；lint 结构与既有字段一个不动。
     tensionCurve: clockTensionCurve({ nodes, edges })
   }
+  // OS-274：只附加一个 metrics 字段；版本/节点/边/警告/统计/tensionCurve 形状一个不动。
+  graph.metrics = computePlotMetrics(graph)
+  return graph
 }
 
 /**

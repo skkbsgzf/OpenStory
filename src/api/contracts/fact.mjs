@@ -92,7 +92,9 @@ export const factEndpoints = {
     // 时钟折算成 clock 节点的 chain/value/max 与 advances 边。
     // bookId 可选：库内多本事实书时必须显式指定（不给＝INVALID_ENTRY，details.books 列书名）；
     // 库里只有一本时自动用它。bookId 对不上任何文件与条目别名 → NOT_FOUND（不回静默空图）。
-    // metrics 恒为 null——OS-274 的指标占位，不许删。
+    // metrics 是 OS-274 剧情标准线读数（五硬伤／五区间最差窗口／四象限／下钻），
+    // 无 causes 边或没有 hypothesis 时相关区间如实报「数据不足」，不判绿也不判红。
+    // 只填原先的 null 占位，响应形状不变。
     // OS-271：validation.lint 附结构 lint 四项的只读投影（自环复用 detectCausalCycles）。
     request: { query: { root: 'string', bookId: 'string?' } },
     response: { ok: 'true', graph: 'object', validation: 'object', metrics: 'object?', bookId: 'string' },

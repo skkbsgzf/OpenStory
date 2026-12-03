@@ -265,6 +265,11 @@ export function createStorySourceController(scope) {
           state.ssJump = null
         }
       }
+      // OS-274：剧情体检「因果图」落点复用故事源「看结构 · 因果」形态。
+      if (state.ssJump?.form === 'causal' && fv?.ss && fv.loaded) {
+        fv.ss.view = 'causal'
+        state.ssJump = null
+      }
       const workMods = analyzeModulesFor('work')
       const activeChartMod = fv?.ss ? chartModule(fv.ss) : null
       return v.factViewHtml({

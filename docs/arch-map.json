@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-03T20:06:38.831Z",
+  "at": "2026-12-03T20:54:23.696Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -766,6 +766,7 @@
         "test/os268CandidateAxesScreening.test.mjs",
         "test/os271StructureLintForeshadow.test.mjs",
         "test/os273RhythmTensionCurve.test.mjs",
+        "test/os274PlotStandardLine.test.mjs",
         "test/os276EmptyFields.test.mjs"
       ],
       "ui": "n/a",
@@ -870,7 +871,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "16 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "17 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },

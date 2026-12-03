@@ -111,7 +111,12 @@ async function resolveFactGraph(context = {}) {
     if (!payload || typeof payload !== 'object') return null
     // 提供者可能给 { graph, validation, bookId } 信封，也可能直接给投影图——统一成图对象。
     if (payload.graph && Array.isArray(payload.graph.nodes)) {
-      return { ...payload.graph, ...(payload.validation ? { validation: payload.validation } : {}), ...(payload.bookId ? { bookId: payload.bookId } : {}) }
+      return {
+        ...payload.graph,
+        ...(payload.validation ? { validation: payload.validation } : {}),
+        ...(payload.metrics ? { metrics: payload.metrics } : {}),
+        ...(payload.bookId ? { bookId: payload.bookId } : {})
+      }
     }
     return payload
   } catch { return null }
@@ -732,6 +737,90 @@ function foreshadowLedgerRender(result, view = {}) {
     `<div class="am-list fs-ledger">${rows}</div>` + actions
 }
 
+/* ---------- 剧情体检（scope: work，OS-274）----------
+ * 只读 GET /api/fact/graph 的 metrics（服务端纯函数算），本卡不另算指标、不判好。
+ * 只报结构读数与绿黄红带宽，不产汇总分或档位；区间行只跳负债表或因果图，目标不存在即禁用并注明。
+ */
+
+const PLOT_BAND_LABEL = Object.freeze({ green: '绿', yellow: '黄', red: '红', insufficient: '数据不足' })
+const PLOT_INSUFFICIENT_TEXT_FALLBACK = '数据不足（先回写事实或手连因果边）'
+const PLOT_DEFECT_STATE = Object.freeze({ hit: '命中', missed: '未命中', skipped: '数据不足（跳过）' })
+const PLOT_DRILLDOWN_LABELS = Object.freeze({
+  plantResolveDistance: '种收距离',
+  pushesBetweenSeedAndResolve: '种收之间推进次数',
+  noConflictChapters: '无冲突段（章）',
+  clockOutcomes: '时钟结局分布',
+  convergenceRate: '汇流度',
+  costlyResolveRate: '有代价的收束占比',
+  threadInterweaveRate: '线头交汇率',
+  maxInDegree: '单点依赖（最大入度）',
+  sourceMix: '▮⚙✦ 来源配比',
+  sameFunctionRun: '同功能最长连续段'
+})
+
+function plotDrilldownText(value) {
+  if (Array.isArray(value)) {
+    if (!value.length) return '—'
+    return value.slice(0, 4).map((item) => `${text(item.id)}${item.chapters !== undefined ? ` ${item.chapters}章` : ''}${item.pushes !== undefined ? ` ${item.pushes}次` : ''}${item.hint ? `（${item.hint}）` : ''}`).join('；')
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value).map(([key, item]) => `${key} ${item}`).join(' · ')
+  }
+  return value === null || value === undefined ? '—' : text(value)
+}
+
+async function plotStandardRun(context = {}) {
+  const graph = await resolveFactGraph(context)
+  if (!graph) {
+    return { empty: true, mode: 'none', notice: '无 fact 库或因果图端点不可用，剧情体检不判绿。', metrics: null }
+  }
+  const metrics = graph.metrics ?? null
+  if (!metrics || !Array.isArray(metrics.intervals)) {
+    return { empty: true, mode: 'fact', notice: '端点未提供标准线读数，剧情体检不判绿。', metrics: null }
+  }
+  return { empty: false, mode: 'fact', notice: '', metrics }
+}
+
+function plotStandardRender(result, view = {}) {
+  const notice = result.notice ? `<p class="fs-notice">${esc(result.notice)}</p>` : ''
+  if (result.empty) return notice + emptyHtml(view, '剧情体检需要因果图指标；先回写事实或手连因果边。')
+  const metrics = result.metrics
+  const jumpTargets = view?.jumpTargets ?? {}
+  const jumpReason = (target) => jumpTargets[target] === false
+    ? (target === 'ledger' ? '伏笔负债表未启用' : '因果图目标不存在')
+    : ''
+  const defects = listOf(metrics.hardDefects).map((defect) => {
+    const stateKey = defect.skipped ? 'skipped' : defect.hit ? 'hit' : 'missed'
+    return `<div class="ps-defect am-list-row ${stateKey}"><span>${esc(defect.label)}</span><b>${esc(PLOT_DEFECT_STATE[stateKey])}</b></div>`
+  }).join('')
+  const rows = listOf(metrics.intervals).map((interval) => {
+    const target = text(interval.jump)
+    const reason = jumpReason(target)
+    const disabled = reason ? ' disabled aria-disabled="true"' : ''
+    const title = reason ? ` title="${esc(`跳转目标不可用：${reason}`)}"` : ''
+    const worst = interval.worstWindow
+    const reading = interval.band === 'insufficient'
+      ? PLOT_INSUFFICIENT_TEXT_FALLBACK
+      : `${esc(worst?.label ?? '无窗口')} ${esc(interval.value)}${esc(interval.unit || '')}`
+    const windows = listOf(interval.windows).slice(0, 4).map((window) =>
+      `<span class="ps-window">${esc(window.label)} ${window.value === null ? '—' : `${window.value}${esc(interval.unit || '')}`} <i>${esc(PLOT_BAND_LABEL[window.band] || '数据不足')}</i></span>`).join('')
+    return `<div class="ps-interval am-card" data-interval="${esc(interval.id)}" data-band="${esc(interval.band)}">
+      <div class="ps-interval-head"><span>${esc(interval.label)}</span><span>${esc(PLOT_BAND_LABEL[interval.band] || '数据不足')}</span></div>
+      <p class="ps-reading">${reading}</p>
+      <div class="ps-windows">${windows}</div>
+      <button class="ps-jump btn-primary" data-action="plot-standard-jump" data-target="${esc(target)}" data-window="${esc(worst?.key ?? '')}"${disabled}${title}>${reason ? `目标不可用：${esc(reason)}` : '跳到对应位置 ↗'}</button>
+    </div>`
+  }).join('')
+  const quadrant = metrics.quadrants ?? {}
+  const drilldowns = Object.entries(metrics.drilldowns ?? {}).map(([key, value]) =>
+    `<div class="ps-drill-row am-list-row"><span>${esc(PLOT_DRILLDOWN_LABELS[key] || key)}</span><span>${esc(plotDrilldownText(value))}</span></div>`).join('')
+  return notice +
+    `<div class="ps-block am-card"><h5>五硬伤（只判结构性坏）</h5><div class="ps-defects">${defects}</div></div>` +
+    `<div class="ps-block am-card"><h5>五区间（最差窗口置顶）</h5><div class="ps-intervals">${rows}</div></div>` +
+    `<div class="ps-block am-card"><h5>四象限（落点读数）</h5><p class="ps-quadrant">${esc(quadrant.label || '')}${quadrant.organization === null || quadrant.organization === undefined ? '' : ` · 组织度 ${esc(quadrant.organization)}`}</p></div>` +
+    `<div class="ps-block am-card"><h5>下钻读数（只显示，不判定）</h5><div class="ps-drilldowns">${drilldowns}</div></div>`
+}
+
 /* ---------- 剧情密度（scope: work）---------- */
 
 function plotDensityRun({ layout } = {}) {
@@ -921,6 +1010,14 @@ export const ANALYSIS_MODULES = Object.freeze([
     hint: '全部 open hypothesis：已悬拍数 / 关联章节 / 来源',
     run: foreshadowLedgerRun,
     render: foreshadowLedgerRender
+  }),
+  Object.freeze({
+    id: 'plot-standard-check',
+    label: '剧情体检',
+    scope: 'work',
+    hint: '五硬伤 / 五区间最差窗口 / 四象限落点（只判结构性坏）',
+    run: plotStandardRun,
+    render: plotStandardRender
   }),
   Object.freeze({
     id: 'timeline',

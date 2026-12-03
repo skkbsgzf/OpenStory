@@ -77,7 +77,7 @@ async function makeDaemonFixture({ books = {}, sessions = {}, libraries = null }
 
 const graphQuery = (root, extra = '') => `/api/fact/graph?root=${encodeURIComponent(root)}${extra}`
 
-test('OS-266 端点：OS-263 夹具经真实 daemon 出图——四类节点/五类边/validation/metrics:null', async () => {
+test('OS-266 端点：OS-263 夹具经真实 daemon 出图——四类节点/五类边/validation/metrics 由 OS-274 填实', async () => {
   const fixture = JSON.parse(await readFile(FIXTURE, 'utf-8'))
   // ghost 边需要 session.log 有筛除留痕（OS-263 投影分支）；不伪造节点，只补一条真实格式的记录。
   const session = {
@@ -93,7 +93,11 @@ test('OS-266 端点：OS-263 夹具经真实 daemon 出图——四类节点/五
     assert.equal(status, 200, JSON.stringify(payload))
     assert.equal(payload.ok, true)
     assert.equal(payload.bookId, 'test001')
-    assert.equal(payload.metrics, null, 'metrics 必须保留 null 占位（OS-274），不许伪造')
+    // OS-274：只把 null 占位换成标准线读数，graph/validation/bookId 旧形状一个不动。
+    assert.equal(typeof payload.metrics, 'object')
+    assert.equal(payload.metrics.version, 'plot-standard-line@1')
+    assert.equal(payload.metrics.intervals.length, 5)
+    assert.equal(payload.metrics.hardDefects.length, 5)
 
     // 契约形状
     assert.equal(validateResponse('factGraphGet', payload).ok, true, JSON.stringify(validateResponse('factGraphGet', payload).errors))
@@ -367,9 +371,9 @@ test('OS-266 P2：条目超 5000 不再全局截断——排在后面的书不�
   }
 })
 
-test('OS-266 MCP：openstory_fact_graph 已注册（71 工具）、只读语义、真调用返回 graph/validation/metrics:null', async () => {
+test('OS-266 MCP：openstory_fact_graph 已注册（实测 72 工具）、只读语义、真调用返回 graph/validation/metrics', async () => {
   const fixture = JSON.parse(await readFile(FIXTURE, 'utf-8'))
-  assert.equal(MCP_TOOL_NAMES.length, 72, 'OS-266 后 MCP 工具面应为 71')
+  assert.equal(MCP_TOOL_NAMES.length, 72, '当前 MCP 工具面实测为 72（工单旧文 71 已过时）')
   assert.ok(MCP_TOOL_NAMES.includes('openstory_fact_graph'))
   const semantics = toolSemanticsOf('openstory_fact_graph')
   assert.equal(semantics.effect, 'read')
@@ -415,7 +419,8 @@ test('OS-266 MCP：openstory_fact_graph 已注册（71 工具）、只读语义�
       assert.equal(reply.result.isError === true, false, reply.result.content?.[0]?.text)
       const data = JSON.parse(reply.result.content[0].text)
       assert.equal(data.bookId, 'test001')
-      assert.equal(data.metrics, null)
+      assert.equal(typeof data.metrics, 'object', 'MCP 薄适配透出端点填实的 metrics')
+      assert.equal(data.metrics.version, 'plot-standard-line@1')
       assert.ok(Array.isArray(data.graph.nodes) && data.graph.nodes.length > 0)
       assert.ok(Array.isArray(data.graph.edges) && data.graph.edges.length > 0)
       assert.equal(typeof data.validation.ok, 'boolean')

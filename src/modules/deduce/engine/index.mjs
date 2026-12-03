@@ -28,3 +28,10 @@ export {
   lintOverdueDangling,
   lintFactGraph
 } from './factGraph.mjs'
+// OS-274 剧情标准线：三硬伤复用上面的审计函数，另两项新判定与五区间在独立纯函数文件。
+export {
+  computePlotMetrics,
+  plotBandOf,
+  auditIsolatedEvents,
+  auditClockViolations
+} from './plotStandardLine.mjs'
