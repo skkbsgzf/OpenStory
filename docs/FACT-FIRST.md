@@ -73,6 +73,14 @@ const { entries } = await store.list({ layer: 'plot' })
 3. 绝不在 fact 可用时读全文正文
 ```
 
+**写章前的标准入口是备课包**（OS-265，能力 `prose.compose@1`，端点 `GET /api/compose`，MCP
+`openstory_compose`）：它把「写第 N 章该看什么」收成三格有界上下文——大纲格（`正文/大纲/part-NN.md`
+的 `## 第N章` 节，全量）＋世界书格（图谱邻域＋tag 关联 ≤8 条，`view=writer` 默认按首现章防剧透）
+＋前情格（**目标书**的 `wiki.chapterSummaries` 拼到 N−1，≤2000 字；目标书没有 enrich 产物时用该书
+`adopted` 剧情事件标题兜底并标 `recap.degraded='no-enrich'`，wiki 有但 N 前无摘要标 `no-summary`）。
+库内有多本事实书时必须用 `bookId` 指定（不给直接报 `INVALID_ENTRY`，不静默挑一本）。备课包是纯投影：不落盘、可重算，超预算裁剪只记 `clipped[]`。
+写章、分析、结构建议都消费它，不要再自己拼整库上下文。
+
 ### 规则 3：事实链缺失必须如实降级，不许假装
 
 | 情况 | 行为 |

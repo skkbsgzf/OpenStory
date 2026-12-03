@@ -377,7 +377,8 @@ test('OS-202·布局：22 节点坐标有限且互不相交、同输入逐字相
   }
   assert.equal(html, graphOf(), '同一输入两次输出逐字相同')
   const edges = edgeTags(html)
-  assert.equal(edges.length, 36)
+  // OS-265：chapters 新增 requires prose.compose，非底座边 36 → 37。
+  assert.equal(edges.length, 37)
   for (const edge of edges) {
     assert.match(edge, /marker-end="url\(#gov-graph-arrow[^"]*\)"/u, '每条非底座边都要有箭头')
     assert.ok(ids.includes(attrOf(edge, 'data-from')), `边的 from 不是节点：${attrOf(edge, 'data-from')}`)

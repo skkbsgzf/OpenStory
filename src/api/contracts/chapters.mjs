@@ -53,6 +53,30 @@ export const chaptersEndpoints = {
     errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
 
+  composeGet: {
+    method: 'GET',
+    path: '/api/compose',
+    // OS-265 备课包 v1（prose.compose@1 的 HTTP 薄适配）：大纲格＋世界书格＋前情格。
+    // view 缺省 writer（防剧透：世界书只到第 N 章）；author 为全知视角。
+    // bookId 可选：库内多本事实书时必须显式指定（不给＝INVALID_ENTRY，不静默挑一本）；
+    // 库里只有一本时自动用它。前情与 fact 兜底全部按该书过滤。
+    // 纯投影：不写 drafts、不写缓存；三格各有独立预算，超限裁剪只记 clipped[]，不报错。
+    request: { query: { root: 'string', chapter: 'integer', view: 'string?', bookId: 'string?' } },
+    response: {
+      ok: 'true',
+      chapter: 'integer',
+      view: 'string',
+      bookId: 'string?',
+      outline: 'object?',
+      worldbook: 'object',
+      recap: 'object',
+      knowledge: 'object?',
+      budget: 'object',
+      clipped: 'array'
+    },
+    errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
+  },
+
   chapterDelete: {
     method: 'DELETE',
     path: '/api/chapter',

@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-02T20:11:20.556Z",
+  "at": "2026-12-03T00:17:24.906Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -545,7 +545,7 @@
       "version": "0.1.0",
       "kind": "workbench",
       "builtin": "builtin",
-      "description": "故事工作台（原「正文」）：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / draftGet",
+      "description": "故事工作台（原「正文」）：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / composeGet / draftGet",
       "pages": [
         "chapters"
       ],
@@ -584,6 +584,11 @@
           "method": "DELETE"
         },
         {
+          "id": "composeGet",
+          "path": "/api/compose",
+          "method": "GET"
+        },
+        {
           "id": "draftGet",
           "path": "/api/draft",
           "method": "GET"
@@ -602,6 +607,7 @@
       "capabilities": [],
       "requires": [
         "prose.write",
+        "prose.compose",
         "fact.store"
       ],
       "tests": [
@@ -610,9 +616,11 @@
         "test/historyRetention.test.mjs",
         "test/importScan.test.mjs",
         "test/libraryManage.test.mjs",
+        "test/numberAnchors.test.mjs",
         "test/os211WriteBoundaries.test.mjs",
         "test/os214ScriptFactEndpoints.test.mjs",
         "test/os214SharedStaticModules.test.mjs",
+        "test/os265Compose.test.mjs",
         "test/pageApiSmoke.test.mjs",
         "test/pageNecessaryApi.test.mjs",
         "test/script-fact.test.mjs",
@@ -656,13 +664,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 78262d344af9…"
+          "detail": "sha256 7a1e24c77688…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "9 端点 / 0 能力"
+          "detail": "10 端点 / 0 能力"
         },
         {
           "id": "D5",
@@ -674,13 +682,13 @@
           "id": "D6",
           "ok": true,
           "title": "依赖闭包可解析",
-          "detail": "2 项硬依赖可解析"
+          "detail": "3 项硬依赖可解析"
         },
         {
           "id": "B1",
           "ok": true,
           "title": "激活成功",
-          "detail": "activated · 4 项依赖已解析"
+          "detail": "activated · 6 项依赖已解析"
         },
         {
           "id": "B2",
@@ -692,7 +700,7 @@
           "id": "B3",
           "ok": true,
           "title": "端点 handler 齐备",
-          "detail": "9 个 handler 就绪"
+          "detail": "10 个 handler 就绪"
         },
         {
           "id": "F1",
@@ -722,7 +730,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "14 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
+          "detail": "16 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
         }
       ]
     },
@@ -1685,7 +1693,6 @@
         "test/knowledgeMcp.test.mjs",
         "test/knowledgeSearchService.test.mjs",
         "test/knowledgeWorkbench.test.mjs",
-        "test/numberAnchors.test.mjs",
         "test/os264KnowledgeAsk.test.mjs",
         "test/pageApiSmoke.test.mjs"
       ],
@@ -1791,7 +1798,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "11 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+          "detail": "10 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
         }
       ]
     },
@@ -2185,7 +2192,8 @@
       "slots": [],
       "endpoints": [],
       "capabilities": [
-        "prose.write"
+        "prose.write",
+        "prose.compose"
       ],
       "requires": [
         "base.write",
@@ -2196,7 +2204,8 @@
       "tests": [
         "test/chapters.test.mjs",
         "test/factGuard.test.mjs",
-        "test/historyRetention.test.mjs"
+        "test/historyRetention.test.mjs",
+        "test/os265Compose.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -2234,13 +2243,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 22427f7001a2…"
+          "detail": "sha256 294cc31f1e11…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "0 端点 / 1 能力"
+          "detail": "0 端点 / 2 能力"
         },
         {
           "id": "D5",
@@ -2300,7 +2309,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "3 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
+          "detail": "4 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
         }
       ]
     },
@@ -3001,6 +3010,7 @@
         "test/knowledgeAndWorldbookEndpoints.test.mjs",
         "test/newLibrarySkeleton.test.mjs",
         "test/os211WriteBoundaries.test.mjs",
+        "test/os265Compose.test.mjs",
         "test/reference.test.mjs",
         "test/workbenchViews.test.mjs",
         "test/writeEndpoints.test.mjs"
@@ -3107,7 +3117,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "7 个专属测试：agentRuntimeMedia.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs、newLibrarySkeleton.test.mjs"
+          "detail": "8 个专属测试：agentRuntimeMedia.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs、newLibrarySkeleton.test.mjs"
         }
       ]
     }

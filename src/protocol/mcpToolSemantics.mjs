@@ -49,6 +49,8 @@ export const MCP_TOOL_SEMANTICS = Object.freeze({
 
   /* ===== novel ===== */
   openstory_novel_list_chapters: read,
+  // OS-265 备课包：纯投影只读（不写 drafts、不写缓存），超预算只记 clipped[]。
+  openstory_compose: read,
   openstory_novel_read_chapter: read,
   openstory_novel_write_chapter: write(),
   openstory_novel_new_chapter: create(),

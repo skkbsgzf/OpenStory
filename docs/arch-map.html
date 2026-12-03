@@ -4,13 +4,13 @@
 <title>OpenStory 架构图与完备度</title></head>
 <body style="margin:0;background:#faf9f7;font-family:system-ui,'PingFang SC','Microsoft YaHei',sans-serif;color:#222">
 <div style="max-width:1180px;margin:0 auto;padding:32px 24px 56px">
-  <div style="font-size:11px;color:#6f6a63;font-family:ui-monospace,monospace">openstory.arch-map/v1 · 生成于 2026-12-02T20:11:20.556Z</div>
+  <div style="font-size:11px;color:#6f6a63;font-family:ui-monospace,monospace">openstory.arch-map/v1 · 生成于 2026-12-03T00:17:24.906Z</div>
   <h1 style="font-size:22px;font-weight:500;margin:6px 0 4px">OpenStory 工程架构与完备度</h1>
   <p style="font-size:13px;color:#6f6a63;margin:0 0 20px">全部数字与清单由 <code>npm run arch:map</code> 从 manifest / 端点 / 测试 / 工单现场算出；手改会被 <code>--check</code> 判为漂移。</p>
   <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:24px">
     <div><div style="font-size:11px;color:#6f6a63">全局完备度</div><div style="font-size:26px;font-weight:500">96%</div></div>
     <div><div style="font-size:11px;color:#6f6a63">模块</div><div style="font-size:26px;font-weight:500">21</div></div>
-    <div><div style="font-size:11px;color:#6f6a63">契约端点</div><div style="font-size:26px;font-weight:500">142</div></div>
+    <div><div style="font-size:11px;color:#6f6a63">契约端点</div><div style="font-size:26px;font-weight:500">143</div></div>
     <div><div style="font-size:11px;color:#6f6a63">待办工单</div><div style="font-size:26px;font-weight:500">1</div></div>
   </div>
   <h2 style="font-size:14px;font-weight:500;margin:0 0 10px">分层全景（上层经句柄/端点/契约取下层，不许反向 import）</h2>
@@ -21,7 +21,7 @@
       <div style="align-self:center"><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">app.js（装配壳）</span><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">views/ 19 个视图</span><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">ui-kit.mjs</span><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">wiki/ 中性层</span></div></div><div style="display:grid;grid-template-columns:240px 1fr;gap:16px;padding:14px 18px;border:1px solid #e7e3dd;border-radius:14px;background:#fff;margin-bottom:10px">
       <div><div style="font-weight:500;font-size:13px;color:#222">L5 契约层</div>
       <div style="font-size:11px;color:#6f6a63;font-family:ui-monospace,monospace;margin-top:2px">src/api/</div>
-      <div style="font-size:11px;color:#6f6a63;margin-top:6px;line-height:1.5">形状唯一真源：142 端点；双端校验 validateRequest / validateResponse</div></div>
+      <div style="font-size:11px;color:#6f6a63;margin-top:6px;line-height:1.5">形状唯一真源：143 端点；双端校验 validateRequest / validateResponse</div></div>
       <div style="align-self:center"><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">contracts.mjs 聚合</span><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">contracts/ 10 分片</span><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">handlers/ 域 handler</span><span style="display:inline-block;background:#f7f5f1;border:1px solid #e7e3dd;color:#3d3a36;border-radius:8px;padding:2px 8px;margin:0 6px 6px 0;font-size:12px">registry.mjs</span></div></div><div style="display:grid;grid-template-columns:240px 1fr;gap:16px;padding:14px 18px;border:1px solid #e7e3dd;border-radius:14px;background:#fff;margin-bottom:10px">
       <div><div style="font-weight:500;font-size:13px;color:#222">L4 宿主</div>
       <div style="font-size:11px;color:#6f6a63;font-family:ui-monospace,monospace;margin-top:2px">src/host/</div>

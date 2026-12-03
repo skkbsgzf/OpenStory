@@ -38,7 +38,7 @@ test('host-api@2 第二套入口已退役（协议层只留能力面，不再有
 const SNAPSHOT = [
   'agentRuntime', 'deduceEngine', 'factBooks', 'factDomain', 'factEngine', 'factEnrich',
   'factPack', 'factStore', 'factWrite', 'knowledgeRetrieval', 'mediaDescribe', 'mediaGenerate', 'projectMeta',
-  'proseWrite', 'storageInventory', 'storageRoots', 'storageScaffold', 'textAnalyze'
+  'proseCompose', 'proseWrite', 'storageInventory', 'storageRoots', 'storageScaffold', 'textAnalyze'
 ]
 
 test('登记表键清单快照（增删句柄必须改本快照＝显式确认）', () => {
@@ -59,6 +59,8 @@ const IMPLEMENTATION_BINDINGS = Object.freeze({
   factWrite: factCapability['fact.write'],
   factDomain: factCapability['fact.domain'],
   proseWrite: proseCapability['prose.write'],
+  // OS-265：备课包能力面（与 prose.write 同一个 prose 内核面，不另立第二份实现）。
+  proseCompose: proseCapability['prose.compose'],
   storageRoots: storageCapability['storage.roots'],
   storageScaffold: storageCapability['storage.scaffold'],
   storageInventory: storageCapability['storage.inventory'],

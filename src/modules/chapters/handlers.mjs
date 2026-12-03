@@ -14,7 +14,7 @@ import { listDrafts, loadDraft } from '../../protocol/libState.mjs'
 // 2026-12-02：剧本↔fact 互转并入本模块（剧本不再是独立 carrier，写进 正文/ 由内容识别）
 import { factToScript, scriptToFact } from './scriptFact.mjs'
 
-export function createHandlers({ host, prose, factStore }) {
+export function createHandlers({ host, prose, compose, factStore }) {
   const { apiErrors, sendError, sendJson, text, authorizeRoot, suiteValue, validateResponse } = host
 
   /** 写边界拦下＝INVALID_ENTRY（400），details 带允许的载体目录清单。 */
@@ -97,6 +97,24 @@ export function createHandlers({ host, prose, factStore }) {
     const deleted = await prose.deleteChapter(authorized.root, request.file)
     if (!deleted.ok) return sendError(res, deleted.code ?? apiErrors.INVALID_ENTRY, deleted.message, deleted.details)
     return sendJson(res, 200, { ok: true, backup: deleted.backup })
+  }
+
+  /**
+   * OS-265：备课包 v1。能力体在 prose.compose@1；本 handler 只做授权与错误信封，
+   * 不直引 prose 内部实现。
+   */
+  async function composeGet(ctx) {
+    const { res, request, allowlist } = ctx
+    const authorized = authorizeRoot(allowlist, request.root)
+    if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+    const result = await compose.compose({
+      root: authorized.root,
+      chapter: request.chapter,
+      view: request.view,
+      bookId: request.bookId
+    })
+    if (!result?.ok) return sendError(res, result?.code ?? apiErrors.INVALID_ENTRY, result?.message ?? '备课包生成失败', result?.details)
+    return sendJson(res, 200, result)
   }
 
   async function draftGet(ctx) {
@@ -188,5 +206,5 @@ export function createHandlers({ host, prose, factStore }) {
     return sendJson(res, 200, payload)
   }
 
-  return { chapterGet, chapterPut, chaptersGet, chaptersCreate, chaptersRename, chapterDelete, draftGet, scriptToFact: scriptToFactHandler, scriptFromFact: scriptFromFactHandler }
+  return { chapterGet, chapterPut, chaptersGet, chaptersCreate, chaptersRename, chapterDelete, composeGet, draftGet, scriptToFact: scriptToFactHandler, scriptFromFact: scriptFromFactHandler }
 }

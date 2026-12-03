@@ -14,7 +14,8 @@
     { "id": "fact.pack", "min": 1 }
   ],
   "capabilities": [
-    { "id": "prose.write", "version": 1, "golden": "chapter-write-v1" }
+    { "id": "prose.write", "version": 1, "golden": "chapter-write-v1" },
+    { "id": "prose.compose", "version": 1 }
   ],
   "endpoints": []
 }

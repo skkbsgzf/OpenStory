@@ -20,8 +20,11 @@ export const MODULE_IMPLEMENTATIONS = Object.freeze({
 
 /**
  * OS-193 K1：src/** 里唯一允许静态持有内核实现的对象。
- * KERNEL_CAPABILITIES 只把上面七个模块的实现登记项摊平成具名能力句柄，
+ * KERNEL_CAPABILITIES 只把上面八个内核模块（fact/prose/storage/text/agent-runtime/
+ * media/deduce/knowledge-runtime）的实现登记项摊平成具名能力句柄，
  * 供底座服务与兼容转供件按需取用；新增内核方法先改这里，不许另开静态 import 口子。
+ * 注意：句柄存在只表示「可解析」；每个句柄的生产消费者按能力图 requires 决定
+ * （例如 proseCompose 经 chapters 工作台的 `context.resolve('prose.compose')` 消费）。
  */
 export const KERNEL_CAPABILITIES = Object.freeze({
   factStore: factCapability['fact.store'],
@@ -32,6 +35,7 @@ export const KERNEL_CAPABILITIES = Object.freeze({
   factWrite: factCapability['fact.write'],
   factDomain: factCapability['fact.domain'],
   proseWrite: proseCapability['prose.write'],
+  proseCompose: proseCapability['prose.compose'],
   storageRoots: storageCapability['storage.roots'],
   storageScaffold: storageCapability['storage.scaffold'],
   storageInventory: storageCapability['storage.inventory'],

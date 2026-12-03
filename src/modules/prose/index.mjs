@@ -1,5 +1,6 @@
 import * as chapters from './chapters.mjs'
 import * as chapterWrite from './chapterWrite.mjs'
+import * as composeKit from './compose.mjs'
 import * as guard from './factGuard.mjs'
 
 export const proseCapability = Object.freeze({
@@ -34,6 +35,18 @@ export const proseCapability = Object.freeze({
     mapWriteErrorCode: chapterWrite.mapWriteErrorCode,
     moduleOfPath: chapterWrite.moduleOfPath,
     writeChapterWithBackup: chapterWrite.writeChapterWithBackup
+  }),
+  // OS-265：备课包 v1（大纲格＋世界书格＋前情格）——写第 N 章前的有界上下文。
+  'prose.compose': Object.freeze({
+    compose: composeKit.compose,
+    COMPOSE_BUDGET: composeKit.COMPOSE_BUDGET,
+    outlineFileOf: composeKit.outlineFileOf,
+    outlineSectionOf: composeKit.outlineSectionOf,
+    selectWorldbook: composeKit.selectWorldbook,
+    // P1-1：世界书纯函数投影对外暴露，测试拿它跟 referenceStore 逐字对照防语义漂移。
+    maskCodeLocal: composeKit.maskCodeLocal,
+    extractInlineTagsLocal: composeKit.extractInlineTagsLocal,
+    extractWikiLinksLocal: composeKit.extractWikiLinksLocal
   })
 })
 
@@ -44,5 +57,7 @@ export async function activate(context) {
   const store = context.resolve('fact.store', { min: 3 })
   const pack = context.resolve('fact.pack', { min: 1 })
   guard.setFactGuardHandles({ store, pack })
+  // OS-265：备课包读前情/op 兜底也要事实链——同一 fact.store 句柄注入 compose。
+  composeKit.setComposeHandles({ store })
   return { capabilities: proseCapability }
 }

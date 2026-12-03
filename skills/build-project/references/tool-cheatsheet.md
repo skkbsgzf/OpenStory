@@ -1,6 +1,6 @@
 # OpenStory MCP 工具速查表（build-project）
 
-> 真源：`src/host/mcp.mjs` 的 `tools/list`。本表随 OS-216 固定为 **60 个工具**；新增/删除工具必须同步本文与门禁，不允许 ±2 误差。
+> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **70 个工具**；本表是 build-project 的**常用子集**（约 61 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 70 个。
 > 通用：业务错误 `isError:true`＋错误码文本；参数/schema 错误 JSON-RPC `-32602`；未知工具/方法 `-32601`。所有工具都接受 `confirm` 实参，写工具按注册表门槛强制校验；`confirm` 不转发给 daemon。
 
 ## 元信息（2）
@@ -10,12 +10,13 @@
 | `openstory_libraries` | — | 列本机库，拿 root | read |
 | `openstory_files` | `root` | 列库内目录文件；`dir` 可选 | read |
 
-## 正文 / 剧本（7）
+## 正文 / 剧本（8）
 
 | 工具 | 必填参数 | 用途 | 确认 |
 |---|---|---|---|
 | `openstory_novel_list_chapters` | `root` | 列章节（默认正文目录） | read |
 | `openstory_novel_read_chapter` | `root,file` | 读整章 md | read |
+| `openstory_compose` | `root,chapter` | 第 N 章备课包（大纲格＋世界书格≤8＋前情格≤2000 字）；`view` 缺省 writer 防剧透、`author` 全知且必含 writer；`bookId` 多书时必填；纯投影不落盘，超预算记 `clipped[]` | read |
 | `openstory_novel_write_chapter` | `root,file,text` | 整章覆盖；`.history` 备份；返回 factStale | create |
 | `openstory_novel_new_chapter` | `root` | 自动下一号新建；`title` 可选 | create |
 | `openstory_novel_delete_chapter` | `root,file` | 挪入 `.history`，非真删 | restore |

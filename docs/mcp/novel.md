@@ -8,6 +8,7 @@
 |---|---|---|---|
 | `openstory_novel_list_chapters` | `root` | 列默认正文目录的编号、标题、字数；写前先定位章号 | read |
 | `openstory_novel_read_chapter` | `root,file` | 读完整 md 源文；`file` 是库内相对路径 | read |
+| `openstory_compose` | `root,chapter` | 写第 N 章前的备课包：大纲格（`正文/大纲/part-NN.md` 的 `## 第N章` 节）＋世界书格（≤8 条；`view=writer` 缺省只到第 N 章，`author` 全知且输出恒含 writer 全部条目）＋前情格（目标书 1..N−1 章摘要 ≤2000 字，缺 enrich 时用该书 fact 事件标题兜底并标 `recap.degraded=no-enrich`；有 wiki 但 N 前无摘要标 `no-summary`）。`bookId`：库里多本事实书时必须指定（不给报 `INVALID_ENTRY`），只有一本时自动用；前情与兜底全部按该书过滤。纯投影不写盘，三格各有独立预算，裁剪记 `clipped[]` | read |
 | `openstory_novel_write_chapter` | `root,file,text` | 整章覆盖，不是增量 patch；备份原稿并返回 `factStale` 与习惯命中 | create |
 | `openstory_novel_new_chapter` | `root` | 取最大编号加一、三位补零新建空章；`title` 可省略，缺省标题来自写作套件 | create |
 | `openstory_novel_delete_chapter` | `root,file` | 把原稿挪入 `.history`，不是真删；返回备份路径 | restore |

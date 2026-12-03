@@ -26,7 +26,7 @@
 - **大纲格**：`正文/大纲/part-NN.md` 的 `## 第N章` 节。分片规则：100 章一片，`NN = ceil(N/100)` 零填充两位（`part-01`）。取不到该章 → `outline: null` + `clipped` 记 `'outline'`。
 - **世界书格**：投影 ≤8 条。取数顺序：先图谱邻域（与本章大纲里出现的条目名相邻的），再按 tag 关联补足。`view='writer'`（默认）经 `notesVisibleAt()` 过滤到第 N 章；`view='author'` 不过滤。**不许**把世界书目录全量塞进来。
 - **前情格**：`*.wiki.json` 的 `chapterSummaries` 按章拼到 N−1，≤2000 字。缺 enrich 产物时用 fact 剧情事件标题兜底，返回 `recap.degraded: 'no-enrich'`。
-- **裁剪顺序**：前情 → 世界书 → 大纲（大纲永不裁）。被裁的格在 `clipped[]` 里记名字。
+- **预算与裁剪**：三格各有**独立预算**（大纲全量／世界书 ≤8 条／前情 ≤2000 字），没有共享总预算；`clipped[]` 只是记账，**不表示谁先被裁**。（原工单写的「裁剪顺序」在实现里没有对应语义，已按实现改正。）
 - **端点**：chapters 域新增 `composeGet`（`GET /api/compose`，query：`root`、`chapter`、`view?`）。挂在 chapters 模块（它已是正文工作台，占端点合理）；handler 经能力句柄取 `prose.compose`，**不直引 prose 内部**。
 - **MCP `openstory_compose`**：HTTP 薄适配，工具数 69 → 70。
 - **不落盘**：备课包是纯投影，可重算；不写 drafts、不写缓存文件。

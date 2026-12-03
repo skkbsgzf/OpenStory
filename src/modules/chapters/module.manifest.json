@@ -4,7 +4,7 @@
   "name": "故事",
   "version": "0.1.0",
   "builtin": true,
-  "description": "故事工作台（原「正文」）：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / draftGet。changeLog* 属宿主的跨模块修改痕迹（OS-89 立宪），不归本模块。剧本↔fact 互转（scriptToFact/scriptFromFact）也已并入——剧本不再独立成模块，写进 正文/ 由内容识别。写入必经 writeChapterWithBackup（原子写＋.history＋修改痕迹），编辑/研究可改，不另设批准动作。",
+  "description": "故事工作台（原「正文」）：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / composeGet / draftGet。changeLog* 属宿主的跨模块修改痕迹（OS-89 立宪），不归本模块。剧本↔fact 互转（scriptToFact/scriptFromFact）也已并入——剧本不再独立成模块，写进 正文/ 由内容识别。composeGet（OS-265 备课包）只是 prose.compose@1 的 HTTP 适配，不直引内核内部。写入必经 writeChapterWithBackup（原子写＋.history＋修改痕迹），编辑/研究可改，不另设批准动作。",
   "endpoints": [
     "chapterGet",
     "chapterPut",
@@ -12,6 +12,7 @@
     "chaptersCreate",
     "chaptersRename",
     "chapterDelete",
+    "composeGet",
     "draftGet",
     "scriptToFact",
     "scriptFromFact"
@@ -28,6 +29,10 @@
   "requires": [
     {
       "id": "prose.write",
+      "min": 1
+    },
+    {
+      "id": "prose.compose",
       "min": 1
     },
     {

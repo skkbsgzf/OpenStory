@@ -188,6 +188,28 @@ const tools = [
     }
   },
   {
+    name: 'openstory_compose',
+    title: '备课包',
+    description: '写第 N 章前的有界上下文（OS-265 备课包 v1）：大纲格（正文/大纲/part-NN.md 的「## 第N章」节，全量）＋世界书格（≤8 条；view=writer 缺省只到第 N 章防剧透，author 全知）＋前情格（1..N−1 章摘要 ≤2000 字，缺 enrich 时用 fact 事件标题兜底并标 recap.degraded=no-enrich；有 wiki 但 N 前无摘要标 no-summary）。纯投影只读不写盘；超预算裁剪不报错但记 clipped[]。库内多于一本事实书时必须用 bookId 指定。写章前先调它，不要拿整库上下文自己拼。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string', description: '库根目录绝对路径' },
+        chapter: { type: 'integer', description: '要写的章号（正整数）' },
+        view: { type: 'string', enum: ['writer', 'author'], description: 'writer 缺省＝防剧透（世界书只到第 N 章）；author＝全知' },
+        bookId: { type: 'string', description: '事实书 id（库里多本时必须指定，先用 openstory_fact_books 查）' }
+      },
+      required: ['root', 'chapter'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      const chapter = Number(args.chapter)
+      if (!Number.isSafeInteger(chapter) || chapter <= 0) throw invalidArgs('chapter（正整数章号）')
+      return await daemon('/api/compose', { query: { root, chapter, view: args.view, bookId: args.bookId } })
+    }
+  },
+  {
     name: 'openstory_novel_write_chapter',
     title: '写章节正文',
     description: '整章覆盖写入。**会先把原稿备份进 .history（可逆）**；写入后返回事实链健康度（factStale=true 说明正文比故事源事实新，建议跑 enrich 同步）。慎用：外部 agent 没有人工确认环节，写前先 read 确认目标章。',

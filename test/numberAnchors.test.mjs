@@ -69,8 +69,8 @@ test('机器锚与静态实测、当前文档互相一致', () => {
   assert.ok(actual.appJs.lines <= 10022, `app.js ${actual.appJs.lines} 行超过冻结基线 10022`)
   assert.deepEqual(actual.modules, { total: 21, workbench: 11, kernel: 8, hostComposition: 2 })
   assert.deepEqual(actual.endpoints, {
-    // OS-264：knowledgeAsk 让端点 141 → 142（模块独占 61）。
-    total: 142, moduleOwned: 61, hostOwned: 81, hostDomain: 0, hostDomainIds: []
+    // OS-265：composeGet 让端点 142 → 143（模块独占 62）。
+    total: 143, moduleOwned: 62, hostOwned: 81, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

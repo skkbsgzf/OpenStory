@@ -102,7 +102,7 @@ test('生产能力图：22 个内置入口全部真实激活，八内核贡献�
   assert.deepEqual(
     result.activated.filter((item) => MODULE_MANIFESTS.find((manifest) => manifest.id === item.id)?.class === 'kernel')
       .flatMap((item) => Object.keys(item.contribution.capabilities)).sort(),
-    ['agent.runtime', 'deduce.engine', 'fact.books', 'fact.domain', 'fact.engine', 'fact.enrich', 'fact.pack', 'fact.store', 'fact.write', 'knowledge.retrieval', 'media.describe', 'media.generate', 'prose.write', 'storage.inventory', 'storage.roots', 'storage.scaffold', 'library.list', 'text.analyze'].sort()
+    ['agent.runtime', 'deduce.engine', 'fact.books', 'fact.domain', 'fact.engine', 'fact.enrich', 'fact.pack', 'fact.store', 'fact.write', 'knowledge.retrieval', 'media.describe', 'media.generate', 'prose.compose', 'prose.write', 'storage.inventory', 'storage.roots', 'storage.scaffold', 'library.list', 'text.analyze'].sort()
   )
   // 唯一无 requires 的内核是 knowledge-runtime：它只供给能力，不解析任何依赖。
   assert.deepEqual(MODULE_MANIFESTS.filter((manifest) => !manifest.requires?.length).map((manifest) => manifest.id), ['knowledge-runtime'])

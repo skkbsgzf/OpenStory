@@ -61,7 +61,8 @@ test('manifest：四个原核心工作台已去 core，端点归属与错误契�
     assert.equal(Object.prototype.hasOwnProperty.call(manifest, 'core'), false, `${id} 不得声明 core`)
   }
   assert.deepEqual([...moduleManifest('chapters').endpoints].sort(), [
-    'chapterDelete', 'chapterGet', 'chapterPut', 'chaptersCreate', 'chaptersGet', 'chaptersRename', 'draftGet', 'scriptFromFact', 'scriptToFact'
+    // OS-265：composeGet（备课包）归正文工作台；能力体在 prose.compose@1，端点只是 HTTP 适配。
+    'chapterDelete', 'chapterGet', 'chapterPut', 'chaptersCreate', 'chaptersGet', 'chaptersRename', 'composeGet', 'draftGet', 'scriptFromFact', 'scriptToFact'
   ])
   // OS-214：剧本新增 2 个独占端点（剧本↔fact 互转）；剧本文件本身仍走 chapters 通道。
   // script 能力已并入 chapters：两个互转端点仍在本模块声明
