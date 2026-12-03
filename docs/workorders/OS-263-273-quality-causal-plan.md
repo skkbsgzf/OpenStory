@@ -40,38 +40,61 @@
 | 21 | 故事源页导航与 DAG 的落点 | 形态分两组：**翻账本**（大纲｜表格，只读）／**看结构**（图表｜因果，因果可编辑）。故事源页渲染器先迁出 `app.js`（OS-275），DAG 视图（266）才能进这一页 | 因果是要在上面干活的，不该塞在图表底下当第四个子页；`app.js` 只减不增是硬约束 |
 | 22 | 数据本体还差什么 | 三件：① 启用词表空置字段（OS-276）② 事件粒度到拍级并重抽水浒样本（OS-277，数据单）③ enrich 旁证（`wiki.json` 的伏笔与脉络）经同一张待确认卡提升入账（并入 267） | 水浒 10 章只有 13 条剧情、17 个事件，每章不到 2 个——按这个粒度因果图是 17 个点的空图；伏笔只活在 `wiki.json`，账本里 0 条 |
 
-## 二、总依赖图
+## 二、总依赖图（2026-12-03 收回重排：按真硬依赖重画）
+
+> **为什么重排**：第一波交付后盘点代码，发现原依赖图有 5 处错标（把真硬依赖当软的、把可提前的当硬的），
+> 另有三处未写进图的隐藏缺口会直接卡住后续单。下表是修正后的真依赖。
 
 ```
-第一波（地基，四单互不依赖）
-  OS-263 因果契约＋hypothesis 收束＋factGraph 投影
-  OS-264 问答管线 ask
-  OS-265 备课包 compose v1（三格）
-  OS-275 故事源页迁出 app.js＋导航收敛
+第一波（已交付）
+  OS-263 因果契约＋hypothesis 收束＋factGraph 投影      47e0596
+  OS-264 问答管线 ask                                  26e4f6f + df4aaeb
+  OS-265 备课包 compose v1（三格）                       5ca50ea + 1ec3ee6
+  OS-275 故事源页迁出 app.js＋导航收敛                  bb9a01b
         │
-第二波（喂饱账本）
-  OS-276 数据本体：启用词表空置字段 ◀ OS-263
-  OS-267 事实增量回写（因果边提议、读者知情、enrich 旁证入账）◀ OS-263、276
-  OS-277 事件粒度到拍级＋水浒样本重抽（数据单）◀ OS-267
+第二波（收尾＋零依赖插队）
+  OS-276 数据本体：接读侧＋全字段夹具          ◀ 263
+  OS-269 annotation 归一＋点评/OOC 吃备课包    ◀ 265（零依赖，可随时插）
         │
-第三波（可见可玩、推演变强）
-  OS-266 因果图视图（泳道 DAG／手连边／时钟链）◀ OS-275、276、277
-  OS-268 候选五轴＋提议器 v2＋筛除留痕＋采纳回写／生成草稿 ◀ OS-263、276
-  OS-269 annotation 归一＋文风／OOC／点评吃备课包 ◀ OS-265
+第三波（可见可玩；268 是全链数据源，必须提前）
+  OS-266 因果图视图＋GET /api/fact/graph      ◀ 275、263（用 263 夹具开发）
+  OS-268 候选五轴＋筛除留痕＋采纳回写          ◀ 263、276
         │
-第四波（知识注入、lint、设计板）
-  OS-270 备课包 v2 知识格＋推演 ✦ 知识注入 ◀ OS-264、265、268
-  OS-271 结构 lint＋伏笔负债表＋伏笔 fact 对照 ◀ OS-263、266、267
-  OS-272 读者知情视图＋反事实游览＋设计板（种债／弧光）◀ OS-266、267、268
+第四波（喂饱账本）
+  OS-267 事实增量回写（含 enrich 旁证入账）     ◀ 263、276
+  OS-277 水浒样本重抽（数据单）                 ◀ 267【唯一真硬串行】
         │
-第五波（教练与标准线）
-  OS-273 节奏调节闭环＋张力曲线接 fronts ◀ OS-268、271
-  OS-274 剧情标准线（五硬伤＋五区间＋四象限）◀ OS-268、271
+第五波（分析面）
+  OS-271 结构 lint＋伏笔负债表                 ◀ 266（端点）、263
+  OS-273 节奏调节＋张力曲线                    ◀ 268（function 标签）
+        │
+第六波（设计与标准线）
+  OS-270 备课包 v2 知识格＋推演知识注入         ◀ 268、264、265
+  OS-272 读者知情＋反事实＋设计板               ◀ 266、268
+  OS-274 剧情标准线                            ◀ 268、266（端点）
 ```
 
-- 第一波四单可并行；第二波内 276 先于 267、267 先于 277；第三波三单可并行。
-- **先喂饱账本，再画图**：266 排在 276／277 之后，是为了做出来就有图可看，而不是一张空图。
-- 串行派发是常态（COMMON-RULES）；「可并行」只表示没有依赖，编排器一次仍派一单。
+### 五处依赖错标（已修正）
+
+| 原图 | 实际 | 修正 |
+|---|---|---|
+| 266 ◀ 275、276、**277** | 266 可用 263 夹具开发；只有「水浒出图有边」这条**验收**要等 277 | 依赖改为 275、263；277 降为验收到位条件 |
+| 274 ◀ 268、271 | 271 只是「lint 同源」的复用选择，**不是技术阻塞**；真正漏掉的是 **266 的端点** | 依赖改为 268、266；271 降为可选 |
+| 273 ◀ 268、271 | 273 只读「近 N 拍功能分布」与 fronts，不读 lint | 依赖改为 268 |
+| 267 ◀ 263、276 | 276 只补 `atSpan` 读法与模板，不是 267 的写入门槛；但**同改 fact 域，冲突风险高** | 保持顺序，但注明是「文件冲突规避」而非硬依赖 |
+| 268 排第三波末 | 268 是 272／273／274 的**唯一数据源**（`function`／`cost`），且不依赖 267／277 | 提前到第三波，与 266 并行 |
+
+### 三处隐藏缺口（原图未写，会直接卡住）
+
+| # | 缺口 | 卡住谁 | 处置 |
+|---|---|---|---|
+| 1 | **生产侧没人把 `fronts` 喂给 `buildFactGraph`**：`deduceEngine.mjs:363-372` 的 `summarizeFronts` 只回 `id/name/value/max`，丢了 `trace`／`clocks`／`fromHypothesis`；且 `value/max` 读的是不存在的顶层字段（实际恒 0/6） | 266 的时钟压力条 | 266 范围内扩一个只读能力 `deduce.factGraphState`（`readFronts`／`readSession`），允许范围加 `src/modules/deduce/{deduceEngine.mjs,deduceCapability.mjs}` |
+| 2 | **`knowledge.ask` 没有跨模块消费路径**：`askKnowledge` 只在 knowledge-base 的 handler 内被调用，该模块 manifest 无 `capabilities`（workbench 禁止），`index.mjs` 也不暴露句柄 | 270 的知识格（要从 deduce 调） | 走**端点分派**（`handlerFor('knowledgeAsk', root)`），不动边界规则 |
+| 3 | **274 要给 `fact_graph` 响应加 `metrics` 字段，但该端点由 266 创建** | 274 本身 | 274 依赖补 266；266 的响应预留 `metrics: null` 占位 |
+
+- 第一波已全部交付；第二波 276 收尾中、269 可立即开工。
+- **串行派发是常态**；「可并行」只表示没有依赖，编排器一次仍派一单。
+- 267 → 277 是本批唯一必须严格串行的链（277 明令复用 267 的处理器与 prompt）。
 
 ## 三、工单表
 
@@ -82,15 +105,15 @@
 | **OS-263** | 因果契约、hypothesis 收束与 factGraph 投影 | 无 | `src/modules/fact/**`、`src/modules/deduce/engine/{factGraph.mjs,settle.mjs,fronts.mjs,turn.mjs,sessionState.mjs,sceneContext.mjs,patchChannel.mjs,index.mjs}`、`src/modules/deduce/{index.mjs,deduceCapability.mjs,deduceEngine.mjs,deduceSession.mjs,module.manifest.json}`、`src/modules/roleplay/handlers.mjs`（采纳落库处与推演回合／结算处理器）、`src/api/contracts/fact.mjs`（仅 `deduceSettle` 加可选 `frontId`）、`src/protocol/capabilityImplementations.mjs`、`test/fixtures/**`、`docs/FACT-FIRST.md`（新增可选键的说明） | 高（fact 写路径） | TEST-001 §8.3 五拍 trace 固化为夹具→投影出图：事件／时钟链／悬空／幽灵／五类边要素齐；收束函数被结算路径调用（贴调用点）；无环与种收对账有单测 |
 | **OS-264** | 问答管线 ask（一个管线三个消费面） | 无 | `src/modules/knowledge-base/**`、`src/api/contracts/knowledgeBase.mjs`、`src/host/hostTools.mjs`（仅加 `runText`）、`src/host/mcp.mjs`（仅加 `openstory_ask`）、`public/views/knowledgeBase*.mjs`、`public/index.html`、`docs/mcp/**`、`docs/DEMO.md`、`tools/acceptance/acceptance.mjs`（仅 S1.1 覆盖面）、`tools/verify/knowledge-shuihu-demo.mjs`（仅演示查询清单） | 中 | 「三品官员的老婆该叫什么」→ 含「淑人」＋引用官爵速查；引用可点开原文；空命中明说无据、不凭记忆答；模型不可用回类型化错误；MCP 工具数 69 |
 | **OS-265** | 备课包 compose v1（大纲格＋世界书格＋前情格） | 无 | `src/modules/prose/**`、`src/protocol/capabilityImplementations.mjs`、`src/api/contracts/chapters.mjs`、`src/api/handlers/chapters.mjs`、`src/host/mcp.mjs`、`docs/mcp/**`、`docs/DEMO.md` | 中 | 水浒第 5 章 `view=writer` 出三格，每格在预算内；同章 `view=author` 世界书格条目不同；超限裁剪不报错 |
-| **OS-266** | 因果图视图：章 × 线头泳道 DAG、手连边、时钟压力条、写作前沿线 | 275、276、277 | `public/views/**`（新渲染件）、`public/index.html`、`public/app.js`（只减不增）、`public/views/registry.mjs`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`src/host/mcp.mjs`、`public/views/workbenchViews.mjs`、`test/helpers/pageMatrix.mjs`、`docs/mcp/**`、`docs/DEMO.md` | 中高 | 水浒库进故事源「看结构 · 因果」出图（节点数与 OS-277 样本一致、有边）；叙事／因果两布局切换有位移动画；点 A 点 B 连一条边→fact 多出 `causes` 且 log 有 diff；675px 档退化为因果卡片可读 |
-| **OS-267** | 事实增量回写：待确认卡、因果边提议、读者知情、enrich 旁证入账 | 263、276 | `src/modules/fact/**`、`src/modules/chapters/**`、`src/api/contracts/{fact,chapters}.mjs`、`src/api/handlers/{fact,chapters}.mjs`、`src/host/mcp.mjs`、`public/views/**`、`AGENTS.md`（落盘表） | 高（fact 写路径） | 保存一章后出增量卡→采纳后 fact 多出本章实体／事件，事件带 `causes`；卡里可勾「本章了结了 X」→ hypothesis `open:false`；`wiki.json` 里的伏笔可作为候选入卡；读者知情写进 `readerCognition` |
+| **OS-266** | 因果图视图：章 × 线头泳道 DAG、手连边、时钟压力条、写作前沿线 | **275、263**（277 仅验收） | `public/views/**`（新渲染件）、`public/index.html`、`public/app.js`（只减不增）、`public/views/registry.mjs`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`src/host/mcp.mjs`、`public/views/workbenchViews.mjs`、`test/helpers/pageMatrix.mjs`、`docs/mcp/**`、`docs/DEMO.md`、**`src/modules/deduce/{deduceEngine.mjs,deduceCapability.mjs}`（隐藏缺口 1：扩只读能力 `deduce.factGraphState`）** | 中高 | 水浒库进故事源「看结构 · 因果」出图（节点数与 OS-277 样本一致、有边）；叙事／因果两布局切换有位移动画；点 A 点 B 连一条边→fact 多出 `causes` 且 log 有 diff；675px 档退化为因果卡片可读 |
+| **OS-267** | 事实增量回写：待确认卡、因果边提议、读者知情、enrich 旁证入账 | 263、276（276 是文件冲突规避，非遗写门槛） | `src/modules/fact/**`、`src/modules/chapters/**`、`src/api/contracts/{fact,chapters}.mjs`、`src/api/handlers/{fact,chapters}.mjs`、`src/host/mcp.mjs`、`public/views/**`、`AGENTS.md`（落盘表） | 高（fact 写路径） | 保存一章后出增量卡→采纳后 fact 多出本章实体／事件，事件带 `causes`；卡里可勾「本章了结了 X」→ hypothesis `open:false`；`wiki.json` 里的伏笔可作为候选入卡；读者知情写进 `readerCognition` |
 | **OS-268** | 候选五轴、提议器 v2、筛除留痕、采纳回写带边／生成草稿 | 263、276 | `src/modules/deduce/**`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`public/views/deduceViews.mjs` | 高（推演核心） | 推演一局每拍候选带功能／代价；被筛候选在 log 里带档位与理由（≤8／拍）；采纳 ▮ 后因果图自动长出本局子图；✦ 生成草稿走待确认→快照闸 |
 | **OS-269** | annotation 归一化；文风／OOC／点评吃备课包 | 265 | `src/modules/analysis/**`、`src/api/contracts/system.mjs`、`src/api/handlers/system.mjs`、`public/views/analysisHub.mjs`、`public/analysisModules.mjs`、`public/app.js`（只减不增） | 中 | 四模块结果走同一渲染路径（高亮／gutter／列表）；`dismiss` 刷新不复活；无世界书人物时 OOC 明说先建条目；旧 `modules.{editor,ooc,plot}` 结果打开仍可见 |
-| **OS-270** | 备课包 v2 知识格＋推演 ✦ 知识注入 | 264、265、268 | `src/modules/prose/**`、`src/modules/deduce/engine/candidates.mjs`、`src/modules/knowledge-base/**` | 中 | 备课包四格齐（知识格 ≤2 问，结果落 drafts）；推演官礼类场景的 ✦ 候选带考据来源；知识库不可用时推演照常出 ✦ 并标「无考据」 |
-| **OS-271** | 结构 lint、伏笔负债表两卡＋伏笔 fact 对照 | 263、266、267 | `src/modules/deduce/engine/**`（lint 纯函数）、`src/modules/analysis/**`、`public/analysisModules.mjs`、`public/views/**` | 中 | 无 fact 库时伏笔回退文本扫描；有 fact 库时报出「种了没收／收了没种／时点错乱」；lint 报自环／死支线／单点依赖／悬空超龄；负债表点行跳种点 |
-| **OS-272** | 读者知情视图、反事实游览、设计板（种债／弧光） | 266、267、268 | `src/modules/fact/**`、`src/modules/deduce/engine/**`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`public/views/**` | 中高 | 点幽灵边看得到被筛候选与理由；图上种一条悬空 hypothesis 并挂到未来章→下一章备课包大纲格看得到；叙事布局里读者知情写入点与 POV 写入点错位可见 |
-| **OS-273** | 节奏调节闭环＋张力曲线接 fronts | 268、271 | `src/modules/deduce/engine/**`、`public/analysisModules.mjs`、`public/views/**` | 中 | 连续铺垫过密时下一拍配方推转折；配方只是建议，候选数不被硬限；没开推演的作品剧情曲线回退文本情绪不报错 |
-| **OS-274** | 剧情标准线：五硬伤＋五区间＋四象限（「剧情体检」卡） | 268、271 | `src/modules/deduce/engine/**`（度量纯函数）、`public/analysisModules.mjs`、`public/views/**`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`（`fact_graph` 响应加 `metrics` 字段） | 中 | 每个硬伤各有一个「必报」夹具；无边的图如实报「数据不足」不判绿；水浒样本不显示任何红色区间；界面没有总分 |
+| **OS-270** | 备课包 v2 知识格＋推演 ✦ 知识注入 | 264、265、268（**隐藏缺口 2：`knowledgeAsk` 走端点分派，不引模块内部**） | `src/modules/prose/**`、`src/modules/deduce/engine/candidates.mjs`、`src/modules/knowledge-base/**` | 中 | 备课包四格齐（知识格 ≤2 问，结果落 drafts）；推演官礼类场景的 ✦ 候选带考据来源；知识库不可用时推演照常出 ✦ 并标「无考据」 |
+| **OS-271** | 结构 lint、伏笔负债表两卡＋伏笔 fact 对照 | 263、266（端点）（267 仅「标记了结」按钮） | `src/modules/deduce/engine/**`（lint 纯函数）、`src/modules/analysis/**`、`public/analysisModules.mjs`、`public/views/**` | 中 | 无 fact 库时伏笔回退文本扫描；有 fact 库时报出「种了没收／收了没种／时点错乱」；lint 报自环／死支线／单点依赖／悬空超龄；负债表点行跳种点 |
+| **OS-272** | 读者知情视图、反事实游览、设计板（种债／弧光） | 266、268 | `src/modules/fact/**`、`src/modules/deduce/engine/**`、`src/modules/prose/compose.mjs`（大纲格显示计划债）、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`public/views/**` | 中高 | 点幽灵边看得到被筛候选与理由；图上种一条悬空 hypothesis 并挂到未来章→下一章备课包大纲格看得到；叙事布局里读者知情写入点与 POV 写入点错位可见 |
+| **OS-273** | 节奏调节闭环＋张力曲线接 fronts | **268** | `src/modules/deduce/engine/**`、`public/analysisModules.mjs`、`public/views/**` | 中 | 连续铺垫过密时下一拍配方推转折；配方只是建议，候选数不被硬限；没开推演的作品剧情曲线回退文本情绪不报错 |
+| **OS-274** | 剧情标准线：五硬伤＋五区间＋四象限（「剧情体检」卡） | **268、266（端点）**（271 仅「lint 同源」可选） | `src/modules/deduce/engine/**`（度量纯函数）、`public/analysisModules.mjs`、`public/views/**`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`（`fact_graph` 响应加 `metrics` 字段） | 中 | 每个硬伤各有一个「必报」夹具；无边的图如实报「数据不足」不判绿；水浒样本不显示任何红色区间；界面没有总分 |
 | **OS-275** | 故事源页迁出 `app.js`＋导航收敛（翻账本／看结构） | 无 | `public/app.js`（只减不增）、`public/views/**`、`public/index.html`、`test/helpers/pageMatrix.mjs` | 中 | 故事源页三形态、换书、选条目、图表点击开章全部照旧（纯搬家，DOM 与 data 属性不变）；`app.js` 净减；导航出现「看结构」组与「因果」入口占位 |
 | **OS-276** | 数据本体：启用词表空置字段（`readerCognition`／`knowledge`／`relations`／`validity`／`span`／`rhythmSpec`） | 263 | `src/modules/fact/**`、`src/modules/deduce/engine/{sceneContext,factGraph}.mjs`、`test/fixtures/**` | 中高（fact 校验器） | 带这些字段的夹具过校验并被 `sceneContext`／`factGraph` 读到；没有这些键的旧夹具与水浒现有 39 条行为不变；字段名全部取自词表，无新增键 |
 | **OS-277** | 事件粒度到拍级＋水浒样本重抽（数据单） | 267 | `samples/水浒传/故事源/**`、`samples/水浒传/README.md`、`tools/samples/**`、`test/fixtures/**`、`test/**`（样本数字断言等价更新）、`docs/DEMO.md`、`docs/FACT-FIRST.md`、`README.md` | 中 | 水浒 10 回事件 ≥40，每条带章锚点与章内序，事件带 `causes`／`function`；`.operations.jsonl` 有本次操作记录；样本洁净门禁照过 |
