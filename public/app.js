@@ -180,6 +180,8 @@ const knowledgeBaseViewsReady = import('./views/knowledgeBaseViews.mjs').then((m
 const knowledgeBaseControllerReady = import('./views/knowledgeBaseController.mjs').then((mod) => { knowledgeBaseController = mod.createKnowledgeBaseController({ state, api, render, esc, text, go, md: () => mdModule, registryModule: () => registryModule, knowledgeBaseViews: () => knowledgeBaseViews }); return mod }).catch(() => null)
 let storySourceViews = null, storySourceController = null
 const storySourceViewsReady = import('./views/storySourceViews.mjs').then((mod) => { storySourceViews = mod; return mod }).catch(() => null)
+let causalGraphViews = null // OS-266 因果图纯视图（views 互不许 import，只能由壳注入控制器）
+const causalGraphViewsReady = import('./views/causalGraphViews.mjs').then((mod) => { causalGraphViews = mod; return mod }).catch(() => null)
 const storySourceControllerReady = import('./views/storySourceController.mjs').then((mod) => {
   storySourceController = mod.createStorySourceController({
     state, api, render, esc, text, truncate, go,
@@ -187,7 +189,8 @@ const storySourceControllerReady = import('./views/storySourceController.mjs').t
     analyzeModulesFor, findReferenceByRef, openReference, loadReferences,
     jumpToWriteChapter, loadEcharts, ensureStorySourceModule,
     workbenchViews: () => workbenchViews,
-    storySourceViews: () => storySourceViews
+    storySourceViews: () => storySourceViews,
+    causalGraphViews: () => causalGraphViews
   })
   return mod
 }).catch(() => null)
@@ -419,13 +422,10 @@ function esc(value) {
 function text(value) {
   return String(value ?? '')
 }
-
-
 function truncate(value, max = 110) {
   const body = text(value).replace(/\s+/gu, ' ').trim()
   return body.length > max ? `${body.slice(0, max)}…` : body
 }
-
 
 function formatAt(value) {
   const raw = text(value).trim()
@@ -6845,7 +6845,7 @@ function deduceAgentHtml() {
 /* ---------- 数据加载 ---------- */
 
 async function boot() {
-  await Promise.all([registryReady, runtimeShelfReady, suiteShelfViewsReady, workbenchViewsReady, scriptViewsReady, referenceViewsReady, knowledgeBaseViewsReady, knowledgeBaseControllerReady, storySourceViewsReady, storySourceControllerReady, artifactsControllerReady, outlineControllerReady, deduceViewsReady, settingsAggregationReady, uiKitReady, settingsViewsReady, analysisViewsReady, railViewsReady, agentViewsReady, libraryFlowViewsReady, syncViewsReady, referencePageViewsReady, governanceViewsReady]) // OS-143/149/161/163/164/251/275：注册表、运行时货架、各工作面纯视图与右栏先就位（首帧起页签全部由注册表驱动）
+  await Promise.all([registryReady, runtimeShelfReady, suiteShelfViewsReady, workbenchViewsReady, scriptViewsReady, referenceViewsReady, knowledgeBaseViewsReady, knowledgeBaseControllerReady, storySourceViewsReady, storySourceControllerReady, causalGraphViewsReady, artifactsControllerReady, outlineControllerReady, deduceViewsReady, settingsAggregationReady, uiKitReady, settingsViewsReady, analysisViewsReady, railViewsReady, agentViewsReady, libraryFlowViewsReady, syncViewsReady, referencePageViewsReady, governanceViewsReady]) // OS-143/149/161/163/164/251/275/266：注册表、运行时货架、各工作面纯视图与右栏先就位（首帧起页签全部由注册表驱动）
   applyTypography()   // OS-91：无库时也先套默认字号档，避免首帧跳变
   applyAgentCollapse() // OS-103
   // 运行时清单与 config 一起拉：chip 要能显示「DSH 原生」这类具体名字，不能等进设置页才加载

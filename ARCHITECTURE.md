@@ -63,15 +63,15 @@
 | 服务 | `src/services/` | 7 | 1,910 |
 | 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 63 | 3,361 |
 | 设计令牌 | `design-system/` | 3 | 145 |
-| 前端 | `public/` | 46 | 24,655 |
+| 前端 | `public/` | 47 | 25,794 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
 
 | 附加指标 | 实测 |
 |---|---:|
 | `public/app.js` 行数 | 9,118 |
-| `public/views/*.mjs` 文件数 | 28 |
+| `public/views/*.mjs` 文件数 | 29 |
 | 契约端点数（`ENDPOINTS` 键数） | 144 |
-| 测试文件数（`test/*.test.mjs`） | 155 |
+| 测试文件数（`test/*.test.mjs`） | 156 |
 
 **模块清单（由 `src/modules/*/module.manifest.json` 自动生成）**
 

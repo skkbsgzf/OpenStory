@@ -13,6 +13,8 @@ export function freshFactView() {
     loaded: false, loading: false, error: '', entriesError: '',
     curve: null, graph: null, books: [], entries: [], layers: {}, total: 0,
     warnings: [], truncated: false, layout: null,
+    // OS-266：因果图视图态（cg）与只读图数据（causal）——内存视图，界面持久态照旧落库内 ui-state。
+    cg: null, causal: null,
     ss: {
       view: 'outline', layer: 'all', q: '', entryId: '', chapter: 0,
       chart: 'plot-curve', openChapters: {}, folded: {}, closed: {},
@@ -125,17 +127,18 @@ export function ssChartSideHtml(layout, ss, { mods, current, esc }) {
   </section>`
 }
 
+/** 因果形态占位（渲染器未注入＝视图模块装载中；真正的画面在 views/causalGraphViews.mjs，经控制器注入）。 */
 export function ssCausalSideHtml() {
   return `<section class="surface-card ss-card">
-    <div class="ss-card-head"><h3>因果图</h3><span class="sub">待 OS-266</span></div>
-    <p class="ss-side-note">事件级因果图（章 × 线头泳道 DAG）待 OS-266 接入。</p>
+    <div class="ss-card-head"><h3>因果 · 读数</h3><span class="sub">装载中…</span></div>
+    <p class="ss-side-note">因果图视图模块正在装载…</p>
   </section>`
 }
 
 export function ssCausalBodyHtml() {
   return `<section class="surface-card ss-card ss-main-card">
-    <div class="ss-card-head"><h3>因果</h3><span class="sub">待 OS-266</span></div>
-    <div class="ss-empty">因果图视图（章 × 线头泳道 DAG、手连边、时钟压力条）待 OS-266 接入；当前可先在「翻账本」查看条目，或在「图表」查看作品级分析。</div>
+    <div class="ss-card-head"><h3>因果</h3><span class="sub">装载中…</span></div>
+    <div class="loading">因果图视图模块正在装载…</div>
   </section>`
 }
 
@@ -291,7 +294,8 @@ export function factViewHtml(ctx) {
     esc, text, truncate,
     needLibraryHtml, flowError, syncBarHtml,
     workMods, activeChartMod,
-    ssTableHtml, ssOutlineSideHtml, ssTraceHtml
+    ssTableHtml, ssOutlineSideHtml, ssTraceHtml,
+    causalBodyHtml, causalSideHtml
   } = ctx
   const headKick = `<div class="kick">${esc(current?.name || '')} / 故事源</div>`
   if (!current) return needLibraryHtml()
@@ -359,7 +363,7 @@ export function factViewHtml(ctx) {
     ${ss.view === 'outline' ? ssOutlineSideHtml(layout, ss) : ''}
     ${ss.view === 'board' ? ssLayerSideHtml(layout, ss, { ssModule, esc, text }) : ''}
     ${ss.view === 'chart' ? ssChartSideHtml(layout, ss, { mods: workMods, current: activeChartMod, esc }) : ''}
-    ${ss.view === 'causal' ? ssCausalSideHtml() : ''}
+    ${ss.view === 'causal' ? (causalSideHtml ? causalSideHtml(fv) : ssCausalSideHtml()) : ''}
   </aside>`
 
   let middle
@@ -381,7 +385,7 @@ export function factViewHtml(ctx) {
   } else if (ss.view === 'chart') {
     middle = ssModuleBodyHtml(layout, ss, { fv, mods: workMods, mod: activeChartMod, esc, text })
   } else if (ss.view === 'causal') {
-    middle = ssCausalBodyHtml()
+    middle = causalBodyHtml ? causalBodyHtml(fv) : ssCausalBodyHtml()
   } else if (selected) {
     middle = `<section class="surface-card ss-card ss-main-card">${ssEntryDetailHtml(selected, layout, { ssModule, esc, text, truncate })}</section>`
   } else {

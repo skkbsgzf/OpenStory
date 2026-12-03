@@ -2941,6 +2941,102 @@ border-left: 2px solid var(--accent); padding: var(--ui-gap-xs) var(--ui-gap-md)
 .ss-restore button { padding: var(--ui-gap-3xs) var(--ui-gap-sm); border: 1px dashed var(--line); border-radius: var(--pill); font-size: var(--ui-fs-xs); color: var(--muted); }
 .ss-restore button:hover { border-color: var(--ink); color: var(--ink); }
 
+/* ── 故事源 · 因果图（OS-266）：SVG 泳道 DAG ─────────────────────
+   颜色/字号全部走 :root 令牌；几何数值（列宽/泳道高）不是令牌语义，集中在视图常量。
+   节点位移动画只在「同节点集换布局」时触发；prefers-reduced-motion 直接跳变。 */
+.cg-toolbar { display: flex; flex-direction: column; gap: var(--ui-gap-2xs); margin-bottom: var(--ui-gap-sm); }
+.cg-toolbar-row { display: flex; align-items: center; gap: var(--ui-gap-sm); flex-wrap: wrap; }
+.cg-modes { display: inline-flex; }
+.cg-thumb { display: flex; gap: var(--ui-gap-3xs); flex-wrap: wrap; }
+.cg-thumb-btn { padding: var(--ui-gap-3xs) var(--ui-gap-sm); border: 1px solid var(--line); border-radius: var(--pill); font-size: var(--ui-fs-2xs); color: var(--muted); background: transparent; }
+.cg-thumb-btn:hover { border-color: var(--ink); color: var(--ink); }
+.cg-thumb-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
+.cg-thumb-btn.in-win:not(.on) { color: var(--ink-2); border-style: dashed; }
+.cg-status { justify-content: space-between; }
+.cg-note { font-size: var(--ui-fs-xs); color: var(--meta); }
+.cg-hint { font-size: var(--ui-fs-xs); color: var(--ink); background: var(--accent-soft); border-radius: var(--pill); padding: var(--ui-gap-3xs) var(--ui-gap-sm); }
+.cg-hint.linking { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.cg-ghost-detail { font-size: var(--ui-fs-2xs); color: var(--ink-2); overflow-wrap: anywhere; }
+.cg-guide { margin: var(--ui-gap-2xs) 0; padding: var(--ui-gap-xs) var(--ui-gap-sm); border: 1px dashed color-mix(in srgb, var(--warn) 45%, transparent); border-radius: var(--radius); font-size: var(--ui-fs-xs); color: var(--ink-2); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.cg-stage-wrap { border: 1px solid var(--hair); border-radius: var(--radius); background: var(--bg); }
+.cg-stage { overflow: auto; max-height: 560px; }
+.cg-svg { display: block; }
+.cg-lane-line { stroke: var(--hair); stroke-width: 1; }
+.cg-lane-label { font-size: var(--ui-fs-2xs); fill: var(--meta); }
+.cg-axis { font-size: var(--ui-fs-2xs); fill: var(--meta); }
+.cg-axis.in-window { fill: var(--ink); font-weight: 600; }
+.cg-node { cursor: pointer; transition: transform 260ms ease; outline: none; }
+.cg-node:focus-visible .cg-node-box { stroke: var(--accent); stroke-width: 2; }
+.cg-node-box { fill: var(--surface-card); stroke: var(--line); stroke-width: 1; }
+.cg-node:hover .cg-node-box { stroke: var(--ink); }
+.cg-node.on .cg-node-box { stroke: var(--accent); stroke-width: 2; }
+.cg-node.dim { opacity: 0.15; }
+.cg-node.linking .cg-node-box { stroke: var(--warn); stroke-width: 2; }
+.cg-node.ledger .cg-node-box { stroke-dasharray: 3 2; }
+.cg-node.hyp .cg-node-box { fill: color-mix(in srgb, var(--warn) 8%, var(--surface-card)); }
+.cg-node.open .cg-node-box { stroke-dasharray: 4 2; }
+.cg-node.shake .cg-node-box, .cg-node.shake .cg-node-label, .cg-node.shake .cg-node-meta,
+.cg-node.shake .cg-node-badge, .cg-node.shake .cg-node-fn { animation: cg-shake 380ms ease; transform-box: fill-box; transform-origin: center; }
+@keyframes cg-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.cg-node-fn { fill: var(--hair); }
+.cg-fn-push { fill: var(--accent); }
+.cg-fn-turn { fill: var(--warn); }
+.cg-fn-reveal { fill: var(--ok); }
+.cg-fn-press { fill: var(--danger); }
+.cg-fn-ease { fill: var(--ink-2); }
+.cg-fn-plant { fill: var(--warn-ink); }
+.cg-fn-person { fill: var(--meta); }
+.cg-node-badge { font-size: var(--ui-fs-2xs); fill: var(--muted); }
+.cg-node-label { font-size: var(--ui-fs-2xs); fill: var(--ink); }
+.cg-node-meta { font-size: var(--ui-fs-2xs); fill: var(--meta); }
+.cg-edge { fill: none; stroke-width: 1.6; cursor: pointer; }
+.cg-edge:hover, .cg-edge.hot { stroke-width: 2.6; }
+.cg-edge.dim { opacity: 0.15; }
+.cg-k-advances { stroke-width: 1.2; stroke-dasharray: 5 3; }
+.cg-k-resolves { stroke-dasharray: 2 3; }
+.cg-e-inev { stroke: var(--danger); }
+.cg-e-fate { stroke: var(--warn); }
+.cg-e-drama { stroke: var(--accent); }
+.cg-e-neutral { stroke: color-mix(in srgb, var(--ink) 35%, transparent); }
+.cg-cell { fill: var(--hair); stroke: var(--line); stroke-width: 1; }
+.cg-cell.lit { fill: var(--danger); stroke: var(--danger); }
+.cg-clock-label { font-size: var(--ui-fs-2xs); fill: var(--ink-2); }
+.cg-clock-chain { font-size: var(--ui-fs-2xs); fill: var(--meta); }
+.cg-arc-line { fill: none; stroke: var(--warn); stroke-width: 1.4; }
+.cg-arc.open .cg-arc-line { stroke-dasharray: 6 4; opacity: 0.85; }
+.cg-arc-q { fill: var(--bg); stroke: var(--warn); stroke-width: 1; }
+.cg-arc-qtext { font-size: var(--ui-fs-2xs); fill: var(--warn-ink); text-anchor: middle; }
+.cg-arc-end { fill: var(--ok); }
+.cg-ghost { cursor: pointer; }
+.cg-ghost-line { stroke: var(--meta); stroke-dasharray: 3 3; }
+.cg-ghost-dot { fill: var(--bg); stroke: var(--meta); }
+.cg-ghost-t { font-size: var(--ui-fs-2xs); fill: var(--meta); }
+.cg-ghost.on .cg-ghost-dot { stroke: var(--accent); fill: var(--accent-soft); }
+.cg-ghost.on .cg-ghost-t { fill: var(--accent); }
+.cg-future { fill: url(#cg-hatch); }
+.cg-hatch-line { stroke: color-mix(in srgb, var(--ink) 7%, transparent); stroke-width: 2; }
+.cg-boundary { stroke: var(--muted); stroke-dasharray: 6 4; }
+.cg-boundary-t { font-size: var(--ui-fs-2xs); fill: var(--meta); }
+.cg-cards-zone { display: none; }
+.cg-cards { display: flex; flex-direction: column; gap: var(--ui-gap-xs); padding: var(--ui-gap-sm) 0; }
+.cg-card { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--ui-gap-xs) var(--ui-gap-sm); background: var(--surface-card); }
+.cg-card-head { display: flex; gap: var(--ui-gap-2xs); align-items: baseline; }
+.cg-card-badge { color: var(--muted); }
+.cg-card-fn { margin-left: auto; font-size: var(--ui-fs-2xs); color: var(--meta); }
+.cg-card-row { display: flex; gap: var(--ui-gap-3xs); flex-wrap: wrap; align-items: baseline; margin-top: var(--ui-gap-3xs); font-size: var(--ui-fs-xs); }
+.cg-card-row .k { color: var(--meta); font-size: var(--ui-fs-2xs); }
+.cg-card-ref { background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: var(--pill); padding: 0 var(--ui-gap-2xs); color: var(--ink-2); }
+.cg-card-none, .cg-cards-empty { color: var(--meta); font-size: var(--ui-fs-xs); }
+@media (max-width: 675px) {
+  .cg-stage { display: none; }
+  .cg-cards-zone { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cg-node { transition: none; }
+  .cg-node.shake .cg-node-box, .cg-node.shake .cg-node-label, .cg-node.shake .cg-node-meta,
+  .cg-node.shake .cg-node-badge, .cg-node.shake .cg-node-fn { animation: none; }
+}
+
 /* ── 同源版本状态条（世界书页 / 故事源页）──────────────────────────
    一行紧凑条：圆点 + 主文案 + 可展开明细 + 元信息，换行不抢正文空间。
    三档只用语义令牌上色（dot 由 .ok/.warn/.bad 决定），不写死色值。 */

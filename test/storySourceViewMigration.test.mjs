@@ -39,7 +39,7 @@ test('OS-275：形态导航分为「翻账本（大纲｜表格）」与「看�
   assert.match(html, /data-ss-view="causal"[^>]*>因果</)
 })
 
-test('OS-275：因果形态渲染空态占位并指明待 OS-266', () => {
+test('OS-266：因果形态接真渲染件（注入 causalBodyHtml）；未注入时显示装载占位', () => {
   const entries = sampleEntries()
   const fv = storySourceViews.freshFactView()
   fv.loaded = true
@@ -48,7 +48,7 @@ test('OS-275：因果形态渲染空态占位并指明待 OS-266', () => {
   fv.entries = entries
   fv.ss.view = 'causal'
   const layout = storySource.layoutStorySource({ entries, wiki: storySourceViews.ssWikiOf(fv), view: 'causal' })
-  const html = storySourceViews.factViewHtml({
+  const commonCtx = {
     current: { name: '水浒', path: '/tmp/lib' },
     fv,
     ssModule: storySource,
@@ -63,10 +63,20 @@ test('OS-275：因果形态渲染空态占位并指明待 OS-266', () => {
     ssTableHtml: (l, s) => workbenchViews.ssTableHtml(l, s, { esc, text, truncate }),
     ssOutlineSideHtml: (l, s) => workbenchViews.ssOutlineSideHtml(l, s, { esc, text, truncate }),
     ssTraceHtml: (e, l, s) => workbenchViews.ssTraceHtml(e, l, s, { graph: null, esc, text })
+  }
+  // 注入了 causalBodyHtml（控制器走真实渲染件）→ 因果图本体在位（泳道工具条与画布骨架）
+  const html = storySourceViews.factViewHtml({
+    ...commonCtx,
+    causalBodyHtml: (view) => `<div class="cg-body-stub" data-book="${esc(view.bookId)}">CG</div>`,
+    causalSideHtml: () => '<div class="cg-side-stub">CG</div>'
   })
   assert.match(html, /data-ss-view="causal"/)
-  assert.match(html, /待 OS-266/)
-  assert.match(html, /class="ss-empty"/)
+  assert.match(html, /cg-body-stub/)
+  assert.match(html, /cg-side-stub/)
+  // 渲染器未注入（视图模块装载中）→ 装载占位，不再有「待 OS-266」的历史占位文案
+  const loading = storySourceViews.factViewHtml({ ...commonCtx })
+  assert.match(loading, /装载/)
+  assert.doesNotMatch(loading, /待 OS-266/)
 })
 
 test('OS-275：控制器处理 ssJump、形态切换、按书重载、搜索过滤与图表生命周期', async () => {

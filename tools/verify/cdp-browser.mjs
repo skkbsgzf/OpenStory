@@ -132,6 +132,12 @@ export class CdpBrowser {
     await this.send('Page.enable')
     await this.send('Runtime.enable')
     await this.send('Log.enable')
+    // 无头 Chromium 默认 prefers-reduced-motion: reduce（实测 matchMedia=true），
+    // 会让「位移动画」类断言永远拿到 transition:none。显式声明偏好，让页面呈现
+    // 真实用户（正常动画）下的样子；reduced-motion 降级另有媒体查询覆盖，不靠这里。
+    await this.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }]
+    }).catch(() => { /* 老浏览器不支持则忽略，断言自会暴露 */ })
     await this.send('Page.navigate', { url }, timeoutMs)
     const deadline = Date.now() + timeoutMs
     while (!this.loaded && Date.now() < deadline) await sleep(50)

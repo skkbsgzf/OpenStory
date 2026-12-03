@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-03T10:19:10.127Z",
+  "at": "2026-12-03T11:37:52.681Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -761,6 +761,7 @@
         "test/deduceSession.test.mjs",
         "test/deduceTurn.test.mjs",
         "test/os263CausalFactGraph.test.mjs",
+        "test/os266CausalGraphView.test.mjs",
         "test/os266FactGraph.test.mjs",
         "test/os276EmptyFields.test.mjs"
       ],
@@ -866,7 +867,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "12 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "13 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },

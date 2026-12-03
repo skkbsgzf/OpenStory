@@ -447,7 +447,7 @@ OS-244 是知识库插件完整闭环工单，状态待作者验收；OS-235 预
 | [OS-263](OS-263-causal-contract-fact-graph.md) | 因果契约（`causes`／hypothesis 时间锚）＋**唯一收束函数**＋factGraph 投影＋无环与种收对账 | 无 | 高 | **已验收（监督线）**（两轮返工后独立复验「可放行」；门禁/E2E 全绿） | 赐宴五拍 trace 夹具→投影出图要素齐 |
 | OS-264 | 问答管线 ask：端点＋MCP `openstory_ask`＋面板「问」模式＋Agent 消费 | 无 | 中 | **已验收（监督线）**（两轮复核修完 6+2 项；隔离 8/8、矩阵 37/37。语义质量留作者试玩） | 「淑人」问答含引用；空命中不凭记忆答 |
 | [OS-265](OS-265-compose-kit-v1.md) | 备课包 compose v1：大纲格＋世界书格＋前情格，`prose.compose@1`，`view=writer/author` | 无 | 中 | **已验收（监督线）**（两轮复核后 author⊇writer/混书/旁路档/跨章剧透全修；门禁全绿） | 水浒第 5 章三格在预算内 |
-| [OS-266](OS-266-causal-graph-view.md) | 因果图视图：章 × 线头泳道 DAG（SVG）、点 A 点 B 手连边、时钟压力条、写作前沿线、MCP `openstory_fact_graph` | **275、263**（277 仅验收；含 fronts 读面扩展） | 中高 | **后端已验收**（d2b88da：factGraphState＋端点＋MCP 71＋summarizeFronts 双 bug 修复）；SVG 视图待派 | 水浒库出图且有边；两布局切换有位移动画；手连边落账且有 diff log |
+| [OS-266](OS-266-causal-graph-view.md) | 因果图视图：章 × 线头泳道 DAG（SVG）、点 A 点 B 手连边、时钟压力条、写作前沿线、MCP `openstory_fact_graph` | **275、263**（277 仅验收；含 fronts 读面扩展） | 中高 | **已交付，待作者验收**（后端 d2b88da；SVG 泳道视图交付，监督线修完三处缺陷；矩阵 38/38） | 水浒库出图且有边；两布局切换有位移动画；手连边落账且有 diff log |
 | OS-267 | 事实增量回写：待确认卡、因果边提议、读者知情（`readerCognition`）、enrich 旁证入账、MCP `openstory_fact_write` | 263、276 | 高 | 待派 | 采纳后 fact 长出本章实体／事件（带 causes）；`wiki.json` 伏笔可入卡 |
 | [OS-268](OS-268-candidate-axes-screening.md) | 候选五轴＋提议器 v2＋**筛除留痕**（幽灵边数据源）＋采纳回写带边／生成草稿 | 263、276 | 高 | 施工中 | 每拍候选带功能／代价；被筛候选带档位与理由 |
 | [OS-269](OS-269-annotation-normalize.md) | annotation 归一化；文风／OOC／点评吃备课包（normalize 落 src/protocol，端点不搬） | 265 | 中 | **已交付，待作者验收**（四条缺陷先红后修；指纹去重为单一实现；1209 例全绿、矩阵 37/37） | 四模块同一渲染路径；四个已复现缺陷修好；旧结果仍可见 |

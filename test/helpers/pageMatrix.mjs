@@ -238,6 +238,35 @@ const subviews = [
     dom: ['#view', '.ss-chart, .ss-chart-fallback, .empty'],
     assertions: ['故事源图表或兜底表格可见']
   }),
+  // OS-266 因果图（章 × 线头泳道 DAG）：样例库没有 causes 边——用真实写通道
+  // （/api/fact/entries/import，固定 operationId 幂等）播种一条 causes 链再出图；
+  // 断言出图、两布局切换、至少一条边、窄档退化卡片。
+  page('storysource-causal', 'dir:故事源', '故事源因果图', {
+    entry: [
+      click('#tabs .tab[data-view="dir:故事源"]'), wait('#view .ss-wrap', 15000),
+      evaluate("(async () => { const root=state.current.path; const r1=await fetch(`/api/fact/entries?root=${encodeURIComponent(root)}&bookId=shuihu&limit=500`); const d1=await r1.json(); if(!d1.ok) return 'no-entries'; const strip=(e)=>{const{bookId,bookName,sourceFile,revision,...rest}=e;return rest}; const entries=d1.entries.map(strip); const plots=entries.filter((e)=>e.layer==='plot'&&Array.isArray(e.events)&&e.events.length); for(let i=1;i<Math.min(plots.length,4);i++){const prev=plots[i-1].id; const ev=plots[i].events[0]; ev.causes=Array.isArray(ev.causes)?ev.causes:[]; if(!ev.causes.includes(prev)) ev.causes.push(prev);} const r2=await fetch('/api/fact/entries/import',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({root,bookId:'shuihu',entries,operationId:'os266-smoke-causes-v1'})}); await r2.json(); return r2.status })()"),
+      evaluate("state.factView.ss.view='causal'; state.factView.causal=null; render()"),
+      wait('#view .cg-stage', 15000),
+      wait('#view #cg-nodes .cg-node', 15000)
+    ],
+    requiredApi: [...baseApi, api('GET', '/api/fact/books'), api('GET', '/api/fact/entries'), api('GET', '/api/fact/curve'), api('GET', '/api/fact/graph')],
+    dom: ['#view', '.cg-stage, .cg-cards, .cg-guide'],
+    assertions: ['因果图主区可见', '无横向溢出'],
+    viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }],
+    checks: [
+      wait('#view #cg-nodes .cg-node', 10000),
+      assertEval("window.innerWidth > 700 ? document.querySelectorAll('#view #cg-edges .cg-edge').length >= 1 : true", '宽档必须画至少一条边（播种的 causes 链）'),
+      assertEval("window.innerWidth > 700 ? document.querySelector('#view .cg-stage')?.dataset.cgMode === 'swimlane' : true", '默认泳道布局（章 × 线头）'),
+      assertEval("window.innerWidth > 700 ? document.querySelectorAll('#view .cg-node').length >= 2 : true", '泳道图至少渲染两个事件节点'),
+      evaluate("window.innerWidth > 700 ? (document.querySelector('#view [data-cg-mode=\"causes\"]')?.click(), true) : true"),
+      assertEval("window.innerWidth > 700 ? document.querySelector('#view .cg-stage')?.dataset.cgMode === 'causes' : true", '两布局切换：因果分层生效'),
+      assertEval("window.innerWidth > 700 ? (() => { const n = document.querySelector('#view .cg-node'); return n && getComputedStyle(n).transitionDuration !== '0s'; })() : true", '节点位移由 CSS transition 承载（prefers-reduced-motion 降级另有媒体查询）'),
+      assertEval("window.innerWidth <= 675 ? getComputedStyle(document.querySelector('#view .cg-cards-zone')).display !== 'none' : true", '窄档退化：当前章因果卡片可见'),
+      assertEval("window.innerWidth <= 675 ? getComputedStyle(document.querySelector('#view .cg-stage')).display === 'none' : true", '窄档隐藏 SVG 画布，卡片模式不出横向溢出'),
+      assertEval("window.innerWidth <= 675 ? document.querySelectorAll('#view .cg-card').length >= 1 : true", '窄档每事件一张卡（窗口内有事件）')
+    ],
+    after: [restoreUi('@ROOT@')]
+  }),
   page('roleplay-engine', 'roleplay', '扮演叙事流', {
     entry: [click('#tabs .tab[data-view="roleplay"]'), wait('#view'), evaluate("state.deduce.mode='engine'; state.deduce.engine.view='scene'; render()"), wait('#view')],
     requiredApi: [...baseApi, api('GET', '/api/deduce/session'), api('GET', '/api/deduce/sessions')],
