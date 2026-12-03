@@ -1,0 +1,1091 @@
+{
+  "fixture": "OS-276-full-fields",
+  "source": "docs/plan/quality-three-faces-blueprint.md §7.1 TEST-001 前提包（4 人＋1 物、事件账本、知情矩阵三态）；字段语义以 src/modules/fact/fact/domain/vocabulary.js 与 schema.js 为准，不新增键。",
+  "semantics": {
+    "knowledge": "character.knowledge[]＝该角色「何时从哪条事实/设定得知」，形状 { fromEntry, kind, atSpan }。三态编码：已知＝有记录且 atSpan 早于或等于查询时点；不知＝没有该 fromEntry 的记录；⚠️起疑无实证＝有记录但 kind:'setting' 且 fromEntry 指向「疑点」条目（没有实证的怀疑＝只知道疑点本身，不知道结论）。",
+    "readerCognition": "条目级读者知情：{ firstMention, supplementNeeded }。firstMention:true＝读者在本条首次得知该事实；supplementNeeded:true＝读者只拿到引子、还待补叙。",
+    "validity": "条目生效双时间轴 { from, to }（章/场序，null 为无界）。",
+    "span": "plot.span＝该条目覆盖的章/场区间（first_chapter/last_chapter 等），是条目自报的锚点。",
+    "rhythmSpec": "plot.rhythmSpec＝节奏窗口 { windowChars: 严格递增正整数[], noveltyTags: 非空字符串[] }。",
+    "relations": "character.relations[]＝关系边 { to, type, how }，谓词对齐世界书关系类型（character/event/location 等类目），不新造第二套。"
+  },
+  "entries": [
+    {
+      "schema": "fact.data/v3",
+      "id": "b5dd4a169eca",
+      "layer": "worldview",
+      "name": "安神汤",
+      "domain": "三盏安神",
+      "slot": "items",
+      "rank": null,
+      "definition": "赐宴上的药膳。已掺慢毒，连续服用伤根本；慢毒规避银针常检。",
+      "status": "adopted",
+      "aliases": [
+        "安神汤药"
+      ],
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "validity": {
+        "from": 1,
+        "to": null
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": true
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "fcaf563eef80",
+      "layer": "worldview",
+      "name": "秘密·贡药案系构陷",
+      "domain": "三盏安神",
+      "slot": "events",
+      "definition": "三月前贡药案发、阿蘅兄下狱，实为皇后构陷。知情矩阵：贵妃❌／阿蘅✅／福安❌／皇后✅。",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "5d884daa3619",
+      "layer": "worldview",
+      "name": "秘密·安神汤被掺慢毒",
+      "domain": "三盏安神",
+      "slot": "concepts",
+      "definition": "赐宴的安神汤被掺了慢毒，连续服用伤根本。知情矩阵：贵妃❌／阿蘅⚠️起疑无实证／福安❌／皇后✅。",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0,
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": true
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "458f5b9519cf",
+      "layer": "worldview",
+      "name": "秘密·阿蘅为翻案入宫",
+      "domain": "三盏安神",
+      "slot": "events",
+      "definition": "阿蘅入宫当差是为了给其兄翻贡药案。知情矩阵：贵妃❌／阿蘅✅／福安❌／皇后✅。",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "e78e6845fdba",
+      "layer": "worldview",
+      "name": "征兆·贵妃口中发苦",
+      "domain": "三盏安神",
+      "slot": "concepts",
+      "definition": "贵妃近来总觉口中发苦（毒已慢投的征兆）。知情矩阵：贵妃✅自感／阿蘅❌／福安❌／皇后✅知其为毒兆。",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": true
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "115b6148e46c",
+      "layer": "character",
+      "name": "贵妃·沈氏",
+      "domain": "三盏安神",
+      "identity": "后宫里位分最高的贵妃，机敏多疑",
+      "personality": "机敏多疑；近来总觉口中发苦，只当是思虑过甚",
+      "status": "adopted",
+      "castRole": {
+        "tier": "protagonist",
+        "goal": "稳住自身与腹中生机",
+        "plotFunction": "POV 视角"
+      },
+      "anchors": {
+        "speech": [
+          "这汤好，撤一半去罢。"
+        ],
+        "behavior": [],
+        "catchphrase": []
+      },
+      "memoryPoints": [
+        "昨日小产风波后常夜不能寐，口中泛苦"
+      ],
+      "relations": [
+        {
+          "to": "福安",
+          "type": "character",
+          "how": "心腹太监，掌其宫中起居"
+        },
+        {
+          "to": "皇后",
+          "type": "character",
+          "how": "素来不睦；这场赐宴偏偏给她体面"
+        },
+        {
+          "to": "阿蘅",
+          "type": "character",
+          "how": "赐宴上首次留意到的典药女"
+        }
+      ],
+      "knowledge": [
+        {
+          "fromEntry": "征兆·贵妃口中发苦",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "福安",
+          "kind": "event",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "皇后",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "安神汤",
+          "kind": "setting",
+          "atSpan": {
+            "from": 1,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "阿蘅",
+          "kind": "event",
+          "atSpan": {
+            "from": 1,
+            "to": 1
+          }
+        }
+      ],
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0,
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "3c05af397a3a",
+      "layer": "character",
+      "name": "阿蘅",
+      "domain": "三盏安神",
+      "identity": "新入宫的典药女；其兄因贡药案下狱",
+      "personality": "低顺寡言，一双稳得过分的手",
+      "status": "adopted",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "为兄翻贡药案",
+        "plotFunction": "知情的暗线"
+      },
+      "relations": [
+        {
+          "to": "皇后",
+          "type": "character",
+          "how": "贡药案构陷者与受害者之妹；本人不知构陷"
+        },
+        {
+          "to": "安神汤",
+          "type": "item",
+          "how": "配药被人调包过，发现下毒痕迹但无实证"
+        }
+      ],
+      "knowledge": [
+        {
+          "fromEntry": "秘密·贡药案系构陷",
+          "kind": "event",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "秘密·阿蘅为翻案入宫",
+          "kind": "event",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "疑点·配药被调包发现下毒痕迹",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "安神汤",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        }
+      ],
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0,
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "c9c77f9ee945",
+      "layer": "character",
+      "name": "福安",
+      "domain": "三盏安神",
+      "identity": "贵妃身边的掌事太监",
+      "personality": "热络，笑得见牙不见眼，只顾吃酒",
+      "status": "adopted",
+      "castRole": {
+        "tier": "minor",
+        "goal": "讨贵妃欢心",
+        "plotFunction": "传话与陪衬"
+      },
+      "relations": [
+        {
+          "to": "贵妃·沈氏",
+          "type": "character",
+          "how": "主子；只劝她赐宴上散散心"
+        }
+      ],
+      "knowledge": [
+        {
+          "fromEntry": "贵妃·沈氏",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "皇后",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        }
+      ],
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0,
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "28651c188a3f",
+      "layer": "character",
+      "name": "皇后",
+      "domain": "三盏安神",
+      "identity": "幕后；贡药案构陷主谋、毒局设计者，本人不出场",
+      "personality": "端庄持重，不露破绽",
+      "status": "adopted",
+      "castRole": {
+        "tier": "supporting",
+        "goal": "借赐宴慢毒除掉贵妃",
+        "plotFunction": "幕后施局者"
+      },
+      "relations": [
+        {
+          "to": "贵妃·沈氏",
+          "type": "character",
+          "how": "素来不睦；容她近局"
+        },
+        {
+          "to": "安神汤",
+          "type": "item",
+          "how": "指定安神汤上赐宴"
+        },
+        {
+          "to": "阿蘅",
+          "type": "character",
+          "how": "既知阿蘅底细仍容她近局"
+        }
+      ],
+      "knowledge": [
+        {
+          "fromEntry": "秘密·贡药案系构陷",
+          "kind": "event",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "秘密·安神汤被掺慢毒",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "秘密·阿蘅为翻案入宫",
+          "kind": "event",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        },
+        {
+          "fromEntry": "征兆·贵妃口中发苦",
+          "kind": "setting",
+          "atSpan": {
+            "from": 0,
+            "to": 1
+          }
+        }
+      ],
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0,
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "f1f24cd7e000",
+      "layer": "plot",
+      "name": "前情·小产风波夜不能寐",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "昨日小产风波后贵妃常夜不能寐，口中泛苦，只当是思虑过甚。福安劝她赐宴上散散心。",
+      "validity": {
+        "from": 0,
+        "to": 0
+      },
+      "span": {
+        "first_chapter": 0,
+        "last_chapter": 0
+      },
+      "rhythmSpec": {
+        "windowChars": [
+          400,
+          1200,
+          3600
+        ],
+        "noveltyTags": [
+          "泪"
+        ]
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-pre-1",
+          "index": 1,
+          "track": "fact",
+          "title": "小产风波后贵妃夜不能寐，口中泛苦",
+          "content": "伏笔：口中发苦只当思虑过甚",
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "贵妃·沈氏",
+            "征兆·贵妃口中发苦",
+            "福安"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "ca593ab4307b",
+      "layer": "plot",
+      "name": "前提①·三月前贡药案发",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "isRoot": true,
+      "definition": "三月前贡药案发，阿蘅兄下狱；皇后构陷，贵妃只知「出过一桩案子」。",
+      "validity": {
+        "from": 0,
+        "to": 0
+      },
+      "span": {
+        "first_chapter": 0,
+        "last_chapter": 0
+      },
+      "rhythmSpec": {
+        "windowChars": [
+          500,
+          1500,
+          4500
+        ],
+        "noveltyTags": [
+          "燃"
+        ]
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-276-1",
+          "index": 1,
+          "track": "fact",
+          "title": "三月前贡药案发，阿蘅兄下狱",
+          "content": "皇后构陷贡药案，阿蘅兄下狱",
+          "isRoot": true,
+          "source": "必然",
+          "function": "铺垫",
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "皇后",
+            "阿蘅",
+            "秘密·贡药案系构陷"
+          ],
+          "reveals": [
+            "reader-fcaf563eef80",
+            "260fea9cd78f"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "e59d6c152b36",
+      "layer": "plot",
+      "name": "前提②·一月前阿蘅入宫当差",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "一月前阿蘅入宫当差，目的是为兄翻案。",
+      "validity": {
+        "from": 0,
+        "to": 0
+      },
+      "span": {
+        "first_chapter": 0,
+        "last_chapter": 0
+      },
+      "rhythmSpec": {
+        "windowChars": [
+          500,
+          1500,
+          4500
+        ],
+        "noveltyTags": [
+          "燃"
+        ]
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-276-2",
+          "index": 2,
+          "track": "fact",
+          "title": "一月前阿蘅入宫当差，目的翻案",
+          "content": "阿蘅入尚药局当差",
+          "source": "必然",
+          "function": "铺垫",
+          "causes": [
+            "ev-276-1"
+          ],
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "阿蘅",
+            "秘密·阿蘅为翻案入宫"
+          ],
+          "reveals": [
+            "reader-458f5b9519cf",
+            "cd4884e9875e"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "e68878b6dc07",
+      "layer": "plot",
+      "name": "前提③·三日前皇后安排赐宴",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "isRoot": true,
+      "definition": "三日前皇后借节庆安排赐宴，指定安神汤。",
+      "validity": {
+        "from": 0,
+        "to": 0
+      },
+      "span": {
+        "first_chapter": 0,
+        "last_chapter": 0
+      },
+      "rhythmSpec": {
+        "windowChars": [
+          500,
+          1500,
+          4500
+        ],
+        "noveltyTags": [
+          "燃"
+        ]
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-276-3",
+          "index": 3,
+          "track": "fact",
+          "title": "三日前皇后借节庆安排赐宴，指定安神汤",
+          "content": "皇后借节庆安排赐宴，指定安神汤",
+          "isRoot": true,
+          "source": "必然",
+          "function": "压制",
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "皇后",
+            "安神汤",
+            "秘密·安神汤被掺慢毒"
+          ],
+          "reveals": [
+            "reader-5d884daa3619"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "71b3a45e1a14",
+      "layer": "plot",
+      "name": "前提④·今日赐宴开席",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "今日赐宴开席，贵妃赴宴；福安陪侍，阿蘅奉汤。",
+      "validity": {
+        "from": 1,
+        "to": 1
+      },
+      "span": {
+        "first_chapter": 1,
+        "last_chapter": 1
+      },
+      "rhythmSpec": {
+        "windowChars": [
+          500,
+          1500,
+          4500
+        ],
+        "noveltyTags": [
+          "燃"
+        ]
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1",
+        "source": "必然"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-276-4",
+          "index": 4,
+          "track": "fact",
+          "title": "今日赐宴开席",
+          "content": "贵妃赴赐宴",
+          "source": "必然",
+          "function": "推进",
+          "causes": [
+            "ev-276-3"
+          ],
+          "round": 1,
+          "chapter": 1,
+          "refs": [
+            "贵妃·沈氏",
+            "福安",
+            "阿蘅"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "156ef90db744",
+      "layer": "plot",
+      "name": "拍1·第一盏安神汤上桌与饮尽",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "汤以关怀名义上桌，贵妃留意典药女并饮尽第一盏。",
+      "validity": {
+        "from": 1,
+        "to": 1
+      },
+      "span": {
+        "first_chapter": 1,
+        "last_chapter": 1
+      },
+      "rhythmSpec": {
+        "windowChars": [
+          500,
+          1500,
+          4500
+        ],
+        "noveltyTags": [
+          "燃"
+        ]
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1",
+        "source": "必然",
+        "round": 1
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-276-5",
+          "index": 5,
+          "track": "fact",
+          "title": "汤以关怀名义上桌，贵妃留意典药女并饮尽第一盏",
+          "content": "2d6=7 留意典药女，饮尽第一盏",
+          "source": "必然",
+          "function": "推进",
+          "causes": [
+            "ev-276-4"
+          ],
+          "round": 1,
+          "chapter": 1,
+          "refs": [
+            "贵妃·沈氏",
+            "阿蘅",
+            "安神汤"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "7951c080a2b9",
+      "layer": "plot",
+      "name": "疑点·配药被调包发现下毒痕迹",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "definition": "⚠️起疑无实证：阿蘅配药被人调包，发现下毒痕迹，但拿不出实证。",
+      "validity": {
+        "from": 0,
+        "to": 1
+      },
+      "span": {
+        "first_chapter": 0,
+        "last_chapter": 1
+      },
+      "rhythmSpec": {
+        "windowChars": [
+          500,
+          1500,
+          4500
+        ],
+        "noveltyTags": [
+          "泪"
+        ]
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": true
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0,
+          1
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1",
+        "source": "命运"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      },
+      "events": [
+        {
+          "id": "ev-276-6",
+          "index": 6,
+          "track": "hypothesis",
+          "title": "阿蘅察觉汤药有异但无实证",
+          "content": "疑点：痕迹在，实证无",
+          "source": "命运",
+          "function": "铺垫",
+          "causes": [
+            "ev-276-2"
+          ],
+          "round": 0,
+          "chapter": 0,
+          "refs": [
+            "阿蘅",
+            "安神汤",
+            "秘密·安神汤被掺慢毒"
+          ],
+          "reveals": [
+            "cd4884e9875e"
+          ]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "260fea9cd78f",
+      "layer": "plot",
+      "name": "H1·贡药案能否翻、谁先动手",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": true,
+      "seededAt": 0,
+      "definition": "贡药案能否翻、谁先动手？",
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "cd4884e9875e",
+      "layer": "plot",
+      "name": "H2·阿蘅会不会为救贵妃暴露自己",
+      "domain": "三盏安神",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": true,
+      "seededAt": 0,
+      "definition": "阿蘅会不会为救贵妃暴露自己？",
+      "validity": {
+        "from": 0,
+        "to": null
+      },
+      "readerCognition": {
+        "firstMention": true,
+        "supplementNeeded": false
+      },
+      "provenance": {
+        "mode": "author",
+        "book": "三盏安神",
+        "book_id": "os276-full",
+        "chapters": [
+          0
+        ],
+        "scenes": [],
+        "extractor": "fixture/os276@1"
+      },
+      "fingerprint": {
+        "vec": null,
+        "metrics": {}
+      }
+    }
+  ],
+  "session": {
+    "round": 1,
+    "pov": "贵妃·沈氏",
+    "fronts": [
+      {
+        "id": "front-os276-poison",
+        "name": "毒宴",
+        "status": "active",
+        "clocks": {
+          "impending": {
+            "value": 1,
+            "max": 3,
+            "filled": false
+          }
+        },
+        "trace": [
+          {
+            "atRound": 1,
+            "eventId": "ev-276-5",
+            "clock": "impending",
+            "source": "idle",
+            "note": "饮尽第一盏无人识破",
+            "value": 1,
+            "filled": false,
+            "triggered": false
+          }
+        ]
+      }
+    ],
+    "log": [
+      {
+        "kind": "ledger-write",
+        "id": "ledger-276-1",
+        "book": "pov",
+        "pov": "贵妃·沈氏",
+        "round": 1,
+        "eventId": "ev-276-5",
+        "label": "贵妃留意典药女阿蘅与汤中尾苦"
+      }
+    ]
+  }
+}

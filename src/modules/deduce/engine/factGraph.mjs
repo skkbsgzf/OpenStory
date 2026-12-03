@@ -293,6 +293,31 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
     }
   }
 
+  // 3b. 读者知情账本（OS-276）：条目级 readerCognition.firstMention === true ＝「读者在此已知这条」。
+  // 这是第三本账（读者），与 POV 知情（character.knowledge／book:'pov'）严格分开：
+  // 节点 book 固定 'reader'、pov 恒为 null——不许把它当 POV 知情用。
+  // supplementNeeded === true 表示「读者只知道个引子，还差补叙」→ 标成未完成（complete:false）。
+  // 旧条目没有 readerCognition ＝ 不生成任何节点（零影响）。
+  for (const entry of list) {
+    const cognition = isPlainObject(entry.readerCognition) ? entry.readerCognition : null
+    if (!cognition || cognition.firstMention !== true) continue
+    const eId = trimmed(entry.id) || trimmed(entry.name)
+    if (!eId) continue
+    const lId = `reader-${eId}`
+    addNode({
+      id: lId,
+      kind: 'ledger',
+      book: 'reader',
+      entryId: eId,
+      label: trimmed(entry.name) || trimmed(entry.definition) || eId,
+      pov: null,
+      supplementNeeded: cognition.supplementNeeded === true,
+      complete: cognition.supplementNeeded !== true,
+      chapter: firstChapterOf(entry),
+      round: roundOf(entry)
+    })
+  }
+
   // 4. 解析 causes 边（悬空引用跳过并计入 warnings，不做级联）
   for (const item of pendingCauses) {
     const resolvedFrom = nodeById.has(item.fromRef)

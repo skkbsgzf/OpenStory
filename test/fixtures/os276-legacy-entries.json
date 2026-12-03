@@ -1,0 +1,109 @@
+{
+  "fixture": "OS-276-legacy-entries",
+  "note": "对照组：只有 OS-276 之前就有的键（schema/id/layer/name/domain/slot/definition/provenance/fingerprint/status/events/hypothesis/open/seededAt）。不含 readerCognition、knowledge、relations、validity、span、rhythmSpec 六键——用于断言读侧新增只在「键存在」时生效。",
+  "entries": [
+    {
+      "schema": "fact.data/v3",
+      "id": "fee57c0b291b",
+      "layer": "worldview",
+      "name": "雾港规则",
+      "domain": "雾港",
+      "slot": "rules",
+      "definition": "雾起时渡口不开船。",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "雾港",
+        "book_id": "os276-legacy",
+        "chapters": [1],
+        "scenes": [],
+        "extractor": "fixture/os276-legacy@1"
+      },
+      "fingerprint": { "vec": null, "metrics": {} }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "d5d5f93222ff",
+      "layer": "character",
+      "name": "林砚",
+      "domain": "雾港",
+      "definition": "雾港的摆渡人。",
+      "status": "adopted",
+      "castRole": { "tier": "protagonist" },
+      "provenance": {
+        "mode": "author",
+        "book": "雾港",
+        "book_id": "os276-legacy",
+        "chapters": [1, 2],
+        "scenes": [],
+        "extractor": "fixture/os276-legacy@1"
+      },
+      "fingerprint": { "vec": null, "metrics": {} }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "e26b9cef983e",
+      "layer": "character",
+      "name": "沈禾",
+      "domain": "雾港",
+      "definition": "守灯人。",
+      "status": "adopted",
+      "castRole": { "tier": "supporting", "goal": "守住灯塔", "plotFunction": "引路人" },
+      "provenance": {
+        "mode": "author",
+        "book": "雾港",
+        "book_id": "os276-legacy",
+        "chapters": [1, 2],
+        "scenes": [],
+        "extractor": "fixture/os276-legacy@1"
+      },
+      "fingerprint": { "vec": null, "metrics": {} }
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "905ed38e0d52",
+      "layer": "plot",
+      "name": "第1拍·雾里有人",
+      "domain": "雾港",
+      "status": "adopted",
+      "provenance": {
+        "mode": "author",
+        "book": "雾港",
+        "book_id": "os276-legacy",
+        "chapters": [1],
+        "scenes": [],
+        "extractor": "fixture/os276-legacy@1"
+      },
+      "fingerprint": { "vec": null, "metrics": {} },
+      "events": [
+        {
+          "index": 1,
+          "track": "fact",
+          "title": "雾里传来桨声，却不见船",
+          "refs": ["林砚", "沈禾"]
+        }
+      ]
+    },
+    {
+      "schema": "fact.data/v3",
+      "id": "eaa8d09e7e86",
+      "layer": "plot",
+      "name": "H1·雾里那条船是谁的",
+      "domain": "雾港",
+      "status": "adopted",
+      "hypothesis": true,
+      "open": true,
+      "seededAt": 1,
+      "definition": "雾里传来桨声，却不见船。",
+      "provenance": {
+        "mode": "author",
+        "book": "雾港",
+        "book_id": "os276-legacy",
+        "chapters": [1],
+        "scenes": [],
+        "extractor": "fixture/os276-legacy@1"
+      },
+      "fingerprint": { "vec": null, "metrics": {} }
+    }
+  ]
+}

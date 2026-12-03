@@ -39,14 +39,30 @@ function trimmed(value) {
  * 已知名字集合（含别名归一到规范名）。
  * extraKnown 是本局结算累积的知情增量——DeducePanel 每拍把 knowledgeDelta.gained 并进来，
  * 于是「局面卡里的在场角色」与「情报面板里列的已知情报」永远是同一份账。
+ *
+ * OS-276：知情记录的 `atSpan` 参与过滤——atSpan 的获得时点晚于当前时点时不算已知
+ * （「他此刻还不知道这件事」），获得之后一直记得（更早知道的仍然记得）。
+ * 口径与 `factPack.knowledgeAtSpan` 完全一致：取 atSpan 的获得时点（from，缺省退 to），
+ * 与当前时点（查询 span 的起点，无界不裁）比较；无 atSpan 的记录视为无界（旧数据零影响）。
+ * 只复用 validity.js 的 `validityBounds`／`normalizeSpan`，不新造时间语义。
  */
-export function knownNamesOf(pack, { pov, aliasIndex, extraKnown = [] } = {}) {
+function knowledgeKnownAt(record, atSpan) {
+  const bounds = getFact().validityBounds(record?.atSpan)
+  const knownFrom = bounds.from !== null ? bounds.from : bounds.to
+  if (knownFrom === null) return true
+  if (atSpan.from === null) return true
+  return knownFrom <= atSpan.from
+}
+
+export function knownNamesOf(pack, { pov, aliasIndex, extraKnown = [], atSpan } = {}) {
   const canon = (name) => aliasIndex?.resolve(name) ?? trimmed(name)
   const known = new Set()
   const focus = trimmed(pov)
   if (focus) known.add(focus)
   const record = focus ? (pack?.characters?.[focus] ?? pack?.characters?.[canon(focus)]) : null
+  const now = getFact().normalizeSpan(atSpan)
   for (const item of Array.isArray(record?.knowledge) ? record.knowledge : []) {
+    if (!knowledgeKnownAt(item, now)) continue
     const name = canon(item?.fromEntry)
     if (name) known.add(name)
   }
@@ -90,12 +106,29 @@ export function buildSceneContext({ entries, pov, span, extraKnown = [] } = {}) 
     }
   }
 
-  const known = knownNamesOf(pack, { pov: focus, aliasIndex, extraKnown })
+  const known = knownNamesOf(pack, { pov: focus, aliasIndex, extraKnown, atSpan })
 
   // 知情保真度：POV 有条目级 knowledge 记录才叫「按账本裁」；一条都没有时无从判断，
   // 如实降级成世界级可见并记账——绝不假装「玩家知道世界书里的每一条」，也不把局面卡做成空的。
+  // OS-276：账本是否存在按**原始条目**判定，不按本时点过滤后的投影判定——
+  // 否则「账本有记录、只是此刻还没获得」会被误判成「没有账本」，一路降级成世界级全知，
+  // 恰恰把 atSpan 的过滤抵消掉。
   const warnings = Array.isArray(pack.warnings) ? [...pack.warnings] : []
-  const ledgerRecords = Array.isArray(pack.characters?.[focus]?.knowledge) ? pack.characters[focus].knowledge.length : 0
+  const canon = (name) => aliasIndex?.resolve(name) ?? trimmed(name)
+  // 口径必须与 factPack 的 characters 同源（factPack.mjs:145-165）：只认「角色层或带 castRole」的条目，
+  // 且同名时**后写覆盖前写**。否则「皇后」既是 identity/roles 条目又是角色条目、或同层两条同名 character
+  // 时，这里会取到第一条（可能没有 knowledge）→ ledgerRecords=0 → 误降级成世界级全知，
+  // 正好把 atSpan 过滤抵消掉（复核 P1 回归）。
+  const focusEntry = focus
+    ? list
+      .filter((entry) => entry && (entry.layer === 'character' || entry.castRole !== undefined))
+      .filter((entry) => {
+        const name = trimmed(entry?.name)
+        return name === focus || canon(name) === canon(focus)
+      })
+      .at(-1) ?? null
+    : null
+  const ledgerRecords = Array.isArray(focusEntry?.knowledge) ? focusEntry.knowledge.length : 0
   const knowledgeFidelity = ledgerRecords > 0 ? 'ledger' : 'world'
   if (knowledgeFidelity === 'world' && focus) {
     warnings.push({
@@ -105,7 +138,6 @@ export function buildSceneContext({ entries, pov, span, extraKnown = [] } = {}) 
   }
   // 可见域：ledger 模式＝已知集合（POV 只认识他知道的人与地方）；world 模式＝全部条目名。
   // present/locations 都从这一份取数——降级时若仍按 know 集过滤，局面卡会空无一人。
-  const canon = (name) => aliasIndex?.resolve(name) ?? trimmed(name)
   const visible = new Set(known)
   if (knowledgeFidelity === 'world') {
     for (const entry of list) {

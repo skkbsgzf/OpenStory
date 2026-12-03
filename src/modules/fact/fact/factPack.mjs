@@ -39,6 +39,23 @@ function knowledgeAtSpan(record, span) {
   return knownFrom <= span.from
 }
 
+/**
+ * OS-276：relations 原样透传（关系边自带 to/type/how 及世界书侧 weight/src 等字段，读侧不改语义）。
+ * 只做浅拷贝，避免包与条目共享同一对象；非对象项照旧带出（校验归 schema，读侧不抛）。
+ */
+function projectRelations(relations) {
+  return relations.map((relation) => (isPlainObject(relation) ? { ...relation } : relation))
+}
+
+/** OS-276：rhythmSpec 原样透传（数组字段复制一层），供 OS-273 从 pack 直接读取节奏窗口。 */
+function projectRhythmSpec(spec) {
+  const projected = {}
+  for (const [key, value] of Object.entries(spec)) {
+    projected[key] = Array.isArray(value) ? [...value] : (isPlainObject(value) ? { ...value } : value)
+  }
+  return projected
+}
+
 function projectEntry(entry, span) {
   const validity = isPlainObject(entry.validity) ? entry.validity : null
   return {
@@ -116,7 +133,9 @@ export function buildFactPack(entries, query = {}, options = {}) {
         segments: Array.isArray(event.segments) ? event.segments.map((segment) => ({ ...segment })) : [],
         novelty: Array.isArray(event.novelty) ? [...event.novelty] : [],
         ...(Array.isArray(event.causes) ? { causes: [...event.causes] } : {}),
-        ...(typeof event.function === 'string' && event.function ? { function: event.function } : {})
+        ...(typeof event.function === 'string' && event.function ? { function: event.function } : {}),
+        // OS-276：节奏规格挂在 plot 事件的条目级（同一条目的事件共用一份 spec），有才带。
+        ...(isPlainObject(entry.rhythmSpec) ? { rhythmSpec: projectRhythmSpec(entry.rhythmSpec) } : {})
       })
     }
   }
@@ -139,7 +158,9 @@ export function buildFactPack(entries, query = {}, options = {}) {
           fromEntry: str(record.fromEntry),
           kind: str(record.kind),
           atSpan: isPlainObject(record.atSpan) ? { ...record.atSpan } : null
-        }))
+        })),
+      // OS-276：人物关系边透传（图谱/弧光读）；无该键的旧条目输出里不出现 relations。
+      ...(Array.isArray(entry.relations) ? { relations: projectRelations(entry.relations) } : {})
     }
   }
   if (focus && !characters[focus] && !Object.keys(characters).length) {
