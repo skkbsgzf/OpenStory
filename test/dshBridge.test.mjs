@@ -85,7 +85,10 @@ async function seedDshRuntimeFixture(base, fakeShim) {
 async function cleanup(base) {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
-      await cleanup(base)
+      // 曾经这里误写成 cleanup(base) 自递归：Node 22 下栈溢出被 catch 吞掉（只丢清理），
+      // Node 24 直接把 RangeError 抛到顶层，整份文件 12 个用例全不计入 →
+      // 全量测试数在 CI 少 12 例，数字锚 S2.8 因此必挂。
+      await rm(base, { recursive: true, force: true })
       return
     } catch (error) {
       if (error?.code !== 'EBUSY' && error?.code !== 'EPERM' && error?.code !== 'ENOTEMPTY') return
