@@ -94,10 +94,9 @@ jobs:
               echo "::error title=${log}::${safe}"
             done < <(awk '
               /^✖ |^✗ |^not ok /{p=1; n=0; print; next}
-              p && n<6 {
-                if ($0 ~ /^[[:space:]]*at /) next
+              p && n<12 {
                 if ($0 ~ /^[[:space:]]*(---|\.\.\.|duration_ms:|type:|location:|failureType:|stack:|\.\.\.)$/) next
-                if ($0 ~ /^[[:space:]]*$/) {p=0; n=6; next}
+                if ($0 ~ /^[[:space:]]*$/) {p=0; n=12; next}
                 print; n++
               }
               /^ +· /{print}
