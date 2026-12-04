@@ -268,6 +268,32 @@ const subviews = [
     ],
     after: [restoreUi('@ROOT@')]
   }),
+  // OS-272 设计板：复用因果图宿主，切第三段模式，验种债栏/未来区落点/三模式切换。
+  // 播种一条 planned hypothesis（固定 operationId 幂等），不改真实库。
+  page('storysource-design-board', 'dir:故事源', '故事源设计板', {
+    entry: [
+      click('#tabs .tab[data-view="dir:故事源"]'), wait('#view .ss-wrap', 15000),
+      evaluate("(async () => { const root=state.current.path; const r1=await fetch(`/api/fact/entries?root=${encodeURIComponent(root)}&bookId=shuihu&limit=500`); const d1=await r1.json(); if(!d1.ok) return 'no-entries'; const strip=(e)=>{const{bookId,bookName,sourceFile,revision,...rest}=e;return rest}; const entries=d1.entries.map(strip); if(!entries.some((e)=>e.id==='411c56758929')){ entries.push({schema:'fact.data/v3',id:'8b305be02b0b',layer:'plot',name:'设计板·井底的信',domain:'设计板@98',status:'draft',hypothesis:true,open:true,planned:true,plannedAt:{chapter:98},seededAt:{chapter:98},definition:'计划伏笔（页面矩阵播种）',provenance:{mode:'author',book:'shuihu',book_id:'shuihu',chapters:[98],scenes:[],extractor:'page-matrix'},fingerprint:{vec:null,metrics:{}}}); entries.push({schema:'fact.data/v3',id:'411c56758929',layer:'plot',name:'设计板·未来章锚',domain:'设计板',status:'draft',provenance:{mode:'author',book:'shuihu',book_id:'shuihu',chapters:[98],scenes:[],extractor:'page-matrix'},fingerprint:{vec:null,metrics:{}},events:[{id:'ev-future-98',index:1,title:'未来章锚',content:'未来章锚',chapter:98,round:98,function:'铺垫'}]}); const r2=await fetch('/api/fact/entries/import',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({root,bookId:'shuihu',entries,operationId:'os272-design-board-smoke-v2'})}); await r2.json(); } return 'ok' })()"),
+      evaluate("state.factView.ss.view='causal'; state.factView.causal=null; state.factView.cg=null; render()"),
+      wait('#view .cg-stage', 15000),
+      evaluate("document.querySelector('#view [data-cg-mode=\"design\"]')?.click(), true"),
+      wait('#view #cg-design-bar', 15000)
+    ],
+    requiredApi: [...baseApi, api('GET', '/api/fact/books'), api('GET', '/api/fact/entries'), api('GET', '/api/fact/curve'), api('GET', '/api/fact/graph')],
+    dom: ['#view', '.cg-stage, .cg-cards, .cg-guide'],
+    assertions: ['设计板主区可见', '无横向溢出'],
+    viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }],
+    checks: [
+      assertEval("window.innerWidth > 700 ? document.querySelector('#view .cg-stage')?.dataset.cgMode === 'design' : true", '设计板模式生效（第三段）'),
+      assertEval("window.innerWidth > 700 ? !!document.querySelector('#view #cg-design-bar [data-cg-seed]') : true", '未来区种债按钮可见'),
+      assertEval("window.innerWidth > 700 ? document.querySelectorAll('#view #cg-frontier .cg-drop-chapter').length >= 1 : true", '未来区有落点章列'),
+      assertEval("window.innerWidth > 700 ? document.querySelectorAll('#view #cg-nodes .cg-node.planned').length >= 1 : true", '计划债节点渲染（planned 类）'),
+      evaluate("window.innerWidth > 700 ? (document.querySelector('#view [data-cg-mode=\"swimlane\"]')?.click(), true) : true"),
+      assertEval("window.innerWidth > 700 ? document.querySelector('#view .cg-stage')?.dataset.cgMode === 'swimlane' : true", '三模式可切回泳道'),
+      assertEval("window.innerWidth <= 675 ? getComputedStyle(document.querySelector('#view .cg-cards-zone')).display !== 'none' : true", '窄档退化卡片可见')
+    ],
+    after: [restoreUi('@ROOT@')]
+  }),
   page('roleplay-engine', 'roleplay', '扮演叙事流', {
     entry: [click('#tabs .tab[data-view="roleplay"]'), wait('#view'), evaluate("state.deduce.mode='engine'; state.deduce.engine.view='scene'; render()"), wait('#view')],
     requiredApi: [...baseApi, api('GET', '/api/deduce/session'), api('GET', '/api/deduce/sessions')],

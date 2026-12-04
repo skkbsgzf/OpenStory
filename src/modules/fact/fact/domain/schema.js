@@ -371,6 +371,17 @@ function validateHypothesisFields(entry, addError) {
   if (entry.open !== undefined && typeof entry.open !== 'boolean') {
     addError('HYPOTHESIS_OPEN', 'open', 'open 必须是布尔值')
   }
+  // OS-272：planned 是独立键（不是 status 迁移），标记「设计板未来区种下、尚未写进正文」的债。
+  // 已 resolved 的条目不可回退成 planned；plannedAt 走与时间锚点同一套口径。
+  if (entry.planned !== undefined && typeof entry.planned !== 'boolean') {
+    addError('HYPOTHESIS_PLANNED', 'planned', 'planned 必须是布尔值')
+  }
+  if (entry.planned === true && entry.open === false) {
+    addError('HYPOTHESIS_PLANNED_RESOLVED', 'planned', '已了结的伏笔不可标记为计划中（planned）')
+  }
+  if (entry.plannedAt !== undefined && entry.plannedAt !== null && !isValidTimeAnchor(entry.plannedAt)) {
+    addError('HYPOTHESIS_PLANNED_AT', 'plannedAt', 'plannedAt 必须是拍号/章号（非负整数、非空字符串或含 round/chapter 的对象）')
+  }
   if (entry.seededAt !== undefined && entry.seededAt !== null && !isValidTimeAnchor(entry.seededAt)) {
     addError('HYPOTHESIS_SEEDED_AT', 'seededAt', 'seededAt 必须是拍号/章号（非负整数、非空字符串或含 round/chapter 的对象）')
   }

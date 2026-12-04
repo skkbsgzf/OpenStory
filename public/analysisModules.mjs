@@ -663,8 +663,14 @@ function structureLintRender(result, view = {}) {
  */
 
 function ledgerRowsFromGraph(graph, entries = []) {
-  const nodes = listOf(graph?.nodes).filter((node) => node?.kind === 'hypothesis' && node.open === true)
   const entryById = new Map(listOf(entries).filter((entry) => entry && entry.id).map((entry) => [text(entry.id), entry]))
+  // OS-272：计划中的债不算「已种未收」。图上没有透出 planned 时按 entryId 兜底排除（双保险）。
+  const nodes = listOf(graph?.nodes).filter((node) => {
+    if (node?.kind !== 'hypothesis' || node.open !== true) return false
+    if (node.planned === true) return false
+    const entry = entryById.get(text(node.entryId || node.id))
+    return !(entry && entry.planned === true)
+  })
   let maxRound = null
   for (const node of listOf(graph?.nodes)) {
     for (const value of [node.round, node.seededAt?.round]) {

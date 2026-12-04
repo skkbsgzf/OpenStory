@@ -359,6 +359,59 @@ export async function factHypothesisResolve(ctx) {
   return sendJson(res, 200, payload)
 }
 
+/**
+ * OS-272 设计板唯一写路径：op='seed'（未来区种 planned 伏笔）/ op='move'（拖计划事件改挂载章）。
+ * 两种写都经 fact.write 的 writeFactEntries（writeFactFile＋.history＋recordChange 三件套）；
+ * 服务函数在 fact.design 能力面（纯函数，可单测），这里只做授权/取数/响应。
+ */
+export async function factDesignWrite(ctx) {
+  const { res, request, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const root = authorized.root
+  const bookId = text(request.bookId).trim()
+  if (!bookId) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'bookId 必填')
+  const op = text(request.op).trim()
+  if (op !== 'seed' && op !== 'move') return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'op 必须是 seed（种债）或 move（拖拽）')
+
+  const design = await factCapabilityOrError(res, root, 'fact.design')
+  if (!design) return null
+  const factStore = await factCapabilityOrError(res, root)
+  if (!factStore) return null
+  const listed = factStore.createFactFileStore({ root }).list({})
+  if (!listed?.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, listed?.error?.message ?? '故事源条目读不了')
+  // 整书条目限定本书（投影 sourceFile 或 bookId 两种口径，与 factEntriesGet 一致）。
+  const entries = (listed.entries ?? []).filter((entry) => {
+    const file = text(entry?.sourceFile)
+    if (file) return basename(file).replace(/\.json$/u, '') === bookId
+    return text(entry?.bookId) || text(entry?.provenance?.book_id) === bookId
+  })
+  const operationId = text(request.operationId).trim()
+    || `design-${op}-${bookId}-${Date.now().toString(36)}`
+
+  const result = op === 'seed'
+    ? design.seedPlannedDebt({ root, bookId, entries, name: request.name, chapter: request.chapter, definition: request.definition, operationId })
+    : design.movePlannedDebt({ root, bookId, entries, entryId: request.entryId, chapter: request.chapter, writtenUpTo: request.writtenUpTo ?? 0, operationId })
+  if (!result.ok) {
+    const mapped = result.code === 'VALIDATION_FAILED' ? API_ERROR_CODES.WRITE_PROTOCOL_VALIDATION_FAILED
+      : result.code === 'NOT_FOUND' ? API_ERROR_CODES.NOT_FOUND
+        : result.code === 'ALREADY_WRITTEN' || result.code === 'DUPLICATE_ENTRY' ? API_ERROR_CODES.INVALID_ENTRY
+          : API_ERROR_CODES.INVALID_ENTRY
+    return sendError(res, mapped, result.message ?? '设计板写入失败', result)
+  }
+  const payload = {
+    ok: true,
+    ...(result.entryId ? { entryId: result.entryId } : {}),
+    ...(result.revision ? { revision: result.revision } : {}),
+    ...(result.backup ? { backup: result.backup } : {}),
+    ...(result.duplicate === true ? { duplicate: true } : {}),
+    ...(result.logError ? { logError: result.logError } : {})
+  }
+  const checked = validateResponse('factDesignWrite', payload)
+  if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '设计板写响应形状不符合契约', { errors: checked.errors })
+  return sendJson(res, 200, payload)
+}
+
 function listOfEntries(entries) {
   return Array.isArray(entries) ? entries : []
 }
@@ -695,6 +748,7 @@ export const handlers = {
   factBooksGet,
   factGraphGet,
   factHypothesisResolve,
+  factDesignWrite,
   factEntriesImport,
   deduceDraft,
   enrichRun,

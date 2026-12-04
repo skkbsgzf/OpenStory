@@ -113,6 +113,18 @@ export const factEndpoints = {
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_IO_FAILED', 'PLUGIN_DEGRADED']
   },
 
+  factDesignWrite: {
+    method: 'POST',
+    path: '/api/fact/design/write',
+    // OS-272 设计板唯一写路径（op='seed' 种债 / op='move' 拖计划事件改挂载章）。
+    // 两种写都经 fact.write（writeFactFile＋.history 备份＋recordChange 三件套）；
+    // planned 是独立键不改 status 枚举；已写事件（planned!==true 或 chapter<=writtenUpTo）
+    // 后端拒绝——前端不给拖把＋这里第二道闸双保险。
+    request: { body: { root: 'string', bookId: 'string', op: 'string', chapter: 'integer', entryId: 'string?', name: 'string?', definition: 'string?', writtenUpTo: 'integer?', operationId: 'string?' } },
+    response: { ok: 'true', entryId: 'string?', revision: 'number?', backup: 'string?', duplicate: 'boolean?', changeId: 'string?', logError: 'string?' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_VALIDATION_FAILED', 'WRITE_PROTOCOL_IO_FAILED', 'PLUGIN_DEGRADED']
+  },
+
   factBooksGet: {
     method: 'GET',
     path: '/api/fact/books',

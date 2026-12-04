@@ -458,6 +458,31 @@ function bookIdsOf(entries) {
     .sort((left, right) => left.localeCompare(right, 'zh-Hans-CN'))
 }
 
+/** 章锚点：整数章号，或 `{ chapter }` 对象；`{ round }` 不是章锚点。 */
+function anchorChapterOf(value) {
+  if (Number.isInteger(value)) return value
+  if (value && typeof value === 'object' && Number.isInteger(value.chapter)) return value.chapter
+  return null
+}
+
+/**
+ * 计划中的伏笔债（OS-272）：`layer=plot && hypothesis && planned` 的条目，挂载章等于目标章。
+ * 挂载章优先级：`entry.chapter` → `entry.seededAt`（章对象或数字）→ `entry.provenance.chapters[0]`。
+ * 只读投影：不改 status 枚举、不改 text、不触碰三格预算。
+ */
+function plannedDebtsOf(entries, chapterNo) {
+  const debts = []
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (!entry || entry.layer !== 'plot' || entry.hypothesis !== true || entry.planned !== true) continue
+    const seededAt = entry.seededAt
+    const chapter = anchorChapterOf(entry.chapter) ?? anchorChapterOf(seededAt)
+      ?? anchorChapterOf(entry.provenance?.chapters?.[0])
+    if (chapter !== chapterNo) continue
+    debts.push({ id: text(entry.id), name: text(entry.name), chapter, seededAt: seededAt ?? null })
+  }
+  return debts
+}
+
 /**
  * 库内事实书 id（按 `故事源/<id>.json` 文件名枚举）。
  * 与条目推导互补：零条目的书也算「存在」，这样「一本有书没条目、一本有条目」的库
@@ -867,12 +892,14 @@ export async function compose({ root, chapter, view, bookId } = {}) {
   if (!outlineResult.outline) clipped.push('outline')
   if (knowledge.clipped) clipped.push('knowledge')
 
+  // OS-272：大纲格带出挂在本章的计划债；大纲节缺失时 outline 仍为 null，不动既有形状。
+  const plannedDebts = plannedDebtsOf(entries, chapterNo)
   return {
     ok: true,
     chapter: chapterNo,
     view: wantedView,
     ...(resolvedBook ? { bookId: resolvedBook } : {}),
-    outline: outlineResult.outline,
+    outline: outlineResult.outline ? { ...outlineResult.outline, plannedDebts } : null,
     worldbook: {
       entries: worldbook.entries,
       count: worldbook.count,

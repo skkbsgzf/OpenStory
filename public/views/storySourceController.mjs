@@ -1,6 +1,6 @@
 /** 故事源工作台控制器（OS-275 自 app.js 迁出；零模块间 import，依赖由 app.js 注入）。 */
 
-const SS_CLICK_SELECTOR = '[data-ss-view], [data-ss-layer], [data-ss-entry], [data-ss-chapter], [data-ss-chart], [data-ss-fold], [data-ss-close], [data-ss-open], [data-ss-ref], [data-ss-radiate], [data-ss-retry-chart], [data-ss-goto-write], [data-cg-mode], [data-cg-chapter], [data-cg-node], [data-cg-edge], [data-cg-ghost], [data-cg-del], [data-cg-cancel], [data-cg-blank]'
+const SS_CLICK_SELECTOR = '[data-ss-view], [data-ss-layer], [data-ss-entry], [data-ss-chapter], [data-ss-chart], [data-ss-fold], [data-ss-close], [data-ss-open], [data-ss-ref], [data-ss-radiate], [data-ss-retry-chart], [data-ss-goto-write], [data-cg-mode], [data-cg-chapter], [data-cg-node], [data-cg-edge], [data-cg-ghost], [data-cg-del], [data-cg-cancel], [data-cg-blank], [data-cg-seed], [data-cg-drop-chapter]'
 
 /** /api/fact/entries 读投影会附带这些溯源键；写回（整书替换）前必须剥掉——落盘条目不许带投影字段。 */
 const CG_PROJECTION_KEYS = ['bookId', 'bookName', 'sourceFile', 'revision']
@@ -402,11 +402,12 @@ export function createStorySourceController(scope) {
         const fv = state.factView
         if (!fv?.cg) return
         if (event.key === 'Escape') {
-          if (fv.cg.linkFrom || fv.cg.selected || fv.cg.confirmEdge || fv.cg.ghost) {
+          if (fv.cg.linkFrom || fv.cg.selected || fv.cg.confirmEdge || fv.cg.ghost || fv.cg.dragEntry) {
             fv.cg.linkFrom = ''
             fv.cg.selected = ''
             fv.cg.confirmEdge = ''
             fv.cg.ghost = ''
+            fv.cg.dragEntry = ''
             render()
           }
           return
@@ -544,6 +545,66 @@ export function createStorySourceController(scope) {
       controller.writeCauseEdge(a, b)
     },
 
+    /** OS-272 设计板：种一个 planned 伏笔（未来区目标章，>写作前沿）。
+     *  后端 /api/fact/design/write 走 fact 写三件套；planned 独立键不改 status 枚举。 */
+    async seedPlanned() {
+      const fv = state.factView
+      const cg = causalState(fv)
+      if (typeof document !== 'undefined') {
+        cg.seedName = document.getElementById('cg-seed-name')?.value || ''
+        const sel = document.getElementById('cg-seed-chapter')
+        cg.seedChapter = Number(sel?.value) || 0
+      }
+      const name = text(cg.seedName).trim()
+      const chapter = Number(cg.seedChapter)
+      if (!name) { cg.designHint = '先填伏笔名，再点种债——没有名字不会写盘。'; render(); return }
+      if (!Number.isInteger(chapter) || chapter <= writtenUpToOf(fv)) {
+        cg.designHint = '目标章必须在写作前沿之后（未来区）——已写区不能种计划债。'
+        render(); return
+      }
+      cg.designHint = '正在种计划伏笔…'
+      render()
+      try {
+        const payload = await api('/api/fact/design/write', {
+          method: 'POST',
+          body: JSON.stringify({ root: state.current.path, bookId: fv.bookId, op: 'seed', name, chapter, writtenUpTo: writtenUpToOf(fv) })
+        })
+        cg.seedName = ''
+        cg.designHint = `已种「${cgTruncForHint(name)}」到第 ${chapter} 章${payload?.revision ? `（revision ${payload.revision}，已备份）` : ''}——下一章备课包会列出。`
+        await controller.load(true)
+        render()
+        controller.ensureCausal(true)
+      } catch (error) {
+        cg.designHint = `种债失败：${text(error?.message || error)}——没有写入。`
+        render()
+      }
+    },
+
+    /** OS-272 设计板：拖计划债改挂载章。后端双拒（planned!==true / chapter<=writtenUpTo）。 */
+    async movePlanned(entryId, chapter) {
+      const fv = state.factView
+      const cg = causalState(fv)
+      if (!Number.isInteger(chapter) || chapter <= writtenUpToOf(fv)) {
+        cg.designHint = `第 ${chapter} 章属于已写区——计划事件不能拖进已写区，没有写入。`
+        render(); return
+      }
+      cg.designHint = '正在改挂载章…'
+      render()
+      try {
+        const payload = await api('/api/fact/design/write', {
+          method: 'POST',
+          body: JSON.stringify({ root: state.current.path, bookId: fv.bookId, op: 'move', entryId, chapter, writtenUpTo: writtenUpToOf(fv) })
+        })
+        cg.designHint = `已把计划伏笔移到第 ${chapter} 章${payload?.revision ? `（revision ${payload.revision}，已备份）` : ''}。`
+        await controller.load(true)
+        render()
+        controller.ensureCausal(true)
+      } catch (error) {
+        cg.designHint = `拖拽失败：${text(error?.message || error)}——没有写入。`
+        render()
+      }
+    },
+
     /** 写通道：整书条目读全 → 目标事件的 causes 追加来源引用 → /api/fact/entries/import
      *  （writeFactFile 单实现：原子写＋.history 备份＋operationId 幂等＋recordChange 日志）。 */
     async writeCauseEdge(fromNode, toNode) {
@@ -670,14 +731,15 @@ export function createStorySourceController(scope) {
       /* OS-266 因果图动作（在形态动作之前接住——属性名不与 ss-* 冲突）。 */
       if (ds.cgMode !== undefined || ds.cgChapter !== undefined || ds.cgNode !== undefined
         || ds.cgEdge !== undefined || ds.cgGhost !== undefined || ds.cgDel !== undefined || ds.cgCancel !== undefined
-        || ds.cgBlank !== undefined) {
+        || ds.cgBlank !== undefined || ds.cgSeed !== undefined || ds.cgDropChapter !== undefined) {
         const cg = causalState(fv)
         if (ds.cgBlank !== undefined) {
           // 点空白复位：连线态/幽灵/删边确认全部清掉
-          if (cg.linkFrom || cg.ghost || cg.confirmEdge) {
+          if (cg.linkFrom || cg.ghost || cg.confirmEdge || cg.dragEntry) {
             cg.linkFrom = ''
             cg.ghost = ''
             cg.confirmEdge = ''
+            cg.dragEntry = ''
             cg.hint = ''
             render()
           }
@@ -690,6 +752,22 @@ export function createStorySourceController(scope) {
             cg.shake = ''
             controller.applyCausalLayout()
           }
+          return
+        }
+        if (ds.cgSeed !== undefined) {
+          controller.seedPlanned()
+          return
+        }
+        if (ds.cgDropChapter !== undefined) {
+          // OS-272 拖拽落点：只有先选中了 planned 节点才落章；已写事件前端不给拖把，这里再拒一次。
+          const entryId = text(cg.dragEntry).trim()
+          if (!entryId) {
+            cg.designHint = '先点一个带 ⋮⋮ 的计划伏笔，再点目标章的落点。'
+            render()
+            return
+          }
+          cg.dragEntry = ''
+          controller.movePlanned(entryId, Number(ds.cgDropChapter))
           return
         }
         if (ds.cgChapter !== undefined) {
@@ -719,6 +797,19 @@ export function createStorySourceController(scope) {
           return
         }
         if (ds.cgNode !== undefined) {
+          // OS-272 设计板：点带 ⋮⋮ 的计划伏笔＝拿起（进拖拽态），不进连线态；点其他照旧。
+          if (cg.mode === 'design') {
+            const node = (fv.causal?.graph?.nodes || []).find((n) => n.id === ds.cgNode)
+            if (node?.planned === true) {
+              cg.dragEntry = ds.cgNode
+              cg.linkFrom = ''
+              cg.ghost = ''
+              cg.designHint = `已拿起「${cgTruncForHint(node.label || ds.cgNode)}」——点未来区的目标章落点完成拖拽，Esc 取消。`
+              render()
+              return
+            }
+            cg.dragEntry = ''
+          }
           controller.causalNodeClick(ds.cgNode)
           return
         }

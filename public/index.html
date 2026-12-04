@@ -2985,6 +2985,23 @@ border-left: 2px solid var(--accent); padding: var(--ui-gap-xs) var(--ui-gap-md)
 .cg-node.ledger .cg-node-box { stroke-dasharray: 3 2; }
 .cg-node.hyp .cg-node-box { fill: color-mix(in srgb, var(--warn) 8%, var(--surface-card)); }
 .cg-node.open .cg-node-box { stroke-dasharray: 4 2; }
+/* OS-272 设计板：计划债＝虚线蓝框；读者知情/POV 错位＝红点；有拖把的节点显示可拖把手。 */
+.cg-node.planned .cg-node-box { stroke: var(--accent); stroke-dasharray: 2 3; }
+.cg-node.reader-mismatch .cg-node-box { stroke: var(--danger); stroke-width: 2; }
+.cg-node.draggable { cursor: grab; }
+.cg-drag-handle { font-size: var(--ui-fs-xs); fill: var(--accent); }
+.cg-drop-chapter { fill: color-mix(in srgb, var(--accent) 6%, transparent); stroke: var(--accent); stroke-dasharray: 3 3; stroke-width: 1; }
+.cg-drop-chapter:hover { fill: color-mix(in srgb, var(--accent) 16%, transparent); }
+.cg-drop-label { font-size: var(--ui-fs-2xs); fill: var(--accent); text-anchor: middle; }
+.cg-design-bar { display: flex; gap: var(--ui-gap-2xs); align-items: center; flex-wrap: wrap; margin: var(--ui-gap-2xs) 0; padding: var(--ui-gap-2xs) var(--ui-gap-sm); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-card); }
+.cg-design-t, .cg-design-hint { font-size: var(--ui-fs-2xs); color: var(--meta); }
+.cg-design-hint { flex-basis: 100%; }
+.cg-seed-name, .cg-seed-chapter { font-size: var(--ui-fs-xs); padding: var(--ui-gap-3xs) var(--ui-gap-2xs); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
+.cg-seed-name { flex: 1 1 140px; min-width: 100px; }
+.cg-seed-btn { font-size: var(--ui-fs-xs); padding: var(--ui-gap-3xs) var(--ui-gap-sm); border: 1px solid var(--accent); border-radius: var(--pill); background: var(--accent-soft); color: var(--ink); cursor: pointer; }
+.cg-seed-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cg-mismatch-note { font-size: var(--ui-fs-2xs); color: var(--danger); }
+.cg-ghost-detail-panel { display: flex; flex-direction: column; gap: var(--ui-gap-3xs); font-size: var(--ui-fs-2xs); color: var(--ink-2); }
 .cg-node.shake .cg-node-box, .cg-node.shake .cg-node-label, .cg-node.shake .cg-node-meta,
 .cg-node.shake .cg-node-badge, .cg-node.shake .cg-node-fn { animation: cg-shake 380ms ease; transform-box: fill-box; transform-origin: center; }
 @keyframes cg-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }

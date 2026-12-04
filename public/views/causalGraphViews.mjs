@@ -14,7 +14,8 @@
  * SVG＋CSS 令牌，零依赖：不用 canvas / ECharts，不改 public/graph.mjs。
  */
 
-export const CG_MODES = Object.freeze(['swimlane', 'causes'])
+// OS-272：新增第三段「设计板」模式（未来区种债/拖计划事件），复用同一份 SVG 渲染件。
+export const CG_MODES = Object.freeze(['swimlane', 'causes', 'design'])
 export const CG_WINDOW_RADIUS = 2
 
 /* 布局常量（几何值不是颜色/字号令牌；颜色字号一律走 CSS 令牌类）。 */
@@ -47,7 +48,12 @@ export function cgFreshCausalState() {
     hint: '',                // 顶部提示条（连线指引/成环提示/写回结果）
     shake: '',               // 成环时抖动的节点 id
     ghost: '',               // 点开的幽灵边 id（理由显示在状态行）
-    confirmEdge: ''          // 待删除的边 id
+    confirmEdge: '',         // 待删除的边 id
+    seedChapter: 0,          // OS-272 设计板：种债的目标章（未来区，>writtenUpTo）
+    seedName: '',            // OS-272 设计板：种债名称输入
+    dragEntry: '',           // OS-272 设计板：正在拖的计划事件 entryId
+    mismatch: '',            // OS-272 知情视图：点开的错位节点 id
+    designHint: ''           // OS-272 设计板：种债/拖拽结果提示
   }
 }
 
@@ -123,6 +129,7 @@ export function cgBuildLayout({ graph, mode = 'swimlane', windowCenter = 1, wind
   const edgesIn = Array.isArray(g.edges) ? g.edges.filter((e) => e && e.kind) : []
   const geo = CG_GEOMETRY
   const causesMode = mode === 'causes'
+  const designMode = mode === 'design'
 
   /* 0. 全量排序（一切分组的输入先排定，遍历序不再影响结果）。 */
   const allNodes = [...nodesIn].sort((a, b) => byLocale(a.id, b.id))
@@ -223,6 +230,10 @@ export function cgBuildLayout({ graph, mode = 'swimlane', windowCenter = 1, wind
       w: geo.nodeW, h: geo.nodeH,
       badge: n.badge || '', fn: n.function || '', source: n.source || null,
       open: n.kind === 'hypothesis' ? n.open !== false : null,
+      // OS-272：设计板计划债（planned）与读者账本节点（book:'reader'）透出到渲染层。
+      planned: n.planned === true,
+      plannedAt: n.plannedAt ?? null,
+      book: n.book || '',
       value: n.value, max: n.max, chain: n.chain || '', status: n.status || ''
     })
   }
@@ -317,8 +328,55 @@ export function cgBuildLayout({ graph, mode = 'swimlane', windowCenter = 1, wind
   const boundaryX = Math.round((boundaryCol + geo.colW / 2 + 10) * 10) / 10
   const height = geo.padT + lanes.length * geo.laneH + geo.padB
 
+  /* 11. OS-272 读者知情视图：读者账本节点早于同名 POV 写入点＝错位（倒叙/误导）。
+   *  book:'reader' 的 label 与 POV 节点 label 对齐；读者章/拍 < POV 章/拍即标 mismatch。
+   *  纯函数比对，输入顺序无关（两边都按 id 排序后取首次命中）。 */
+  const readerNodes = nodesIn.filter((n) => n.kind === 'ledger' && n.book === 'reader')
+    .sort((a, b) => byLocale(a.id, b.id))
+  const povNodes = nodesIn.filter((n) => n.kind === 'ledger' && (n.book === 'pov' || (n.book !== 'reader' && n.pov)))
+    .sort((a, b) => byLocale(a.id, b.id))
+  // 章↔拍双向折算：POV 账本常只有 round（没 chapter），读者账本常只有 chapter（没 round）。
+  const chapterToRound = new Map()
+  for (const n of events) {
+    const ch = chapterOfNode(n)
+    const r = int(n.round)
+    if (r !== null && (chapterToRound.get(ch) === undefined || r < chapterToRound.get(ch))) chapterToRound.set(ch, r)
+  }
+  const timeOf = (n) => {
+    const r0 = int(n?.round)
+    const ch = int(n?.chapter) ?? (r0 !== null && roundCh.has(r0) ? roundCh.get(r0) : null)
+    const r = r0 ?? (ch !== null && chapterToRound.has(ch) ? chapterToRound.get(ch) : null)
+    return { ch, r }
+  }
+  const mismatches = []
+  for (const reader of readerNodes) {
+    const label = String(reader.label || '').trim()
+    const rt = timeOf(reader)
+    const pov = povNodes.find((n) => String(n.label || '').trim() === label) || null
+    if (!pov) continue
+    const pt = timeOf(pov)
+    const earlier = (pt.ch !== null && rt.ch !== null && rt.ch < pt.ch)
+      || (pt.ch === rt.ch && pt.r !== null && rt.r !== null && rt.r < pt.r)
+      || (pt.ch === null && rt.ch === null && pt.r !== null && rt.r !== null && rt.r < pt.r)
+      // 一边只有章、另一边只有拍：用折算后的拍号兜底（读者第1章 早于 POV 第3拍）。
+      || (pt.ch === null && rt.ch !== null && pt.r !== null && rt.r !== null && rt.r < pt.r)
+      || (pt.ch !== null && rt.ch === null && pt.r !== null && rt.r !== null && rt.r < pt.r)
+    if (earlier) mismatches.push({ readerId: reader.id, povId: pov.id, label, reader: rt, pov: pt })
+  }
+  mismatches.sort((a, b) => byLocale(a.readerId, b.readerId))
+  const mismatchReaderIds = new Set(mismatches.map((m) => m.readerId))
+  const mismatchPovIds = new Set(mismatches.map((m) => m.povId))
+  for (const n of outNodes) {
+    n.readerMismatch = mismatchReaderIds.has(n.id) || mismatchPovIds.has(n.id)
+    // OS-272 设计板：draggable 仅给计划债（planned:true）；已写事件和真伏笔一律不给拖把。
+    n.draggable = designMode && n.kind === 'hypothesis' && n.planned === true
+  }
+
+  /* 12. OS-272 设计板未来区可落章列（写作前沿之后的章）。 */
+  const futureChapters = designMode ? chapters.filter((ch) => ch > written) : []
+
   return {
-    mode: causesMode ? 'causes' : 'swimlane',
+    mode: designMode ? 'design' : (causesMode ? 'causes' : 'swimlane'),
     windowCenter, windowRadius, windowLo: lo, windowHi: hi,
     chapters, colByChapter: [...colByChapter.entries()],
     lanes, nodes: outNodes, nodeById: [...nodeByIdOut.entries()],
@@ -326,7 +384,8 @@ export function cgBuildLayout({ graph, mode = 'swimlane', windowCenter = 1, wind
     causesLevels: maxLevel + 1,
     boundaryX, futureX0: boundaryX, width: Math.round(width * 10) / 10, height,
     ghostNote: ghosts.length === 0,
-    hasCauses: edges.some((e) => e.kind === 'causes')
+    hasCauses: edges.some((e) => e.kind === 'causes'),
+    writtenUpTo: written, futureChapters, mismatches
   }
 }
 
@@ -360,11 +419,12 @@ export function cgNodesHtml(layout, state = {}, { esc = escAttr } = {}) {
     const fnClass = n.fn && FN_CLASS[n.fn] ? FN_CLASS[n.fn] : ''
     const badge = n.badge || ''
     const title = `${n.label}${badge ? `（${badge}）` : ''}${n.fn ? ` · ${n.fn}` : ''}${Number.isInteger(n.chapter) ? ` · 第${n.chapter}章` : ''}`
-    return `<g class="cg-node${active ? ' on linking' : ''}${dim ? ' dim' : ''}${shake ? ' shake' : ''}${n.kind === 'ledger' ? ' ledger' : ''}${n.kind === 'hypothesis' ? ' hyp' : ''}${n.open === true ? ' open' : ''}"
-      data-cg-node="${escAttr(n.id)}" data-node-id="${escAttr(n.id)}" tabindex="0" role="button"
+    return `      <g class="cg-node${active ? ' on linking' : ''}${dim ? ' dim' : ''}${shake ? ' shake' : ''}${n.kind === 'ledger' ? ' ledger' : ''}${n.kind === 'hypothesis' ? ' hyp' : ''}${n.open === true ? ' open' : ''}${n.planned ? ' planned' : ''}${n.readerMismatch ? ' reader-mismatch' : ''}${n.draggable ? ' draggable' : ''}"
+      data-cg-node="${escAttr(n.id)}" data-node-id="${escAttr(n.id)}"${n.planned ? ` data-cg-planned="1" data-entry-id="${escAttr(n.id)}"` : ''}${n.draggable ? ' draggable="true"' : ''} tabindex="0" role="button"
       aria-label="${escAttr(title)}" transform="${cgNodeTransform(n)}">
       <title>${escAttr(title)}</title>
       <rect class="cg-node-box" x="0" y="0" width="${n.w}" height="${n.h}" rx="6"/>
+      ${n.draggable ? '<text class="cg-drag-handle" x="106" y="12" title="拖到其他章">⋮⋮</text>' : ''}
       <rect class="cg-node-fn ${fnClass}" x="0" y="0" width="4" height="${n.h}" rx="2"/>
       <text class="cg-node-badge" x="10" y="15">${escAttr(badge || (n.kind === 'hypothesis' ? (n.open ? '？悬' : '伏') : n.kind === 'ledger' ? '知' : '·'))}</text>
       <text class="cg-node-label" x="26" y="17">${esc(cgTruncateLabel(n.label))}</text>
@@ -421,6 +481,25 @@ export function cgGhostsHtml(layout, state = {}, { esc = escAttr } = {}) {
   </g>`).join('')
 }
 
+/** OS-272 幽灵边下钻：一条被筛候选的完整只读详情面板（无按钮、无写操作、不截断）。
+ *  档位中文名：world→世界级拒／pov→视角级拒／author→作者否决／其它→未知档位；
+ *  text/reason/round 缺失各自落空态文案。 */
+export function cgGhostDetailHtml(ghost, { esc = escAttr } = {}) {
+  const gh = ghost && typeof ghost === 'object' ? ghost : {}
+  const tier = { world: '世界级拒', pov: '视角级拒', author: '作者否决' }[gh.tier] || '未知档位'
+  const has = (v) => v !== undefined && v !== null && v !== ''
+  const text = has(gh.text) ? gh.text : '（无候选文本）'
+  const reason = has(gh.reason) ? gh.reason : '（无理由记录）'
+  const round = has(gh.round) ? gh.round : '未记拍'
+  const row = (k, v) => `<div class="cg-ghost-detail-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`
+  return `<div class="cg-ghost-detail-panel">
+    ${row('档位', tier)}
+    ${row('被筛候选', text)}
+    ${row('理由', reason)}
+    ${row('来源拍', round)}
+  </div>`
+}
+
 /** SVG 图层片段：泳道底纹与线头名（时钟/悬念/脉络；确定性排序后的行序）。 */
 export function cgLanesHtml(layout, { esc = escAttr } = {}) {
   return (layout?.lanes ?? []).map((lane, i) => {
@@ -455,6 +534,11 @@ export function cgFrontierHtml(layout) {
     <rect class="cg-future" x="${layout.futureX0}" y="${CG_GEOMETRY.padT - 6}" width="${Math.max(0, layout.width - layout.futureX0 - 16)}" height="${h + 12}"/>
     <line class="cg-boundary" x1="${layout.boundaryX}" y1="${CG_GEOMETRY.padT - 6}" x2="${layout.boundaryX}" y2="${CG_GEOMETRY.padT + h + 6}"/>
     <text class="cg-boundary-t" x="${layout.boundaryX + 6}" y="${CG_GEOMETRY.padT + 6}">已写｜未写</text>
+    ${(layout?.futureChapters ?? []).map((ch) => {
+      const col = (layout.colByChapter ?? []).find(([c]) => c === ch)
+      if (!col) return ''
+      return `<rect class="cg-drop-chapter" data-cg-drop-chapter="${ch}" x="${col[1] - CG_GEOMETRY.nodeW / 2}" y="${CG_GEOMETRY.padT}" width="${CG_GEOMETRY.colW}" height="${Math.max(0, (layout.height ?? 200) - CG_GEOMETRY.padT - CG_GEOMETRY.padB)}" rx="4"><title>拖计划伏笔到第 ${ch} 章</title></rect><text class="cg-drop-label" x="${col[1]}" y="${CG_GEOMETRY.padT + 24}">第${ch}章 · 落点</text>`
+    }).join('')}
   </g>`
 }
 
@@ -462,7 +546,8 @@ export function cgFrontierHtml(layout) {
 export function cgToolbarHtml(state, layout, { esc = escAttr, text = (v) => String(v ?? '') } = {}) {
   const modes = [
     ['swimlane', '泳道（章×线头）'],
-    ['causes', '因果分层']
+    ['causes', '因果分层'],
+    ['design', '设计板（种债/拖拽）']
   ].map(([id, label]) => `<button class="ss-tab cg-mode${state.mode === id ? ' on' : ''}" data-cg-mode="${id}" aria-pressed="${state.mode === id ? 'true' : 'false'}">${esc(label)}</button>`).join('')
   const chapters = layout?.chapters ?? []
   const thumb = chapters.length ? `<div class="cg-thumb" role="tablist" aria-label="章窗口">${chapters.map((ch) => {
@@ -475,17 +560,32 @@ export function cgToolbarHtml(state, layout, { esc = escAttr, text = (v) => Stri
   const ghostLine = layout?.ghostNote
     ? '<span class="cg-note cg-ghost-note">幽灵边：本图暂无被筛候选记录——被筛候选需要先跑推演才会产生，这里不伪造。</span>'
     : `<span class="cg-note">幽灵边 ${layout.ghosts.length} 条${state.ghost ? ' · 已选中，理由见状态行' : '（点虚影看筛选理由）'}</span>`
+  // OS-272：点开的幽灵边命中记录时下钻成只读详情面板；未命中保持空态，不再显示截断的「最近幽灵：…」。
+  const pickedGhost = state.ghost && layout ? (layout.ghosts ?? []).find((gh) => gh.id === state.ghost) : null
+  const ghostDetail = pickedGhost ? cgGhostDetailHtml(pickedGhost, { esc }) : ''
   const noCauses = layout && !layout.hasCauses
     ? '<div class="cg-guide">这张图还没有 causes 因果边：先回写事实，或点两个事件手连一条因果边（写通道有备份与日志）。线头与时钟已就位。</div>'
+    : ''
+  // OS-272 设计板：未来区种债（名称＋目标章，仅 > 写作前沿的章可落）；已写事件不给拖把。
+  const designPanel = state.mode === 'design' ? `<div class="cg-design-bar" id="cg-design-bar">
+    <span class="cg-design-t">设计板 · 写作前沿第 ${escAttr(layout?.writtenUpTo ?? 0)} 章</span>
+    <input class="cg-seed-name" id="cg-seed-name" type="text" maxlength="40" placeholder="伏笔名（如：井底的信）" value="${escAttr(state.seedName || '')}" aria-label="计划伏笔名称"/>
+    <select class="cg-seed-chapter" id="cg-seed-chapter" aria-label="挂到第几章">${(layout?.futureChapters ?? []).map((ch) => `<option value="${ch}"${Number(state.seedChapter) === ch ? ' selected' : ''}>第 ${ch} 章</option>`).join('') || '<option value="">（未来区没有可选章）</option>'}</select>
+    <button class="cg-seed-btn" data-cg-seed="1"${(layout?.futureChapters ?? []).length ? '' : ' disabled'}>＋种一个伏笔</button>
+    <span class="cg-design-hint">${esc(state.designHint || '计划债不算已种未收；下一章备课包会列出。拖计划债 ⋮⋮ 到其他章可改挂载（已写事件不可拖）。')}</span>
+  </div>` : ''
+  const mismatchLine = (layout?.mismatches ?? []).length
+    ? `<span class="cg-mismatch-note">读者知情/POV 错位 ${layout.mismatches.length} 处（图中高亮）：${esc(layout.mismatches.slice(0, 2).map((m) => m.label).join('、'))}</span>`
     : ''
   return `<div class="cg-toolbar" id="cg-toolbar">
     <div class="cg-toolbar-row">
       <div class="ss-tabs cg-modes">${modes}</div>
       ${thumb}
     </div>
+    ${designPanel}
     <div class="cg-toolbar-row cg-status">
       ${hint}
-      <span class="cg-status-right">${ghostLine}${state.ghost && layout ? `<span class="cg-ghost-detail">最近幽灵：${esc(cgTruncateLabel((layout.ghosts.find((gh) => gh.id === state.ghost) || {}).reason || (layout.ghosts.find((gh) => gh.id === state.ghost) || {}).text || '', 28))}</span>` : ''}</span>
+      <span class="cg-status-right">${ghostLine}${ghostDetail}${mismatchLine}</span>
     </div>
     ${noCauses}
   </div>`

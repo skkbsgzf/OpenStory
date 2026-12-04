@@ -349,7 +349,8 @@ const DOMAIN_EXPORTS = [
   'stableEntryId', 'transitionEntryStatus', 'validateFactEntry', 'validateStatusTransition',
   'validateValidityShape', 'validityBounds', 'validityFromSpan'
 ]
-const DOMAIN_CONSTANTS_DIGEST = '60f54a84ea627b928a6051cab465c2dab2f55ecf619909bdb8cdf17540ff4d11'
+// OS-272：FACT_LAYERS.plot.optional 增 planned/plannedAt（独立键，不改 status 枚举），金样哈希随之更新。
+const DOMAIN_CONSTANTS_DIGEST = 'e468580e3141ade8491edb696df4afcaf52f75ac8faf4fb96dae12b7f9c36431'
 /** 常量导出（其余导出都是函数）：清单来自删除 core 原件前的桶导出面，OS-263 新增 DRAMATIC_FUNCTIONS。 */
 const DOMAIN_CONSTANTS = [
   'CAST_ROLE_TIERS', 'CATEGORY_MAP', 'CHARACTER_ANCHOR_CHANNELS', 'DEFAULT_ENTRY_STATUS',

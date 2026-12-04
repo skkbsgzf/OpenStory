@@ -54,7 +54,7 @@ export const FACT_LAYERS = Object.freeze({
     required: Object.freeze(['provenance', 'fingerprint']),
     optional: Object.freeze([
       'fact', 'hypothesis', 'open', 'seededAt', 'resolvedAt', 'causes', 'function', 'events', 'span', 'rhythmSpec', 'structureTemplates',
-      'readerCognition', 'validity', 'status'
+      'readerCognition', 'validity', 'status', 'planned', 'plannedAt'
     ])
   })
 })

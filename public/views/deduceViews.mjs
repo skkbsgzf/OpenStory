@@ -243,6 +243,26 @@ export function deduceRecipeHtml(data, { esc, text } = {}) {
   </section>`
 }
 
+/** OS-272 弧光检查：把候选的 characterDelta（OS-268 产出，无逐字段 schema）如实列成可折叠段。
+ *  纯函数：只读 candidate.characterDelta；缺省/null/空对象（含空数组）出「无增量记录」，不报错、不空白。
+ *  键用中文友好名，未知键原样；对象/数组值 JSON.stringify 后截断，避免长对象撑破候选行。 */
+export function deduceArcHtml(candidate, { esc } = {}) {
+  const html = esc ?? ((value) => String(value ?? ''))
+  const delta = candidate?.characterDelta
+  const entries = delta !== null && typeof delta === 'object' ? Object.entries(delta) : []
+  if (!entries.length) {
+    return `<details class="ded-arc is-empty"><summary>弧光</summary><p class="ded-arc-none">无增量记录</p></details>`
+  }
+  const keyLabel = { name: '姓名', role: '身份', emotion: '情绪', relation: '关系', goal: '目标', state: '状态', change: '变化', arc: '弧光' }
+  const showValue = (value) => {
+    const raw = value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value ?? '')
+    const s = raw ?? ''
+    return s.length > 80 ? `${Array.from(s).slice(0, 80).join('')}…` : s
+  }
+  const rows = entries.map(([key, value]) => `<span class="ded-arc-row"><b>${html(keyLabel[key] || key)}</b><span>${html(showValue(value))}</span></span>`).join('')
+  return `<details class="ded-arc"><summary>弧光 · ${entries.length} 项</summary><div class="ded-arc-body">${rows}</div></details>`
+}
+
 /** 待决回合：流末候选（必然/戏剧/眼前）＋否决。候选为空时从局面推三条确定性分支。
  *  OS-268：候选卡显示功能徽标（推进/转折/揭示/压制/缓冲/铺垫/人物）与代价；
  *  本拍被筛候选（screenRejected）跟在候选下面如实列出档位与理由——幽灵边在界面侧的即时视图。 */
@@ -291,6 +311,7 @@ export function deducePendingHtml(data, { engine = {}, esc, text, whoChipsHtml }
       </button>
       <button class="ded-opt-veto" data-action="deduce-engine-veto" data-candidate-id="${html(candidate.id)}" title="只记账，不落库">否决</button>
       ${candidate.source === '戏剧' ? `<button type="button" class="ded-opt-draft" data-candidate-id="${html(candidate.id)}" data-root="${html(data.root || '')}" onclick="this.disabled=true;this.textContent='✦ 草稿生成中…';fetch('/api/deduce/draft',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({root:this.dataset.root,candidateId:this.dataset.candidateId})}).then(r=>r.json()).then(p=>{this.textContent=p.ok?'✦ 草稿已出（去 Agent 栏采纳）':'✦ 草稿失败';this.title=p.ok?('已写成待确认卡：'+(p.agentSessionId||'')):(p.error&&p.error.message||'未知错误')}).catch(e=>{this.textContent='✦ 草稿失败';this.title=String(e&&e.message||e)})" title="把这条✦走向写成成书正文草稿（进 Agent 待确认卡，采纳才进正文）">✦ 草稿</button>` : ''}
+      ${deduceArcHtml(candidate, { esc: html })}
     </div>`
   }).join('')
   // OS-268：被筛候选（档位 world／pov／author ＋ 理由）——只列文本与理由，不留推演展开。

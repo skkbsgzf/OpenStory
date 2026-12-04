@@ -52,6 +52,10 @@
     {
       "id": "fact.increment",
       "version": 1
+    },
+    {
+      "id": "fact.design",
+      "version": 1
     }
   ],
   "endpoints": []

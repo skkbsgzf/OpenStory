@@ -121,6 +121,9 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
         definition: trimmed(entry.definition),
         open,
         dangling: open,
+        // OS-272：planned 是独立键（不改 status 枚举）；设计板未来区种的债不算「已种未收」。
+        planned: entry.planned === true,
+        plannedAt: isPlainObject(entry.plannedAt) || entry.plannedAt !== undefined ? entry.plannedAt : null,
         seededAt: entry.seededAt ?? null,
         resolvedAt: entry.resolvedAt ?? null,
         chapter: firstChapterOf(entry),
@@ -385,7 +388,8 @@ export function buildFactGraph({ entries = [], session = null, fronts = null } =
       edgeCount: edges.length,
       nodesByKind: countBy(nodes, 'kind'),
       edgesByKind: countBy(edges, 'kind'),
-      danglingHypotheses: nodes.filter((n) => n.kind === 'hypothesis' && n.open === true).length
+      // OS-272：planned（设计板未来区的计划债）不算「已种未收」。
+      danglingHypotheses: nodes.filter((n) => n.kind === 'hypothesis' && n.open === true && n.planned !== true).length
     },
     // OS-273：fronts 时钟张力的服务端投影（分析卡只读它，不在浏览器侧另算一套）。
     // 纯函数、无 clock 时 points 为空；lint 结构与既有字段一个不动。
@@ -620,7 +624,8 @@ export function lintOverdueDangling(graph, options = {}) {
   }
   const issues = []
   for (const node of nodes) {
-    if (node.kind !== 'hypothesis' || node.open !== true) continue
+    // OS-272：设计板种的计划债不算逾期悬空——它们本来就没写进正文，不参与超龄判定。
+    if (node.kind !== 'hypothesis' || node.open !== true || node.planned === true) continue
     const seeded = node.seededAt
     const seededChapter = integerOf(node.chapter) ?? integerOf(seeded?.chapter)
     const seededRound = integerOf(seeded?.round) ?? integerOf(node.round)

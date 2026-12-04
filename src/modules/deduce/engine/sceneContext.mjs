@@ -175,7 +175,8 @@ export function buildSceneContext({ entries, pov, span, extraKnown = [] } = {}) 
 
   // 悬置伏笔：plot 条目 hypothesis+open（M1-a settleHypothesis 落的）——有效区间覆盖当前时点的才算。
   const openHypotheses = list
-    .filter((entry) => entry.layer === 'plot' && entry.hypothesis === true && entry.open === true)
+    // OS-272：设计板种的计划债（planned:true）不算已种伏笔——它没写进正文，不进推演的悬置上下文。
+    .filter((entry) => entry.layer === 'plot' && entry.hypothesis === true && entry.open === true && entry.planned !== true)
     .filter((entry) => (span === undefined || span === null ? true : getFact().isActiveAt(entry.validity, atSpan)))
     .map((entry) => ({
       id: str(entry.id),

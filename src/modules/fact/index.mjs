@@ -9,6 +9,7 @@ import { causalSummary } from './enrich/metrics.mjs'
 import { enrichBook, enrichGraph } from './enrich/engine.mjs'
 import * as increment from './fact/increment.mjs'
 import { writeFactIncrement } from './fact/incrementWrite.mjs'
+import { plannedChapterOf, buildPlannedEntry, seedPlannedDebt, movePlannedDebt } from './fact/designBoardWrite.mjs'
 
 const incrementHandle = Object.freeze({
   ...increment,
@@ -39,7 +40,9 @@ export const factCapability = Object.freeze({
   'fact.books': Object.freeze({ ...books }),
   'fact.write': Object.freeze({ writeFactEntries }),
   'fact.domain': domainHandle,
-  'fact.increment': incrementHandle
+  'fact.increment': incrementHandle,
+  // OS-272 设计板写路径：种债与拖拽（纯函数；落盘仍走 fact.write 唯一通道）。
+  'fact.design': Object.freeze({ plannedChapterOf, buildPlannedEntry, seedPlannedDebt, movePlannedDebt })
 })
 
 export async function activate(context) {

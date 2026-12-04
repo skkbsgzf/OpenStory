@@ -37,8 +37,8 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
   ],
   // OS-271：伏笔负债表「标记了结」是唯一写路径，作者显式点击才调用；
   // 它在 fact 共享读组之外单独评估——写操作归 fact 工作面，不混进只读白名单。
-  '伏笔收束写路径（OS-271：标记了结按钮，经 resolveHypothesisEntry 落 fact 三件套）': [
-    'factHypothesisResolve'
+  '伏笔收束写路径（OS-271 标记了结／OS-272 设计板种债与拖拽，均落 fact 三件套）': [
+    'factHypothesisResolve', 'factDesignWrite'
   ],
   '本机原生选择器（弹系统对话框/资源管理器，无库上下文）': ['nativePick', 'nativeReveal'],
   'Agent 栏与会话（宿主自带对话面，Agent 模块未插件化）': [
