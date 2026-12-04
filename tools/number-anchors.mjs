@@ -125,7 +125,10 @@ export function collectAnchors({ repo = REPO, runTests = true } = {}) {
 
 function buildDocChecks(a) {
   const tests = a.tests
-  const testSummary = `${tests.total} tests / ${tests.pass} pass / ${tests.skipped} skip / ${tests.fail} fail`
+  // pass/skipped 的拆分是平台相关的（同一提交在 Windows 上 3 例跳过、POSIX CI 上 2 例：
+  // 「posix 目录不可写」「符号链接需 Windows 特权」两条用例按平台各跳一边）。
+  // 所以文档锚只钉平台稳定的「总数」与「0 失败」，不再钉 pass/skip 拆分。
+  const testSummary = `${tests.total} tests`
   const endpointTotal = a.endpoints.total
   return [
     { file: 'docs/ACCEPTANCE.md', label: '测试数', expected: `单测门禁（${tests.total} 例` },
@@ -150,7 +153,7 @@ function buildDocChecks(a) {
     { file: 'README.md', label: '宿主域端点', expected: `library 声明 ${a.endpoints.hostDomain} 个宿主域端点` },
     { file: 'README.md', label: 'manifest 数', expected: `${a.modules.total} 份内置 manifest（${a.modules.workbench} workbench＋${a.modules.kernel} kernel＋${a.modules.hostComposition} 宿主组合面）` },
     { file: 'README.md', label: '端点数', expected: `${endpointTotal} 个契约端点` },
-    { file: 'README.md', label: '测试数', expected: `${tests.total} 例单测（${tests.pass} 过／${tests.skipped} 跳过）` },
+    { file: 'README.md', label: '测试数', expected: `${tests.total} 例单测` },
     { file: 'README.md', label: '门禁数', expected: `${a.gateCount} 项验收检查` },
     { file: 'README.md', label: 'app.js 行数', expected: `\`app.js\` ${fmt(a.appJs.lines)} 行` },
     { file: 'docs/LEGACY-ITEMS.md', label: '模块端点数', expected: `${a.endpoints.moduleOwned} 个模块独占端点` },
@@ -185,6 +188,15 @@ export function documentAnchorChecks(anchors, repo = REPO) {
   })
 }
 
+/** 平台稳定口径：pass/skipped 拆分随平台变（见 buildDocChecks 注释），比较时只留 total/fail/ok。 */
+function stableTests(tests) {
+  if (!tests) return tests
+  return { total: tests.total, fail: tests.fail, ok: tests.ok, command: tests.command }
+}
+function stableAnchors(anchors) {
+  return { ...anchors, tests: stableTests(anchors.tests) }
+}
+
 export function auditAnchors(anchors, repo = REPO) {
   const issues = []
   let persisted = null
@@ -193,7 +205,7 @@ export function auditAnchors(anchors, repo = REPO) {
   } catch (error) {
     issues.push(`${ANCHORS_FILE} 读不到或不是合法 JSON：${error.message}`)
   }
-  if (persisted && JSON.stringify(persisted) !== JSON.stringify(anchors)) {
+  if (persisted && JSON.stringify(stableAnchors(persisted)) !== JSON.stringify(stableAnchors(anchors))) {
     issues.push(`${ANCHORS_FILE} 与实测不符——跑 node tools/number-anchors.mjs 回写`)
   }
   for (const item of documentAnchorChecks(anchors, repo)) {
