@@ -144,6 +144,17 @@ test('OS-267 ⑦ 端点级：preview 建卡 → cards 列出 → adopt 写三件
     try {
       await browser.goto(`${fx.origin}/`)
       await browser.wait('#tabs .tab[data-view]', 15000)
+      // 骨架出现 ≠ 库状态就绪：state.current 由异步加载填。CI 上慢一拍就会在 evaluate 里
+      // 读到 undefined.path（表现为 TypeError，看起来像端点挂了）。先等它落定。
+      await browser.evaluate(`new Promise((resolve, reject) => {
+        const started = Date.now()
+        const tick = () => {
+          if (typeof state !== 'undefined' && state?.current?.path) return resolve(true)
+          if (Date.now() - started > 10000) return reject(new Error('state.current.path 未就绪（库未加载）'))
+          setTimeout(tick, 50)
+        }
+        tick()
+      })`, { timeoutMs: 15000 })
       const out = await browser.evaluate(`(async () => {
         const root = state.current.path
         const preview = await api('/api/fact/increment/preview', { method: 'POST', body: JSON.stringify({ root, bookId: 'shuihu', file: '正文/001-第一回 张天师祈禳瘟疫.md', chapter: 1, extraction: { events: [{ name: '洪信上山', function: '推进', causes: ['瘟疫'] }] } }) })

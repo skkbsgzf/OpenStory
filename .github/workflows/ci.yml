@@ -94,10 +94,10 @@ jobs:
               echo "::error title=${log}::${safe}"
             done < <(awk '
               /^✖ |^✗ |^not ok |^test at /{frames = 0; print; next}
-              /^[[:space:]]+[A-Za-z]*Error(:| \[)/{print; next}
+              /^[[:space:]]*[A-Za-z]*Error(:| \[)/{print; next}
               /^[[:space:]]+at /{ if (frames++ < 12) print; next }
               /^ +· /{print; next}
-            ' "$log" | head -n 40)
+            ' "$log" | head -n 60)
           done
           {
             echo "### 失败摘要（$GITHUB_SHA）"

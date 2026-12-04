@@ -382,6 +382,8 @@ test('OS-270 P0 生产链：deducePresent 经 root 真调知识句柄，响应�
     assert.ok(['ok', 'not-needed', 'unavailable', 'no-evidence'].includes(result.research.status), JSON.stringify(result.research))
     setKnowledgeAskHandle(null)
   } finally {
-    await rm(fx.base, { recursive: true, force: true })
+    // makeFixture 返回的是 { root, outlinePath, cleanup }——没有 base 字段。
+    // 旧写法 rm(fx.base) 会以 undefined 路径抛 TypeError，把真正的断言失败掩盖成清理错误。
+    await fx.cleanup()
   }
 })
