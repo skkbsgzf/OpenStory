@@ -234,7 +234,7 @@ test('OS-274 ③ 端点 provider 带 metrics 时，卡直接读服务端读数�
 
 /* ---------- ⑥ 端点 metrics + MCP 工具数不变 ---------- */
 
-test('OS-274 ⑥ GET /api/fact/graph 填实 metrics，不改旧形状；MCP 仍 72 工具', async () => {
+test('OS-274 ⑥ GET /api/fact/graph 填实 metrics，不改旧形状；MCP 仍 73 工具', async () => {
   const { withTempDaemon } = await import('./helpers/tempDaemon.mjs')
   await withTempDaemon(async (fx) => {
     const { status, payload } = await fx.json(`/api/fact/graph?root=${encodeURIComponent(fx.root)}&bookId=shuihu`)
@@ -251,7 +251,7 @@ test('OS-274 ⑥ GET /api/fact/graph 填实 metrics，不改旧形状；MCP 仍 
     assert.equal(payload.metrics.version, PLOT_STANDARD_VERSION)
     assert.equal(payload.metrics.dataStatus.causes, true)
     assert.equal(payload.metrics.intervals.length, 5)
-    assert.equal(MCP_TOOL_NAMES.length, 72)
+    assert.equal(MCP_TOOL_NAMES.length, 73)
     assert.equal(MCP_TOOL_NAMES.includes('openstory_fact_graph'), true)
   }, {})
 })

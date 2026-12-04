@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-04T01:21:26.270Z",
+  "at": "2026-12-04T08:55:37.258Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -154,7 +154,8 @@
       "tests": [
         "test/agent.test.mjs",
         "test/dshBridge.test.mjs",
-        "test/os211WriteBoundaries.test.mjs"
+        "test/os211WriteBoundaries.test.mjs",
+        "test/os267AdoptCrossBook.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -258,7 +259,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "3 个专属测试：agent.test.mjs、dshBridge.test.mjs、os211WriteBoundaries.test.mjs"
+          "detail": "4 个专属测试：agent.test.mjs、dshBridge.test.mjs、os211WriteBoundaries.test.mjs"
         }
       ]
     },
@@ -768,6 +769,7 @@
         "test/os268CandidateAxesScreening.test.mjs",
         "test/os270KnowledgeSlot.test.mjs",
         "test/os271StructureLintForeshadow.test.mjs",
+        "test/os272CrossBookGuard.test.mjs",
         "test/os272DesignBoard.test.mjs",
         "test/os273RhythmTensionCurve.test.mjs",
         "test/os274PlotStandardLine.test.mjs",
@@ -876,7 +878,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "20 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "21 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },
@@ -1061,9 +1063,11 @@
         "test/os213McpBuildPrimitives.test.mjs",
         "test/os263CausalFactGraph.test.mjs",
         "test/os266FactGraph.test.mjs",
+        "test/os267AdoptCrossBook.test.mjs",
         "test/os267FactIncrement.test.mjs",
         "test/os268CandidateAxesScreening.test.mjs",
         "test/os271StructureLintForeshadow.test.mjs",
+        "test/os272CrossBookGuard.test.mjs",
         "test/os272DesignBoard.test.mjs",
         "test/os272PlannedDebt.test.mjs",
         "test/os273RhythmTensionCurve.test.mjs",
@@ -1175,7 +1179,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "30 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+          "detail": "32 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
         }
       ]
     },

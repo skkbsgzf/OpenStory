@@ -106,7 +106,7 @@
 | 1 | 用 OS-263 夹具出图（事件/时钟链/悬空悬念/四类边），不依赖水浒样本 | **通过** | `test/os266CausalGraphView.test.mjs` 7/7；后端 `test/os266FactGraph.test.mjs` 8/8（毒宴时钟 `0/3→1/3→2/3→3/3`） |
 | 2 | 时钟压力条有真实数据（不是恒 0/6） | **通过** | `readFactGraphState` 原样透出 `clocks`/`trace`；`summarizeFronts` 两个读错字段的 bug 已修；整块 deepEqual 断言入测试 |
 | 3 | 两布局可切、位移动画（reduced-motion 降级） | **通过** | 页面矩阵 `storysource-causal` 断言泳道/因果切换 + `transitionDuration !== 0s`（CDP 已设 no-preference）；CSS 有 `@media (prefers-reduced-motion: reduce)` 降级 |
-| 4 | 手连边落账（`causes` + `.history` + `recordChange`）；成环被拒 | **通过** | 视图走 `writeFactFile` 通道；成环前端用 `detectCausalCycles` 预检 + 后端拒 |
+| 4 | 手连边落账（`causes` + `recordChange`）；成环被拒 | **通过** | 视图走 `writeFactFile` 通道（`importWrite` 经 `writeFactFile`＋`recordChange` 留痕；**该通道无 `.history` 备份，已有的可逆性由 changelog 兜底**）；成环前端 `detectCausalCycles` 预检 ＋ 2026-12-04 返工补后端 `guardCausalCycles` 闸（双保险成立） |
 | 5 | 675px／420px 退化可用、无横向溢出 | **通过** | 页面矩阵三档视口断言：窄档隐藏 SVG、显示 `.cg-card` 因果卡片 |
 | 6 | MCP 71 工具；真调用返回 `{graph, validation, metrics:null}` | **通过** | `openstory_fact_graph` 真调用（stdio 子进程）；`metrics:null` 被断言 |
 | 7 | 页面矩阵全绿 | **通过** | **38/38**，报告完整、无脚本错误 |
@@ -119,3 +119,11 @@
 3. **旧扮演侧栏进度条仍读布尔 `filled`**（非满格显示 0/N）：遗留视图缺陷，新因果图从 graph clock 节点读 `value/max` 画精确压力条；复核已裁定接受。
 4. **手连边的浏览器内交互未做自动化点击验证**（页面矩阵只验渲染与布局切换）；写通道本身有单测覆盖。
 5. **`causalGraphViews.mjs` 575 行、无独立单测覆盖布局确定性**——施工方原计划的「同一数据两次渲染坐标一致」断言未落地（撞额度中断）；当前靠 `cgBuildLayout` 纯函数与视图测试间接保障。
+
+## 返工记录（2026-12-04 验收报告 §3-④ 口径诚实化）
+
+**问题**：工单声称「.history 备份＋后端拒环」两处不实——`importWrite` 通道只有 `writeFactFile`＋`recordChange`（可逆性由 changelog 兜底，无 `.history`）；后端写路径无环检测，仅读侧 lint 报警。
+**修复**：
+- **成环真补后端闸**：新增 `src/modules/fact/fact/domain/causalGuard.js`（纯函数从 entries 的 causes 引用构造边集，复用 `deduce.engine.detectCausalCycles` 同算法）；`factEntriesImport` handler 写前调 `guardCausalCycles`，有环即拒写。前端预检＋后端拒写双保险现在成立。
+- **.history 口径改实述**：工单验收表与控制器注释改为「importWrite 经 writeFactFile＋recordChange 留痕，可逆性由 changelog 兜底，本通道无 .history 备份」（OS-267/272 的 increment/design 写通道才有 .history）。
+**覆盖**：`test/os272CrossBookGuard.test.mjs` ⑤ 有环拒/无环放行。

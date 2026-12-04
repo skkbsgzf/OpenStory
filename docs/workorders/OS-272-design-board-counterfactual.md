@@ -59,3 +59,9 @@
 
 **新增能力/端点**：`fact.design@1`（4 个纯函数：plannedChapterOf/buildPlannedEntry/seedPlannedDebt/movePlannedDebt）、`factDesignWrite`（宿主写白名单；契约端点 149→150，宿主自有 87→88）。MCP 工具数不变（72→72）。
 **附带同步**：OS-200 及以前 50 张工单已归档至 `docs/workorders/archive/`，后续不再纳入验收扫描。
+
+## 返工记录（2026-12-04 验收报告 §3-① 投影污染）
+
+**问题**：`factDesignWrite` 的条目过滤写成 `A || B === bookId`（优先级 bug：任何有 bookId 的条目都命中），且 `list()` 附的四个读投影键未剥，浅拷贝写进真源。
+**修复**：handler 改用 `fact.domain.scopedCleanEntries(listed.entries, bookId)`；服务层 `seedPlannedDebt`/`movePlannedDebt` 也内嵌同一防线（防绕过 handler 直调）；`next` 构造用 `stripReadProjection`。共用防线落在 `src/modules/fact/fact/domain/readProjection.js`。
+**覆盖**：新增 `test/os272CrossBookGuard.test.mjs` 5 例——投影剥离、优先级回归、种债/拖拽双路径、真实落盘双书库端到端、OS-266 后端环闸。全绿。

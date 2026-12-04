@@ -8,6 +8,7 @@
 |---|---|---|---|
 | `openstory_deduce_present` | `root` | 出局面卡与候选拍包；`bookId/pov/seed` 可选 | create；`reset:true` 时 restore |
 | `openstory_deduce_settle` | `root` | 结算候选或导演动作；传 `action` 与 `candidateId`，`bookId/note` 可选 | create |
+| `openstory_deduce_draft` | `root,candidateId` | 把戏剧✦候选渲染成成书叙述体正文，落一张 Agent 待确认卡——**不直接写正文**，采纳由作者在 Agent 栏走快照闸；`bookId/sessionId/pov/file/agentSessionId` 可选 | create |
 | `openstory_enrich_run` | `root,bookId` | 启动全量语义富化，立即返回 `jobId`；需模型运行时 | create |
 | `openstory_enrich_status` | `jobId` | 轮询富化任务状态 | read |
 | `openstory_enrich_graph` | `root,bookId` | 读富化产出的实体、关系与因果等 wiki 图谱 | read |

@@ -513,7 +513,7 @@ export function createStorySourceController(scope) {
       render()
     },
 
-    /** 手连边第二步：前端成环预检（cgDetectCausalCycles，与后端写协议双保险）→ 写通道落账。 */
+    /** 手连边第二步：前端成环预检（cgDetectCausalCycles，与后端 guardCausalCycles 双保险）→ 写通道落账。 */
     attemptLink(fromId, toId) {
       const fv = state.factView
       const cgv = causalViews()
@@ -606,7 +606,8 @@ export function createStorySourceController(scope) {
     },
 
     /** 写通道：整书条目读全 → 目标事件的 causes 追加来源引用 → /api/fact/entries/import
-     *  （writeFactFile 单实现：原子写＋.history 备份＋operationId 幂等＋recordChange 日志）。 */
+     *  （writeFactFile 单实现：原子写＋operationId 幂等＋recordChange 留痕；可逆性由 changelog 兜底，
+     *  本通道无 .history 备份——OS-267/272 的 increment/design 写通道才有 .history）。 */
     async writeCauseEdge(fromNode, toNode) {
       const fv = state.factView
       const cg = causalState(fv)

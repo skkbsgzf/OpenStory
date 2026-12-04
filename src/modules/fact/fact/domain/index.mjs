@@ -14,3 +14,7 @@ export * from './validity.js'
 export * from './schema.js'
 export * from './perspective.js'
 export * from './hypothesis.js'
+// OS-267/272 整书替换写通道共用防线：剥读投影＋按书过滤。
+export * from './readProjection.js'
+// OS-266 返工：整书替换写通道的后端成环闸。
+export * from './causalGuard.js'

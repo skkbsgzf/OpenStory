@@ -175,7 +175,12 @@ export async function factIncrementAdopt(ctx) {
   }
   const resolved = await resolveFactCapability(root, 'fact.store')
   if (!resolved.ok) return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, resolved.message, resolved.details)
-  const existing = resolved.capability.createFactFileStore({ root }).list({}).entries || []
+  // OS-267 返工：list() 返回全库所有书的条目＋四个读投影键。采纳卡只写目标书，
+  // 必须按 card.bookId 过滤并剥投影，否则多书库会把其余书条目整份复制进本书 json（真源污染）。
+  const domain = (await resolveFactCapability(root, 'fact.domain')).capability
+  const existing = domain.scopedCleanEntries(
+    resolved.capability.createFactFileStore({ root }).list({}).entries || [], card.bookId
+  )
   const merged = [...existing]
   for (const entry of selected) {
     const { bookId: _b, bookName: _bn, sourceFile: _sf, revision: _rev, operationTag: _tag, ...clean } = entry

@@ -11,6 +11,7 @@
 import { stableEntryId } from './domain/stableId.js'
 import { validateFactEntry } from './domain/schema.js'
 import { FACT_SCHEMA } from './domain/vocabulary.js'
+import { scopedCleanEntries, stripReadProjection } from './domain/readProjection.js'
 import { writeFactEntries } from './importWrite.mjs'
 
 const str = (v) => String(v ?? '').trim()
@@ -70,7 +71,9 @@ export function seedPlannedDebt({ root, bookId, entries, name, chapter, definiti
   if (list.some((item) => str(item?.id) === entry.id)) {
     return { ok: false, code: 'DUPLICATE_ENTRY', message: '同一章已有同名的计划伏笔' }
   }
-  return write({ root, bookId, entries: [...list.map((item) => ({ ...item })), entry], operationId: str(operationId) || undefined })
+  // 防线在服务层也落一份：即便调用方绕过 handler 直接传 list() 结果，也不会把读投影写进真源。
+  const clean = scopedCleanEntries(list, bookId)
+  return write({ root, bookId, entries: [...clean, entry], operationId: str(operationId) || undefined })
 }
 
 /**
@@ -92,13 +95,16 @@ export function movePlannedDebt({ root, bookId, entries, entryId, chapter, writt
   if (chapter <= written) {
     return { ok: false, code: 'ALREADY_WRITTEN', message: `第 ${chapter} 章属于已写区（前沿＝第 ${written} 章），计划事件不能拖进已写区` }
   }
-  const next = { ...found, plannedAt: { chapter }, seededAt: { chapter } }
+  const next = { ...stripReadProjection(found), plannedAt: { chapter }, seededAt: { chapter } }
   if (isPlain(found.provenance)) {
     // 挂载章是唯一位置语义：旧 chapter 必须摘掉，否则 plannedChapterOf 取最小值会读回旧章。
     next.provenance = { ...found.provenance, chapters: [chapter] }
   }
   const checked = validateFactEntry(next)
   if (!checked.ok) return { ok: false, code: 'VALIDATION_FAILED', message: '改挂载章后的条目信封校验没过', errors: checked.errors }
-  const entriesOut = list.map((item) => (item === found ? next : { ...item }))
-  return write({ root, bookId, entries: entriesOut, operationId: str(operationId) || undefined })
+  const clean = scopedCleanEntries(list, bookId)
+  const atClean = clean.findIndex((item) => str(item?.id) === id)
+  if (atClean < 0) return { ok: false, code: 'NOT_FOUND', message: '按书过滤后找不到这条计划伏笔' }
+  clean[atClean] = next
+  return write({ root, bookId, entries: clean, operationId: str(operationId) || undefined })
 }

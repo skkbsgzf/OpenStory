@@ -190,7 +190,7 @@ const tools = [
   {
     name: 'openstory_compose',
     title: '备课包',
-    description: '写第 N 章前的有界上下文（OS-265 备课包 v1）：大纲格（正文/大纲/part-NN.md 的「## 第N章」节，全量）＋世界书格（≤8 条；view=writer 缺省只到第 N 章防剧透，author 全知）＋前情格（1..N−1 章摘要 ≤2000 字，缺 enrich 时用 fact 事件标题兜底并标 recap.degraded=no-enrich；有 wiki 但 N 前无摘要标 no-summary）。纯投影只读不写盘；超预算裁剪不报错但记 clipped[]。库内多于一本事实书时必须用 bookId 指定。写章前先调它，不要拿整库上下文自己拼。',
+    description: '写第 N 章前的有界上下文（OS-265 备课包 v1＋OS-270 知识格）：大纲格（正文/大纲/part-NN.md 的「## 第N章」节，全量；OS-272 起附 plannedDebts[] 列挂本章的计划伏笔）＋世界书格（≤8 条；view=writer 缺省只到第 N 章防剧透，author 全知）＋前情格（1..N−1 章摘要 ≤2000 字，缺 enrich 时用 fact 事件标题兜底并标 recap.degraded=no-enrich；有 wiki 但 N 前无摘要标 no-summary）＋知识格（OS-270：本地词面抽 2 问经 ask 管线检索的答案与引用，按「章 hash＋问题」缓存；无知识库时如实空态）。纯投影只读不写盘；超预算裁剪先砍考据段、记 clipped[]。库内多于一本事实书时必须用 bookId 指定。写章前先调它，不要拿整库上下文自己拼。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -480,6 +480,33 @@ const tools = [
       const root = requireRoot(args)
       const payload = await daemon('/api/deduce/settle', { method: 'POST', body: cleanBody(args) })
       return payload
+    }
+  },
+  {
+    name: 'openstory_deduce_draft',
+    title: '推演·✦草稿渲染',
+    // OS-268 草稿通道的 MCP 入口（验收报告 §5.4 缺口）：编排完候选后，MCP agent 也能走到
+    // 「成书叙述体」渲染器——渲染只产 Agent 待确认卡，不直接写正文；入卷闸保留作者侧
+    // （在 Agent 栏点采纳，走快照闸），不违反「MCP 不写正文」纪律。
+    description: '把一条已采纳的「戏剧✦」候选渲染成成书叙述体正文（DEDUCE_DRAFT_SYSTEM_PROMPT，每拍 300–500 字），落一张 Agent 待确认卡——**不直接写正文**，采纳由作者在 Agent 栏点卡走快照闸。只有戏剧✦候选有草稿；必然/命运候选直接结算即可。模型不可用＝AGENT_UPSTREAM_ERROR，不建空卡、不伪造正文。file 缺省＝正文目录最后一章；草稿前先 openstory_deduce_present 拿本拍候选 id。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        bookId: { type: 'string', description: '故事源 bookId（缺省主 book）' },
+        sessionId: { type: 'string', description: '推演会话 id（缺省当前会话）' },
+        candidateId: { type: 'string', description: '本拍候选 id（从 openstory_deduce_present 的 candidates 取）' },
+        pov: { type: 'string', description: '视角角色（可选）' },
+        file: { type: 'string', description: '目标正文文件（可选，缺省最后一章）' },
+        agentSessionId: { type: 'string', description: '草稿落入的 Agent 会话 id（可选，缺省建「推演草稿」会话）' }
+      },
+      required: ['root', 'candidateId'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      if (!args.candidateId) throw invalidArgs('candidateId')
+      return await daemon('/api/deduce/draft', { method: 'POST', body: cleanBody(args) })
     }
   },
   {

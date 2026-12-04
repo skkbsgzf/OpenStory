@@ -72,3 +72,9 @@
   capability 激活快照、governance 无库摘要）。数字锚按定向复验后的 1247 例／1244 过／3 跳过回写。
 - **限制**：MCP 工具 `openstory_fact_write` 的 preview 带显式 extraction 已由端点级覆盖；
   真模型路径走 providerTasks job（显式 env），未配置 provider 时类型化报错，本库未做真实 LLM 抽取回归。
+
+## 返工记录（2026-12-04 验收报告 §3-② 跨书污染）
+
+**问题**：`factIncrementAdopt` 的 `existing = store.list({}).entries` 未按 `card.bookId` 过滤，多书库中采纳一张卡会把其余书全部条目整份复制写进本书 json（单书夹具掩盖）。
+**修复**：`src/api/handlers/factIncrement.mjs` 改用 `fact.domain.scopedCleanEntries(existing, card.bookId)`——先按 sourceFile/bookId/provenance.book_id 三口径过滤，再剥 `bookId/bookName/sourceFile/revision` 四个读投影键（新增共用防线 `src/modules/fact/fact/domain/readProjection.js`，OS-267/272 共用）。
+**覆盖**：新增 `test/os267AdoptCrossBook.test.mjs`——真实 handler ＋ 真实 `writeFactIncrement` ＋ 双书库夹具，断言甲书采纳卡后乙书条目不混入、乙书真源不改、读投影不落盘。全绿。

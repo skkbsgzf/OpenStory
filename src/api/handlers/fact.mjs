@@ -380,12 +380,11 @@ export async function factDesignWrite(ctx) {
   if (!factStore) return null
   const listed = factStore.createFactFileStore({ root }).list({})
   if (!listed?.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, listed?.error?.message ?? '故事源条目读不了')
-  // 整书条目限定本书（投影 sourceFile 或 bookId 两种口径，与 factEntriesGet 一致）。
-  const entries = (listed.entries ?? []).filter((entry) => {
-    const file = text(entry?.sourceFile)
-    if (file) return basename(file).replace(/\.json$/u, '') === bookId
-    return text(entry?.bookId) || text(entry?.provenance?.book_id) === bookId
-  })
+  // OS-272 返工：整书替换前必须按书过滤＋剥四个读投影键（bookId/bookName/sourceFile/revision）。
+  // 原实现的 `A || B === bookId` 优先级 bug 让任何有 bookId 的条目都命中——多书库必跨书污染。
+  const domain = await factCapabilityOrError(res, root, 'fact.domain')
+  if (!domain) return null
+  const entries = domain.scopedCleanEntries(listed.entries ?? [], bookId)
   const operationId = text(request.operationId).trim()
     || `design-${op}-${bookId}-${Date.now().toString(36)}`
 
@@ -590,6 +589,18 @@ export async function factEntriesImport(ctx) {
   if (!factStore) return null
   const factWrite = await factCapabilityOrError(res, authorized.root, 'fact.write')
   if (!factWrite) return null
+  // OS-266 返工：后端成环闸（与前端 cgDetectCausalCycles 同算法）。写前从 entries 的
+  // causes 引用构造边集，环则拒绝——前端预检只是体验，这里是真源的第二道防线。
+  if (Array.isArray(request.entries)) {
+    const domain = await factCapabilityOrError(res, authorized.root, 'fact.domain')
+    if (!domain) return null
+    const deduce = await resolveDeduceCapability(authorized.root)
+    if (!deduce.ok) return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, deduce.message, deduce.details)
+    const guard = domain.guardCausalCycles(request.entries, deduce.capability.detectCausalCycles)
+    if (!guard.ok) {
+      return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '手连边会形成因果环，已拒绝写入', { cycles: guard.cycles })
+    }
+  }
   const result = await factWrite.writeFactEntries({
     root: authorized.root,
     factStore,

@@ -343,10 +343,10 @@ const DOMAIN_EXPORTS = [
   'FACT_SOURCE', 'KNOWLEDGE_KINDS', 'NOVELTY_TAGS', 'OTHER_SLOT', 'PLOT_EVENT_TRACKS',
   'PROVENANCE_MODES', 'RHYTHM_WINDOW_DEFAULTS', 'STATUS_TRANSITIONS', 'STRUCTURE_TEMPLATE_KINDS',
   'WORLDVIEW_SLOTS', 'WORLDVIEW_SLOT_NAMES',
-  'canTransitionStatus', 'checkPerspective', 'createRhythmSpec', 'instantiateStructureTemplate',
+  'canTransitionStatus', 'causesEdgesOf', 'checkPerspective', 'createRhythmSpec', 'entryBelongsToBook', 'guardCausalCycles', 'instantiateStructureTemplate',
   'intersectValidity', 'isActiveAt', 'isOrderedSlot', 'isWorldviewEntry', 'knowledgeReferencesOf',
-  'normalizeKnowledgeLedger', 'normalizeSpan', 'resolveHypothesisEntry', 'sha1Hex', 'slotForCategory', 'spansOverlap',
-  'stableEntryId', 'transitionEntryStatus', 'validateFactEntry', 'validateStatusTransition',
+  'normalizeKnowledgeLedger', 'normalizeSpan', 'resolveHypothesisEntry', 'scopedCleanEntries', 'sha1Hex', 'slotForCategory', 'spansOverlap',
+  'stableEntryId', 'stripReadProjection', 'transitionEntryStatus', 'validateFactEntry', 'validateStatusTransition',
   'validateValidityShape', 'validityBounds', 'validityFromSpan'
 ]
 // OS-272：FACT_LAYERS.plot.optional 增 planned/plannedAt（独立键，不改 status 枚举），金样哈希随之更新。

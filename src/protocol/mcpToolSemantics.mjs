@@ -73,6 +73,8 @@ export const MCP_TOOL_SEMANTICS = Object.freeze({
     parameterEffects: Object.freeze({ reset: 'reset' })
   }),
   openstory_deduce_settle: write(),
+  // OS-268 草稿：建 Agent 待确认卡（不写正文、不入卷），入卷闸仍在作者侧点卡。
+  openstory_deduce_draft: create(),
   openstory_enrich_run: write(),
   openstory_enrich_status: read,
   openstory_enrich_graph: read,

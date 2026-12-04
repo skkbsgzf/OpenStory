@@ -52,7 +52,7 @@
 | 工具 | 必填参数 | 用途 | 确认 |
 |---|---|---|---|
 | `openstory_deduce_present` | `root,bookId` | 出下一拍候选；`seed/pov` 可选；`reset:true` 清盘 | create；reset→restore |
-| `openstory_deduce_settle` | `root,bookId,action` | 结算候选；`sessionId` 可选 | create |
+| `openstory_deduce_settle`, `openstory_deduce_draft` | `root,bookId,action` | 结算候选；`sessionId` 可选 | create |
 | `openstory_enrich_run` | `root,bookId` | 启动六窗语义富化，返回 jobId；需模型 | create |
 | `openstory_enrich_status` | `jobId` | 轮询富化任务 | read |
 | `openstory_enrich_graph` | `root,bookId` | 读因果图等派生结果 | read |
