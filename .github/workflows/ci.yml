@@ -114,6 +114,17 @@ jobs:
             grep -hE '^[[:space:]]*(AssertionError|Error|TypeError|ReferenceError|error:)' *.log 2>/dev/null | head -n 20
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # ③ 失败日志尾部进 job summary：注解有条数上限，完整上下文（含断言原文）在这里看。
+          {
+            for log in $LOGS; do
+              [ -f "$log" ] || continue
+              grep -qE '^✗ |^✖ |^not ok ' "$log" || continue
+              echo "### 失败日志尾部：${log}"
+              echo '```'
+              tail -n 120 "$log"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
           exit 0
 
       - name: Upload gate logs

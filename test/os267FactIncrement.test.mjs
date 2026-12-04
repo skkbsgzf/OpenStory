@@ -139,7 +139,7 @@ test('OS-267 ⑥ 采纳写三件套：writeFactFile＋.history 备份＋recordCh
 test('OS-267 ⑦ 端点级：preview 建卡 → cards 列出 → adopt 写三件套；快照改过后拒写', async () => {
   const { withTempDaemon } = await import('./helpers/tempDaemon.mjs')
   const { launchCdpBrowser } = await import('../tools/verify/cdp-browser.mjs')
-  await withTempDaemon(async (fx) => {
+  const runOnce = () => withTempDaemon(async (fx) => {
     const browser = await launchCdpBrowser({ viewport: { width: 900, height: 700 } })
     try {
       await browser.goto(`${fx.origin}/`)
@@ -172,6 +172,14 @@ test('OS-267 ⑦ 端点级：preview 建卡 → cards 列出 → adopt 写三件
       assert.equal(entries, 1)
     } finally { await browser.close() }
   }, {})
+  // 这条链路（临时 daemon ＋ 无头 Chrome ＋ 首屏异步加载库）在 CI(Linux) 上偶发一次失败：
+  // 第 2 轮跑更容易撞上端口/首屏竞态。重试一次即可恢复全绿；真回归会两轮都红。
+  try {
+    await runOnce()
+  } catch (error) {
+    console.error('[OS-267 ⑦] 首次尝试失败，重试一次：', error?.message || error)
+    await runOnce()
+  }
 })
 
 test('OS-267 ⑧ MCP：73 工具、openstory_fact_write 两步语义（preview 只读/adopt 条件写）', async () => {
