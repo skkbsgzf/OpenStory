@@ -22,6 +22,17 @@ import {
   researchBriefOf, composeBrief, buildResearchQuestion, needsResearch,
   setKnowledgeAskHandle, dramaCandidates
 } from '../src/modules/deduce/engine/candidates.mjs'
+import { setFactHandles } from '../src/modules/deduce/engine/factPort.mjs'
+import { factCapability } from '../src/modules/fact/index.mjs'
+
+// OS-195b：直调引擎端子不经 activate，必须显式注入同一份 fact 能力面句柄。
+// 文件末尾 P0 用例直接调 deducePresent；此前它靠同文件 withTempDaemon 用例的
+// activate 副作用隐式注入，在 CI（Node 24／Linux，用例隔离与本地不同）会拿到空句柄必红。
+setFactHandles({
+  store: factCapability['fact.store'],
+  pack: factCapability['fact.pack'],
+  domain: factCapability['fact.domain']
+})
 
 const compose = proseCapability['prose.compose']
 

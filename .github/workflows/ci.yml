@@ -83,7 +83,8 @@ jobs:
         run: |
           set +e
           cd "${RUNNER_TEMP:-/tmp}/openstory-ci" 2>/dev/null || exit 0
-          # 只发失败项：✗ 行＋紧随其后的明细（· 行）；不要通过项的证据行（否则噪音淹没真因）。
+          # 只发失败项：✗/not ok 行＋紧随其后的错误原文（AssertionError/error: 等）＋明细（· 行）。
+          # 只报用例名会把真因埋在日志里，故把断言消息一并当注解发出来。
           for log in test-round-1.log test-round-2.log acceptance.log arch-check.log e2e.log; do
             [ -f "$log" ] || continue
             while IFS= read -r line; do
@@ -91,13 +92,24 @@ jobs:
               safe="${line//'%'/'%25'}"
               safe="${safe//$'\r'/}"
               echo "::error title=${log}::${safe}"
-            done < <(grep -E '^✗ |^✖ |^ +· |# SKIP' "$log" | awk '/^✗|^✖/{p=1; print; n=0; next} /^ +· /{if(p && n<5){print; n++}; next} /^# SKIP/{print}' | head -n 40)
+            done < <(awk '
+              /^✖ |^✗ |^not ok /{p=1; n=0; print; next}
+              p && n<6 {
+                if ($0 ~ /^[[:space:]]*at /) next
+                if ($0 ~ /^[[:space:]]*(---|\.\.\.|duration_ms:|type:|location:|failureType:|stack:|\.\.\.)$/) next
+                if ($0 ~ /^[[:space:]]*$/) {p=0; n=6; next}
+                print; n++
+              }
+              /^ +· /{print}
+              /^# SKIP/{print}
+            ' "$log" | head -n 40)
           done
           {
             echo "### 失败摘要（$GITHUB_SHA）"
             echo '```'
             grep -hE '^ℹ (tests|pass|fail|skipped)|^验收门禁|^=== 汇总 ===|^[0-9]+/[0-9]+ 通过' *.log 2>/dev/null | head -n 10
-            grep -hE '^✗ |^ +· |^✖ |# SKIP' *.log 2>/dev/null | head -n 30
+            grep -hE '^✖ |^✗ |^ +· |# SKIP' *.log 2>/dev/null | head -n 20
+            grep -hE '^[[:space:]]*(AssertionError|Error|TypeError|ReferenceError|error:)' *.log 2>/dev/null | head -n 20
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit 0
