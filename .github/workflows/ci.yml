@@ -93,14 +93,10 @@ jobs:
               safe="${safe//$'\r'/}"
               echo "::error title=${log}::${safe}"
             done < <(awk '
-              /^✖ |^✗ |^not ok /{p=1; n=0; print; next}
-              p && n<12 {
-                if ($0 ~ /^[[:space:]]*(---|\.\.\.|duration_ms:|type:|location:|failureType:|stack:|\.\.\.)$/) next
-                if ($0 ~ /^[[:space:]]*$/) {p=0; n=12; next}
-                print; n++
-              }
-              /^ +· /{print}
-              /^# SKIP/{print}
+              /^✖ |^✗ |^not ok |^test at /{frames = 0; print; next}
+              /^[[:space:]]+[A-Za-z]*Error(:| \[)/{print; next}
+              /^[[:space:]]+at /{ if (frames++ < 12) print; next }
+              /^ +· /{print; next}
             ' "$log" | head -n 40)
           done
           {
