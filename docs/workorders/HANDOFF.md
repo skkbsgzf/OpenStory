@@ -1,5 +1,7 @@
 # 工单交接说明（给 workbuddy / 后续执行者）
 
+> **归档口径（2026-12-04）**：OS-200 及更早的 50 张工单（均已交付／已实施）迁入 [`archive/`](archive/)，后续不再纳入验收扫描与状态回写；根目录只留 OS-201 起的在役工单。
+
 > **当前状态看 [`BOARD.md`](BOARD.md) 顶部「当前快照」（2026-12-02，`main@1c2a15c`）**：测试 1132 例、端点 141、MCP 68 工具、`app.js` 9,996 行、模块 21。**下一批是 OS-263～277「质量三面＋备课包＋剧情因果图」**，计划已定稿待派：[`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md)（§一决策记录、§三每单允许改动范围、§四任务与细扣点）。作者 2026-12-02 口径：**「我给诉求，你来决策……往上迭代创作能力，工程细节我不 care」「不必额外安排验证」**——执行者遇到计划「细扣点」里的问题自己定，不回问作者。下面 2026-11-26 及更早的交接段落是历史记录，数字不代表现状。
 >
 > **第五批已收口（2026-11-26）**：作者要求「每个页面需要有对应的前端可视测试，以及后端必要功能的测试」，由监督线独立完成 OS-206～210。真实 Chromium 34/34（47 viewport／34 截图）、22 个页面 API、41 个模块端点停用恢复、MCP 24 工具隔离链路全绿；隔离 E2E 水浒 10/10＋新建 13/13。全量 930 例／928 过／2 跳过／0 挂、门禁 29/0/0、端点 108、`app.js` 10,044。五张实施提交 `963d4a8`→`cc2ea1e` 未 push；CI 双 job 结构已本地验，远端待 push 后执行。总验收见 [`batch5-final-acceptance.md`](batch5-final-acceptance.md)。
@@ -64,7 +66,7 @@ node .zcode/os-batch-runner.mjs \
 { "batches": [ {
   "id": "OS-161",
   "title": "OS-161：<提交标题>",
-  "ticket": "D:/OpenStory/docs/workorders/OS-161-modules-habits-source-artifacts.md",
+  "ticket": "D:/OpenStory/docs/workorders/archive/OS-161-modules-habits-source-artifacts.md",
   "allow": ["src/**", "public/**", "test/**", "tools/acceptance/**", "docs/**", "ARCHITECTURE.md", "AGENTS.md"],
   "mustPass": ["test/tabRegistry.test.mjs"]
 } ] }

@@ -6,7 +6,7 @@
 | 依赖 | OS-201（治理台，`0952c8e`）、OS-204（`b2083d4`） |
 | 允许改动 | `public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md` |
 | 风险 | 低——一处状态传递；不新增端点、不动后端 |
-| 状态 | 待派 |
+| 状态 | 已交付（2026-11-26，待作者验收） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

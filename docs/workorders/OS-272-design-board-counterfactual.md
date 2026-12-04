@@ -6,7 +6,7 @@
 | 依赖 | **OS-266（已交付：因果图泳道视图「浏览」模式）、OS-268（已交付，返工中：筛除留痕三档＋`characterDelta`）**；派工须等 268 提交 |
 | 允许改动范围 | `src/modules/fact/**`、`src/modules/deduce/engine/**`、`src/modules/prose/compose.mjs`（大纲格显示计划债）、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`public/views/**`；默认附带面见计划 §三 |
 | 风险 | **中高（种债是写路径）** |
-| 状态 | 待派工（268 提交后） |
+| 状态 | 已交付（2026-12-04 全量门禁绿，待作者验收） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-272」、§一 决策 19、§三 工单表 |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）
@@ -43,3 +43,19 @@
 1. **唯一的写路径是种债与拖拽**，都走 fact 写通道三件套；反事实游览与知情视图是只读。
 2. **`planned` 是独立键不是状态迁移**：不改 `status` 既有枚举与状态机；已 resolved 的条目不可回退成 planned。
 3. **已写事件不可拖**：以「写作前沿线」为界，已写区事件节点无拖拽把手；测试断言前端与后端双拒。
+
+## 验收记录（监督线 2026-12-04）
+
+**8 项验收点逐条结论**：
+
+1. **幽灵边下钻** — 通过。`cgGhostDetailHtml` 渲染三档中文名（world/pov/author）＋完整 text/reason/round，空数据走空态；`cgToolbarHtml` 命中 ghost 时用详情面板替换旧的截断串。专项 `test/os272Views.test.mjs` 11/11。
+2. **种债闭环** — 通过。`POST /api/fact/design/write`（op=seed）经 `seedPlannedDebt` 构造 planned hypothesis（独立键，不改 status 枚举），落 `/api/fact/entries/import` 三件套（writeFactFile＋.history＋recordChange）；`compose` 大纲格出 `outline.plannedDebts[]`。专项 `test/os272PlannedDebt.test.mjs` ＋ `test/os272DesignBoard.test.mjs` 覆盖。
+3. **planned 不进负债表** — 通过。`ledgerRowsFromGraph` 排 `node.planned !== true`；`factGraph` 的 `stats.danglingHypotheses` 与 `lintOverdueDangling` 同口径；`sceneContext.openHypotheses` 亦排 planned。
+4. **错位高亮** — 通过。`cgBuildLayout` 计算 reader 节点早于同名 POV 节点的错位（章/拍双向折算），节点加 `.reader-mismatch` 红框类；有/无错位夹具各一例。
+5. **拖拽纪律** — 通过。前端 designMode 下仅 planned 节点加 `draggable="true"` 与 ⋮⋮ 把手；后端 `movePlannedDebt` 双拒（非 planned／目标章≤writtenUpTo）；落点走同一写通道三件套。
+6. **弧光** — 通过。`deduceArcHtml` 折叠段显示 `characterDelta` 键值；空/null/无字段显示「无增量记录」。
+7. **硬门禁** — 通过。全量单测 **1309/1306/0/3**；验收 **33/0/0**；数字锚/arch-stats/arch-map 一致；隔离 E2E **13/13**；页面矩阵 **39/39**（含新增 `storysource-design-board` 形态页）＋报告校验。
+8. **纪律** — 通过。`planned` 是独立键（`vocabulary.js` 登记为 plot optional，schema 校验 planned 布尔且已 resolved 不可回退）；写路径唯一经 `fact.write`；幽灵/知情视图只读。
+
+**新增能力/端点**：`fact.design@1`（4 个纯函数：plannedChapterOf/buildPlannedEntry/seedPlannedDebt/movePlannedDebt）、`factDesignWrite`（宿主写白名单；契约端点 149→150，宿主自有 87→88）。MCP 工具数不变（72→72）。
+**附带同步**：OS-200 及以前 50 张工单已归档至 `docs/workorders/archive/`，后续不再纳入验收扫描。

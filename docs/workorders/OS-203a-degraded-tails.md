@@ -6,7 +6,7 @@
 | 依赖 | OS-203（`1077313`） |
 | 允许改动 | `public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md` |
 | 风险 | 中——两处渲染条件；不新增端点、不动后端 |
-| 状态 | 待派 |
+| 状态 | 已交付（2026-11-26，待作者验收） |
 
 通用规则见 [`COMMON_RULES.md`](COMMON_RULES.md)。
 

@@ -7,7 +7,7 @@
 | 依赖 | OS-201～203 |
 | 允许改动 | `src/api/contracts/system.mjs`、`src/api/handlers/system.mjs`、`src/host/daemon.mjs`（只为把 appVersion 传进 health 上下文；实现尽量放 handler）、`public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`docs/number-anchors.json` |
 | 风险 | 中——动设置页导航与套件货架的取数；`/api/health` 加一个字段 |
-| 状态 | 待派（等 OS-203 验收） |
+| 状态 | 已交付（2026-11-26，待作者验收） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

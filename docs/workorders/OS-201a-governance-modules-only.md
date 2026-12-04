@@ -6,7 +6,7 @@
 | 依赖 | OS-201（`527d0b6`）、OS-200（`0cfc25c`） |
 | 允许改动 | `public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md` |
 | 风险 | 中——只改投影到卡片的取数与一处渲染条件；不新增端点、不动后端 |
-| 状态 | 待派 |
+| 状态 | 已交付（2026-11-26，待作者验收） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

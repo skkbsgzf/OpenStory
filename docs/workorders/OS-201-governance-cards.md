@@ -7,7 +7,7 @@
 | 依赖 | OS-200（`/api/plugins` 的 `modules[]` 推导字段与 `toggleCheck`） |
 | 允许改动 | `public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`design-system/tokens.css` |
 | 风险 | 中高——替换设置页「模块」一节、动启停交互；`app.js` 只减不增。能力图不在本单（OS-202） |
-| 状态 | 待派（等 OS-200 验收） |
+| 状态 | 已交付（2026-11-26，经 OS-201a 返工后通过，待作者验收） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 
