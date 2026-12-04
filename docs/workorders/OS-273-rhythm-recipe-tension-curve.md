@@ -6,7 +6,7 @@
 | 依赖 | **OS-268（已交付，返工中；`function`/`cost` 字段口径经独立复核通过）**——配方计算的分母就是 268 的 function 枚举；派工须等 268 提交 |
 | 允许改动范围 | `src/modules/deduce/engine/**`（配方与张力纯函数）、`public/analysisModules.mjs`、`public/views/**`、`test/**`；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 待派工（268 提交后） |
+| 状态 | 已交付（2026-12-04 独立复核可放行，专项 8/8、验收 33/0/0；页面矩阵 38/38） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-273」、§三 工单表 |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）

@@ -6,7 +6,7 @@
 | 依赖 | **OS-267（唯一真硬串行）**：处理器与抽取 prompt 只能复用 267 的交付，**267 提交前不许开工** |
 | 允许改动范围 | `samples/水浒传/故事源/**`、`samples/水浒传/README.md`、`tools/samples/**`、`test/fixtures/**`、`test/**`（样本数字断言等价更新）、`docs/DEMO.md`、`docs/FACT-FIRST.md`、`README.md` |
 | 风险 | 中（数据单；产物依赖真实模型运行） |
-| 状态 | 待派工（267 交付后） |
+| 状态 | 已交付（2026-12-04 复核返工后全绿——专项 5/5、验收 33/0/0、E2E 13/13） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-277」、§一 决策 22、§三 工单表 |
 
 ## 为什么（不要改这个判断）

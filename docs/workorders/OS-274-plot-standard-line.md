@@ -6,7 +6,7 @@
 | 依赖 | **OS-268（已交付，返工中；`function`/`cost` 字段口径经独立复核通过）、OS-266（已交付：`GET /api/fact/graph`，响应已预留 `metrics: null` 占位）**；OS-271 仅「lint 同源」可选、非遗写门槛 |
 | 允许改动范围 | `src/modules/deduce/engine/**`（度量纯函数）、`public/analysisModules.mjs`（剧情体检卡）、`public/views/**`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`（`fact_graph` 响应填 `metrics` 字段）；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 待派工（268 提交后） |
+| 状态 | 已交付（2026-12-04 独立复核 8/8 pass，验收 33/0/0、E2E 13/13） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-274」、§一 决策 17、§三 工单表、§七「剧情标准线只判坏」 |
 
 ## 定位（作者口径，决定本单的一切取舍）

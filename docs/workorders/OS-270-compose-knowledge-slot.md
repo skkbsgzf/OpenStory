@@ -6,7 +6,7 @@
 | 依赖 | OS-264（已交付：`askKnowledge` 问答管线）、OS-265（已交付：备课包三格）、OS-268（**仅推演 ✦ 知识注入小节碰 `candidates.mjs`——268 已交付待提交，本单派工必须在 268 提交之后**；知识格小节不受此限） |
 | 允许改动范围 | `src/modules/prose/**`（compose 知识格）、`src/modules/deduce/engine/candidates.mjs`（考据段）、`src/modules/knowledge-base/**`（只动 ask 服务的输入适配，不动检索核心）、`public/views/**`（如有展示面）、`test/**`；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 待派工（268 提交后） |
+| 状态 | 已交付（2026-12-04 复核返工后复验全绿——专项 10/10、验收 33/0/0，待作者验收） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-270」、§一 隐藏缺口 2、§三 工单表 |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）

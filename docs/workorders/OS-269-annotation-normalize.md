@@ -6,7 +6,7 @@
 | 依赖 | OS-265（已交付） |
 | 允许改动范围 | **新增** `src/protocol/analysisAnnotation.mjs`；`src/protocol/README.md`（登记）、`src/api/handlers/system.mjs`（三个分析 handler）、`src/api/contracts/system.mjs`、`public/views/analysisHub.mjs`、`public/app.js`（只减不增）、`public/analysisModules.mjs`、`public/views/analysisViews.mjs`（如需）；默认附带面见计划 §三 |
 | 风险 | 中（改前端主路径＋宿主 handler） |
-| 状态 | 施工完成（待监督线验收） |
+| 状态 | 已交付（2026-12-04 监督线验收 7 项全通过，待作者验收） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-269」；设计原文 [`OS-261-analysis-modules-design.md`](OS-261-analysis-modules-design.md) §四／§九／§十 |
 
 ## 立项前的关键决策（监督线 2026-12-03 定，不要再改）

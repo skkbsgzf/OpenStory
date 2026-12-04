@@ -6,7 +6,7 @@
 | 依赖 | **OS-263（已交付：`resolveHypothesisEntry` 唯一收束函数）、OS-276（已交付：readerCognition 读侧；276 只是文件冲突规避，非遗写门槛）**——两依赖均已满足 |
 | 允许改动范围 | `src/modules/fact/**`、`src/modules/chapters/**`、`src/api/contracts/fact.mjs`、`src/api/contracts/chapters.mjs`、`src/api/handlers/fact.mjs`、`src/api/handlers/chapters.mjs`、`src/host/mcp.mjs`（仅加 `openstory_fact_write`，71→72）、`src/protocol/mcpToolSemantics.mjs`、`public/views/**`、`AGENTS.md`（落盘表补一行）、`docs/mcp/**`、`docs/DEMO.md`、`test/mcp.test.mjs`（工具数）；默认附带面见计划 §三 |
 | 风险 | **高（fact 写路径）** |
-| 状态 | 施工中（2026-12-04 监督线接手） |
+| 状态 | 已交付（2026-12-04 监督线复核＋硬门禁全绿，待作者验收） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-267」、§一 决策 18-③／19／22-③ |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）
