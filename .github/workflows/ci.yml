@@ -83,27 +83,34 @@ jobs:
         run: |
           set +e
           cd "${RUNNER_TEMP:-/tmp}/openstory-ci" 2>/dev/null || exit 0
-          # 只发失败项：✗/not ok 行＋紧随其后的错误原文（AssertionError/error: 等）＋明细（· 行）。
-          # 只报用例名会把真因埋在日志里，故把断言消息一并当注解发出来。
-          for log in test-round-1.log test-round-2.log acceptance.log arch-check.log e2e.log; do
+          emit() {
+            local line="$1"; local title="$2"
+            [ -n "$line" ] || return 0
+            line="${line//'%'/'%25'}"; line="${line//$'\r'/}"
+            echo "::error title=${title}::${line}"
+          }
+          LOGS="test-round-1.log test-round-2.log acceptance.log arch-check.log e2e.log"
+          # ① 失败标记行优先：注解有条数上限，先保证「哪个用例/哪条检查挂了」一定可见。
+          for log in $LOGS; do
             [ -f "$log" ] || continue
-            while IFS= read -r line; do
-              [ -n "$line" ] || continue
-              safe="${line//'%'/'%25'}"
-              safe="${safe//$'\r'/}"
-              echo "::error title=${log}::${safe}"
-            done < <(awk '
-              /^✖ |^✗ |^not ok |^test at /{frames = 0; print; next}
-              /^[[:space:]]*[A-Za-z]*Error(:| \[)/{print; next}
-              /^[[:space:]]+at /{ if (frames++ < 12) print; next }
-              /^ +· /{print; next}
-            ' "$log" | head -n 60)
+            while IFS= read -r line; do emit "$line" "$log"; done < <(grep -E '^✗ |^✖ |^not ok ' "$log" | head -n 8)
+          done
+          # ② 再补错误原文与堆栈帧（只取 ●/✗ 后的上下文，避免通过项的「· 证据」淹没真因）。
+          for log in $LOGS; do
+            [ -f "$log" ] || continue
+            while IFS= read -r line; do emit "$line" "$log"; done < <(awk '
+              /^✗ |^✖ |^not ok /{bad = 1; frames = 0; next}
+              /^✓ |^△ |^✔ |^ok /{bad = 0; next}
+              bad && /^[[:space:]]*· /{print; next}
+              bad && /^[[:space:]]*[A-Za-z]*Error(:| \[)/{print; next}
+              bad && /^[[:space:]]+at /{ if (frames++ < 10) print; next }
+            ' "$log" | head -n 16)
           done
           {
             echo "### 失败摘要（$GITHUB_SHA）"
             echo '```'
             grep -hE '^ℹ (tests|pass|fail|skipped)|^验收门禁|^=== 汇总 ===|^[0-9]+/[0-9]+ 通过' *.log 2>/dev/null | head -n 10
-            grep -hE '^✖ |^✗ |^ +· |# SKIP' *.log 2>/dev/null | head -n 20
+            grep -hE '^✖ |^✗ |^not ok |# SKIP' *.log 2>/dev/null | head -n 20
             grep -hE '^[[:space:]]*(AssertionError|Error|TypeError|ReferenceError|error:)' *.log 2>/dev/null | head -n 20
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
