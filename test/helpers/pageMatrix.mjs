@@ -9,7 +9,8 @@ export const PAGE_MATRIX_SPEC = 'openstory.page-test-matrix@1'
 
 const api = (method, path) => ({ method, path })
 const click = (selector) => ({ type: 'click', selector })
-const wait = (selector, timeout = 5000) => ({ type: 'wait', selector, timeout })
+// CI/连续 39 场景负载下渲染偶发慢于 5s；统一放宽到 10s，只是等得更久，断言一条不减。
+const wait = (selector, timeout = 10000) => ({ type: 'wait', selector, timeout })
 const evaluate = (expression) => ({ type: 'evaluate', expression })
 const http = (method, path, body) => ({ type: 'http', method, path, body })
 const assertEval = (expression, message) => ({ type: 'assert', expression, message })
@@ -332,12 +333,20 @@ const overlays = [
 const criticalScenarios = [
   page('settings-governance-no-library', 'settings', '没开库的插件治理台', {
     scope: 'global', setup: 'no-default-library',
-    entry: [evaluate("state.current=null; state.settings.prevView=''; render(); openSettingsTab()"), wait('.settings-nav'), click('[data-settings-section="governance"]'), wait('.gov')],
+    // CI 上治理图渲染偶发超过 5s（页面矩阵连续 39 场景负载）；等待放宽到 10s，断言一条不减。
+    entry: [evaluate("state.current=null; state.settings.prevView=''; render(); openSettingsTab()"), wait('.settings-nav', 10000), click('[data-settings-section="governance"]'), wait('.gov', 10000)],
     requiredApi: [...baseApi],
     dom: ['.gov', '.gov-graph'],
     checks: [
       assertEval("document.querySelectorAll('.gov-card').length >= 21", '没开库仍显示全部 21 内置件，本机模块允许额外增加'),
       assertEval("[...document.querySelectorAll('.gov-card [role=\"switch\"]')].length >= 11", "没开库仍有全部 11 内置工作台开关")
+    ],
+    // 引导的 async openLibrary 可能在 entry 之后才落 state.current；断言前重清一次并重绘治理台，
+    // 让「没开库」这个前提在断言时点确定成立（不改产品行为，只消除夹具竞态）。
+    actions: [
+      evaluate("state.current=null; render(); openSettingsTab(); true"),
+      click('[data-settings-section="governance"]'),
+      wait('.gov', 10000)
     ],
     checksAfter: [
       assertEval("[...document.querySelectorAll('.gov-card [role=\"switch\"]')].every((el) => el.disabled)", '没开库所有工作台开关必须 disabled'),

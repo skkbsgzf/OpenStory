@@ -114,11 +114,14 @@ export function runTestSummary(repo = REPO, env = process.env) {
     fail: counts.fail ?? 0,
     skipped: counts.skipped ?? 0
   }
+  // CI 里这是第三次跑全量：失败用例名必须带出来，否则 S2.8 只报「1 挂」无法定位。
+  const failures = [...stdout.matchAll(/^(?:not ok|✗|✖)\s+.*$/gmu)].map((match) => match[0]).slice(0, 10)
   return {
     ...summary,
     ok: status === 0 && summary.total > 0 && summary.fail === 0,
     command: 'node --test test/*.test.mjs',
-    ...(status === 0 ? {} : { exitCode: status, stderr: stderr.slice(0, 2000) })
+    ...(status === 0 && !failures.length ? {} : { exitCode: status, stderr: stderr.slice(0, 2000) }),
+    ...(failures.length ? { failures } : {})
   }
 }
 
@@ -251,7 +254,10 @@ export function auditAnchors(anchors, repo = REPO) {
   for (const item of documentAnchorChecks(anchors, repo)) {
     if (!item.found) issues.push(`${item.file} 缺当前${item.label}：${item.expected}`)
   }
-  if (!anchors.tests.ok) issues.push(`全量测试未全绿：${anchors.tests.total} 例 / ${anchors.tests.fail} 挂`)
+  if (!anchors.tests.ok) {
+    const names = anchors.tests.failures?.length ? `；失败用例：${anchors.tests.failures.join(' / ')}` : ''
+    issues.push(`全量测试未全绿：${anchors.tests.total} 例 / ${anchors.tests.fail} 挂${names}`)
+  }
   if (anchors.appJs.lines > APP_JS_MAX_LINES) {
     issues.push(`app.js ${anchors.appJs.lines} 行超过上限 ${APP_JS_MAX_LINES} 行`)
   }

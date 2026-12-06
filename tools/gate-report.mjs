@@ -39,7 +39,8 @@ export const LAYERS = Object.freeze({
     label: '全量单测',
     command: () => ({ file: process.execPath, args: ['--test', ...readdirSync(join(REPO, 'test')).filter((name) => name.endsWith('.test.mjs')).sort().map((name) => `test/${name}`)] }),
     parse: (text) => {
-      const get = (key) => Number(text.match(new RegExp(`^#\\s+${key}\\s+(\\d+)\\s*$`, 'mu'))?.[1] ?? NaN)
+      // Node 22 输出 `# tests`，Node 24（CI）输出 `ℹ tests`——两种都要认，否则汇总误报红。
+      const get = (key) => Number(text.match(new RegExp(`^(?:#|ℹ)\\s+${key}\\s+(\\d+)\\s*$`, 'mu'))?.[1] ?? NaN)
       const total = get('tests')
       return total > 0 && get('fail') === 0
         ? { total, pass: get('pass'), fail: 0, skipped: get('skipped') }

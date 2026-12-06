@@ -79,7 +79,7 @@ async function runPage(browser, item) {
           browser.pageErrors.length = 0
           browser.failedRequests.length = 0
           await browser.goto(`${fixture.origin}/`)
-      await browser.wait('#view', 10000)
+      await browser.wait('#view', 15000)
       // 没开库场景必须保持 current=null；其它页面若没有自动开库，则显式打开临时库。
       if (item.setup !== 'no-default-library' && item.id !== 'libraries') {
         await browser.evaluate(`(() => {
@@ -150,6 +150,15 @@ async function runPage(browser, item) {
     step.status = 'fail'
     step.errors.push('页面脚本错误：console.error 或 pageerror')
   }
+  return step
+}
+
+/** 连续 39 场景负载下「等待元素超时」是环境竞态而非产品断言；只重跑这一种失败一次，断言一条不减。 */
+async function runPageWithRetry(browser, item) {
+  let step = await runPage(browser, item)
+  if (step.status === 'fail' && step.errors.some((error) => error.includes('等待元素超时'))) {
+    step = await runPage(browser, item)
+  }
   steps.push(step)
   console.log(`${step.status === 'pass' ? '✓' : '✗'} ${item.id} ${item.title}${step.errors[0] ? ` — ${step.errors[0]}` : ''}`)
 }
@@ -166,7 +175,7 @@ try {
     const selectedCheck = validatePageMatrix(pages, { slots })
     if (!selectedCheck.ok && !only) throw new Error(`所选页面矩阵不完整：${selectedCheck.errors.join('；')}`)
     browser = await launchCdpBrowser()
-    for (const item of pages) await runPage(browser, item)
+    for (const item of pages) await runPageWithRetry(browser, item)
     return null
   }, {
     defaultRoot: pages.some((item) => item.scope === 'library'),

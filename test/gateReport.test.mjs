@@ -13,6 +13,7 @@ import { auditAnchors, runTestSummary } from '../tools/number-anchors.mjs'
 
 test('四层解析器从真实输出形状抽数字', () => {
   assert.deepEqual(LAYERS.unit.parse('# tests 1315\n# pass 1312\n# fail 0\n# skipped 3\n'), { total: 1315, pass: 1312, fail: 0, skipped: 3 })
+  assert.deepEqual(LAYERS.unit.parse('ℹ tests 1335\nℹ pass 1332\nℹ fail 0\nℹ skipped 3\n'), { total: 1335, pass: 1332, fail: 0, skipped: 3 })
   assert.deepEqual(LAYERS.accept.parse('验收门禁：33 过 / 0 挂 / 0 警（S0 布局）'), { total: 33, fail: 0, warn: 0 })
   assert.deepEqual(LAYERS.browser.parse('页面浏览器 smoke：39 过 / 0 挂 / 39 总；产物 x'), { total: 39, pass: 39, fail: 0 })
   assert.deepEqual(LAYERS.mcp.parse('{\n  "ok": true,\n  "tools": 73\n}'), { tools: 73, ok: true })
