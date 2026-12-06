@@ -127,6 +127,22 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit 0
 
+      # 机器汇总：数字从既有日志解析，不再人肉抄进工单；报告同时落 JSON 供 artifact。
+      # if: always() + exit 0：汇总步骤只读既有结果，不叠加新的失败状态。
+      - name: Summarize gates with gate:report
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          LOG_DIR="${RUNNER_TEMP:-/tmp}/openstory-ci"
+          echo '### 门禁机器汇总' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node tools/gate-report.mjs --from "$LOG_DIR" --layer unit,accept,arch,e2e,mcp --json "$LOG_DIR/gate-report.json" >> "$GITHUB_STEP_SUMMARY"
+          status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "gate-report exit=$status"
+          exit 0
+
       - name: Upload gate logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -194,6 +210,20 @@ jobs:
             grep -E '^页面浏览器 smoke|^✓ 页面报告|^✗ 页面报告' "$REPORT_DIR"/*.log 2>/dev/null
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+      - name: Summarize page matrix with gate:report
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          REPORT_DIR="${RUNNER_TEMP:-/tmp}/openstory-browser-smoke"
+          echo '### 页面矩阵机器汇总' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          node tools/gate-report.mjs --from "$REPORT_DIR" --layer browser --json "$REPORT_DIR/gate-report.json" >> "$GITHUB_STEP_SUMMARY"
+          status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "gate-report exit=$status"
           exit 0
 
       - name: Upload page report and screenshots

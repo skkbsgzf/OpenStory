@@ -70,7 +70,21 @@ export function collectStaticAnchors(repo = REPO) {
   }
 }
 
-export function runTestSummary(repo = REPO) {
+export function runTestSummary(repo = REPO, env = process.env) {
+  // OS-278：分层门禁里 unit 已跑过全量时，把机器摘要注入进来复用，避免同一提交连跑两遍。
+  // 注入值形状不对就 fail-open 回落真跑，绝不拿可疑数字当锚。
+  const injected = env.OPENSTORY_TEST_SUMMARY
+  if (injected) {
+    try {
+      const value = JSON.parse(injected)
+      if (Number.isInteger(value.total) && value.total > 0 && Number.isInteger(value.fail) && Number.isInteger(value.pass)) {
+        return {
+          total: value.total, pass: value.pass, fail: value.fail, skipped: Number(value.skipped) || 0,
+          ok: value.fail === 0, command: 'node --test test/*.test.mjs (reused)'
+        }
+      }
+    } catch { /* 注入坏值 → 回落真跑 */ }
+  }
   const files = readdirSync(join(repo, 'test'))
     .filter((name) => name.endsWith('.test.mjs'))
     .sort()
@@ -115,11 +129,11 @@ function countGateChecks(repo = REPO) {
   return ids.size
 }
 
-export function collectAnchors({ repo = REPO, runTests = true } = {}) {
+export function collectAnchors({ repo = REPO, runTests = true, env = process.env } = {}) {
   return {
     ...collectStaticAnchors(repo),
     gateCount: countGateChecks(repo),
-    tests: runTests ? runTestSummary(repo) : null
+    tests: runTests ? runTestSummary(repo, env) : null
   }
 }
 
@@ -188,10 +202,36 @@ export function documentAnchorChecks(anchors, repo = REPO) {
   })
 }
 
+/**
+ * 收尾解耦：数字锚是生成物，文档里的数字由旧锚 → 当前锚自动替换（不再每单手抄）。
+ * FROZEN_DOCS 是历史快照，永不回写；旧串已经不在文档里（被人工改过）就跳过，不硬插新串。
+ */
+export function writeDocAnchors({ repo = REPO, anchors, persisted } = {}) {
+  if (!anchors || !persisted) return []
+  const from = buildDocChecks(persisted)
+  const to = buildDocChecks(anchors)
+  const changed = []
+  for (let index = 0; index < to.length; index += 1) {
+    const item = to[index]
+    const old = from[index]
+    if (!old || FROZEN_DOCS.has(item.file) || item.label !== old.label || item.expected === old.expected) continue
+    const path = join(repo, item.file)
+    let text
+    try { text = readFileSync(path, 'utf-8') } catch { continue }
+    if (!text.includes(old.expected)) continue
+    const next = text.replaceAll(old.expected, item.expected)
+    if (next === text) continue
+    writeFileSync(path, next)
+    changed.push({ file: item.file, label: item.label, from: old.expected, to: item.expected })
+  }
+  return changed
+}
+
 /** 平台稳定口径：pass/skipped 拆分随平台变（见 buildDocChecks 注释），比较时只留 total/fail/ok。 */
 function stableTests(tests) {
   if (!tests) return tests
-  return { total: tests.total, fail: tests.fail, ok: tests.ok, command: tests.command }
+  // command 是「怎么测出来的」出处，不是数值锚；分层复用时它会带 (reused) 后缀。
+  return { total: tests.total, fail: tests.fail, ok: tests.ok }
 }
 function stableAnchors(anchors) {
   return { ...anchors, tests: stableTests(anchors.tests) }
@@ -227,8 +267,14 @@ export function auditAnchors(anchors, repo = REPO) {
 function main(argv) {
   const anchors = collectAnchors()
   if (!argv.includes('--check')) {
+    let persisted = null
+    try { persisted = JSON.parse(readFileSync(join(REPO, ANCHORS_FILE), 'utf-8')) } catch { /* 首次生成无旧锚 */ }
     writeFileSync(join(REPO, ANCHORS_FILE), `${JSON.stringify(anchors, null, 2)}\n`)
     console.log(`✓ 已回写 ${ANCHORS_FILE}：${anchors.tests.total} 例／端点 ${anchors.endpoints.total}／app.js ${anchors.appJs.lines} 行`)
+    if (argv.includes('--write-docs')) {
+      const changed = writeDocAnchors({ anchors, persisted })
+      console.log(changed.length ? `✓ 文档锚已回写 ${changed.length} 处：\n${changed.map((item) => `  · ${item.file} ${item.label}：${item.from} → ${item.to}`).join('\n')}` : '✓ 文档锚无需回写（冻结文档除外）')
+    }
     return anchors.tests.ok ? 0 : 1
   }
   const audit = auditAnchors(anchors)

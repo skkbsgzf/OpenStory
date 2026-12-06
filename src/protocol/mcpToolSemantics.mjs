@@ -39,7 +39,7 @@ const write = (extra) => Object.freeze({ effect: 'write', requiredConfirm: 'crea
 const erase = (extra) => Object.freeze({ effect: 'delete', requiredConfirm: 'restore', ...extra })
 
 /**
- * 24 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
+ * 73 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
  * 后续工单新增工具必须同步这里，否则 mcp.mjs 启动即 fail-closed）。
  */
 export const MCP_TOOL_SEMANTICS = Object.freeze({
@@ -288,4 +288,85 @@ export function validateSemanticsRegistry(tools) {
   const ok = !missing.length && !extra.length && !malformed.length && !paramMismatch.length
   if (ok) for (const [name, params] of schemas) TOOL_PARAM_NAMES_INTERNAL.set(name, params)
   return { ok, missing, extra, malformed, paramMismatch, count: names.length }
+}
+
+/**
+ * 引导面契约（与上面的安全语义同一张注册表）：description 里必须出现的引导词组。
+ * 为什么钉词组而不是整段 description：描述要有引导力，得允许人写；但「写章前先调」
+ * 「空命中不凭记忆答」「整份替换会覆盖」这类句子一旦消失，agent 的行为就漂了。
+ * 与安全语义一样 fail-closed：工具表少了词组＝启动失败，不靠事后文档扫尾。
+ */
+export const TOOL_GUIDE_CONTRACTS = Object.freeze({
+  openstory_compose: Object.freeze({ descriptionMustInclude: Object.freeze(['写章前先调它', '不要拿整库上下文自己拼', '知识格', 'plannedDebts[]']) }),
+  openstory_ask: Object.freeze({ descriptionMustInclude: Object.freeze(['检索为空时明说没有依据', '不凭模型记忆作答']) }),
+  openstory_fact_write: Object.freeze({ descriptionMustInclude: Object.freeze(['preview', 'adopt', '没有一步直写参数', 'openstory_deduce_settle', 'openstory_fact_entries']) }),
+  openstory_fact_entries: Object.freeze({ descriptionMustInclude: Object.freeze(['写正文前后用它核对事实链']) }),
+  openstory_fact_entries_import: Object.freeze({ descriptionMustInclude: Object.freeze(['整份替换', '会覆盖主档', 'openstory_fact_write']) }),
+  openstory_deduce_settle: Object.freeze({ descriptionMustInclude: Object.freeze(['不自动写库', 'openstory_fact_write']) }),
+  openstory_deduce_draft: Object.freeze({ descriptionMustInclude: Object.freeze(['待确认卡', '不直接写正文']) })
+})
+
+/**
+ * 工具协作边：一条记录覆盖一对工具（即「双向登记」），`from` 是要在 description 里
+ * 点名对方的一侧。`settle→fact_write` 这类边过去只存在于一侧的自然语言里，
+ * 另一侧的 agent 永远看不到；现在它和可断言的词组同住一张表。
+ */
+export const TOOL_GUIDE_EDGES = Object.freeze([
+  Object.freeze({ pair: Object.freeze(['openstory_deduce_settle', 'openstory_fact_write']), from: 'openstory_deduce_settle', note: 'settle 产出只在调用方手里；落事实链走 preview→adopt' }),
+  Object.freeze({ pair: Object.freeze(['openstory_compose', 'openstory_ask']), from: 'openstory_compose', note: 'compose 的知识格经 ask 管线检索' }),
+  Object.freeze({ pair: Object.freeze(['openstory_fact_entries_import', 'openstory_fact_write']), from: 'openstory_fact_entries_import', note: '危险通道反向指向增量安全通道' }),
+  Object.freeze({ pair: Object.freeze(['openstory_fact_write', 'openstory_fact_entries']), from: 'openstory_fact_write', note: '写前后核对事实链' })
+])
+
+/**
+ * 文档锚：散文里声称的 tools/list 数必须与注册表数一致。{count} 是占位符。
+ * frontmatter 的 `tools` 是 build-project 的设计子集（68/73），刻意不在这里对账。
+ */
+export const TOOL_GUIDE_DOC_ANCHORS = Object.freeze([
+  Object.freeze({ file: 'skills/build-project/SKILL.md', label: '正文工具数', expected: '（{count} 个）' }),
+  Object.freeze({ file: 'skills/build-project/SKILL.md', label: '边界工具数', expected: '（当前 {count} 工具）' }),
+  Object.freeze({ file: 'skills/build-project/references/tool-cheatsheet.md', label: '速查表工具数', expected: '共 **{count} 个工具**' }),
+  Object.freeze({ file: 'src/protocol/mcpToolSemantics.mjs', label: '注册表注释工具数', expected: '{count} 个现有 MCP 工具' }),
+  Object.freeze({ file: 'docs/mcp/OVERVIEW.md', label: 'MCP 概览工具数', expected: '**{count} 个工具**' })
+])
+
+/** 引导面校验（纯函数）：`docs` 是 相对路径 → 文件全文 的映射，由调用方读盘后传入。 */
+export function validateToolGuides(tools, docs = {}) {
+  const names = (Array.isArray(tools) ? tools : []).map((tool) => String(typeof tool === 'string' ? tool : tool?.name ?? ''))
+  const nameSet = new Set(names)
+  const descriptionOf = new Map((Array.isArray(tools) ? tools : [])
+    .filter((tool) => tool && typeof tool === 'object')
+    .map((tool) => [String(tool.name ?? ''), String(tool.description ?? '')]))
+  const count = names.length
+  const missingPhrases = []
+  for (const [name, contract] of Object.entries(TOOL_GUIDE_CONTRACTS)) {
+    if (!nameSet.has(name)) { missingPhrases.push({ tool: name, phrase: '<工具缺失>' }); continue }
+    for (const phrase of contract.descriptionMustInclude) {
+      if (!descriptionOf.get(name).includes(phrase)) missingPhrases.push({ tool: name, phrase })
+    }
+  }
+  const unknownEdgeTools = []
+  const missingEdgeMentions = []
+  const seenPairs = new Set()
+  for (const edge of TOOL_GUIDE_EDGES) {
+    const [a, b] = edge.pair
+    if (!a || !b || a === b || !nameSet.has(a) || !nameSet.has(b)) { unknownEdgeTools.push(edge.pair); continue }
+    const key = [a, b].sort().join('|')
+    if (seenPairs.has(key)) missingEdgeMentions.push({ from: edge.from, phrase: '<协作边重复登记>' })
+    seenPairs.add(key)
+    if (!edge.pair.includes(edge.from)) missingEdgeMentions.push({ from: edge.from, phrase: '<from 不在 pair 内>' })
+    const other = edge.from === a ? b : a
+    if (!descriptionOf.get(edge.from).includes(other)) missingEdgeMentions.push({ from: edge.from, phrase: other })
+  }
+  const missingDocs = []
+  const staleDocAnchors = []
+  for (const anchor of TOOL_GUIDE_DOC_ANCHORS) {
+    const text = docs[anchor.file]
+    if (typeof text !== 'string') { missingDocs.push(anchor.file); continue }
+    const expected = anchor.expected.replaceAll('{count}', String(count))
+    if (!text.includes(expected)) staleDocAnchors.push({ file: anchor.file, label: anchor.label, expected })
+  }
+  const ok = !missingPhrases.length && !unknownEdgeTools.length && !missingEdgeMentions.length
+    && !missingDocs.length && !staleDocAnchors.length
+  return { ok, count, missingPhrases, unknownEdgeTools, missingEdgeMentions, missingDocs, staleDocAnchors }
 }

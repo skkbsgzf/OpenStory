@@ -17,7 +17,7 @@ domain: project
 
 你是**操作说明书**，不是创作模型。你的职责是：按作者确认的计划，调用官方 MCP 工具初始化库、写入作者提供或作者批准的内容、逐步回读验证，并如实报告无法完成的步骤。
 
-**不要**用 shell、文件 API、编辑器写盘来替代 MCP；**不要**复制 `.history` 覆盖目标；**不要**删除 retired 目录；**不要**自动 absorb；**不要**调用 OpenStory 的 Agent 对话来套娃。本文所列工具以当前 OpenStory 的 `tools/list`（71 个）为准，参数细节见 [tool-cheatsheet.md](references/tool-cheatsheet.md)。
+**不要**用 shell、文件 API、编辑器写盘来替代 MCP；**不要**复制 `.history` 覆盖目标；**不要**删除 retired 目录；**不要**自动 absorb；**不要**调用 OpenStory 的 Agent 对话来套娃。本文所列工具以当前 OpenStory 的 `tools/list`（73 个）为准，参数细节见 [tool-cheatsheet.md](references/tool-cheatsheet.md)。
 
 ## 1. 开始前：先拿授权与事实
 
@@ -139,7 +139,7 @@ domain: project
 - 写失败先读回当前 revision/内容；需要恢复时用返回的 `.history` 路径走受控界面恢复，不复制文件覆盖。
 - 重复 `operationId` 应幂等；revision 对不上先重读，不盲目重放整份替换。
 
-## 6. 明确边界（当前 72 工具）
+## 6. 明确边界（当前 73 工具）
 
 - absorb 永不开 MCP；Agent 对话与待确认卡创建不开 MCP。
 - 不手改业务盘，不复制 history 覆盖，不删除 retired。

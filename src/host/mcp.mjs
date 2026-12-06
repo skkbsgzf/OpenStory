@@ -27,11 +27,12 @@
  */
 
 import { createRequire } from 'node:module'
-import { pathToFileURL } from 'node:url'
-import { resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { dirname, resolve } from 'node:path'
 import { isModuleEnabled } from '../protocol/modules.mjs'
 import { namingEntry } from '../protocol/naming.mjs'
-import { CONFIRM_PARAM, TOOL_CONFIRM_LEVELS, confirmSatisfies, semanticsForCall, toolSemanticsOf, validateSemanticsRegistry } from '../protocol/mcpToolSemantics.mjs'
+import { CONFIRM_PARAM, TOOL_CONFIRM_LEVELS, confirmSatisfies, semanticsForCall, toolSemanticsOf, validateSemanticsRegistry, validateToolGuides, TOOL_GUIDE_DOC_ANCHORS } from '../protocol/mcpToolSemantics.mjs'
 import { SKILL_CATEGORIES } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 
@@ -190,7 +191,7 @@ const tools = [
   {
     name: 'openstory_compose',
     title: '备课包',
-    description: '写第 N 章前的有界上下文（OS-265 备课包 v1＋OS-270 知识格）：大纲格（正文/大纲/part-NN.md 的「## 第N章」节，全量；OS-272 起附 plannedDebts[] 列挂本章的计划伏笔）＋世界书格（≤8 条；view=writer 缺省只到第 N 章防剧透，author 全知）＋前情格（1..N−1 章摘要 ≤2000 字，缺 enrich 时用 fact 事件标题兜底并标 recap.degraded=no-enrich；有 wiki 但 N 前无摘要标 no-summary）＋知识格（OS-270：本地词面抽 2 问经 ask 管线检索的答案与引用，按「章 hash＋问题」缓存；无知识库时如实空态）。纯投影只读不写盘；超预算裁剪先砍考据段、记 clipped[]。库内多于一本事实书时必须用 bookId 指定。写章前先调它，不要拿整库上下文自己拼。',
+    description: '写第 N 章前的有界上下文（OS-265 备课包 v1＋OS-270 知识格）：大纲格（正文/大纲/part-NN.md 的「## 第N章」节，全量；OS-272 起附 plannedDebts[] 列挂本章的计划伏笔）＋世界书格（≤8 条；view=writer 缺省只到第 N 章防剧透，author 全知）＋前情格（1..N−1 章摘要 ≤2000 字，缺 enrich 时用 fact 事件标题兜底并标 recap.degraded=no-enrich；有 wiki 但 N 前无摘要标 no-summary）＋知识格（OS-270：本地词面抽 2 问经 openstory_ask 管线检索的答案与引用，按「章 hash＋问题」缓存；无知识库时如实空态）。纯投影只读不写盘；超预算裁剪先砍考据段、记 clipped[]。库内多于一本事实书时必须用 bookId 指定。写章前先调它，不要拿整库上下文自己拼。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -463,7 +464,7 @@ const tools = [
   {
     name: 'openstory_deduce_settle',
     title: '推演·结算',
-    description: '结算一拍：action=choose+candidateId 选候选 / veto 等导演动作。产出的条目**只交回调用方，不自动写库**——要落库走 enrich 或世界书写。',
+    description: '结算一拍：action=choose+candidateId 选候选 / veto 等导演动作。产出的条目**只交回调用方，不自动写库**——要落进事实链走 openstory_fact_write 的 preview→adopt；其他落库仍走 enrich 或世界书。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -964,7 +965,7 @@ const tools = [
   {
     name: 'openstory_fact_write',
     title: '事实增量回写（两步）',
-    description: '事实增量回写：phase=preview 只抽取并落待确认卡（零写入 fact）；phase=adopt 必须带 preview 返回的 cardId 才算写。没有一步直写参数。',
+    description: '事实增量回写：phase=preview 只抽取并落待确认卡（零写入 fact）；phase=adopt 必须带 preview 返回的 cardId 才算写。没有一步直写参数。推演 openstory_deduce_settle 的产出条目要落事实链，走这里 preview→adopt；写前后用 openstory_fact_entries 核对事实链。整份替换请用 openstory_fact_entries_import，本章增量严禁借它覆盖主档。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1056,7 +1057,7 @@ const tools = [
   {
     name: 'openstory_fact_entries_import',
     title: '导入事实条目',
-    description: '把一份**完整的**条目数组写进一个事实书——这是**整份替换**，不是合并：传进来的 entries 就是这本书之后的全部条目。每条都会过 fact schema 校验，任一条不合法整份拒绝零写入。**会覆盖主档**（写前备份、留 operationId 幂等日志），调用需 confirm:create。operationId 相同＝幂等重放不重复写。',
+    description: '把一份**完整的**条目数组写进一个事实书——这是**整份替换**，不是合并：传进来的 entries 就是这本书之后的全部条目。每条都会过 fact schema 校验，任一条不合法整份拒绝零写入。**会覆盖主档**（写前备份、留 operationId 幂等日志），调用需 confirm:create。operationId 相同＝幂等重放不重复写。增量回写请改走 openstory_fact_write（preview→adopt），不要用本工具假装增量。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1731,6 +1732,20 @@ if (!SEMANTICS_CHECK.ok) {
 /** 供门禁/测试核对的校验结果（只读）。 */
 export const MCP_SEMANTICS_CHECK = Object.freeze({ ...SEMANTICS_CHECK })
 
+/** OS-278：引导面同样 fail-closed——描述词组、协作边、文档锚与注册表数一起校验。 */
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const GUIDE_DOCS = Object.fromEntries(TOOL_GUIDE_DOC_ANCHORS.map((anchor) => {
+  try { return [anchor.file, readFileSync(resolve(REPO_ROOT, anchor.file), 'utf8')] }
+  catch { return [anchor.file, undefined] }
+}))
+const GUIDE_CHECK = validateToolGuides(tools, GUIDE_DOCS)
+if (!GUIDE_CHECK.ok) {
+  throw new Error(`MCP 引导面契约失配（fail-closed）：phrases=${JSON.stringify(GUIDE_CHECK.missingPhrases)} edges=${JSON.stringify(GUIDE_CHECK.unknownEdgeTools)} mentions=${JSON.stringify(GUIDE_CHECK.missingEdgeMentions)} missingDocs=${JSON.stringify(GUIDE_CHECK.missingDocs)} staleDocs=${JSON.stringify(GUIDE_CHECK.staleDocAnchors)}`)
+}
+export const MCP_GUIDE_CHECK = Object.freeze({ ...GUIDE_CHECK })
+/** 描述原文投影（只读）：供引导面契约测试反证用，不另造第二份描述真源。 */
+export const MCP_TOOL_DESCRIPTIONS = Object.freeze(Object.fromEntries(tools.map((tool) => [tool.name, String(tool.description ?? '')])))
+
 /** 工具列表的 MCP 形状（inputSchema 原样透出）。 */
 function toolsForList() {
   return tools.map((tool) => ({
@@ -1790,7 +1805,7 @@ const INSTRUCTIONS = [
   '先 openstory_libraries 拿 root；空目录用 openstory_library_create；读自由，写有备份，absorb 不开（显式动稿）。',
   '世界书只单向链小说：世界书可 [[正文/...]]，正文不要回挂世界书。',
   '技能货架用 openstory_skills_list/read 按需读取：craft 可注入 prompt；operate 是只读操作说明书，不注入、不执行代码，写操作只准调用其声明的官方 MCP 工具并按 confirm 级别经作者确认。',
-  '从空目录建项目先 openstory_skills_read {name:"build-project"}：它是基于当前 tools/list 的官方构建说明书，含 60 工具速查表、写红线、幂等与失败恢复。',
+  '从空目录建项目先 openstory_skills_read {name:"build-project"}：它是基于当前 tools/list 的官方构建说明书，含常用工具速查表、写红线、幂等与失败恢复。',
   '升级/迁移既有项目先 openstory_skills_read {name:"update-project"}：只读诊断→计划→作者确认→apply→状态/备份核对；只声明升级五工具，apply 需 confirm:"migrate"，禁止 shell/fs 改稿、跳过确认或自动降级。',
   '模块级使用说明见仓 docs/mcp/*.md；工具参数、确认与错误语义以 tools/list 为准。'
 ].join('\n')

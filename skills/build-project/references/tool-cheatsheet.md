@@ -1,6 +1,6 @@
 # OpenStory MCP 工具速查表（build-project）
 
-> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **71 个工具**；本表是 build-project 的**常用子集**（约 62 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 71 个。
+> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **73 个工具**；本表是 build-project 的**常用子集**（约 62 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 73 个。
 > 通用：业务错误 `isError:true`＋错误码文本；参数/schema 错误 JSON-RPC `-32602`；未知工具/方法 `-32601`。所有工具都接受 `confirm` 实参，写工具按注册表门槛强制校验；`confirm` 不转发给 daemon。
 
 ## 元信息（2）

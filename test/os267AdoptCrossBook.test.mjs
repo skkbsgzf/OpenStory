@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { factIncrementAdopt } from '../src/api/handlers/factIncrement.mjs'
 import { namingEntry, LOG_MODULES } from '../src/protocol/naming.mjs'
+import { assertFactHygiene, assertRevisionMonotonic } from './helpers/factHygiene.mjs'
 const FACT_DIR = namingEntry('storysource').dir
 
 const stable = (name) => {
@@ -76,6 +77,10 @@ test('OS-267 返工：adopt 只把选中条目并入 card.bookId，不复制他�
     for (const key of ['bookId', 'bookName', 'sourceFile', 'revision']) {
       assert.equal(key in aSaved.entries[0], false, `读投影 ${key} 不得写进真源`)
     }
+    // OS-278 探针：写通道收尾统一过真源卫生断言（类别级不变量，不预测具体 bug）。
+    assertFactHygiene(aSaved.entries, { bookId: 'bookA', label: 'OS-267 adopt 后甲书' })
+    assertFactHygiene(bSaved.entries, { bookId: 'bookB', label: 'OS-267 adopt 后乙书' })
+    assertRevisionMonotonic(1, aSaved.revision, 'OS-267 adopt revision')
   } finally {
     await rm(base, { recursive: true, force: true })
   }

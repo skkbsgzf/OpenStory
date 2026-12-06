@@ -388,9 +388,11 @@ export async function factDesignWrite(ctx) {
   const operationId = text(request.operationId).trim()
     || `design-${op}-${bookId}-${Date.now().toString(36)}`
 
+  // OS-278 返工：设计板两条服务函数都经 writeFactEntries 异步落盘，必须 await。
+  // 原来漏 await，把 Promise 当结果判 ok——真链路上种债/拖拽一律 400，且后台仍在写。
   const result = op === 'seed'
-    ? design.seedPlannedDebt({ root, bookId, entries, name: request.name, chapter: request.chapter, definition: request.definition, operationId })
-    : design.movePlannedDebt({ root, bookId, entries, entryId: request.entryId, chapter: request.chapter, writtenUpTo: request.writtenUpTo ?? 0, operationId })
+    ? await design.seedPlannedDebt({ root, bookId, entries, name: request.name, chapter: request.chapter, definition: request.definition, operationId })
+    : await design.movePlannedDebt({ root, bookId, entries, entryId: request.entryId, chapter: request.chapter, writtenUpTo: request.writtenUpTo ?? 0, operationId })
   if (!result.ok) {
     const mapped = result.code === 'VALIDATION_FAILED' ? API_ERROR_CODES.WRITE_PROTOCOL_VALIDATION_FAILED
       : result.code === 'NOT_FOUND' ? API_ERROR_CODES.NOT_FOUND
