@@ -105,7 +105,10 @@
 | 宏平均 Recall@5 | **1.00** | 0.85 | ✅ |
 | 每题材 Recall@5 | **1.00** | 0.75 | ✅ |
 
-语料：`knowledge-packs/shuihu-10ch`（41 篇文档 = 39 条事实各一篇 + 索引 + 干扰项），
+语料：原 `knowledge-packs/shuihu-10ch`（41 篇文档 = 39 条事实各一篇 + 索引 + 干扰项）；
+该包已作为夹具摘牌（2026-12-07），下列实测是当时语料上的历史记录。复跑先用
+`node tools/samples/build-shuihu-kb.mjs` 与 `build-shuihu-gold.mjs` 生成到
+`test/fixtures/knowledge-packs/shuihu-10ch`，再把 `--library` 指过去。
 16 条黄金 query（14 正 + 2 负）。原始记录见 `docs/knowledge-semantic-acceptance.json`。
 
 ### 让它通过的两个关键决定
@@ -138,5 +141,5 @@ API key 只存本机；仓内零明文。
 export OPENSTORY_HYPERGRAPH_PYTHON="<venv>/Scripts/python.exe"
 export OPENSTORY_LLM_MODULE=openstory_http_llm
 export OPENSTORY_LLM_CONFIG='{"endpoint":"...","model":"...","apiKey":"...","timeoutMs":240000}'
-node tools/verify/verify-semantic-quality.mjs --library knowledge-packs/shuihu-10ch --report out.json
+node tools/verify/verify-semantic-quality.mjs --library test/fixtures/knowledge-packs/shuihu-10ch --report out.json
 ```

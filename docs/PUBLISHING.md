@@ -9,8 +9,6 @@
 | 命令 | OS-170 当时结果 |
 |---|---|
 | `node --test test/*.test.mjs` | 836 tests / 834 pass / 2 skip / 0 fail |
-
-**当前实测（2026-12-08，OS-280）**：`1362 tests / 0 fail`（跳过 2–3 例随平台：Windows 3 例、POSIX CI 2 例——「posix 目录不可写」「符号链接需 Windows 特权」各跳一边）；验收门禁 33 项；契约端点 151；测试 176 文件。
 | `node tools/acceptance/acceptance.mjs` | 33 过 / 0 挂 / 0 警 |
 | `npm run arch:check` | 通过；生成段：底座 28 文件 4,308 行、契约 17 文件 3,887 行、协议 34 文件 5,852 行、内核件 59 文件 11,205 行、工作台 30 文件 3,556 行、前端 31 文件 20,981 行、`app.js` 10,110 行、端点 108、测试 109 文件 |
 | `node tools/verify/verify-os172-naming.mjs` | 四名一致 21 概念通过；产品目录扫描 205 文件，仅保留真实出处与迁移兼容 |
@@ -24,10 +22,10 @@
 `LOCALAPPDATA`、上游与 Chromium profile 均为临时夹具；不连接 8807，不打开作者真库。
 失败日志、页面 manifest、console/pageerror 记录与截图上传为 artifact，保留 7 天。
 
-**C6／D 批当前审计快照（与 `docs/number-anchors.json` 同源）**：全量单测
-`1362 tests / 0 fail`（跳过 2–3 例随平台））；验收门禁 33 项；
-契约端点 151；`app.js` 9,121 行（上限 10,500）；测试 176 文件。最终结果以本次任务回报与
-`docs/number-anchors.json` 为准，上面 OS-170 历史记录不得冒充当前通过。
+**当前实测（2026-12-07，OS-282 后，与 `docs/number-anchors.json` 同源）**：全量单测
+`1371 tests / 0 fail`（跳过 3 例：Windows 侧「符号链接需特权」等随平台不同 2–3 例）；验收门禁
+33 项（0 挂 0 警）；契约端点 152；MCP 74 工具；`app.js` 9,121 行（上限 10,500）；测试 177 文件。
+上面 OS-170 行是历史记录，不得冒充当前通过；当前数只认 `docs/number-anchors.json`。
 
 ## 一、推送前必过检查单
 

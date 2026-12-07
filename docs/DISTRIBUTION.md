@@ -7,9 +7,13 @@
 
 | 层 | 内容 | 机制 |
 |---|---|---|
-| 开源仓·产品 | `src/`、`public/`、`test/`、`tools/`、`genres/`、`samples/`、`styles/`、`runtimes/`、`suites/`、`docs/mcp/`；根文件 `README.md`、`AGENTS.md`、`ARCHITECTURE.md`、`LICENSE`、`package.json`；用户文档 `docs/DEMO.md`、`docs/ACCEPTANCE.md`、`docs/UI-KIT.md`、`docs/PUBLISHING.md`、本文件 | 打包携带 |
-| 在仓·不分发 | `skills/`、`knowledge-packs/`、`docs/workorders/`、`docs/plan/`、`docs/adr/`（历史决策与谱系记录）、`docs/kb-eval/`、`docs/samples/`、`tools/acceptance/out/`；已移出仓内的 `docs/KB-ARCHITECTURE.md` 私人副本 | 沿用货架排除机制，不进发布包 |
+| 开源仓·产品 | `src/`、`public/`、`test/`、`tools/`、`genres/`、`samples/`、`styles/`、`runtimes/`、`suites/`、`knowledge-packs/`（产品货架：只放人工审核的真内容包，当前十个题材包）、`docs/mcp/`；根文件 `README.md`、`AGENTS.md`、`ARCHITECTURE.md`、`LICENSE`、`package.json`；用户文档 `docs/DEMO.md`、`docs/ACCEPTANCE.md`、`docs/UI-KIT.md`、`docs/PUBLISHING.md`、本文件 | 打包携带 |
+| 在仓·不分发 | `skills/`、`docs/workorders/`、`docs/plan/`、`docs/adr/`（历史决策与谱系记录）、`docs/kb-eval/`、`docs/samples/`、`tools/acceptance/out/`；已移出仓内的 `docs/KB-ARCHITECTURE.md` 私人副本 | 沿用货架排除机制，不进发布包 |
 | 不在仓 | `.ua/`、`.zcode/`（工具运行时数据，私人副本已归档到仓外）；私人语料库 语料、番茄下载器归档等私人资产 | `.gitignore` 排除；工作树不保留 |
+
+**知识包两层（OS-281／OS-282）**：产品货架 `knowledge-packs/` 随包分发，只允许
+`test/knowledgePackShelfGuard.test.mjs` 白名单内的真内容包（十个题材包，每个「套路＋基础知识＋经典桥段」三件套）；
+检索验收夹具在 `test/fixtures/knowledge-packs/`（manifest 带 `fixture:true`），随测试分发、不进产品货架。
 
 `docs/adr/` 与历史审计类文档含真实谱系名与旧路径，属于决策留痕而不是面向新用户的分发文档，因此归入「在仓·不分发」；出处声明本身保留在仓内，供维护者核对，不删除、不改写为虚假中性名。
 

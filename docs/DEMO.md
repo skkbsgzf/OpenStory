@@ -5,7 +5,8 @@
 > | 库 | 载体 | 用途 |
 > |---|---|---|
 > | **水浒传**（`samples/水浒传/`） | novel | 长篇：正文、世界书图谱、故事源三形态、扮演文游 |
-> | **水浒传前 10 回知识包**（`knowledge-packs/shuihu-10ch/`） | knowledge-base | 41 篇文档：重抽前 39 条事实＋索引＋干扰项（历史快照，OS-277 未重生成） |
+> | **官方样板知识库**（`knowledge-packs/official-starter/`） | knowledge-base | 5 篇跨题材工具书（官爵／情绪节奏／医疗／宫斗礼仪／神话），登记后即可浏览/检索 |
+> | **题材知识包货架**（`knowledge-packs/` 其余九包） | knowledge-base | 都市女频／古代言情／玄幻修仙／西方奇幻／悬疑推理／科幻／历史权谋／都市男频／都市异能：各「套路＋基础知识＋经典桥段」；知识库页「管理知识库」→「产品货架」一键装 |
 >
 > 在仓根启动：`npm start`（daemon 127.0.0.1:8807），浏览器打开 `http://127.0.0.1:8807`。
 > MCP：`npm run mcp`（前置同 daemon）。
@@ -19,8 +20,10 @@
 > 业务内容来自 `tools/samples/shuihu-input/`（第 1 回）与
 > `tools/samples/shuihu-input-10ch/`（第 2–10 回）的受控配方；**唯一事实源＝前 10 回的
 > 144 条 `fact.data/v3` 条目（77 条拍级事件，每章 6–8 条）＋wiki 派生层**，正文只作逐字出处（FACT-FIRST）。
-> 主档与 wiki revision 一致（3/3），本次 operationId `os277-shuihu-resample-2026-12-03T22-59-05-831Z`；
-> gold query 见 `knowledge-packs/shuihu-10ch/gold.json`（对应重抽前快照）。
+> 主档与 wiki revision 一致（3/3），本次 operationId `os277-shuihu-resample-2026-12-03T22-59-05-831Z`。
+> 知识库投影（原 `knowledge-packs/shuihu-10ch/`，41 篇）已作为夹具摘牌：具体作品数据属样例层，
+> 不再占通用考据层货架；需要时用 `tools/samples/build-shuihu-kb.mjs` 生成到
+> `test/fixtures/knowledge-packs/` 再做检索验收，产品货架只留人工审核的真内容包。
 > clean-room 使用假文本上游验证协议与落盘，**不 BYOK、不声称真实 enrich/扮演/识图/生图或语义检索质量通过**
 > （`semanticModelVerified:false`）。复现与回滚见 `samples/水浒传/README.md`。
 
@@ -88,10 +91,10 @@
 ## 八、隔离知识库演示（不碰 8807）
 
 ```bash
-node tools/verify/knowledge-shuihu-demo.mjs
+node tools/verify/knowledge-pack-demo.mjs
 ```
 
-脚本把水浒样本与知识包登记到临时目录，并额外登记一座合成对照库，启动 `port:0` 的隔离 daemon，输出本地 URL。
+脚本把官方样板知识库登记到临时目录，启动 `port:0` 的隔离 daemon，输出本地 URL。
 这样可以验证全局目录与跨库搜索，而不只看单库结果。
 演示检索使用**确定性 fixture**：真文档、真登记、真 HTTP 搜索链路，但命中按脚本返回；
 页面与报告标明 `demo-fixture`，`semanticModelVerified:false`。已有真实 HyperGraphRAG
