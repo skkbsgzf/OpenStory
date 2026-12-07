@@ -205,8 +205,8 @@ test('systemPrompt 参考行：显示库名/ref/版本/修订，不抹掉来源'
   assert.match(line, /同源正文。/u)
 })
 
-test('知识库契约：搜索范围与全局 catalog 形状可校验（OS-264 起 13 个端点，含问答）', async () => {
-  assert.equal(Object.keys(knowledgeBaseEndpoints).length, 13)
+test('知识库契约：搜索范围与全局 catalog 形状可校验（OS-282 起 14 个端点，含问答与装包）', async () => {
+  assert.equal(Object.keys(knowledgeBaseEndpoints).length, 14)
   // OS-264 新增 knowledgeAsk：问答请求/响应形状可校验（等待模式与任务球模式共用响应）
   const askRequest = validateRequest('knowledgeAsk', { query: '三品官员的老婆该叫什么', wait: true, scope: 'global' })
   assert.equal(askRequest.ok, true, JSON.stringify(askRequest.errors))

@@ -110,23 +110,22 @@ const workbench = [
     ],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
-  page('knowledge-base-shuihu-demo', 'knowledge-base', '水浒知识库演示', {
+  page('knowledge-base-product-demo', 'knowledge-base', '官方样板知识库演示', {
     entry: [
       click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),
       click('#knowledge-global-search-trigger'), wait('#view #kb-global-search'),
-      evaluate("document.querySelector('#kb-global-query').value='林冲为什么被逼上梁山？'; document.querySelector('#kb-global-query').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-action=\"kb-search\"]').click()"),
+      evaluate("document.querySelector('#kb-global-query').value='三品官员的妻子该怎么称呼？'; document.querySelector('#kb-global-query').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-action=\"kb-search\"]').click()"),
       wait('#view .kb-hit')
     ],
     requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents'), api('POST', '/api/knowledge/search'), api('GET', '/api/knowledge/document')],
     dom: ['#view', '#kb-global-search, .kb-hit-list'],
-    assertions: ['水浒知识包 41 篇文档可见', '右上角全局搜索可见', '演示检索来源明确', '无横向溢出'],
+    assertions: ['官方样板知识包 5 篇文档可见', '右上角全局搜索可见', '演示检索来源明确', '无横向溢出'],
     checks: [
-      assertEval("document.querySelector('.kb-global-summary')?.textContent.includes('41 篇文档')", '必须显示 41 篇文档'),
-      assertEval("document.querySelector('[data-kb-category=\"古典白话\"]')", '必须显示库级内容分类'),
+      assertEval("document.querySelector('.kb-global-summary')?.textContent.includes('5 篇文档')", '必须显示 5 篇文档'),
       assertEval("document.querySelector('#view .kb-hit small')?.textContent.includes('demo-fixture')", '演示来源必须明确标注')
     ],
     actions: [click('[data-action="kb-open-hit"]'), wait('#view .kb-document-reader')],
-    checksAfter: [assertEval("document.querySelector('#view .kb-document-reader')?.innerText.includes('误入白虎堂')", '水浒 RAG 命中必须能打开事实原文')],
+    checksAfter: [assertEval("(document.querySelector('#view .kb-document-reader')?.innerText || '').trim().length > 100", 'RAG 命中必须能打开文档原文')],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
   page('knowledge-base-register', 'knowledge-base', '知识库登记确认', {

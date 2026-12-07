@@ -42,6 +42,7 @@ export function createKnowledgeBaseController(scope) {
       try {
         const list = await api('/api/knowledge/libraries')
         current.libraries = Array.isArray(list.libraries) ? list.libraries : []
+        current.shelf = Array.isArray(list.shelf) ? list.shelf : []
         current.activeLibraryId = list.activeLibraryId || ''
         current.loaded = true
         await controller.loadDocuments()
@@ -228,6 +229,24 @@ export function createKnowledgeBaseController(scope) {
       } catch (error) { current.formError = failureText(error) }
       await controller.load(true)
     },
+    /**
+     * 装一个产品知识包（OS-282）：走与「登记已有目录」同一条预览→确认写路径的确认段，
+     * 只是源目录由货架解析——所以界面上点一下就装，不需要作者抄路径。
+     */
+    async installPack(packId) {
+      const current = kb()
+      if (!packId || current.installingPack) return
+      const pack = (current.shelf || []).find((item) => item.id === packId)
+      if (pack?.installed) return
+      current.installingPack = packId
+      current.documentError = ''
+      render()
+      try {
+        await api('/api/knowledge/pack/install', { method: 'POST', body: JSON.stringify({ id: packId, confirm: true }) })
+        current.notice = `已装上「${pack?.name || packId}」。`
+      } catch (error) { current.documentError = failureText(error) } finally { current.installingPack = '' }
+      await controller.load(true)
+    },
     async sync(libraryId) {
       const current = kb()
       try {
@@ -272,6 +291,7 @@ export function createKnowledgeBaseController(scope) {
       if (action === 'kb-register-confirm') { await controller.register(); return true }
       if (action === 'kb-create-confirm') { await controller.create(); return true }
       if (action === 'kb-sync') { await controller.sync(target.dataset.kbLibrary); return true }
+      if (action === 'kb-install-pack') { await controller.installPack(target.dataset.kbPack); return true }
       if (action === 'kb-toggle-enabled') { await controller.toggleEnabled(target.dataset.kbLibrary); return true }
       return false
     },

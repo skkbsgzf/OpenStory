@@ -182,9 +182,9 @@ test('OS-267 ⑦ 端点级：preview 建卡 → cards 列出 → adopt 写三件
   }
 })
 
-test('OS-267 ⑧ MCP：73 工具、openstory_fact_write 两步语义（preview 只读/adopt 条件写）', async () => {
+test('OS-267 ⑧ MCP：74 工具、openstory_fact_write 两步语义（preview 只读/adopt 条件写）', async () => {
   const { MCP_TOOL_NAMES } = await import('../src/host/mcp.mjs')
-  assert.equal(MCP_TOOL_NAMES.length, 73)
+  assert.equal(MCP_TOOL_NAMES.length, 74)
   assert.ok(MCP_TOOL_NAMES.includes('openstory_fact_write'))
   const tool = MCP_TOOL_NAMES.includes('openstory_fact_write')
   assert.equal(tool, true)

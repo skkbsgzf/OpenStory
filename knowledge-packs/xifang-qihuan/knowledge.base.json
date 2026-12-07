@@ -1,0 +1,18 @@
+{
+  "schema": "openstory.knowledge-base@1",
+  "schemaVersion": 1,
+  "id": "xifang-qihuan",
+  "name": "西方奇幻 · 魔法与阵营",
+  "version": "1.0.0",
+  "vendor": "OpenStory",
+  "license": "CC-BY-4.0",
+  "category": "西方奇幻",
+  "categories": ["西幻", "奇幻", "魔法", "冒险", "阵营"],
+  "documentEntry": "index.md",
+  "formats": [".md"],
+  "exclude": [],
+  "retrievalDefaults": { "topK": 6, "minScore": 0.3, "budgetChars": 6000 },
+  "tagMap": {},
+  "nodeMap": {},
+  "edgeMap": {}
+}

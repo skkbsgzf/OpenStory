@@ -258,9 +258,9 @@ async function main() {
       }
     }, {
       upstream: opts.http,
-      // 知识库的交互/端点验收要真索引与可检索的文档：用仓内水浒知识包＋脚本化检索夹具。
+      // 知识库的交互/端点验收要真索引与可检索的文档：用仓内官方样板产品包＋脚本化检索夹具。
       knowledge: targets.some((item) => item.id === 'knowledge-base'),
-      shuihuKnowledge: targets.some((item) => item.id === 'knowledge-base'),
+      productKnowledge: targets.some((item) => item.id === 'knowledge-base'),
       scriptedRetrieval: targets.some((item) => item.id === 'knowledge-base')
     })
   } else {

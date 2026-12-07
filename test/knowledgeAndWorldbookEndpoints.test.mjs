@@ -11,7 +11,8 @@ import { join } from 'node:path'
 import { withTempDaemon } from './helpers/tempDaemon.mjs'
 
 const REPO = join(import.meta.dirname, '..')
-const PACK = join(REPO, 'knowledge-packs', 'shuihu-10ch')
+// 预览用例只借一个合法产品包做副本；knowledge-packs/ 货架只放真产品包（official-starter）。
+const PACK = join(REPO, 'knowledge-packs', 'official-starter')
 const post = (fx, path, body) => fx.json(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 const put = (fx, path, body) => fx.json(path, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 const query = (root, extra = '') => `root=${encodeURIComponent(root)}${extra}`
@@ -54,7 +55,7 @@ test('知识库预览：合法包出 previewId＋fingerprint；不存在路径 4
     assert.ok(ok.payload.preview && typeof ok.payload.preview === 'object')
     const missing = await post(fx, '/api/knowledge/library/preview', { root: join(REPO, 'not-a-pack') })
     assert.equal(missing.status, 404)
-  }, { knowledge: true, shuihuKnowledge: true })
+  }, { knowledge: true, productKnowledge: true })
 })
 
 test('知识库启停与定制：state 停用/启用与 customization 落库可回读；未知库 404', async () => {
@@ -76,7 +77,7 @@ test('知识库启停与定制：state 停用/启用与 customization 落库可�
 
     const unknown = await put(fx, '/api/knowledge/library/state', { libraryId: 'no-such-library', enabled: true })
     assert.equal(unknown.status, 404)
-  }, { knowledge: true, shuihuKnowledge: true })
+  }, { knowledge: true, productKnowledge: true })
 })
 
 test('知识库索引：status 报新鲜度与修订；sync 缺确认 400，未知库 404', async () => {
@@ -94,7 +95,7 @@ test('知识库索引：status 报新鲜度与修订；sync 缺确认 400，未�
     assert.equal(noConfirm.payload.error.code, 'CONFIRM_REQUIRED')
     const unknown = await post(fx, '/api/knowledge/index/sync', { libraryId: 'no-such-library', confirm: true })
     assert.equal(unknown.status, 404)
-  }, { knowledge: true, shuihuKnowledge: true, scriptedRetrieval: true })
+  }, { knowledge: true, productKnowledge: true, scriptedRetrieval: true })
 })
 
 test('知识库配置：未配置时 kbTest 仍 200；非法 backend 写前拒绝且回 400', async () => {

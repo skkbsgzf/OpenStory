@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export const PUBLISH_INCLUDE_DIRS = Object.freeze([
-  'src', 'public', 'test', 'tools', 'genres', 'samples', 'styles', 'runtimes', 'suites', 'docs/mcp'
+  'src', 'public', 'test', 'tools', 'genres', 'samples', 'styles', 'runtimes', 'suites', 'knowledge-packs', 'docs/mcp'
 ])
 
 export const PUBLISH_INCLUDE_FILES = Object.freeze([
@@ -20,7 +20,7 @@ export const PUBLISH_INCLUDE_FILES = Object.freeze([
 ])
 
 export const PUBLISH_EXCLUDE_PREFIXES = Object.freeze([
-  'skills/', 'knowledge-packs/', 'docs/workorders/', 'docs/plan/', 'docs/adr/',
+  'skills/', 'docs/workorders/', 'docs/plan/', 'docs/adr/',
   'docs/kb-eval/', 'docs/samples/', 'tools/acceptance/out/', 'tools/acceptance/cleanGates.mjs',
   'test/fixtures/clean-gates-allowlist.json',
   'node_modules/', '.git/', '.cache/'

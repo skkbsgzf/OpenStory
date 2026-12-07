@@ -282,7 +282,7 @@ async function main() {
       }
     }
     return null
-  }, { knowledge: true, shuihuKnowledge: true, scriptedRetrieval: true, upstream: false })
+  }, { knowledge: true, productKnowledge: true, scriptedRetrieval: true, upstream: false })
 
   if (!quiet) {
     process.stdout.write(`\n两类知识场景验收 · ${results.length} 项${only !== 'all' ? `（${only}）` : ''}\n\n`)

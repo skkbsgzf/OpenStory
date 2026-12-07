@@ -1603,9 +1603,26 @@ const tools = [
   {
     name: 'openstory_knowledge_libraries',
     title: '列知识库',
-    description: '列出跨项目知识库资产与当前激活库；源路径与凭据不返回。',
+    description: '列出跨项目知识库资产与当前激活库；源路径与凭据不返回。响应里的 shelf＝应用自带的产品知识包（按题材分包，带 docCount 与 installed），装了才搜得到。',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     async run() { return await daemon('/api/knowledge/libraries') }
+  },
+  {
+    name: 'openstory_knowledge_pack_install',
+    title: '装产品知识包',
+    description: '把应用自带的产品知识包（knowledge-packs/ 下按题材分包的套路与常识）装进本机知识库清单，装完即可检索。先用 openstory_knowledge_libraries 看 shelf 里有哪些包、哪些已装。装库会改知识库清单（走 .history 备份），必须显式 confirm:true。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '产品包 id，如 dushi-nvpin（见 shelf 列表）' },
+        confirm: { type: 'boolean', description: '必须为 true——装库是动清单的写操作' }
+      },
+      required: ['id'], additionalProperties: false
+    },
+    async run(args) {
+      if (!text(args.id).trim()) throw invalidArgs('id')
+      return await daemon('/api/knowledge/pack/install', { method: 'POST', body: cleanBody({ id: args.id, confirm: args.confirm === true }) })
+    }
   },
   {
     name: 'openstory_knowledge_search',

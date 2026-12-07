@@ -75,7 +75,8 @@ test('机器锚与静态实测、当前文档互相一致', () => {
     // OS-271：factHypothesisResolve 让端点 148 → 149（宿主白名单新增，模块独占仍 62）。
     // OS-272：factDesignWrite 让端点 149 → 150（宿主写路径白名单新增，模块独占仍 62）。
     // OS-280：factDebtGet 让端点 150 → 151（伏笔负债账本共享只读通道，模块独占仍 62）。
-    total: 151, moduleOwned: 62, hostOwned: 89, hostDomain: 0, hostDomainIds: []
+    // OS-282：knowledgePackInstall 让端点 151 → 152（知识库模块第 14 个独占端点：按题材装产品知识包）。
+    total: 152, moduleOwned: 63, hostOwned: 89, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

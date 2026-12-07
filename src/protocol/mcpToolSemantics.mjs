@@ -39,7 +39,7 @@ const write = (extra) => Object.freeze({ effect: 'write', requiredConfirm: 'crea
 const erase = (extra) => Object.freeze({ effect: 'delete', requiredConfirm: 'restore', ...extra })
 
 /**
- * 73 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
+ * 74 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
  * 后续工单新增工具必须同步这里，否则 mcp.mjs 启动即 fail-closed）。
  */
 export const MCP_TOOL_SEMANTICS = Object.freeze({
@@ -175,6 +175,8 @@ export const MCP_TOOL_SEMANTICS = Object.freeze({
   openstory_knowledge_libraries: read,
   openstory_knowledge_search: read,
   openstory_knowledge_read: read,
+  // OS-282：装产品知识包＝往知识库清单里加一条记录（走预览→确认与 .history 备份），属 create。
+  openstory_knowledge_pack_install: create(),
   // OS-264：问答只读——唯一的写入是按 root 落问答草稿（与「未保存编辑草稿」同类，
   // 不是对库内正文/条目的写入），因此仍按 read 计；不持有任何改稿能力。
   openstory_ask: read

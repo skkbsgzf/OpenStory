@@ -143,13 +143,13 @@ domain: 第3章#tag
   assert.equal(parsed.skill.domain, '第3章#tag', '值内的 # 不是注释（前面无空白）')
 })
 
-test('内置货架：34 个技能全部合规，五类齐全（含 build-project / update-project / screenplay-adapt 三份 operate 正片）', () => {
+test('内置货架：35 个技能全部合规，五类齐全（含 build-project / update-project / screenplay-adapt 三份 operate 正片）', () => {
   const { skills, warnings } = loadSkills([builtinSkillsDir()])
   assert.equal(warnings.length, 0, `不应有 warning：${JSON.stringify(warnings)}`)
-  assert.equal(skills.length, 34)
+  assert.equal(skills.length, 35)
   const byCat = {}
   for (const skill of skills) (byCat[skill.category] ||= []).push(skill.name)
-  assert.equal(byCat.craft.length, 21, 'craft：剧本/分镜/去AI/信息投放/文风延续/冷感短句/番茄套路/需求铁律/套路设计法/文风×11（彭湃+女频短篇×3+长篇头部×7）')
+  assert.equal(byCat.craft.length, 22, 'craft：剧本/分镜/去AI/信息投放/文风延续/冷感短句/番茄套路/需求铁律/套路设计法/题材知识包导览/文风×11（彭湃+女频短篇×3+长篇头部×7）')
   assert.equal(byCat.transform.length, 5, 'transform：改写/大纲/世界书/场景扩写/humanizer（OS-212 归位）')
   assert.equal(byCat.review.length, 3, 'review：连续性/一致性/爽文自检')
   assert.equal(byCat.extract.length, 2, 'extract：fact 抽取/采集质量守则')
@@ -537,7 +537,7 @@ test('daemon 端到端：列技能（体裁过滤）→ 取全文 → 未知技�
   try {
     const all = await (await fetch(`${origin}/api/skills`)).json()
     assert.equal(all.ok, true)
-    assert.equal(all.skills.length, 36) // 34 内置（含 build-project/OS-223 update-project/screenplay-adapt）＋写作/编剧套件捆绑 2（OS-68）
+    assert.equal(all.skills.length, 37) // 35 内置（含 build-project/OS-223 update-project/screenplay-adapt/OS-282 知识包导览）＋写作/编剧套件捆绑 2（OS-68）
     assert.ok(all.skills.every((skill) => skill.body === undefined), '清单不带正文')
     // OS-212：确认级别与工具声明必须随唯一读路径（/api/skills 清单）抵达调用方，
     // 否则 Agent 拿到清单却不知道 operate 说明书的写权限边界。
@@ -551,7 +551,7 @@ test('daemon 端到端：列技能（体裁过滤）→ 取全文 → 未知技�
     assert.ok(drama.skills.some((skill) => skill.name === 'storyboard-craft'), '分镜在短剧体裁可用')
     const featureOnly = all.skills.filter((skill) => skill.genres.length && !skill.genres.includes('*'))
     assert.ok(featureOnly.length >= 2, '有技能声明了具体体裁')
-    assert.equal(drama.skills.length, 21, '短剧：排除长篇/短篇专属 13 个，其余 20 个兼容（含套件捆绑 2＋visual-describe＋update-project＋screenplay-adapt）')
+    assert.equal(drama.skills.length, 22, '短剧：排除长篇/短篇专属 13 个，其余 21 个兼容（含套件捆绑 2＋visual-describe＋update-project＋screenplay-adapt＋知识包导览）')
     assert.ok(!drama.skills.some((skill) => skill.name === 'rule-horror-cold-prose'), '长篇专属技能在短剧下被过滤')
 
     const one = await (await fetch(`${origin}/api/skill?name=screenplay-craft`)).json()

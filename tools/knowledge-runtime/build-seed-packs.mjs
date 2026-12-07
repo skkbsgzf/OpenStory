@@ -1,9 +1,13 @@
-/** 生成四题材公开许可种子知识包；只写 knowledge-packs/，不改作者源库。 */
+/** 生成四题材检索验收夹具（种子包）；默认写 test/fixtures，不写产品货架。 */
 import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertFixtureOutDir } from '../productAssets.mjs'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'knowledge-packs')
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const outIndex = process.argv.indexOf('--out')
+const ROOT = resolve(outIndex >= 0 ? process.argv[outIndex + 1] : join(REPO, 'test', 'fixtures', 'knowledge-packs'))
+assertFixtureOutDir(ROOT, REPO)
 const LICENSE = `Creative Commons Attribution 4.0 International (CC-BY-4.0)
 
 These synthetic seed documents were created for OpenStory. You may share and
@@ -99,7 +103,7 @@ for (const pack of packs) {
   await writeFile(join(dir, 'LICENSE'), LICENSE)
   await writeFile(join(dir, 'knowledge.base.json'), JSON.stringify({
     schema: 'openstory.knowledge-base@1', schemaVersion: 1, id: pack.id, name: pack.name,
-    version: '1.0.0', vendor: 'OpenStory', license: 'CC-BY-4.0', documentEntry: 'docs/index.md',
+    version: '1.0.0', vendor: 'OpenStory', license: 'CC-BY-4.0', fixture: true, documentEntry: 'docs/index.md',
     formats: ['.md'], exclude: ['gold.json'], retrievalDefaults: { topK: 6, minScore: 0.3, budgetChars: 6000 },
     tagMap: {}, nodeMap: {}, edgeMap: {}
   }, null, 2) + '\n')

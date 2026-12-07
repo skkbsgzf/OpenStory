@@ -62,6 +62,7 @@ export function normalizeKnowledgeLibraries(raw) {
       source: ['seed', 'local'].includes(item.source) ? item.source : 'local',
       root: text(item.root), realRoot: text(item.realRoot || item.root), manifest: text(item.manifest || 'knowledge.base.json'),
       manifestSha256: text(item.manifestSha256), contentRevision: text(item.contentRevision), classification: knowledgeClassification({ classification: item.classification, manifest: item.manifest }), enabled: item.enabled !== false,
+      fixture: item.fixture === true,
       createdAt: text(item.createdAt), updatedAt: text(item.updatedAt),
       customization: normalizeCustomization(item.customization),
       index: validateKnowledgeIndexState(item.index) ? { ...emptyKnowledgeIndex(), ...item.index } : emptyKnowledgeIndex()
@@ -133,7 +134,11 @@ export async function previewKnowledgeLibrary(input, env = process.env) {
   }
 }
 
-export async function registerKnowledgeLibrary({ previewId, confirm = false } = {}, env = process.env) {
+/**
+ * 确认登记。`source` 只区分「作者自己指目录装的」（local）与「装的是应用自带产品货架包」（seed）——
+ * 后者不是特权，只用于让界面与 Agent 说得清这库从哪来；两种都走同一条写路径、同样进 .history。
+ */
+export async function registerKnowledgeLibrary({ previewId, confirm = false, source = 'local' } = {}, env = process.env) {
   if (confirm !== true) return fail('CONFIRM_REQUIRED', '登记知识库必须明确确认')
   const pending = previews.get(String(previewId || ''))
   if (!pending || pending.env !== env) return fail('PLAN_NOT_FOUND', '登记预览不存在或已过期')
@@ -146,9 +151,10 @@ export async function registerKnowledgeLibrary({ previewId, confirm = false } = 
   if (current.table.libraries.some((item) => item.id === pending.id || normalizedPath(item.realRoot) === normalizedPath(pending.root.realRoot))) return fail('PLAN_STALE', '预览后知识库清单已变化')
   const at = now()
   const record = {
-    id: pending.id, name: text(pending.manifest.name), description: '', source: 'local',
+    id: pending.id, name: text(pending.manifest.name), description: '', source: source === 'seed' ? 'seed' : 'local',
     root: pending.root.path, realRoot: pending.root.realRoot, manifest: 'knowledge.base.json',
     manifestSha256: pending.manifestSha256, contentRevision: pending.revision, classification: scanned.classification, enabled: true,
+    fixture: pending.manifest.fixture === true,
     createdAt: at, updatedAt: at, customization: pending.customization, index: emptyKnowledgeIndex()
   }
   const table = { ...current.table, activeLibraryId: current.table.activeLibraryId ?? record.id, libraries: [...current.table.libraries, record] }

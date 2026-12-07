@@ -1,0 +1,18 @@
+{
+  "schema": "openstory.knowledge-base@1",
+  "schemaVersion": 1,
+  "id": "nanpin-dushi",
+  "name": "都市男频 · 落差与逆袭",
+  "version": "1.0.0",
+  "vendor": "OpenStory",
+  "license": "CC-BY-4.0",
+  "category": "都市男频",
+  "categories": ["都市", "男频", "系统流", "逆袭", "赘婿"],
+  "documentEntry": "index.md",
+  "formats": [".md"],
+  "exclude": [],
+  "retrievalDefaults": { "topK": 6, "minScore": 0.3, "budgetChars": 6000 },
+  "tagMap": {},
+  "nodeMap": {},
+  "edgeMap": {}
+}

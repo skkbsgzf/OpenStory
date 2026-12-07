@@ -4,11 +4,14 @@
  * FACT-FIRST 纪律：expected 指向 fact 条目 id（权威源），正文只作逐字出处；
  * 每回至少一条正查询，另加跨章因果查询与负查询。本脚本只生成数据，不写业务稿。
  *
- * 用法：node tools/samples/build-shuihu-gold.mjs --out knowledge-packs/shuihu-10ch/gold.json
+ * 用法：node tools/samples/build-shuihu-gold.mjs --out test/fixtures/knowledge-packs/shuihu-10ch/gold.json
+ * 纪律：默认只写测试夹具区；产品货架 knowledge-packs/ 需人工审核后入库，脚本不直写。
  */
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { assertFixtureOutDir } from '../productAssets.mjs'
 import { SHUIHU_10CH_FACTS } from './shuihu-10ch-facts.mjs'
 import { SHUIHU_10CH_WIKI } from './shuihu-10ch-wiki.mjs'
 
@@ -70,7 +73,9 @@ const gold = {
   }))
 }
 
-const out = resolve(process.argv[process.argv.indexOf('--out') + 1] ?? 'knowledge-packs/shuihu-10ch/gold.json')
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const out = resolve(process.argv[process.argv.indexOf('--out') + 1] ?? join(REPO, 'test', 'fixtures', 'knowledge-packs', 'shuihu-10ch', 'gold.json'))
+assertFixtureOutDir(out, REPO)
 await mkdir(dirname(out), { recursive: true })
 await writeFile(out, `${JSON.stringify(gold, null, 2)}\n`, 'utf8')
 console.log(JSON.stringify({ ok: true, file: out, queries: gold.queries.length, positives: positives.length, negatives: negatives.length, sourceHash }, null, 2))

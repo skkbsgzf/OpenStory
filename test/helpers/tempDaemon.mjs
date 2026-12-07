@@ -70,7 +70,7 @@ async function fixturePost(origin, path, body) {
 }
 
 /** 起一个隔离 daemon。defaultRoot=false 时首页停在库管理，便于覆盖全局页。 */
-export async function makeTempDaemon({ defaultRoot = true, clearUi = true, sample = true, upstream = false, localModule = false, knowledge = false, shuihuKnowledge = false, scriptedRetrieval = false, retrieval = null } = {}) {
+export async function makeTempDaemon({ defaultRoot = true, clearUi = true, sample = true, upstream = false, localModule = false, knowledge = false, productKnowledge = false, scriptedRetrieval = false, retrieval = null } = {}) {
   const base = await mkdtemp(join(tmpdir(), 'openstory-page-test-'))
   const { __clearContributionCache } = await import('../../src/host/handlerTable.mjs')
   __clearContributionCache()
@@ -215,20 +215,21 @@ export async function makeTempDaemon({ defaultRoot = true, clearUi = true, sampl
     if (added.status !== 200) throw new Error(`登记临时模块根失败：${added.status} ${JSON.stringify(added.payload)}`)
   }
   let knowledgeRoots = []
-  if (knowledge || shuihuKnowledge) {
+  if (knowledge || productKnowledge) {
     const { previewKnowledgeLibrary, registerKnowledgeLibrary } = await import('../../src/modules/knowledge-base/knowledgeLibraryStore.mjs')
-    if (shuihuKnowledge) {
-      knowledgeRoots = [join(REPO, 'knowledge-packs', 'shuihu-10ch')]
+    if (productKnowledge) {
+      // knowledge-packs/ 是产品资产目录，只放真内容包；演示与端点验收统一登记官方样板包。
+      knowledgeRoots = [join(REPO, 'knowledge-packs', 'official-starter')]
       const preview = await previewKnowledgeLibrary({ root: knowledgeRoots[0] }, env)
-      if (!preview.ok) throw new Error(`水浒知识包预览失败：${JSON.stringify(preview)}`)
+      if (!preview.ok) throw new Error(`产品知识包预览失败：${JSON.stringify(preview)}`)
       const registered = await registerKnowledgeLibrary({ previewId: preview.previewId, confirm: true }, env)
-      if (!registered.ok) throw new Error(`水浒知识包登记失败：${JSON.stringify(registered)}`)
+      if (!registered.ok) throw new Error(`产品知识包登记失败：${JSON.stringify(registered)}`)
       if (scriptedRetrieval) {
         const { readKnowledgeLibraries, updateKnowledgeLibraryIndex } = await import('../../src/modules/knowledge-base/knowledgeLibraryStore.mjs')
         const current = await readKnowledgeLibraries(env)
-        const record = current.table.libraries.find((item) => item.id === 'shuihu-10ch')
+        const record = current.table.libraries.find((item) => item.id === 'official-starter')
         const updated = await updateKnowledgeLibraryIndex(record.id, { status: 'fresh', contentRevision: record.contentRevision, indexHash: 'demo-fixture-index', runtimeVersion: 'demo-fixture', builtAt: new Date().toISOString(), error: null }, env)
-        if (!updated.ok) throw new Error(`水浒演示索引状态写入失败：${JSON.stringify(updated)}`)
+        if (!updated.ok) throw new Error(`演示索引状态写入失败：${JSON.stringify(updated)}`)
       }
     } else {
       knowledgeRoots = [join(base, 'kb-one'), join(base, 'kb-two')]

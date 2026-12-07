@@ -6,6 +6,7 @@
   "version": "1.0.0",
   "vendor": "OpenStory",
   "license": "CC-BY-4.0",
+  "fixture": true,
   "documentEntry": "docs/index.md",
   "formats": [
     ".md"

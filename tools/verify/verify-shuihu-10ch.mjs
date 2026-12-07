@@ -6,8 +6,7 @@
  *
  * 用法：node tools/verify/verify-shuihu-10ch.mjs [--out <目录>]
  */
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -64,19 +63,9 @@ try {
   check('审计不泄漏正文全文', !JSON.stringify(result.audit).includes('洪太尉不听真人劝阻，强开上清宫后殿'))
   check('语义边界如实标注', result.stats.fakeUpstream === true && result.stats.semanticModelVerified === false, 'semanticModelVerified:false')
 
-  const gold = JSON.parse(await readFile(join(REPO, 'knowledge-packs', 'shuihu-10ch', 'gold.json'), 'utf8'))
-  const ids = new Set(SHUIHU_10CH_FACTS.map((f) => f.id))
-  check('gold 唯一事实源口径', gold.factSource?.scope === '水浒传前10回' && gold.queries.every((q) => q.expected.every((id) => ids.has(id))), `${gold.queries.length} 条 query`)
-  check('gold 阈值按契约冻结', gold.thresholds.sourceAccuracy === 1 && gold.thresholds.negativePrecision === 1 && gold.thresholds.macroRecallAt5 === 0.85 && gold.thresholds.perGenreRecallAt5 === 0.75)
-
-  // 知识库源必须完整可登记：manifest + documentEntry + docs。
-  const kbDir = join(REPO, 'knowledge-packs', 'shuihu-10ch')
-  const kbManifest = JSON.parse(await readFile(join(kbDir, 'knowledge.base.json'), 'utf8'))
-  const kbEntry = join(kbDir, kbManifest.documentEntry)
-  check('知识库源 manifest 合法', kbManifest.schema === 'openstory.knowledge-base@1' && kbManifest.id === 'shuihu-10ch')
-  check('知识库源 documentEntry 存在', existsSync(kbEntry), kbManifest.documentEntry)
-  const kbDocs = await readdir(join(kbDir, 'docs'))
-  check('知识库源 docs 齐全', kbDocs.filter((name) => name.endsWith('.md')).length >= 7, `${kbDocs.length} 个文件`)
+  // 知识库投影已摘牌（原 knowledge-packs/shuihu-10ch 混在产品货架，2026-12-07 清理）：
+  // 本脚本只验前 10 回事实源与 clean-room 构建；投影需要时用 tools/samples/build-shuihu-kb.mjs
+  // 重新生成到测试夹具区，不再回写产品目录。
 
   // 负向：缺 fact 写工具必须红。
   const negative = await buildShuihuWithMcp({

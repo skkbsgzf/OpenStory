@@ -4,15 +4,20 @@
  * 纪律：事实链是权威源，正文是逐字出处；这里产出的是**只读知识库源**（manifest + docs），
  * 供知识库工作台预览/登记/浏览。不写任何作品库，不登记任何清单。
  *
- * 用法：node tools/samples/build-shuihu-kb.mjs --out knowledge-packs/shuihu-10ch
+ * 用法：node tools/samples/build-shuihu-kb.mjs --out test/fixtures/knowledge-packs/shuihu-10ch
+ * 纪律：默认只写测试夹具区；产品货架 knowledge-packs/ 需人工审核后入库，脚本不直写。
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { assertFixtureOutDir } from '../productAssets.mjs'
 import { SHUIHU_10CH_FACTS } from './shuihu-10ch-facts.mjs'
 import { SHUIHU_10CH_WIKI } from './shuihu-10ch-wiki.mjs'
 
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const outIndex = process.argv.indexOf('--out')
-const OUT = resolve(process.argv[outIndex + 1] ?? 'knowledge-packs/shuihu-10ch')
+const OUT = resolve(outIndex >= 0 ? process.argv[outIndex + 1] : join(REPO, 'test', 'fixtures', 'knowledge-packs', 'shuihu-10ch'))
+assertFixtureOutDir(OUT, REPO)
 const DOCS = join(OUT, 'docs')
 
 const GENRE = '古典白话'

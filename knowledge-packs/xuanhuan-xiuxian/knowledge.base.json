@@ -1,0 +1,18 @@
+{
+  "schema": "openstory.knowledge-base@1",
+  "schemaVersion": 1,
+  "id": "xuanhuan-xiuxian",
+  "name": "玄幻修仙 · 境界与套路",
+  "version": "1.0.0",
+  "vendor": "OpenStory",
+  "license": "CC-BY-4.0",
+  "category": "玄幻修仙",
+  "categories": ["玄幻", "修仙", "境界", "男频", "宗门"],
+  "documentEntry": "index.md",
+  "formats": [".md"],
+  "exclude": [],
+  "retrievalDefaults": { "topK": 6, "minScore": 0.3, "budgetChars": 6000 },
+  "tagMap": {},
+  "nodeMap": {},
+  "edgeMap": {}
+}

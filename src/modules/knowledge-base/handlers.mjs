@@ -8,6 +8,7 @@ import { loadKnowledgeManifest, scanKnowledgeDocuments } from './knowledgeScanne
 import { resolveKnowledgeDocument } from './knowledgePaths.mjs'
 import { deriveKnowledgeIndexState } from './knowledgeIndexState.mjs'
 import { askKnowledge } from './askService.mjs'
+import { listProductPacks, resolvePackRoot } from './knowledgeShelf.mjs'
 // 草稿落盘走底座契约（模块允许 import src/protocol/**）：与「未保存编辑草稿」同一位置与同一写通道。
 import { saveDraft, loadDraft } from '../../protocol/libState.mjs'
 
@@ -57,7 +58,29 @@ export function createHandlers({ host, service }) {
 
   async function knowledgeLibrariesGet(ctx) {
     const result = await service.list()
-    return result.ok ? sendJson(ctx.res, 200, result) : sendFailure(ctx.res, sendError, result)
+    if (!result.ok) return sendFailure(ctx.res, sendError, result)
+    // OS-282：产品货架与已登记清单一并回。货架读不到（部署缺目录、包坏）只是少了 shelf，
+    // 不该让「列已登记库」这个核心读面跟着失败——所以这里降级成空数组。
+    const shelf = await listProductPacks({ repoRoot: host.repoRoot, registered: result.libraries ?? [] })
+      .catch(() => ({ ok: false, packs: [] }))
+    return sendJson(ctx.res, 200, { ...result, shelf: shelf.ok ? shelf.packs : [] })
+  }
+
+  /**
+   * OS-282：装一个产品知识包。走既有「预览→确认」唯一写路径，不另开写盘口子。
+   * `confirm !== true` 一律拒——装库是动清单的操作，Agent 必须显式带确认位。
+   */
+  async function knowledgePackInstall(ctx) {
+    const env = ctx.context?.env ?? process.env
+    if (ctx.request?.confirm !== true) return sendFailure(ctx.res, sendError, { code: 'CONFIRM_REQUIRED', message: '装产品知识包必须明确确认（confirm: true）' })
+    const root = resolvePackRoot(host.repoRoot, ctx.request?.id)
+    if (!root) return sendFailure(ctx.res, sendError, { code: 'NOT_FOUND', message: `产品货架没有这个包：${String(ctx.request?.id ?? '')}` })
+    const preview = await previewKnowledgeLibrary({ root }, env)
+    if (!preview.ok) return sendFailure(ctx.res, sendError, preview)
+    const registered = await registerKnowledgeLibrary({ previewId: preview.previewId, confirm: true, source: 'seed' }, env)
+    if (!registered.ok) return sendFailure(ctx.res, sendError, registered)
+    service.invalidate()
+    return sendJson(ctx.res, 200, { ok: true, library: publicKnowledgeLibrary(registered.library), operationId: registered.operationId })
   }
 
   async function knowledgeLibraryPreview(ctx) {
@@ -315,6 +338,7 @@ export function createHandlers({ host, service }) {
 
   return {
     knowledgeLibrariesGet, knowledgeLibraryPreview, knowledgeLibraryRegister, knowledgeLibraryCreate,
+    knowledgePackInstall,
     knowledgeLibraryStatePut, knowledgeLibraryCustomizationPut, knowledgeDocumentsGet,
     knowledgeDocumentGet, knowledgeGraphGet, knowledgeSearch, knowledgeAsk, knowledgeIndexStatusGet, knowledgeIndexSync
   }

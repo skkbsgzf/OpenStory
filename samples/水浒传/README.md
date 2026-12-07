@@ -39,16 +39,20 @@ node tools/samples/resample-shuihu-10ch.mjs   # OS-277：接 267 处理器，真
 
 合计 21,284 字。`verify-shuihu-10ch.mjs` 有硬门槛（每回 ≥1500 字 / ≥4 幕 / ≥40 台词），退化会红。
 
-## 配套知识库源
+## 配套知识库投影（已摘牌）
 
-`knowledge-packs/shuihu-10ch/` 是同一事实链的产品侧投影，**跨项目只读知识库源**，可登记后可浏览/检索：
+同一事实链的知识库投影（manifest + docs + gold）原放在 `knowledge-packs/shuihu-10ch/`，
+2026-12-07 作为夹具摘牌：**具体作品的人物/事件/设定属样例层，不占通用考据层的产品货架**。
+产品货架 `knowledge-packs/` 只留人工审核的真内容包（当前十个题材包：`official-starter` 样板＋九个题材包）。
+
+需要用水浒语料做检索验收时，从事实链重新生成到测试夹具区：
 
 ```bash
-node tools/samples/build-shuihu-kb.mjs --out knowledge-packs/shuihu-10ch   # 从事实链重新生成
-node tools/samples/build-shuihu-gold.mjs --out knowledge-packs/shuihu-10ch/gold.json
+node tools/samples/build-shuihu-kb.mjs --out test/fixtures/knowledge-packs/shuihu-10ch
+node tools/samples/build-shuihu-gold.mjs --out test/fixtures/knowledge-packs/shuihu-10ch/gold.json
 ```
 
-- `knowledge.base.json`（`openstory.knowledge-base@1`）＋ `docs/`（41 篇：重抽前 39 篇事实文档＋索引＋干扰项，历史快照，OS-277 未重生成）＋ `gold.json`。
+- 构建脚本默认就写 `test/fixtures/knowledge-packs/`，写产品目录会被落位守卫拒绝。
 - 登记只在知识库工作台经 **preview → confirm** 执行，不会被本样本或构建脚本自动登记。
 - 知识库是跨项目资产，与作品世界书不共享数据语义，只共用中性 wiki 呈现层。
 
@@ -66,6 +70,6 @@ node tools/samples/build-shuihu-gold.mjs --out knowledge-packs/shuihu-10ch/gold.
 3. 剧本：第 1–10 回剧本（21,284 字，多幕多角色），可试剧本↔fact 互转。
 4. 故事源：144 条合法事实（77 条拍级事件，每条带章锚点／章内序／`causes`／`function`）、10 回章纲、剧情曲线、因果图、世界书关联与 wiki 派生。
 5. 扮演：主线 6 节点、MCP 分局、第 1 章归档、角色/场景/BGM 素材。
-6. 知识库：登记 `knowledge-packs/shuihu-10ch/` 后可浏览 41 篇事实文档、标签分类与图谱，并检索。
+6. 知识库：登记 `knowledge-packs/official-starter/`（官方样板 5 篇）可试全局目录、分类与检索；水浒语料按上面「配套知识库投影」重建到夹具区后再登记。
 
 详细操作见 [`docs/DEMO.md`](../../docs/DEMO.md)、[`skills/build-project/SKILL.md`](../../skills/build-project/SKILL.md) 与 [`docs/FACT-FIRST.md`](../../docs/FACT-FIRST.md)。

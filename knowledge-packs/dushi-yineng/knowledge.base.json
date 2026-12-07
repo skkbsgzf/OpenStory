@@ -1,0 +1,18 @@
+{
+  "schema": "openstory.knowledge-base@1",
+  "schemaVersion": 1,
+  "id": "dushi-yineng",
+  "name": "都市异能 · 规则与代价",
+  "version": "1.0.0",
+  "vendor": "OpenStory",
+  "license": "CC-BY-4.0",
+  "category": "都市异能",
+  "categories": ["都市", "异能", "灵异", "规则怪谈", "悬疑"],
+  "documentEntry": "index.md",
+  "formats": [".md"],
+  "exclude": [],
+  "retrievalDefaults": { "topK": 6, "minScore": 0.3, "budgetChars": 6000 },
+  "tagMap": {},
+  "nodeMap": {},
+  "edgeMap": {}
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "openstory.knowledge-base@1",
+  "schemaVersion": 1,
+  "id": "kehuan",
+  "name": "科幻 · 设定与推演",
+  "version": "1.0.0",
+  "vendor": "OpenStory",
+  "license": "CC-BY-4.0",
+  "category": "科幻",
+  "categories": ["科幻", "硬科幻", "近未来", "赛博", "末世"],
+  "documentEntry": "index.md",
+  "formats": [".md"],
+  "exclude": [],
+  "retrievalDefaults": { "topK": 6, "minScore": 0.3, "budgetChars": 6000 },
+  "tagMap": {},
+  "nodeMap": {},
+  "edgeMap": {}
+}

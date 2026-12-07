@@ -43,6 +43,8 @@ export function validateKnowledgeBaseManifest(raw) {
   if (!strings(raw.exclude) || !raw.exclude.every(safeRelative)) errors.push('exclude 必须是安全相对路径/glob')
   if (raw.category !== undefined && (typeof raw.category !== 'string' || !raw.category.trim())) errors.push('category 必须是非空字符串')
   if (raw.categories !== undefined && !strings(raw.categories)) errors.push('categories 必须是非空字符串数组')
+  // OS-281 fixture 标注协议：测试/参考件必须自报身份，产品货架内的包不得带此标记（守卫测试钉死）。
+  if (raw.fixture !== undefined && typeof raw.fixture !== 'boolean') errors.push('fixture 必须是布尔值')
   const classification = normalizeKnowledgeClassification(raw)
   const retrieval = raw.retrievalDefaults
   if (!object(retrieval) || !Number.isInteger(retrieval.topK) || retrieval.topK < 1 || retrieval.topK > 50
@@ -58,6 +60,7 @@ export function validateKnowledgeBaseManifest(raw) {
     manifest: Object.freeze({
       schema: KNOWLEDGE_BASE_SPEC, schemaVersion: 1,
       id: raw.id, name: raw.name.trim(), version: raw.version, vendor: raw.vendor.trim(), license: raw.license,
+      fixture: raw.fixture === true,
       documentEntry: String(raw.documentEntry).replaceAll('\\', '/'),
       classification,
       formats: [...raw.formats], exclude: [...raw.exclude],

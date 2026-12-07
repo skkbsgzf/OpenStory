@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-07T07:52:10.299Z",
+  "at": "2026-12-07T14:52:06.688Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -1521,6 +1521,7 @@
         "test/knowledgeMcp.test.mjs",
         "test/knowledgePackShelfGuard.test.mjs",
         "test/knowledgeSearchService.test.mjs",
+        "test/knowledgeShelf.test.mjs",
         "test/moduleSettingsConsumers.test.mjs",
         "test/os264KnowledgeAsk.test.mjs",
         "test/pageNecessaryApi.test.mjs"
@@ -1627,7 +1628,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "17 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
+          "detail": "18 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
         }
       ]
     },
@@ -1674,6 +1675,11 @@
         {
           "id": "knowledgeLibraryCreate",
           "path": "/api/knowledge/library/create",
+          "method": "POST"
+        },
+        {
+          "id": "knowledgePackInstall",
+          "path": "/api/knowledge/pack/install",
           "method": "POST"
         },
         {
@@ -1725,7 +1731,9 @@
         "test/knowledgeMcp.test.mjs",
         "test/knowledgePackShelfGuard.test.mjs",
         "test/knowledgeSearchService.test.mjs",
+        "test/knowledgeShelf.test.mjs",
         "test/knowledgeWorkbench.test.mjs",
+        "test/numberAnchors.test.mjs",
         "test/os264KnowledgeAsk.test.mjs",
         "test/pageApiSmoke.test.mjs"
       ],
@@ -1765,13 +1773,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 7ae7f0b3e8c1…"
+          "detail": "sha256 b66d47de6d71…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "13 端点 / 0 能力"
+          "detail": "14 端点 / 0 能力"
         },
         {
           "id": "D5",
@@ -1801,7 +1809,7 @@
           "id": "B3",
           "ok": true,
           "title": "端点 handler 齐备",
-          "detail": "13 个 handler 就绪"
+          "detail": "14 个 handler 就绪"
         },
         {
           "id": "F1",
@@ -1831,7 +1839,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "11 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+          "detail": "13 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
         }
       ]
     },

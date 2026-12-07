@@ -16,6 +16,7 @@
     "knowledgeLibraryStatePut",
     "knowledgeLibraryCustomizationPut",
     "knowledgeLibraryCreate",
+    "knowledgePackInstall",
     "knowledgeDocumentsGet",
     "knowledgeDocumentGet",
     "knowledgeGraphGet",

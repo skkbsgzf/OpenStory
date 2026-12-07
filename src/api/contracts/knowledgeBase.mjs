@@ -2,8 +2,16 @@ export const knowledgeBaseEndpoints = {
   knowledgeLibrariesGet: {
     method: 'GET', path: '/api/knowledge/libraries',
     request: { query: {} },
-    response: { ok: 'true', libraries: 'array', activeLibraryId: 'string?' },
+    // OS-282：同一响应带产品货架 `shelf`——「已登记」与「可登记」是同一个问题的两半，
+    // 分成两个端点会让界面（和 Agent）必须打两次才说得清。缺省不缺字段，模块降级时可为空数组。
+    response: { ok: 'true', libraries: 'array', activeLibraryId: 'string?', shelf: 'array?' },
     errors: ['KNOWLEDGE_LIBRARY_CORRUPT', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
+  },
+  knowledgePackInstall: {
+    method: 'POST', path: '/api/knowledge/pack/install',
+    request: { body: { id: 'string', confirm: 'boolean?' } },
+    response: { ok: 'true', library: 'object', operationId: 'string' },
+    errors: ['CONFIRM_REQUIRED', 'NOT_FOUND', 'INVALID_ENTRY', 'PATH_ESCAPE', 'PLAN_STALE', 'KNOWLEDGE_LIBRARY_CORRUPT', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
   knowledgeLibraryPreview: {
     method: 'POST', path: '/api/knowledge/library/preview',
