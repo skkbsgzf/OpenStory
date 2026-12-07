@@ -16,6 +16,8 @@ import { getFactStore } from './engine/factPort.mjs' // OS-193 K2：fact 能力�
 import { openDeduceSession, presentTurn, applyDirectorAction, settleChoice, resolveFront } from './engine/index.mjs'
 // OS-279：收债结线的留痕走引擎同一份 pushLog（日志口径只此一处）。
 import { pushLog } from './engine/sessionState.mjs'
+// OS-280：分析页与推演共用同一份负债实现（悬龄／账本／催收勾选），不再各算一套。
+import { foreshadowDebtLedger, debtDueNow } from './engine/fronts.mjs'
 import { normalizeDeduceRules } from './engine/candidates.mjs'
 import { buildNarrativeContext, firstPersonify, readWikiSafe } from './deduceNarrative.mjs'
 import { readActiveSessionId } from './deduceSession.mjs'
@@ -27,6 +29,10 @@ const factStore = { createFactFileStore: (...args) => getFactStore().createFactF
 
 function text(value) {
   return String(value ?? '')
+}
+
+function isPlainObject(value) {
+  return Object.prototype.toString.call(value) === '[object Object]'
 }
 
 export const DEDUCE_DIR = `${namingEntry('libraryStorage').metadataDir}/deduce`
@@ -505,6 +511,71 @@ export function readFactGraphState({ root, bookId } = {}) {
   const session = loadState(root, resolved, sid)
   const fronts = Array.isArray(session?.fronts) ? session.fronts : []
   return { ok: true, bookId: resolved, entries, fronts, session }
+}
+
+/**
+ * OS-280：伏笔负债的只读投影（分析页与推演**同一函数**）。
+ *
+ * 为什么要一个独立端子：分析页的负债卡此前自己算「悬拍」（图里最大拍号 − 种点拍号，
+ * 口径与推演不同），分析页也没有「该不该催」。这里把推演那套账本原样端出来：
+ *   · 悬龄：拍优先、章次之（debtAgeOf 同一实现）；
+ *   · 超期／超两倍阈值（foreshadowDebtLedger 同一实现，阈值 10 拍 / 3 章）；
+ *   · 催收：debtDueNow 勾出「这一拍会被要求收」的那几笔；
+ *   · 在跑：从 session.fronts 里按 fromHypothesis 找收利息立起的前线（时钟读数、推进源 debt）。
+ * 纯读：不写盘、不落日志、不改任何状态。
+ *
+ * @returns {{ok:true, bookId, round, chapter, ledger, due, fronts}} 或 {ok:false, code, message}
+ */
+export function readForeshadowDebt({ root, bookId = '', entries = null } = {}) {
+  let list = Array.isArray(entries) ? entries : null
+  let resolvedBook = text(bookId).trim()
+  if (!list) {
+    const loaded = loadEntries(root)
+    if (!loaded.ok) return { ok: false, code: 'INVALID_ENTRY', message: loaded.message }
+    list = loaded.entries
+    if (!resolvedBook) {
+      const fileIds = listFactBookFileIds(root)
+      if (fileIds.length === 1) resolvedBook = fileIds[0]
+      else if (fileIds.length > 1) {
+        return { ok: false, code: 'INVALID_ENTRY', message: `库里有 ${fileIds.length} 本事实书，请用 bookId 指定按哪本算负债`, details: { books: fileIds } }
+      } else {
+        return { ok: false, code: 'INVALID_ENTRY', message: '这个库还没有故事源条目' }
+      }
+    }
+  }
+  // 条目与 session 同步口径：有 bookId 就只量这本书的账，避免跨书悬龄混算。
+  const fileName = resolvedBook ? `${resolvedBook}.json` : ''
+  const scoped = fileName
+    ? list.filter((entry) => (text(entry?.sourceFile).trim()
+      ? text(entry.sourceFile).trim() === fileName
+      : text(entry?.bookId).trim() === resolvedBook))
+    : list
+  const sid = resolvedBook ? readActiveSessionId(root, resolvedBook) : ''
+  const session = resolvedBook ? loadState(root, resolvedBook, sid) : null
+  const round = Number.isInteger(session?.round) ? session.round : 0
+  const chapter = Number.isInteger(session?.chapter) ? session.chapter : null
+  const ledger = foreshadowDebtLedger(scoped, { round, chapter })
+  const due = debtDueNow(ledger, { round })
+  const dueIds = new Set(due.map((item) => item.id))
+  const fronts = []
+  for (const front of Array.isArray(session?.fronts) ? session.fronts : []) {
+    if (!front || front.status !== 'active' || !front.fromHypothesis) continue
+    const id = text(front.fromHypothesis)
+    const clock = front.clocks?.impending ?? null
+    fronts.push({
+      id: text(front.id),
+      name: text(front.name),
+      hypothesisId: id,
+      danger: text(front.danger),
+      value: Number.isInteger(clock?.value) ? clock.value : 0,
+      max: Number.isInteger(clock?.max) ? clock.max : 0,
+      filled: clock?.filled === true,
+      // 与 due 对齐：正在被催的债，界面上要能一眼看出「这条线就是来要账的」。
+      chasing: dueIds.has(id),
+      debt: isPlainObject(front.debt) ? { ...front.debt } : null
+    })
+  }
+  return { ok: true, bookId: resolvedBook, round, chapter, dueCount: due.length, ledger, due, fronts }
 }
 
 /**

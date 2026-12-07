@@ -102,6 +102,23 @@ export function __setFactGraphProvider(fn) {
   globalThis.__osFactGraphProvider = typeof fn === 'function' ? fn : null
 }
 
+/** OS-280：注入 /api/fact/debt 只读提供者（推演侧同一份负债实现）——browser 装配层写入，
+ *  测试注入夹具。缺失或报错时负债卡退回自算口径并如实标注，不报红。 */
+export function __setFactDebtProvider(fn) {
+  globalThis.__osFactDebtProvider = typeof fn === 'function' ? fn : null
+}
+
+async function resolveFactDebt() {
+  const provider = globalThis.__osFactDebtProvider
+  if (typeof provider !== 'function') return null
+  try {
+    const payload = await provider()
+    if (!payload || typeof payload !== 'object' || payload.ok !== true) return null
+    if (!payload.ledger || !Array.isArray(payload.ledger.items)) return null
+    return payload
+  } catch { return null }
+}
+
 async function resolveFactGraph(context = {}) {
   if (Object.prototype.hasOwnProperty.call(context, 'graph')) return context.graph
   const provider = globalThis.__osFactGraphProvider
@@ -707,7 +724,46 @@ function ledgerRowsFromText(layout) {
   }))
 }
 
+/** OS-280：把推演侧账本条目（debtLedger.items）映射成卡行——悬龄、超期、催收全部**照抄**，不重算。
+ *  行字段与自算口径同形（danglingRounds / chapters / source），多带 overdue / interest / chasing / age / metric。 */
+function ledgerRowsFromDebt(payload) {
+  const items = listOf(payload?.ledger?.items)
+  const chasing = new Set(listOf(payload?.due).map((item) => text(item?.id)))
+  return items.map((item) => ({
+    id: text(item.id),
+    label: text(item.name) || text(item.id),
+    danglingRounds: item.metric === 'chapter' ? null : (Number.isInteger(item.age) ? item.age : null),
+    chapters: Number.isInteger(item.seededAt?.chapter) ? [item.seededAt.chapter] : [],
+    source: text(item.source) || '',
+    seededAt: item.seededAt ?? null,
+    age: Number.isInteger(item.age) ? item.age : null,
+    metric: text(item.metric),
+    limit: Number.isInteger(item.limit) ? item.limit : null,
+    overdue: item.overdue === true,
+    interest: item.interest === true,
+    chasing: chasing.has(text(item.id)),
+    front: listOf(payload?.fronts).find((front) => text(front?.hypothesisId) === text(item.id)) ?? null
+  }))
+}
+
 async function foreshadowLedgerRun(context = {}) {
+  // OS-280 优先：推演侧同一份负债实现（悬龄/阈值/催收同口径）。拿到就用它，拿不到再退回自算。
+  const debt = Object.prototype.hasOwnProperty.call(context, 'debt') ? context.debt : await resolveFactDebt()
+  if (debt && Array.isArray(debt?.ledger?.items)) {
+    const rows = ledgerRowsFromDebt(debt)
+    const graph = await resolveFactGraph(context)
+    const suspicious = graph ? crossWithFact(foreshadowTextRun(context), graph).suspicious : []
+    return {
+      empty: rows.length === 0, mode: 'debt', notice: '', rows,
+      suspicious,
+      // 口径存根如实标（旧实现登记表）：不假装这就是推演那本账。
+      unify: text(debt.official) === 'analysis' ? 'stub' : 'deduce',
+      round: Number.isInteger(debt.round) ? debt.round : null,
+      dueCount: Number.isInteger(debt.dueCount) ? debt.dueCount : rows.filter((row) => row.chasing).length,
+      fronts: listOf(debt.fronts).length,
+      bookId: text(context.bookId) || text(debt.bookId)
+    }
+  }
   const graph = await resolveFactGraph(context)
   if (!graph) {
     return { empty: false, mode: 'text', notice: NOTICE_NO_FACT, rows: ledgerRowsFromText(context.layout), bookId: '' }
@@ -728,10 +784,20 @@ function foreshadowLedgerRender(result, view = {}) {
   }
   const rows = result.rows.slice(0, 20).map((row) => {
     const chapters = row.chapters.length ? row.chapters.map((chapter) => `第${chapter}章`).join('/') : '未记章'
-    const meta = `${row.danglingRounds === null ? '悬拍 —' : `已悬 ${row.danglingRounds} 拍`} · ${chapters} · 来源 ${row.source || '未记'}`
+    // OS-280：悬龄按账本自己的刻度说（拍/章），不把章口径硬说成拍。
+    const ageText = row.age === null || row.age === undefined
+      ? (row.danglingRounds === null ? '悬龄 —' : `已悬 ${row.danglingRounds} 拍`)
+      : `已悬 ${row.age} ${row.metric === 'chapter' ? '章' : '拍'}`
+    const state = row.overdue
+      ? `<span class="fs-ledger-flag${row.interest ? ' is-old' : ''}">${row.interest ? '超期·债主催了' : '超期'}</span>`
+      : ''
+    const chase = row.chasing
+      ? `<span class="fs-ledger-flag is-chasing">推演已催${row.front ? ` · ${esc(text(row.front.value))}/${esc(text(row.front.max))}` : ''}</span>`
+      : ''
+    const meta = `${ageText} · 阈值 ${row.limit ?? '—'} · ${chapters} · 来源 ${row.source || '未记'}`
     // data-ss-entry 是故事源条目详情的既有跳转目标；analyze-to-source 复用右栏「在故事源中查看」。
     return `<button class="fs-ledger-row" data-action="analyze-to-source" data-module-id="foreshadow-ledger" data-ss-entry="${esc(row.id)}" title="${esc(row.label)}">
-      <span class="fs-ledger-main">${esc(text(row.label).slice(0, 40) || '（未记内容）')}</span>
+      <span class="fs-ledger-main">${esc(text(row.label).slice(0, 40) || '（未记内容）')}${state}${chase}</span>
       <span class="fs-ledger-meta">${esc(meta)}</span>
     </button>`
   }).join('')
@@ -739,7 +805,17 @@ function foreshadowLedgerRender(result, view = {}) {
   const actions = suspicious.length
     ? `<div class="fs-actions">${suspicious.slice(0, 8).map((item) => `<button class="fs-resolve" data-action="foreshadow-resolve" data-entry-id="${esc(item.entryId)}"${item.chapter !== null ? ` data-chapter="${num(item.chapter)}"` : ''}${item.round !== null ? ` data-round="${num(item.round)}"` : ''}${result.bookId ? ` data-book-id="${esc(result.bookId)}"` : ''}>标记了结 · ${esc(text(item.label).slice(0, 20))}</button>`).join('')}</div>`
     : ''
-  return notice + statHtml([['open', result.rows.length], ['展示', Math.min(result.rows.length, 20)]]) +
+  // OS-280：账本口径标签——与推演同源时说「推演同源」，退回自算时如实标「自算（口径可能与推演不一致）」。
+  const source = result.mode === 'debt'
+    ? (result.unify === 'stub'
+      ? `<span class="fs-ledger-src is-stub">自算（口径可能与推演不一致）</span>`
+      : `<span class="fs-ledger-src">推演同源 · 第${esc(text(result.round))}拍${result.fronts ? ` · ${esc(text(result.fronts))} 条线在要账` : ''}</span>`)
+    : ''
+  const overdue = listOf(result.rows).filter((row) => row.overdue).length
+  const stats = result.mode === 'debt'
+    ? [['open', result.rows.length], ['超期', overdue], ['本拍催收', result.dueCount ?? 0]]
+    : [['open', result.rows.length], ['展示', Math.min(result.rows.length, 20)]]
+  return notice + source + statHtml(stats) +
     `<div class="am-list fs-ledger">${rows}</div>` + actions
 }
 

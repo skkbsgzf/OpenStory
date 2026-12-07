@@ -11,8 +11,11 @@ import {
   deduceSettle,
   loadEntries,
   readFactGraphState,
+  readForeshadowDebt,
   readLastTurn
 } from './deduceEngine.mjs'
+// OS-280：负债纯函数（悬龄／账本／催收勾选）从引擎出口取，能力面转出给分析端点与前端。
+import { foreshadowDebtLedger, debtDueNow } from './engine/index.mjs'
 import {
   bridgeDeduceCandidates,
   buildDeduceLlmPort,
@@ -48,6 +51,10 @@ export const deduceCapability = Object.freeze({
   deduceSettle,
   loadEntries,
   readLastTurn,
+  // OS-280：伏笔负债只读投影＋负债纯函数（分析页负债卡与推演同一份实现，不再各算一套）。
+  readForeshadowDebt,
+  foreshadowDebtLedger,
+  debtDueNow,
   readLegacyDeduceState,
   bridgeDeduceCandidates,
   buildDeduceLlmPort,

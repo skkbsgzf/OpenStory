@@ -22,6 +22,30 @@ export function createAnalysisViews(scope) {
     }
   }
 
+  // OS-280：伏笔负债卡改吃推演那一份账（/api/fact/debt）——悬龄、阈值、催收勾选与推演同源。
+  // 端点不可用（旧登记表/多书未选）返回 null，卡片退回自算口径并在卡上如实标注，不报红。
+  globalThis.__osFactDebtProvider = async () => {
+    const root = state.current?.path || ''
+    if (!root) return null
+    // 书 id 口径：故事源事实包按「库」存，fact/entries 不传 bookId 时给 mtime 最新那本——
+    // 用同一口径取一次，负债卡与负债表「标记了结」才指向同一本书。
+    let bookId = ''
+    try {
+      const head = await fetch(`/api/fact/entries?root=${encodeURIComponent(root)}&limit=1`)
+      const listed = await head.json().catch(() => null)
+      bookId = String(listed?.bookId ?? '').trim()
+    } catch { /* 取不到就不带 bookId，端点会按单书库自动归一或如实报多书 */ }
+    try {
+      const query = `/api/fact/debt?root=${encodeURIComponent(root)}${bookId ? `&bookId=${encodeURIComponent(bookId)}` : ''}`
+      const response = await fetch(query)
+      const payload = await response.json().catch(() => null)
+      if (!response.ok || !payload?.ok) return null
+      return payload
+    } catch {
+      return null
+    }
+  }
+
   // 「标记了结」是唯一写路径：只在作者点按钮时 POST，成功后就地标记，不自动收束。
   if (typeof document !== 'undefined' && !globalThis.__os271ResolveBound) {
     globalThis.__os271ResolveBound = true

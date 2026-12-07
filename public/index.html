@@ -2246,6 +2246,12 @@ html[data-doc-auto-gap="off"] .doc-block { margin-bottom: 0; }
 .am-li-main { flex: 1; min-width: 0; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .am-li-meta { flex: 0 0 auto; font-size: var(--ui-fs-xs); color: var(--meta); font-variant-numeric: tabular-nums; }
 .am-empty { padding: var(--ui-gap-sm) var(--ui-gap-3xs); font-size: var(--ui-fs-sm); line-height: 1.7; color: var(--meta); }
+/* OS-280 伏笔负债卡：口径标签 + 超期/催收标记（颜色只取 tokens，不写死） */
+.fs-ledger-src { display: block; font-size: var(--ui-fs-xs); color: var(--meta); margin: 0 0 var(--ui-gap-2xs); }
+.fs-ledger-src.is-stub { color: var(--warn); }
+.fs-ledger-flag { display: inline-block; margin-left: var(--ui-gap-xs); font-size: var(--ui-fs-xs); padding: 0 var(--ui-gap-2xs); border-radius: var(--pill); border: 1px solid var(--hair); color: var(--warn); }
+.fs-ledger-flag.is-old { border-color: var(--warn); font-weight: 600; }
+.fs-ledger-flag.is-chasing { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 .ss-module-tabs { flex-wrap: wrap; margin: var(--ui-gap-3xs) 0 10px; }
 /* 模块折叠卡（OS-56）：summary＝人话结论，展开＝数据（详有略） */
 .analyze-sec.mod { padding: 0; }
@@ -3215,6 +3221,7 @@ border-left: 2px solid var(--accent); padding: var(--ui-gap-xs) var(--ui-gap-md)
 .kb-hit p { margin: 0; font-size: var(--ui-fs-sm); color: var(--ink-2); line-height: 1.6; overflow-wrap: anywhere; }
 .kb-hit small { font-size: var(--ui-fs-2xs); color: var(--meta); overflow-wrap: anywhere; }
 .kb-status { font-size: var(--ui-fs-xs); border-radius: var(--pill); padding: var(--ui-gap-2xs) var(--ui-gap-sm); background: var(--soft); color: var(--muted); }
+.kb-fixture { font-size: var(--ui-fs-2xs); border-radius: var(--pill); padding: var(--ui-gap-2xs) var(--ui-gap-sm); background: var(--soft); color: var(--meta); border: 1px dashed var(--line); }
 .kb-status.fresh { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .kb-status.stale, .kb-status.failed { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn-ink); }
 .kb-notice { font-size: var(--ui-fs-sm); color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); border-radius: var(--radius); padding: var(--ui-gap-sm) var(--ui-gap-md); }

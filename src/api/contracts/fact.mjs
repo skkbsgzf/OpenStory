@@ -101,6 +101,20 @@ export const factEndpoints = {
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PLUGIN_DEGRADED']
   },
 
+  factDebtGet: {
+    method: 'GET',
+    path: '/api/fact/debt',
+    // OS-280：伏笔负债只读投影——分析页负债卡与推演**同一实现**（deduce 能力面的
+    // readForeshadowDebt）。悬龄口径（拍优先／章次之）、阈值（10 拍／3 章）、催收勾选
+    // 全与推演一致，消除「分析页自己算悬拍」的第二套口径。
+    // ledger 是账本（items 按超期与悬龄排序）；due 是这一拍会被要求收的债；
+    // fronts 是收利息立起的线（fromHypothesis→hypothesisId，chasing＝正在被催）。
+    // 纯读：不写盘、不落日志。多本书未指定 bookId → INVALID_ENTRY（details.books 列书名）。
+    request: { query: { root: 'string', bookId: 'string?' } },
+    response: { ok: 'true', bookId: 'string', round: 'number', chapter: 'number?', dueCount: 'number', ledger: 'object', due: 'array', fronts: 'array', official: 'string?' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PLUGIN_DEGRADED']
+  },
+
   factHypothesisResolve: {
     method: 'POST',
     path: '/api/fact/hypothesis/resolve',

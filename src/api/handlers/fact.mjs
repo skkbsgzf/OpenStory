@@ -254,6 +254,58 @@ export async function factGraphGet(ctx) {
 }
 
 /**
+ * OS-280：伏笔负债只读投影（分析页负债卡与推演同一实现）。
+ *
+ * 为什么在端点里补一条 official：实现登记表可能还是旧版（没有 readForeshadowDebt），
+ * 这时**不许**退化成本端点自己再算一套账——那正是要消灭的第二套口径。
+ * 所以缺能力就如实回 official:'analysis'，前端据此标「存根（口径可能与推演不一致）」，不静默。
+ */
+export async function factDebtGet(ctx) {
+  const { res, request, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const root = authorized.root
+  // 先做书目解析（与因果图同口径）：多书未指定要给作者选书，而不是笼统报「读不了」。
+  const factStore = await factCapabilityOrError(res, root)
+  if (!factStore) return null
+  const listed = factStore.createFactFileStore({ root }).list({})
+  if (!listed?.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, listed?.error?.message ?? '故事源条目读不了')
+  const wanted = text(request.bookId).trim()
+  if (!wanted) {
+    const books = [...new Set(listOfEntries(listed.entries).map((entry) => bookIdOfEntry(entry)).filter(Boolean))].sort()
+    if (books.length === 0) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '这个库还没有故事源条目')
+    if (books.length > 1) {
+      return sendError(res, API_ERROR_CODES.INVALID_ENTRY, `库里有 ${books.length} 本事实书，请用 bookId 指定按哪本算负债`, { books })
+    }
+  }
+  // 单书库：取第一条条目的归属书（只用来过滤，判断仍按 sourceFile／bookId 原值）。
+  const bookId = wanted || bookIdOfEntry(listOfEntries(listed.entries)[0]) || ''
+  if (wanted && !listOfEntries(listed.entries).some((entry) => bookIdOfEntry(entry) === wanted)) {
+    const books = [...new Set(listOfEntries(listed.entries).map((entry) => bookIdOfEntry(entry)).filter(Boolean))].sort()
+    return sendError(res, API_ERROR_CODES.NOT_FOUND, `故事源里没有这本书：${wanted}`, { bookId: wanted, books })
+  }
+  const entries = listOfEntries(listed.entries).filter((entry) => bookIdOfEntry(entry) === bookId)
+  const resolved = await resolveDeduceCapability(root)
+  const capability = resolved.ok ? resolved.capability : null
+  if (capability && typeof capability.readForeshadowDebt === 'function') {
+    const debt = capability.readForeshadowDebt({ root, bookId, entries })
+    if (!debt?.ok) return sendError(res, debt?.code ?? API_ERROR_CODES.INVALID_ENTRY, debt?.message ?? '负债读不了', debt?.details)
+    const payload = { ...debt, bookId, official: 'deduce' }
+    const checked = validateResponse('factDebtGet', payload)
+    if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '伏笔负债响应形状不符合契约', { errors: checked.errors })
+    return sendJson(res, 200, payload)
+  }
+  // 旧登记表：如实退到分析页那套（前端标存根）。
+  const capabilityLedger = capability && typeof capability.foreshadowDebtLedger === 'function'
+  if (capabilityLedger) {
+    const ledger = capability.foreshadowDebtLedger(entries, { round: 0 })
+    const payload = { ok: true, bookId, round: 0, dueCount: 0, ledger, due: [], fronts: [], official: 'analysis' }
+    return sendJson(res, 200, payload)
+  }
+  return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, 'deduce.engine 缺伏笔负债只读能力（readForeshadowDebt）')
+}
+
+/**
  * OS-271 唯一写路径：伏笔负债表「标记了结」按钮 → fact hypothesis 收束。
  * 作者没点就不会走到这里；收束本身只调 OS-263 的 resolveHypothesisEntry，
  * 落盘走 writeFactFile ＋ 故事源/.history 备份 ＋ recordChange 三件套。
@@ -760,6 +812,8 @@ export const handlers = {
   factEntriesGet,
   factBooksGet,
   factGraphGet,
+  // OS-280：伏笔负债只读投影（分析页负债卡与推演同一实现）
+  factDebtGet,
   factHypothesisResolve,
   factDesignWrite,
   factEntriesImport,

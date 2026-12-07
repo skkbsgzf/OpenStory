@@ -33,6 +33,8 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
     // OS-266：factGraphGet 是共享 fact 读通道（因果图投影），归宿主白名单而不是某个工作台。
     // OS-268：deduceDraft 是推演事实域宿主端点（候选→成书草稿→Agent 待确认卡，跨 deduce 与 Agent 两域）。
     'factCurveGet', 'factEntriesGet', 'factBooksGet', 'factGraphGet', 'factEntriesImport',
+    // OS-280：factDebtGet 是伏笔负债账本的共享只读通道（分析页与推演同源读，停用任一工作台都不该断）。
+    'factDebtGet',
     'enrichRun', 'enrichStatus', 'enrichGraph', 'syncCheck', 'deduceDraft'
   ],
   // OS-271：伏笔负债表「标记了结」是唯一写路径，作者显式点击才调用；
