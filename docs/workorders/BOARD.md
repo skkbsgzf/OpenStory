@@ -480,8 +480,8 @@ W6 设计与标准线：270（先补 knowledgeAsk 端点分派） · 272（扩 c
 | [OS-278](OS-278-process-guide-gate-probe.md) | 引导面契约、真源探针、gate:report 机器汇总、CI 接入、test:affected 开发内循环 | 已交付（两轮 CI 全绿） | `969e86c`／`a6a58b1` | gate:report 全层绿；GitHub Actions run #45 两 job success |
 | [OS-279](OS-279-foreshadow-debt-loop.md) | **伏笔负债 → 收利息 → 推演收债**（回收侧闭环：负债表进推演、超期伏笔自动开线、揭示候选物化成能点的选项、收债结线） | 已验收（2026-12-07 收尾转终态） | `12e5d98` | 专项 8 例＋视图 1 例全绿；全量单测 1362 例零挂 |
 | [OS-280](OS-280-debt-single-source.md) | **伏笔负债跨页同源**（分析页负债卡改读推演的账：`GET /api/fact/debt` 只读通道，拿不到就如实标「自算」，不再各算一套口径） | 已验收（2026-12-07 收尾转终态） | `f8b33fa` | 专项 7 例全绿；端点 150→151；全层门禁七项全绿 |
-| [OS-281](OS-281-fixture-offboarding.md) | **测试夹具摘牌**：四题材种子包迁 `test/fixtures/`、水浒知识包删除、fixture 自标协议（manifest＋库记录＋前端徽标）、`tools/productAssets.mjs` 落位守卫、货架守卫 6 例（OS-282 扩到 8 例） | 已交付（守卫 6/6；全量 1369/0/3） | 本批（待提交） | S5 清洁门禁 778 文件全绿；`knowledge-packs/` 只剩产品包 |
-| [OS-282](OS-282-knowledge-shelf.md) | **题材知识包货架与动态装载**：九个题材包（都市女频 6 篇 9.9k 字／其余八类各 4 篇 ≈5k 字，套路＋基础知识＋桥段三件套）、`knowledgeShelf.mjs` 扫码架、`POST /api/knowledge/pack/install`（confirm 闸＋`source:'seed'`）、知识库页货架一键装、MCP 装包工具、craft 技能 `knowledge-pack-router` | 已交付（端点 152／MCP 74／技能 35；都市女频真模型验收 `ok:true`） | 本批（待提交） | 货架守卫 8 例＋装包 7 例全绿；真模型提案 1961 字、9 拍大纲、事实链 20 条、推演 3 拍、因果图 12 节点／14 边（causes 9＋reveals 4）／0 告警 |
+| [OS-281](OS-281-fixture-offboarding.md) | **测试夹具摘牌**：四题材种子包迁 `test/fixtures/`、水浒知识包删除、fixture 自标协议（manifest＋库记录＋前端徽标）、`tools/productAssets.mjs` 落位守卫、货架守卫 6 例（OS-282 扩到 8 例） | 已交付（守卫 6/6；全量 1369/0/3） | `95df212` | S5 清洁门禁 778 文件全绿；`knowledge-packs/` 只剩产品包 |
+| [OS-282](OS-282-knowledge-shelf.md) | **题材知识包货架与动态装载**：九个题材包（都市女频 6 篇 9.9k 字／其余八类各 4 篇 ≈5k 字，套路＋基础知识＋桥段三件套）、`knowledgeShelf.mjs` 扫码架、`POST /api/knowledge/pack/install`（confirm 闸＋`source:'seed'`）、知识库页货架一键装、MCP 装包工具、craft 技能 `knowledge-pack-router` | 已交付（端点 152／MCP 74／技能 35；都市女频真模型验收 `ok:true`） | `95df212` | 货架守卫 8 例＋装包 7 例全绿；真模型提案 1961 字、9 拍大纲、事实链 20 条、推演 3 拍、因果图 12 节点／14 边（causes 9＋reveals 4）／0 告警 |
 
 ### 作者试玩清单（语义质量——门禁测不出来，只有用起来才知道）
 
