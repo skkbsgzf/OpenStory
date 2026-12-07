@@ -8,6 +8,8 @@
     "start": "node src/host/daemon.mjs",
     "mcp": "node src/host/mcp.mjs",
     "test": "node --test \"test/*.test.mjs\"",
+    "test:affected": "node tools/test-affected.mjs",
+    "gate:report": "node tools/gate-report.mjs",
     "arch:stats": "node tools/arch-stats.mjs",
     "arch:check": "node tools/arch-stats.mjs --check",
     "plugin:test": "node tools/plugin-test/run.mjs",

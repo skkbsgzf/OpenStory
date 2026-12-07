@@ -36,6 +36,14 @@ test('契约只登记真实存在的工具与协作边', () => {
   assert.equal(new Set(keys).size, keys.length, '协作边重复登记')
 })
 
+test('compose 四格逐格进词组契约（OS-270 知识格漏回写反例）', () => {
+  const phrases = TOOL_GUIDE_CONTRACTS.openstory_compose.descriptionMustInclude
+  for (const slot of ['大纲格', '世界书格', '前情格', '知识格']) {
+    assert.ok(phrases.includes(slot), `${slot} 没登记进契约`)
+    assert.ok(MCP_TOOL_DESCRIPTIONS.openstory_compose.includes(slot), `${slot} 没进 description`)
+  }
+})
+
 test('反证：描述缺引导词组必须报红', () => {
   const tools = realTools()
   const compose = TOOL_GUIDE_CONTRACTS.openstory_compose.descriptionMustInclude[0]

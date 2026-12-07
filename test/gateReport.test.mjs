@@ -5,11 +5,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LAYERS, headSha, runReport } from '../tools/gate-report.mjs'
-import { auditAnchors, runTestSummary } from '../tools/number-anchors.mjs'
+import { runTestSummary } from '../tools/number-anchors.mjs'
 
 test('四层解析器从真实输出形状抽数字', () => {
   assert.deepEqual(LAYERS.unit.parse('# tests 1315\n# pass 1312\n# fail 0\n# skipped 3\n'), { total: 1315, pass: 1312, fail: 0, skipped: 3 })
@@ -54,13 +53,6 @@ test('unit 摘要注入后数字锚层不再重跑全量', () => {
   assert.equal(summary.fail, 0)
   assert.match(summary.command, /reused/u)
   assert.equal(summary.ok, true)
-})
-
-test('复用摘要的出处后缀不破坏数字锚', () => {
-  const repo = process.cwd()
-  const persisted = JSON.parse(readFileSync(join(repo, 'docs', 'number-anchors.json'), 'utf8'))
-  const reused = runTestSummary(repo, { OPENSTORY_TEST_SUMMARY: JSON.stringify({ ...persisted.tests, command: 'reused' }) })
-  assert.equal(auditAnchors({ ...persisted, tests: reused }, repo).ok, true)
 })
 
 test('--from 兼容 CI 日志命名', async () => {

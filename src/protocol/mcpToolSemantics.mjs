@@ -297,7 +297,8 @@ export function validateSemanticsRegistry(tools) {
  * 与安全语义一样 fail-closed：工具表少了词组＝启动失败，不靠事后文档扫尾。
  */
 export const TOOL_GUIDE_CONTRACTS = Object.freeze({
-  openstory_compose: Object.freeze({ descriptionMustInclude: Object.freeze(['写章前先调它', '不要拿整库上下文自己拼', '知识格', 'plannedDebts[]']) }),
+  // 四格必须逐格登记：OS-265 三格 → OS-270 知识格曾漏回写描述，只靠文档扫尾兜不住。
+  openstory_compose: Object.freeze({ descriptionMustInclude: Object.freeze(['大纲格', '世界书格', '前情格', '知识格', '写章前先调它', '不要拿整库上下文自己拼', 'plannedDebts[]']) }),
   openstory_ask: Object.freeze({ descriptionMustInclude: Object.freeze(['检索为空时明说没有依据', '不凭模型记忆作答']) }),
   openstory_fact_write: Object.freeze({ descriptionMustInclude: Object.freeze(['preview', 'adopt', '没有一步直写参数', 'openstory_deduce_settle', 'openstory_fact_entries']) }),
   openstory_fact_entries: Object.freeze({ descriptionMustInclude: Object.freeze(['写正文前后用它核对事实链']) }),
