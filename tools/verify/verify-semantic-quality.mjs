@@ -10,8 +10,12 @@
  * 缺任何一项就如实报 BLOCKED，绝不返回假 hits 或声称通过。
  *
  * 用法：
- *   node tools/verify/verify-semantic-quality.mjs --library knowledge-packs/shuihu-10ch
+ *   node tools/verify/verify-semantic-quality.mjs --library <带 gold.json 的语料目录>
  *   node tools/verify/verify-semantic-quality.mjs --library <dir> --report out.json
+ *
+ * 说明：原水浒十回知识包已从产品货架摘牌（gold 随之删除，git 历史可恢复）；
+ * 需要跑水浒语料时先用 tools/samples/build-shuihu-kb.mjs ＋ build-shuihu-gold.mjs
+ * 生成到 test/fixtures/knowledge-packs/ 再显式指向。默认目录若不带 gold.json 会如实 BLOCKED。
  */
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
@@ -29,7 +33,7 @@ function arg(name, fallback = '') {
   return index >= 0 ? String(process.argv[index + 1] ?? '') : fallback
 }
 
-const libraryDir = resolve(arg('library', join(REPO, 'knowledge-packs', 'shuihu-10ch')))
+const libraryDir = resolve(arg('library', join(REPO, 'knowledge-packs', 'official-starter')))
 const reportPath = arg('report', '')
 
 /** 缺 provider 就阻塞：这是本脚本唯一允许的「不做完」路径，且必须说清楚缺什么。 */

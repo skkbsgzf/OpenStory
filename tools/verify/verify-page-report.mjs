@@ -14,7 +14,7 @@ if (manifest.spec !== PAGE_MATRIX_SPEC.replace('matrix', 'report')) errors.push(
 if (manifest.browserError) errors.push(`浏览器执行错误：${manifest.browserError}`)
 if (!Array.isArray(manifest.steps)) errors.push('steps 必须是数组')
 const steps = Array.isArray(manifest.steps) ? manifest.steps : []
-const expected = new Set(process.argv.includes('--shuihu-demo') ? PAGE_MATRIX.map((item) => item.id) : PAGE_MATRIX.filter((item) => item.id !== 'knowledge-base-shuihu-demo').map((item) => item.id))
+const expected = new Set(process.argv.includes('--product-demo') ? PAGE_MATRIX.map((item) => item.id) : PAGE_MATRIX.filter((item) => item.id !== 'knowledge-base-product-demo').map((item) => item.id))
 // 单页调试允许 --page；正式 CI 不带 --page，必须全矩阵。
 const pageArg = process.argv.indexOf('--page')
 const selectedId = pageArg >= 0 && process.argv[pageArg + 1] ? process.argv[pageArg + 1] : ''

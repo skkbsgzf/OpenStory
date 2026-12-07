@@ -18,8 +18,8 @@ const arg = (name, fallback = '') => {
 }
 const out = resolve(arg('out', join(tmpdir(), `openstory-browser-smoke-${Date.now()}`)))
 const only = arg('page')
-const shuihuDemo = only === 'knowledge-base-shuihu-demo' || process.argv.includes('--shuihu-demo')
-const pages = only ? PAGE_MATRIX.filter((item) => item.id === only) : PAGE_MATRIX.filter((item) => item.id !== 'knowledge-base-shuihu-demo')
+const productDemo = only === 'knowledge-base-product-demo' || process.argv.includes('--product-demo') || process.argv.includes('--shuihu-demo')
+const pages = only ? PAGE_MATRIX.filter((item) => item.id === only) : PAGE_MATRIX.filter((item) => item.id !== 'knowledge-base-product-demo')
 if (!pages.length) throw new Error(`未知页面：${only}`)
 await mkdir(join(out, 'screenshots'), { recursive: true })
 
@@ -184,7 +184,7 @@ try {
     scriptedRetrieval: pages.some((item) => item.id.startsWith('knowledge-base')),
     // OS-264：问答页要真的调模型，所以这些页需要夹具自带的假上游（临时 provider-config 指向它）。
     upstream: pages.some((item) => item.id === 'knowledge-base-ask'),
-    shuihuKnowledge: shuihuDemo
+    productKnowledge: productDemo
   })
 } catch (error) {
   browserError = String(error?.message ?? error)
@@ -204,7 +204,7 @@ const manifest = {
   spec: PAGE_MATRIX_SPEC.replace('matrix', 'report'), startedAt,
   finishedAt: new Date().toISOString(), repo: REPO, origin: fixtureOrigin,
   total: pages.length, pass: steps.length - failed, fail: failed, skipped: 0, unexpectedRequests: unexpected,
-  knowledgePack: shuihuDemo ? 'shuihu-10ch' : null,
+  knowledgePack: productDemo ? 'official-starter' : null,
   retrievalMode: fixture?.retrievalMode || 'none',
   semanticModelVerified: false,
   browserError, steps
