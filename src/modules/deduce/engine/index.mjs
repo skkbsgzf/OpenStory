@@ -15,6 +15,10 @@
 export { openDeduceSession } from './opening.mjs'
 export { presentTurn, applyDirectorAction } from './turn.mjs'
 export { settleChoice } from './settle.mjs'
+// OS-279 伏笔负债（回收侧）：账本纯函数 + 收利息补线 + 已收结线 + 催收候选。
+// 出口只含函数（形状锁）：阈值/版本常量不出引擎出口，由各自文件直取。
+export { foreshadowDebtLedger, debtDueNow, authorizeDebtFronts, debtAgeOf, resolveFront } from './fronts.mjs'
+export { debtCandidates, debtCollectText } from './candidates.mjs'
 export {
   buildFactGraph,
   detectCausalCycles,

@@ -7,11 +7,14 @@
 import { generateCandidates, recentFunctionRecipe, functionDistribution } from './candidates.mjs'
 import { pushLog, pushScreenRejected } from './sessionState.mjs'
 import { buildSceneContext } from './sceneContext.mjs'
-import { braidFronts, advanceFront, pendingTriggers, tensionReading, tensionText, tickIdleFronts, touchFront, resolveFront } from './fronts.mjs'
+import {
+  braidFronts, advanceFront, pendingTriggers, tensionReading, tensionText, tickIdleFronts, touchFront, resolveFront,
+  foreshadowDebtLedger, debtDueNow, authorizeDebtFronts
+} from './fronts.mjs'
 
 /** 呈现一拍：局面卡（who/where/张力/钩子 四字段简笔）＋ 2–4 个混合候选。
  *  OS-268：functionRecipe 经既有通道进提议器；OS-273：没显式给时按近 5 拍功能分布自动算。 */
-export async function presentTurn({ state, entries, pov, llmPort, seed, seedPrompt, span, extraKnown, rules, functionRecipe = null, root = '' } = {}) {
+export async function presentTurn({ state, entries, pov, llmPort, seed, seedPrompt, span, extraKnown, rules, functionRecipe = null, root = '', chapter = null } = {}) {
   const begin = state.round + 1
   state.log.push({ round: begin, kind: 'round-begin' })
   state.round = begin
@@ -35,11 +38,22 @@ export async function presentTurn({ state, entries, pov, llmPort, seed, seedProm
   state.openHypothesesCache = context.openHypotheses
   const braided = braidFronts(state.fronts, context.openHypotheses, { round: state.round })
   if (braided.length) pushLog(state, 'fronts-braid', { created: braided.map((item) => ({ id: item.id, name: item.name })) })
+  // OS-279 伏笔负债：账本算在**补线之前**——先知道欠了多少，再决定补不补、补哪一笔。
+  // 前端线还满时不造线（压力够了，该催作者去收，不是再加一条），但账本照常出给面板与候选层。
+  const debtLedger = foreshadowDebtLedger(entries, {
+    round: state.round,
+    chapter: Number.isInteger(chapter) ? chapter : null
+  })
+  const due = debtDueNow(debtLedger, { round: state.round })
+  // 本拍该催的债随账本一起下行（候选层按 it 物化「揭示」选项）。
+  debtLedger.due = due
+  const debtFronts = authorizeDebtFronts(state.fronts, due, { round: state.round })
+  if (debtFronts.length) pushLog(state, 'fronts-debt', { created: debtFronts.map((item) => ({ id: item.id, name: item.name, debt: item.debt })) })
   const { candidates, rng, sceneContext, research } = await generateCandidates({
-    entries, state, pov, llmPort, seed, seedPrompt, sceneContext: context, rules, root
+    entries, state, pov, llmPort, seed, seedPrompt, sceneContext: context, rules, root, debtLedger
   })
   const pack = buildSceneCard({
-    sceneContext, pov, candidates, seed: rng, fronts: state.fronts,
+    sceneContext, pov, candidates, seed: rng, fronts: state.fronts, debt: debtLedger,
     // OS-273：面板读局面卡上的当前配方与近 5 拍分布（无推演数据时这两项为空）。
     functionRecipe: state.functionRecipe, functionDistribution: functionDistribution(state.log)
   })
@@ -52,11 +66,14 @@ export async function presentTurn({ state, entries, pov, llmPort, seed, seedProm
     tension: pack.tension,
     triggers: pack.triggers,
     idleAdvances,
-    braided: braided.map((item) => ({ id: item.id, name: item.name }))
+    braided: braided.map((item) => ({ id: item.id, name: item.name })),
+    // OS-279：负债表是只读投影（面板与候选层的输入），debtFronts 是这一拍因收利息立起的线。
+    debt: debtLedger,
+    debtFronts: debtFronts.map((item) => ({ id: item.id, name: item.name, fromHypothesis: item.fromHypothesis, debt: item.debt }))
   }
 }
 
-function buildSceneCard({ sceneContext, pov, candidates, seed, fronts, functionRecipe = {}, functionDistribution = {} }) {
+function buildSceneCard({ sceneContext, pov, candidates, seed, fronts, debt = null, functionRecipe = {}, functionDistribution = {} }) {
   const context = sceneContext ?? {}
   const present = (Array.isArray(context.present) ? context.present : []).map((item) => item.name)
   const locations = (Array.isArray(context.locations) ? context.locations : []).map(String)
@@ -83,7 +100,11 @@ function buildSceneCard({ sceneContext, pov, candidates, seed, fronts, functionR
     },
     rngState: seed,
     tension: tensionReading(fronts),
-    triggers: pendingTriggers(fronts)
+    triggers: pendingTriggers(fronts),
+    // OS-279：负债读数随局面卡上行（面板显示「欠 3 笔、超期 1 笔、最老 12 拍」）。
+    debt: debt
+      ? { count: debt.count, overdue: debt.overdue, interest: debt.interest, oldest: debt.oldest }
+      : null
   }
 }
 

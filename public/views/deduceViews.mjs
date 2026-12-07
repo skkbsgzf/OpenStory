@@ -44,11 +44,24 @@ export function dedPackHtml({ data = {}, esc } = {}) {
   const fronts = Array.isArray(data.fronts) ? data.fronts.length : 0
   const sources = new Set((data.candidates || []).map((candidate) => candidate.source))
   const rich = sources.has('必然') || sources.has('戏剧')
+  // OS-279：负债读数——「有没有压力」之外还要看「欠的债收没收」，只有压力没有回收就是死账。
+  const debt = data.debt && typeof data.debt === 'object' ? data.debt : null
+  const debtCount = Number(debt?.count) || 0
+  const debtOverdue = Number(debt?.overdue) || 0
+  const debtInterest = Number(debt?.interest) || 0
+  const debtOk = debtCount === 0 || debtOverdue === 0
+  const debtHint = debtCount === 0
+    ? '账上不欠——没有悬着没交代的伏笔'
+    : debtOverdue > 0
+      ? `欠 ${debtCount} 笔，超期 ${debtOverdue} 笔${debtInterest ? `（${debtInterest} 笔读者快当作者忘了）` : ''}，最老 ${Number(debt?.oldest) || 0} 拍`
+      : `欠 ${debtCount} 笔，都还没超期（最老 ${Number(debt?.oldest) || 0} 拍）`
   const items = [
     { ok: who >= 2, label: '在场角色', hint: who >= 2 ? `${who} 人` : '太少——补 character 条目' },
     { ok: Boolean(where), label: '地点', hint: where ? '已标' : '世界书里还没有他知道的地点' },
     { ok: Boolean(hook), label: '挂起伏笔', hint: hook ? '有' : '没有悬着的伏笔，扮演张力会平' },
     { ok: fronts > 0, label: '前线时钟', hint: fronts ? `${fronts} 条在走` : '没有前线——威胁不会被推着走' },
+    // 只有响应真的带了负债表才渲染这一行——老档/旧响应不补一行假读数。
+    ...(debt ? [{ ok: debtOk, label: '伏笔负债', hint: debtHint }] : []),
     { ok: rich, label: '候选来源', hint: rich ? [...sources].join('／') : '只有命运骰——补条目才会出「必然」' }
   ]
   return `<section class="ded-card ded-pack">

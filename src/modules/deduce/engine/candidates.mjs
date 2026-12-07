@@ -279,6 +279,50 @@ export function necessityCandidates(entries, limit = 2) {
   return out
 }
 
+/** OS-279：负债催收候选的稳态上限（占总候选名额的比例，向下取整，至少 1）。 */
+export const DEBT_COLLECT_RATIO = 0.34
+/** OS-279：催收候选的文本模板——点明「旧账 + 悬龄」，作者一眼看得出这是在收债。 */
+export function debtCollectText(item) {
+  const name = String(item?.name ?? '').trim() || '那件旧事'
+  const unit = item?.metric === 'chapter' ? '章' : '拍'
+  const age = Number.isInteger(item?.age) ? item.age : null
+  return age !== null
+    ? `揭破「${name}」——这笔账已经悬了 ${age} ${unit}，再不收读者就当作者忘了`
+    : `揭破「${name}」——这笔旧账该有个说法了`
+}
+
+/**
+ * OS-279 回收侧候选：从负债表勾出「已超期」的伏笔，物化成「揭示」候选。
+ *
+ * 这是负债表进推演的唯一入口，且必须**物化**而不是只喂简报：
+ *   简报只影响模型愿不愿意写；候选层才是作者真正能选的东西。
+ *   伏笔要能被收，账本上的债就必须自己长成一条能点的选项。
+ * 纪律：
+ *   - 只产出「揭示」，不产出「铺垫」（回收侧不种新债）；
+ *   - 目标必须是账本里真实存在的 id（Settle 侧还有一道挂靠护栏）；
+ *   - 稳态上限：占本拍名额约三分之一，不让收债把推进/转折挤没。
+ */
+export function debtCandidates(debtLedger = null, { limit = 2 } = {}) {
+  const due = Array.isArray(debtLedger?.due) ? debtLedger.due : []
+  const items = Array.isArray(debtLedger?.items) ? debtLedger.items : []
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const out = []
+  for (const debt of due) {
+    const item = byId.get(debt?.id)
+    if (!item) continue
+    out.push(withAxes({
+      id: `debt-${item.id}`,
+      source: '负债', badge: '债',
+      text: debtCollectText(item),
+      adopted: true, proposed: false,
+      refs: [],
+      reveals: [item.id]
+    }, { functionTag: '揭示' }))
+    if (out.length >= Math.max(1, limit)) break
+  }
+  return out
+}
+
 /** L-命运⚙：2d6 剧情检定（结算确定、结果真不确定；骰点 trace 全留）。 */
 export function fateCandidates(state, rng, limit = 1, rules = defaultRules) {
   const normalized = normalizeDeduceRules(rules)
@@ -470,13 +514,16 @@ export async function dramaCandidates({ state, pov, llmPort, seedPrompt, limit =
  * OS-268：每一次筛落都写 state.log（kind='screen-rejected'，tier=world|pov，≤8／拍）——
  * 这就是 factGraph ghost 边的生产数据源；被筛候选只留文本与理由，不留推演展开。
  */
-export async function generateCandidates({ entries, state, pov, llmPort, seed = 1, seedPrompt, sceneContext = null, rules = defaultRules, root = '' } = {}) {
+export async function generateCandidates({ entries, state, pov, llmPort, seed = 1, seedPrompt, sceneContext = null, rules = defaultRules, root = '', debtLedger = null } = {}) {
   const normalized = normalizeDeduceRules(rules)
   const known = knownNames(entries)
   const aliasIndex = getFact().createAliasIndex(Array.isArray(entries) ? entries : [])
   const context = sceneContext ?? buildSceneContext({ entries, pov, extraKnown: state?.knownExtra ?? [] })
   const visible = visibleNamesOf(context, entries, aliasIndex)
   const rng = mulberry32(seed)
+  // OS-279：催收候选的名额＝本拍名额约三分之一（至少 1）；负债表来自 presentTurn 的只读投影。
+  const collectQuota = Math.max(1, Math.floor(normalized.limits.mixed * DEBT_COLLECT_RATIO))
+  const debts = debtCandidates(debtLedger, { limit: collectQuota })
   const drama = await dramaCandidates({
     state, pov, llmPort, seedPrompt, sceneContext: context, limit: normalized.limits.drama,
     known, aliasIndex, root
@@ -488,7 +535,9 @@ export async function generateCandidates({ entries, state, pov, llmPort, seed = 
   const pool = [
     ...necessityCandidates(entries, normalized.limits.necessity),
     ...fateCandidates(state, rng, normalized.limits.fate, normalized),
-    ...(Array.isArray(drama.candidates) ? drama.candidates : [])
+    ...(Array.isArray(drama.candidates) ? drama.candidates : []),
+    // OS-279：回收侧候选排在最后——筛与去重同走，但占位在 mixed 里优先于「命运补位」。
+    ...debts
   ]
   const accepted = []
   for (const candidate of pool) {
@@ -516,11 +565,18 @@ export async function generateCandidates({ entries, state, pov, llmPort, seed = 
   }
   const mixed = [...deduped.filter((c) => c.source !== '命运'), ...deduped.filter((c) => c.source === '命运')]
   const picked = mixed.slice(0, normalized.limits.mixed)
+  // OS-279：收债候选不许被「名额已满」挤掉——占位在命运之前、在推进/转折之后。
+  // 具体做法：若名额里一条负债候选都没有，且池里有负债候选，替换掉最靠后的一条非「必然」候选。
+  if (debts.length && !picked.some((c) => c.source === '负债')) {
+    const debt = mixed.find((c) => c.source === '负债')
+    const victim = [...picked].reverse().find((c) => c.source !== '必然') ?? null
+    if (debt && victim) picked.splice(picked.indexOf(victim), 1, debt)
+  }
   while (picked.length < normalized.limits.minimum) {
     const extra = fateCandidates(state, rng, 1, normalized)
     if (extra.length === 0) break
     if (!picked.some((x) => x.text === extra[0].text)) picked.push(extra[0])
     else break
   }
-  return { candidates: picked.slice(0, normalized.limits.mixed), rng, sceneContext: context, research: drama.research ?? null }
+  return { candidates: picked.slice(0, normalized.limits.mixed), rng, sceneContext: context, research: drama.research ?? null, debts }
 }

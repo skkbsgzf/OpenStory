@@ -27,8 +27,15 @@ export const CLOCK_ADVANCE_SOURCES = Object.freeze([
   'fate-fail',   // 命运检定受阻
   'idle',        // 同一条 front 连续 N 拍没被处理
   'oracle-no',   // Oracle／作者否掉一条推进
+  'debt',        // OS-279：没有前线的悬置伏笔「收利息」（压力侧补债）
   'director'     // 导演手动点火
 ])
+
+/** 伏笔负债的悬龄刻度（OS-279）：有拍号按拍计，否则按章计；两者都没有＝无从判定。 */
+export const DEBT_AGE_METRICS = Object.freeze(['round', 'chapter'])
+
+/** 悬龄 → 债的衰减曲线：超过阈值每多 1 拍，收利息的间隔缩短 1 拍（最低 1）。 */
+export const DEBT_INTERVAL_FLOOR = 1
 
 /** front 生命期：active 在推进；resolved 已被剧情结掉（不再计时）。 */
 export const FRONT_STATUSES = Object.freeze(['active', 'resolved'])
@@ -291,6 +298,159 @@ export function braidFronts(fronts = [], hypotheses = [], { round = 0, max = 6, 
     front.trace.push({ atRound: round, clock: 'impending', source: 'director', note: '伏笔发酵成威胁前线', value: front.clocks.impending.value, filled: false, triggered: false })
     list.push(front)
     created.push(front)
+  }
+  return created
+}
+
+/* ---------------- OS-279：伏笔负债（伏笔回收侧的压力） ---------------- */
+
+export const DEBT_LEDGER_VERSION = 'foreshadow-debt@1'
+
+/** 悬龄锚点优先级：拍号 → 章号；都没有＝无从判定（返回 null，不猜）。 */
+export function debtAgeOf(hypothesis, { round = 0, chapter = null } = {}) {
+  const intOrNull = (value) => (Number.isInteger(value) ? value : null)
+  const seeded = hypothesis?.seededAt
+  const sinceRound = intOrNull(seeded) ?? intOrNull(seeded?.round) ?? intOrNull(hypothesis?.round)
+  if (sinceRound !== null) {
+    const current = intOrNull(round)
+    return { metric: 'round', age: current === null ? 0 : Math.max(0, current - sinceRound), sinceRound }
+  }
+  const sinceChapter = intOrNull(seeded?.chapter) ?? intOrNull(hypothesis?.chapter)
+  if (sinceChapter !== null) {
+    const current = intOrNull(chapter)
+    return { metric: 'chapter', age: current === null ? 0 : Math.max(0, current - sinceChapter), sinceChapter }
+  }
+  return null
+}
+
+/**
+ * 伏笔负债表（只读投影）：所有悬置未收的伏笔按「欠了多少」排序。
+ *
+ * 为什么需要：fronts 是压力侧、hypothesis 是欠账侧——只有压力没有回收，故事只会一直加压；
+ * 只有账没有利息，作者永远感觉不到「这笔债该还了」。这里把账算成可读的债：
+ *   overdue   悬龄超过阈值（阈值口径与 OS-271 lintOverdueDangling 同义）
+ *   interest  悬龄超过两倍阈值——再不收，读者会当成作者忘了。
+ * 纯函数：不读库、不看时钟，只吃条目与当前拍/章号。
+ */
+export function foreshadowDebtLedger(entries = [], { round = 0, chapter = null, maxRounds = 10, maxChapters = 3 } = {}) {
+  const items = []
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (!isPlainObject(entry)) continue
+    if (entry.layer !== 'plot' || entry.hypothesis !== true) continue
+    if (entry.open === false) continue
+    // 设计板种的计划债（planned）没写进正文，不算欠账（与 sceneContext／lint 同口径）。
+    if (entry.planned === true) continue
+    const id = trimmed(entry.id) || trimmed(entry.name)
+    if (!id) continue
+    const age = debtAgeOf(entry, { round, chapter })
+    const limit = age?.metric === 'chapter' ? maxChapters : maxRounds
+    const overdueFlag = Boolean(age) && age.age > limit
+    items.push({
+      id,
+      name: trimmed(entry.name) || id,
+      definition: trimmed(entry.definition),
+      seededAt: entry.seededAt ?? null,
+      runId: trimmed(entry.provenance?.runId),
+      pov: trimmed(entry.provenance?.pov),
+      source: trimmed(entry.provenance?.source),
+      metric: age?.metric ?? '',
+      age: age?.age ?? null,
+      since: age?.sinceRound ?? age?.sinceChapter ?? null,
+      limit,
+      overdue: overdueFlag,
+      interest: Boolean(age) && age.age > limit * 2
+    })
+  }
+  items.sort((left, right) => {
+    if (left.overdue !== right.overdue) return left.overdue ? -1 : 1
+    return (right.age ?? -1) - (left.age ?? -1)
+  })
+  const ages = items.map((item) => item.age).filter((value) => value !== null)
+  return {
+    version: DEBT_LEDGER_VERSION,
+    count: items.length,
+    overdue: items.filter((item) => item.overdue).length,
+    interest: items.filter((item) => item.interest).length,
+    oldest: ages.length ? Math.max(...ages) : null,
+    items
+  }
+}
+
+/**
+ * 勾出「该收利息」的伏笔。
+ *
+ * 节奏（欠得越久催得越急，但密度只降不升）：
+ *   超期第 1..limit 拍（第 1 格）→ 每拍都催；
+ *   再往后的第 2 格 → 隔 limit/2 拍催一次；
+ *   第 3 格 → 每 limit/3 拍；依此类推（最低 1 拍）。
+ * 每格从自己的起点重新排期，所以永远不会「错过一次就再也不催」。
+ *
+ * 只做勾选，不做收束——把 open 改成 false 的只有唯一收束函数（候选层「揭示」采纳）。
+ */
+export function debtDueNow(ledger, { round = 0 } = {}) {
+  const out = []
+  for (const item of Array.isArray(ledger?.items) ? ledger.items : []) {
+    // 阈值是「开始算催」的线：过了线就一直催，不因为还没到两倍阈值就跳过。
+    if (item?.age === null || item?.age === undefined || !item.overdue) continue
+    const limit = Number.isInteger(item.limit) && item.limit > 0 ? item.limit : DEBT_INTERVAL_FLOOR
+    const excess = item.age - limit
+    if (excess <= limit) {
+      // 第 1 格：欠得还不算久，但已过线——每拍都给一条明确的收债选项。
+      out.push({ id: item.id, name: item.name, age: item.age, metric: item.metric, limit, dueIn: DEBT_INTERVAL_FLOOR, round })
+      continue
+    }
+    // 第 2 格起：按档位打散（2 档 → limit/2，3 档 → limit/3…，最低 1 拍）。
+    const band = Math.floor((excess - 1) / limit) + 1
+    const interval = Math.max(DEBT_INTERVAL_FLOOR, Math.floor(limit / band))
+    const local = (excess - 1) % limit
+    if (local % interval !== 0) continue
+    out.push({ id: item.id, name: item.name, age: item.age, metric: item.metric, limit, dueIn: interval, round })
+  }
+  return out
+}
+
+/**
+ * 补债：没有在跑的前线时，给「已超期」的伏笔立一条线（收利息）。
+ *
+ * 与 braidFronts 的分工（两个都要，不能互相替代）：
+ *   braid   只在前线全空时把**任意**悬置伏笔接成威胁——它不懂「悬了多久」，只懂「有没有线」；
+ *   debt    只处理**已经超期**的伏笔，把悬龄写进时钟起点——悬得越久起点越高，催得越急。
+ * 前线已满时不再造线（压力已经够了，此时该催的是作者去收，不是再加一条）。
+ */
+export function authorizeDebtFronts(fronts = [], due = [], { round = 0, max = 6 } = {}) {
+  const list = Array.isArray(fronts) ? fronts : []
+  const active = list.filter((item) => isPlainObject(item) && item.status === 'active')
+  if (active.length > 0) return []
+  const used = new Set(list.map((item) => trimmed(item?.fromHypothesis)).filter(Boolean))
+  const created = []
+  for (const debt of Array.isArray(due) ? due : []) {
+    const debtId = trimmed(debt?.id)
+    if (!debtId || used.has(debtId)) continue
+    const name = trimmed(debt?.name) || '未收的伏笔'
+    const unit = debt?.metric === 'chapter' ? '章' : '拍'
+    const front = createFront({
+      id: `front-debt-${getFact().sha1Hex(`debt|${debtId}`).slice(0, 8)}`,
+      name,
+      threat: `${name}——这笔债已经悬了 ${Number.isInteger(debt?.age) ? debt.age : '?'} ${unit}，该有人来要了`,
+      danger: Number.isInteger(debt?.age) && Number.isInteger(debt?.limit) && debt.age >= debt.limit * 2 ? 'high' : 'medium',
+      max: clampInt(max, 1, 12, DEFAULT_CLOCK_MAX),
+      trigger: `${name}——旧账找上门了`,
+      createdAtRound: round
+    })
+    if (!front) continue
+    front.fromHypothesis = debtId
+    front.debt = { metric: trimmed(debt.metric), age: Number.isInteger(debt?.age) ? debt.age : null, limit: Number.isInteger(debt?.limit) ? debt.limit : null, round }
+    // 种子时钟按悬龄起：悬了 N 拍从第 min(N-1, max-1) 格起——旧账不是「刚刚出现」。
+    const aged = Number.isInteger(debt?.age) ? debt.age : 1
+    front.clocks.impending.value = Math.min(front.clocks.impending.max, Math.max(1, aged - 1))
+    front.trace.push({
+      atRound: round, clock: 'impending', source: 'debt',
+      note: `伏笔负债收利息（悬 ${Number.isInteger(debt?.age) ? debt.age : '?'} ${unit}）`,
+      value: front.clocks.impending.value, filled: false, triggered: false
+    })
+    list.push(front)
+    created.push(front)
+    if (active.length + created.length >= max) break
   }
   return created
 }

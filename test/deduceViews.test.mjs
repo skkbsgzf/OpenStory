@@ -30,12 +30,34 @@ test('剧情树：选中提示与树视图金样', () => {
 })
 
 test('事实包健康度：缺口如实标 gap，齐全标 ok', () => {
-  const html = dedPackHtml({ data: { sceneCard: { who: ['a', 'b'], where: '山神庙', hook: '雪' }, fronts: [{}], candidates: [{ source: '必然' }] }, esc })
+  const html = dedPackHtml({ data: { sceneCard: { who: ['a', 'b'], where: '山神庙', hook: '雪' }, fronts: [{}], candidates: [{ source: '必然' }], debt: { count: 0, overdue: 0 } }, esc })
   assert.match(html, /1 条在走/u)
-  assert.equal((html.match(/ded-pack-row ok/gu) || []).length, 5)
+  assert.equal((html.match(/ded-pack-row ok/gu) || []).length, 6)
   const thin = dedPackHtml({ data: { candidates: [{ source: '命运' }] }, esc })
   assert.match(thin, /只有命运骰/u)
   assert.equal(thin, dedPackHtml({ data: { candidates: [{ source: '命运' }] }, esc }))
+})
+
+/* OS-279：负债读数上到「世界底账」——欠了多少、超期几笔、最老多少拍，都要一句话说清。 */
+test('世界底账：伏笔负债行按账本读数如实标 ok/gap', () => {
+  const base = { sceneCard: { who: ['a', 'b'], where: '山神庙', hook: '雪' }, fronts: [{}], candidates: [{ source: '必然' }] }
+  const clean = dedPackHtml({ data: { ...base, debt: { count: 0, overdue: 0, interest: 0, oldest: null } }, esc })
+  assert.match(clean, /伏笔负债/u)
+  assert.match(clean, /账上不欠/u)
+  assert.match(clean, /ded-pack-row ok">\s*<span class="ded-pack-ic">✓<\/span>\s*<span class="ded-pack-label">伏笔负债/u)
+
+  const backlog = dedPackHtml({ data: { ...base, debt: { count: 4, overdue: 2, interest: 1, oldest: 29 } }, esc })
+  assert.match(backlog, /欠 4 笔，超期 2 笔/u)
+  assert.match(backlog, /1 笔读者快当作者忘了/u)
+  assert.match(backlog, /最老 29 拍/u)
+  assert.match(backlog, /ded-pack-row gap">\s*<span class="ded-pack-ic">○<\/span>\s*<span class="ded-pack-label">伏笔负债/u)
+
+  // 欠着但都没超期：照样标 ok（账还没到期，不是缺陷），文案只说欠多少。
+  const fresh = dedPackHtml({ data: { ...base, debt: { count: 2, overdue: 0, interest: 0, oldest: 4 } }, esc })
+  assert.match(fresh, /都还没超期/u)
+  // 没有 debt 字段（旧响应/peek 老档）：不渲染负债行，不伪造读数。
+  const legacy = dedPackHtml({ data: base, esc })
+  assert.ok(!/伏笔负债/u.test(legacy))
 })
 
 test('序章：身份/场景/前情三段金样，收起态默认不渲染正文', () => {

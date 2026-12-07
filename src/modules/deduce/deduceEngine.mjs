@@ -13,7 +13,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { getFactStore } from './engine/factPort.mjs' // OS-193 K2：fact 能力只经 activate 注入的句柄取用
-import { openDeduceSession, presentTurn, applyDirectorAction, settleChoice } from './engine/index.mjs'
+import { openDeduceSession, presentTurn, applyDirectorAction, settleChoice, resolveFront } from './engine/index.mjs'
+// OS-279：收债结线的留痕走引擎同一份 pushLog（日志口径只此一处）。
+import { pushLog } from './engine/sessionState.mjs'
 import { normalizeDeduceRules } from './engine/candidates.mjs'
 import { buildNarrativeContext, firstPersonify, readWikiSafe } from './deduceNarrative.mjs'
 import { readActiveSessionId } from './deduceSession.mjs'
@@ -252,6 +254,8 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
         : [],
       tension: last?.tension ?? null,
       fronts: summarizeFronts(state.fronts),
+      // OS-279：peek 也回放负债表（只读投影，不重算——重算会用到「现在」而不是「那一拍」）。
+      ...(last?.debt ? { debt: last.debt } : {}),
       budget: { used: state.aiSpent ?? 0, max: state.budgetMax ?? 8 },
       pov,
       narrative,
@@ -291,7 +295,9 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
       state, entries, root, pov: pov || state.pov || null, seed: useSeed,
       ...(seedPrompt ? { seedPrompt } : {}), ...(safeLlmPort ? { llmPort: safeLlmPort } : {}), rules: normalizedRules,
       // OS-268：功能配方占位——本单只是透传字段，273 才自动算。
-      ...(functionRecipe && typeof functionRecipe === 'object' ? { functionRecipe } : {})
+      ...(functionRecipe && typeof functionRecipe === 'object' ? { functionRecipe } : {}),
+      // OS-279：章号进引擎——负债表按「拍优先、章次之」量悬龄；调用方没给章号就按拍计。
+      ...(limit !== null ? { chapter: Number(state.chapter) || null } : {})
     })
   } catch (error) {
     return { ok: false, code: text(error?.code || 'INVALID_ENTRY'), message: text(error?.message || error) }
@@ -344,7 +350,9 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     candidates: mappedCandidates,
     // OS-270：知识库不可用/未接入时如实带出，前端据此标「无考据」，不靠模型回显。
     research: turn.research ? { status: turn.research.status, note: turn.research.note || '', items: turn.research.items || [], error: turn.research.error || null } : null,
-    tension: turn.tension ?? null
+    tension: turn.tension ?? null,
+    // OS-279：负债表随最后一面落盘——peek 回放时面板照样能显示「欠了多少」。
+    ...(turn.debt ? { debt: turn.debt } : {})
   }
   // OS-268：本拍被筛候选留痕（state.log 里 kind='screen-rejected'）原样带出，
   // 面板可如实显示「这一拍筛掉了什么」，幽灵边也能立刻对上拍号。
@@ -371,6 +379,9 @@ export async function deducePresent({ root, bookId = 'default', pov = '', seed =
     candidates: mappedCandidates,
     // OS-270：生产链研究状态（前端据此标「无考据」，不靠模型回显）。
     research: state.lastTurn?.research ?? null,
+    // OS-279：负债表与「这一拍因收利息立起的线」如实带出（面板显示欠多少、催了哪笔）。
+    ...(turn.debt ? { debt: turn.debt } : {}),
+    ...(Array.isArray(turn.debtFronts) && turn.debtFronts.length ? { debtFronts: turn.debtFronts } : {}),
     tension: turn.tension ?? null,
     fronts: summarizeFronts(state.fronts),
     budget: { used: state.aiSpent ?? 0, max: state.budgetMax ?? 8 },
@@ -551,5 +562,24 @@ export async function deduceSettle({ root, bookId = 'default', candidateId = '',
     return { ok: false, code: text(error?.code || 'INVALID_ENTRY'), message: text(error?.message || error) }
   }
   await saveState(root, bookId, state, sessionId)
-  return { ok: true, action, result: settled ?? null, round: state.round ?? 0 }
+  // OS-279：回收侧闭环——这一拍若收了债（揭示类候选经唯一收束函数收掉伏笔），
+  // 由被收伏笔 id 上溯它在跑的收利息前线，把那条线一并结掉（旧账已还，线就不该再催）。
+  const collected = (settled?.resolvedHypotheses ?? []).map((item) => text(item?.id)).filter(Boolean)
+  const closedFronts = []
+  if (collected.length) {
+    for (const front of Array.isArray(state.fronts) ? state.fronts : []) {
+      if (front?.status !== 'active' || !front?.fromHypothesis) continue
+      if (!collected.includes(text(front.fromHypothesis))) continue
+      const resolved = resolveFront(state.fronts, front.id, { round: state.round ?? 0, note: '伏笔已收，负债结清' })
+      if (resolved.ok) {
+        closedFronts.push({ id: front.id, name: front.name, fromHypothesis: text(front.fromHypothesis) })
+        pushLog(state, 'fronts-resolve', { frontId: front.id, note: '伏笔已收，负债结清', source: 'debt' })
+      }
+    }
+    if (closedFronts.length) {
+      state.debtCollected = [...(Array.isArray(state.debtCollected) ? state.debtCollected : []), { round: state.round ?? 0, hypotheses: collected, fronts: closedFronts }]
+      await saveState(root, bookId, state, sessionId)
+    }
+  }
+  return { ok: true, action, result: settled ?? null, round: state.round ?? 0, ...(closedFronts.length ? { closedDebtFronts: closedFronts } : {}) }
 }

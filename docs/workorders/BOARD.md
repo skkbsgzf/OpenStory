@@ -478,6 +478,7 @@ W6 设计与标准线：270（先补 knowledgeAsk 端点分派） · 272（扩 c
 | 工单 | 内容 | 状态 | 提交 | 门禁 |
 |---|---|---|---|---|
 | [OS-278](OS-278-process-guide-gate-probe.md) | 引导面契约、真源探针、gate:report 机器汇总、CI 接入、test:affected 开发内循环 | 已交付（两轮 CI 全绿） | `969e86c`／`a6a58b1` | gate:report 全层绿；GitHub Actions run #45 两 job success |
+| [OS-279](OS-279-foreshadow-debt-loop.md) | **伏笔负债 → 收利息 → 推演收债**（回收侧闭环：负债表进推演、超期伏笔自动开线、揭示候选物化成能点的选项、收债结线） | 已交付，待作者验收 | 待提交 | 专项 8 例＋视图 1 例全绿；全量单测零挂 |
 
 ### 作者试玩清单（语义质量——门禁测不出来，只有用起来才知道）
 
