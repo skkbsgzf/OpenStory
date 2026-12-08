@@ -101,12 +101,13 @@ function turnProsePrompt(node, previousProse) {
 export async function generateTurnProse({ context, root, node, previousProse }) {
   const channel = upstreamChannel()
   const upstream = await channel.resolveUpstreamSafe({ context })
+  // OS-283：温度与字数由创作工具参数面给（catalog 默认 0.7/1500，用户可在设置页覆盖），
+  // 不在这里写死——同一支笔写正文和抽事实不能一个温度。
   const out = await channel.chatCompleteViaUpstream({
     upstream,
+    toolId: 'deduce.prose',
     system: DEDUCE_PROSE_SYSTEM,
     user: turnProsePrompt(node, previousProse),
-    maxTokens: 1500,
-    temperature: 0.7,
     cwd: root
   })
   if (out.error || !out.text) return { prose: '', proseError: '模型不可用' }
@@ -128,10 +129,9 @@ export async function generateCandidateDraft({ context, root, candidate, round, 
   if (!upstream) return { prose: '', proseError: '模型不可用' }
   const out = await channel.chatCompleteViaUpstream({
     upstream,
+    toolId: 'deduce.draft',
     system: DEDUCE_DRAFT_SYSTEM_PROMPT,
     user: buildDraftPrompt({ candidateText: candidate?.text ?? '', pov, round, narrative, previousProse }),
-    maxTokens: 1600,
-    temperature: 0.8,
     cwd: root
   })
   if (out.error || !out.text) return { prose: '', proseError: '模型不可用' }
@@ -145,11 +145,19 @@ export async function buildDeduceLlmPort({ context }) {
   const upstream = await channel.resolveUpstreamSafe({ context })
   if (!upstream) return null
   return {
-    complete: async ({ system = '', maxTokens = 400 } = {}) => {
+    // 字数默认值来自创作工具参数面 deduce.candidates（400），不在这一层再写一个默认——
+    // 否则用户改了设置，这里是第一层就把它盖回去。
+    complete: async ({ system = '', maxTokens, params = {} } = {}) => {
       // OS-90/91 游玩口径：vendor 提议器产出第三人称剧情走向，玩家要的是「我这个角色
       // 现在怎么做」的眼前情境分支选项。本 port 只服务戏剧候选，追加游玩指令。
       const playSystem = `${system}\n游玩口径：每条 text 一律写成 POV 角色第一人称的行动选择（「我现在怎么做」），基于眼前的情境给分支——像「前面有一座山，是进山还是绕行」「遇到一个人，是上前搭话还是默默观察」。动作要具体、当下、可执行，以动词开头；每条之间方向明显不同；不要第三人称剧情梗概，不要替世界写结果——世界怎么回应由下一拍决定。`
-      const out = await channel.chatCompleteViaUpstream({ upstream, system: playSystem, maxTokens })
+      const out = await channel.chatCompleteViaUpstream({
+        upstream,
+        toolId: 'deduce.candidates',
+        params,
+        system: playSystem,
+        ...(maxTokens === undefined ? {} : { maxTokens })
+      })
       if (out.error) throw new Error(out.error)
       return { text: out.text ?? '' }
     }

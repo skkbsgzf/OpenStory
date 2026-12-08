@@ -3,6 +3,7 @@ import * as dsh from './dsh-cli.mjs'
 import * as cli from './cli-bridge.mjs'
 import * as bridge from './dsh-bridge.mjs'
 import * as upstream from './chatUpstream.mjs'
+import * as tool from './toolParams.mjs'
 import * as embedding from './embeddingPaths.mjs'
 import * as sidecar from './runtimeSidecar.mjs'
 import { maskApiKey } from './credentials.mjs'
@@ -46,6 +47,14 @@ export const agentRuntimeCapability = Object.freeze({
     resolveChatUpstream: upstream.resolveChatUpstream,
     chatCompleteViaUpstream: upstream.chatCompleteViaUpstream,
     resolveUpstreamSafe: upstream.resolveUpstreamSafe,
+    // OS-283：创作工具参数面（目录/区间/三层覆盖/通道语义透传）——设置页与 MCP 都从这里取，
+    // 不许另抄一份默认温度。
+    resolveToolParams: tool.resolveToolParams,
+    channelDirective: tool.channelDirective,
+    toolCatalogPublic: tool.toolCatalogPublic,
+    normalizeToolParamMap: tool.normalizeToolParamMap,
+    validateToolParamMap: tool.validateToolParamMap,
+    CRAFT_TOOL_CATALOG: tool.CRAFT_TOOL_CATALOG,
     // OS-195b：运行时 kit 的 sidecar 生命周期与探活归位内核件，handler 经句柄取。
     ensureSidecar: sidecar.ensureSidecar,
     sidecarState: sidecar.sidecarState,

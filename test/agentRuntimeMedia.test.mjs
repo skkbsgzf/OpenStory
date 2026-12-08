@@ -46,7 +46,9 @@ test('C4/C5：两个平级 kernel manifest 与 activate 返回真实能力对象
 
 test('agent-runtime-v1 / media-describe-v1 金样：配置骨架与识图提示词逐字确定', () => {
   const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-  assert.equal(hash(runtimeCapability.emptyConfigV2()), 'c07b3b4e03fcc71de5a27ee1ab4c864df8738a52564aab6b70e599b3af5f576b')
+  // OS-283：配置骨架加第五块 toolParams（创作工具参数的用户层覆盖），金样随之更新——
+  // 形状仍是冻结的：再动 emptyConfigV2 的形状必须同时改这里，别让参数面被悄悄改掉。
+  assert.equal(hash(runtimeCapability.emptyConfigV2()), 'a3cf352b5de6f016634d11852e68c556438c8ac4c67ca5815b9dce07eb98cb69')
   assert.equal(hash(mediaCapability['media.describe'].visionPrompt({
     imagePath: '世界书/甲.png', target: 'scene', focus: '雨', habitContext: '短句'
   })), '953c1525d8343de572d15cc76e9423843f15956d3796353273071ccc58933f00')

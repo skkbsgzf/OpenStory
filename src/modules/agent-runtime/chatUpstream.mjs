@@ -16,6 +16,7 @@ import { probeRuntimeKit, ensureSidecar } from './runtimeSidecar.mjs'
 import { resolveDshRun } from './dsh-bridge.mjs'
 import { runCliChat } from './cli-bridge.mjs'
 import { runDshStdio } from './dsh-cli.mjs'
+import { resolveToolParams, channelDirective } from './toolParams.mjs'
 
 /**
  * 上游解析（OS-9）：活动 kit 优先（sidecar 拉起/endpoint 直连），不可达且 Pi 有配置＝兜底＋notice；
@@ -56,6 +57,15 @@ function fallbackToPi(config, reason) {
 }
 
 export async function resolveChatUpstream(config, context) {
+  const upstream = await resolveUpstreamRaw(config, context)
+  // OS-283：把创作工具参数的用户层覆盖表挂在 upstream 上——调用点因此不必知道
+  // 配置在哪、怎么读；chatCompleteViaUpstream 拿它做三层覆盖链的第二层。
+  if (!upstream?.ok) return upstream
+  const tools = config?.toolParams?.tools
+  return { ...upstream, toolParams: tools && typeof tools === 'object' && !Array.isArray(tools) ? tools : {} }
+}
+
+async function resolveUpstreamRaw(config, context) {
   const textBlock = configTextBlock(config)
   const activeKitId = text(textBlock.runtime).trim()
   if (!activeKitId) return piUpstream(config)
@@ -92,26 +102,53 @@ export async function resolveChatUpstream(config, context) {
   return { ok: true, url: `http://127.0.0.1:${up.port}${kit.chatPath}`, headers, model: kit.model, runtimeName: kit.name }
 }
 
-/** 三通道对话补全（cli / dsh-cli / http）——返回 { text } 或 { error }，不抛。
+/** 三通道对话补全（cli / dsh-cli / http）——返回 { text, applied } 或 { error, applied }，不抛。
  *  OS-82：从 generateTurnProse 抽出来共用——推演「戏剧」候选（llmPort.complete）与
- *  成文走同一份上游解析与通道，不引入第二套模型配置。剥代码围栏对 prose 与 JSON 提议都无害。 */
-export async function chatCompleteViaUpstream({ upstream, system, user = '', maxTokens = 1500, temperature = 0.7, cwd = '' }) {
+ *  成文走同一份上游解析与通道，不引入第二套模型配置。剥代码围栏对 prose 与 JSON 提议都无害。
+ *  OS-283：温度/字数不再由调用点写死——toolId 指向创作工具目录（toolParams.mjs），
+ *  再叠用户全局覆盖（upstream.toolParams）与本次调用传参（params / 显式 maxTokens·temperature）；
+ *  没有采样旋钮的通道把温度意图翻成 system 前缀＋推理档位，并在 applied.emulated
+ *  里如实标注「这次是近似，不是真采样」——不假装参数生效。 */
+export async function chatCompleteViaUpstream({ upstream, toolId = '', params = {}, system, user = '', maxTokens, temperature, cwd = '' } = {}) {
   if (!upstream?.ok) return { error: '模型不可用' }
+  const channel = upstream.execute === 'cli' ? 'cli' : upstream.execute === 'dsh-cli' ? 'dsh-cli' : 'http'
+  const callSite = { ...(params && typeof params === 'object' && !Array.isArray(params) ? params : {}) }
+  if (maxTokens !== undefined && maxTokens !== null) callSite.maxTokens = maxTokens
+  if (temperature !== undefined && temperature !== null) callSite.temperature = temperature
+  const tuned = resolveToolParams({ toolId, upstream, callSite })
+  const directive = channelDirective({ channel, temperature: tuned.values.temperature })
+  const applied = {
+    toolId: tuned.toolId,
+    channel,
+    temperature: tuned.values.temperature,
+    maxTokens: tuned.values.maxTokens,
+    sources: tuned.sources,
+    ...(tuned.values.topP !== undefined ? { topP: tuned.values.topP } : {}),
+    ...(tuned.values.presencePenalty !== undefined ? { presencePenalty: tuned.values.presencePenalty } : {}),
+    ...(tuned.values.frequencyPenalty !== undefined ? { frequencyPenalty: tuned.values.frequencyPenalty } : {}),
+    emulated: directive.emulated,
+    band: directive.band,
+    ...(directive.note ? { note: directive.note } : {})
+  }
   const prompt = user ? `${system}\n\n${user}` : system
+  // 只有无采样旋钮的通道才挂语义前缀——HTTP 真发 temperature，不必在提示词里绕一圈。
+  const emulatedPrompt = directive.systemPrefix ? `${prompt}\n\n${directive.systemPrefix}` : prompt
   try {
     let raw = ''
     if (upstream.execute === 'cli') {
-      const run = await runCliChat(upstream.kit, [{ role: 'user', content: prompt }], { model: upstream.model })
+      const run = await runCliChat(upstream.kit, [{ role: 'user', content: emulatedPrompt }], { model: upstream.model })
       if (!run.ok) throw new Error(run.message)
       raw = text(run.text)
     } else if (upstream.execute === 'dsh-cli') {
       let collected = ''
+      // 显式设置的推理档位（设置页/kit manifest）永远盖过按温度推断的档位。
+      const reasoningEffort = upstream.reasoningEffort || directive.reasoningEffort
       const result = await runDshStdio({
         dshCmd: upstream.dshRun.dshCmd,
         profile: upstream.dshRun.profile,
         ...(cwd ? { cwd } : {}),
-        prompt,
-        ...(upstream.reasoningEffort ? { reasoningEffort: upstream.reasoningEffort } : {}),
+        prompt: emulatedPrompt,
+        ...(reasoningEffort ? { reasoningEffort } : {}),
         inactivityMs: 180_000,
         timeoutMs: 600_000,
         onText: (piece) => { collected += piece }
@@ -125,8 +162,11 @@ export async function chatCompleteViaUpstream({ upstream, system, user = '', max
         body: JSON.stringify({
           model: upstream.model,
           messages: [{ role: 'system', content: system }, ...(user ? [{ role: 'user', content: user }] : [])],
-          max_tokens: maxTokens,
-          temperature,
+          max_tokens: applied.maxTokens,
+          temperature: applied.temperature,
+          ...(applied.topP !== undefined ? { top_p: applied.topP } : {}),
+          ...(applied.presencePenalty !== undefined ? { presence_penalty: applied.presencePenalty } : {}),
+          ...(applied.frequencyPenalty !== undefined ? { frequency_penalty: applied.frequencyPenalty } : {}),
           stream: false
         }),
         signal: AbortSignal.timeout(180_000)
@@ -136,10 +176,10 @@ export async function chatCompleteViaUpstream({ upstream, system, user = '', max
       raw = text(data.choices?.[0]?.message?.content ?? '')
     }
     const out = raw.replace(/^```[^\n]*\n/u, '').replace(/\n```$/u, '').trim()
-    if (!out) return { error: '模型返回为空' }
-    return { text: out }
+    if (!out) return { error: '模型返回为空', applied }
+    return { text: out, applied }
   } catch (error) {
-    return { error: text(error?.message || error) || '模型不可用' }
+    return { error: text(error?.message || error) || '模型不可用', applied }
   }
 }
 

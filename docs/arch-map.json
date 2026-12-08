@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-07T14:52:06.688Z",
+  "at": "2026-12-08T02:18:02.519Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -27,7 +27,8 @@
         "test/embeddingPaths.test.mjs",
         "test/kbAdapter.test.mjs",
         "test/kernelTransfer.test.mjs",
-        "test/runtimes.test.mjs"
+        "test/runtimes.test.mjs",
+        "test/toolParams.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -131,7 +132,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "8 个专属测试：agent.test.mjs、agentRuntimeMedia.test.mjs、agentRuntimes.test.mjs"
+          "detail": "9 个专属测试：agent.test.mjs、agentRuntimeMedia.test.mjs、agentRuntimes.test.mjs"
         }
       ]
     },
@@ -775,7 +776,8 @@
         "test/os276EmptyFields.test.mjs",
         "test/os277ShuihuResample.test.mjs",
         "test/os279ForeshadowDebt.test.mjs",
-        "test/os280DebtUnify.test.mjs"
+        "test/os280DebtUnify.test.mjs",
+        "test/toolParams.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -879,7 +881,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "23 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
+          "detail": "24 个专属测试：capabilityResolver.test.mjs、decoupleStep3.test.mjs、deduceAssets.test.mjs"
         }
       ]
     },
@@ -2486,7 +2488,8 @@
         "test/roleplayEndpointMatrix.test.mjs",
         "test/sampleConfig.test.mjs",
         "test/suiteModuleManifest.test.mjs",
-        "test/suites.test.mjs"
+        "test/suites.test.mjs",
+        "test/toolParams.test.mjs"
       ],
       "ui": "仅冒烟",
       "lastCheck": {
@@ -2592,7 +2595,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "19 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
+          "detail": "20 个专属测试：capabilityResolver.test.mjs、deduceAssets.test.mjs、deduceDeterminism.test.mjs"
         }
       ]
     },

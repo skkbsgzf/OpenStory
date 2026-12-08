@@ -1,16 +1,19 @@
 /**
- * 全局模型配置服务（S4，OS-141 daemon 拆分落位）——text / image / vision / agent 四块。
+ * 全局模型配置服务（S4，OS-141 daemon 拆分落位）——text / image / vision / agent / toolParams 五块。
  *
  * 旧格式（顶层 endpoint/model/apiKey）读到即迁移到 text.*，并把新格式写回磁盘；
  * 旧端点 GET/PUT /api/agent/config 保留，内部转发到 text 块与旧形状（MCP/旧前端还在用）。
  * apiKey 只在本机文件里；对外一律走 maskApiKey 尾号掩码（凭据不出本机的红线）。
  * probe：真发一个最小请求，15 秒超时，不抛——「可行」必须实测，不猜。
+ * toolParams（OS-283）：创作工具参数的用户层覆盖，目录/区间/夹紧全在 toolParams.mjs，
+ * 本文件只负责「怎么存、怎么规整、怎么校验」，不持有任何默认温度。
  * 全仓只此一份定义；handler 一律从这里 import，不许复制。
  */
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
 import { maskApiKey } from './credentials.mjs'
+import { normalizeToolParamMap, validateToolParamMap } from './toolParams.mjs'
 
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -24,7 +27,10 @@ export const CONFIG_BLOCK_FIELDS = Object.freeze({
   text: ['endpoint', 'model', 'apiKey', 'runtime', 'reasoningEffort', 'chineseReasoning'],
   image: ['enabled', 'backend', 'endpoint', 'model', 'apiKey', 'comfyUrl', 'comfyWorkflow', 'comfyNodeMap', 'stylePrompt'],
   vision: ['enabled', 'endpoint', 'model', 'apiKey', 'profile'],
-  agent: ['defaultModel', 'subagentModel', 'profile']
+  agent: ['defaultModel', 'subagentModel', 'profile'],
+  // OS-283：创作工具参数面的用户层——{ tools: { <toolId>: { temperature, maxTokens, … } } }，
+  // 目录与区间真源是 toolParams.mjs；这里只负责存取与规整。
+  toolParams: ['tools']
 })
 
 export function emptyConfigV2() {
@@ -32,7 +38,8 @@ export function emptyConfigV2() {
     text: { endpoint: '', model: '', apiKey: '', runtime: '', reasoningEffort: '', chineseReasoning: true },
     image: { enabled: false, backend: 'openai', endpoint: '', model: '', apiKey: '', comfyUrl: '', comfyWorkflow: '', comfyNodeMap: {}, stylePrompt: '' },
     vision: { enabled: false, endpoint: '', model: '', apiKey: '', profile: '' },
-    agent: { defaultModel: '', subagentModel: '', profile: '' }
+    agent: { defaultModel: '', subagentModel: '', profile: '' },
+    toolParams: { tools: {} }
   }
 }
 
@@ -77,6 +84,10 @@ export function normalizeConfigBlock(kind, raw) {
       profile: text(source.profile).trim()
     }
   }
+  if (kind === 'toolParams') {
+    // 未知 tool id 与未知键一并丢弃（本版消费不了，留着只会让设置页显示假开关）。
+    return { tools: normalizeToolParamMap(source.tools) }
+  }
   return {
     defaultModel: text(source.defaultModel).trim(),
     subagentModel: text(source.subagentModel).trim(),
@@ -90,7 +101,8 @@ export function normalizeConfigV2(raw) {
     text: normalizeConfigBlock('text', source.text),
     image: normalizeConfigBlock('image', source.image),
     vision: normalizeConfigBlock('vision', source.vision),
-    agent: normalizeConfigBlock('agent', source.agent)
+    agent: normalizeConfigBlock('agent', source.agent),
+    toolParams: normalizeConfigBlock('toolParams', source.toolParams)
   }
 }
 
@@ -160,6 +172,18 @@ export async function saveConfigV2(configPath, patch = {}) {
   const next = { ...config }
   for (const kind of Object.keys(CONFIG_BLOCK_FIELDS)) {
     if (!isPlainObject(patch[kind])) continue
+    if (kind === 'toolParams') {
+      // 参数面按 tool 逐条覆盖：给对象＝该 tool 全量替换，给 null＝清除回目录默认。
+      // 整表替换会让「同时改两支笔」的两次请求互相覆盖，所以这里逐条并。
+      const merged = { ...(isPlainObject(config.toolParams?.tools) ? config.toolParams.tools : {}) }
+      const patchTools = isPlainObject(patch.toolParams?.tools) ? patch.toolParams.tools : {}
+      for (const [toolId, override] of Object.entries(patchTools)) {
+        if (override === null) delete merged[toolId]
+        else merged[toolId] = override
+      }
+      next.toolParams = normalizeConfigBlock('toolParams', { tools: merged })
+      continue
+    }
     const merged = { ...config[kind] }
     for (const field of CONFIG_BLOCK_FIELDS[kind]) {
       if (patch[kind][field] === undefined) continue
@@ -180,6 +204,11 @@ export function validateConfigPatch(input) {
     if (source[kind] === undefined) continue
     if (!isPlainObject(source[kind])) {
       errors.push({ field: kind, message: `${kind} 必须是对象` })
+      continue
+    }
+    if (kind === 'toolParams') {
+      // 未知 tool id / 未知参数 / 越界值一律 400——静默丢弃会让用户以为设置生效了。
+      if (source.toolParams.tools !== undefined) errors.push(...validateToolParamMap(source.toolParams.tools))
       continue
     }
     for (const [field, value] of Object.entries(source[kind])) {
@@ -244,6 +273,11 @@ export function configPublicV2(config, configPath) {
       defaultModel: config.agent.defaultModel,
       subagentModel: config.agent.subagentModel,
       profile: config.agent.profile
+    },
+    // OS-283：只回用户层覆盖（没设过的 tool 不出现）；目录默认与区间由
+    // toolParams.toolCatalogPublic() 提供，设置页两者拼起来才是完整参数面。
+    toolParams: {
+      tools: isPlainObject(config.toolParams?.tools) ? config.toolParams.tools : {}
     },
     configPath: text(configPath)
   }

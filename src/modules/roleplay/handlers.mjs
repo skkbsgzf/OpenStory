@@ -442,7 +442,16 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     if (!pov) return sendError(res, apiErrors.INVALID_ENTRY, '先选你要扮演谁（pov）')
     const upstream = await agentRuntime.resolveUpstreamSafe({ context })
     const chatComplete = async (prompt, opts = {}) => {
-      const out = await agentRuntime.chatCompleteViaUpstream({ upstream, system: prompt, maxTokens: opts.maxTokens ?? 700, temperature: 0.9, cwd: root })
+      // OS-283：温度/字数归创作工具参数面 roleplay.opening（0.9/700），用户可在设置页覆盖；
+      // opts.params 是调用点临时传参（P2 起 agent 可单次调温，不落盘）。
+      const out = await agentRuntime.chatCompleteViaUpstream({
+        upstream,
+        toolId: 'roleplay.opening',
+        params: opts.params,
+        system: prompt,
+        ...(opts.maxTokens === undefined ? {} : { maxTokens: opts.maxTokens }),
+        cwd: root
+      })
       if (out.error) throw new Error(out.error)
       return out.text ?? ''
     }
@@ -512,7 +521,15 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     const recent = [mem.summaryText, mem.recentText].filter(Boolean).join('\n\n')
     const upstream = await agentRuntime.resolveUpstreamSafe({ context })
     const chatComplete = async (prompt, opts = {}) => {
-      const out = await agentRuntime.chatCompleteViaUpstream({ upstream, system: prompt, maxTokens: opts.maxTokens ?? 600, temperature: 0.85, cwd: root })
+      // OS-283：温度/字数归创作工具参数面 roleplay.turn（0.85/600）。
+      const out = await agentRuntime.chatCompleteViaUpstream({
+        upstream,
+        toolId: 'roleplay.turn',
+        params: opts.params,
+        system: prompt,
+        ...(opts.maxTokens === undefined ? {} : { maxTokens: opts.maxTokens }),
+        cwd: root
+      })
       if (out.error) throw new Error(out.error)
       return out.text ?? ''
     }
