@@ -20,11 +20,11 @@ node src/host/daemon.mjs --port=8807  →  http://127.0.0.1:8807（只监听回�
    必要时拉起、15s 看护、插件卸载时只回收自己拉起的进程；已有手工
    `npm start` 起的 daemon 则直接接管、不杀。
 2. **客户端（client.js）**：把 `http://127.0.0.1:8807/` 以 iframe 呈现为：
-   - 左栏底部动作按钮 **OpenStory**（`sidebar.footer.action`）→ 在右侧栏打开
-     OpenStory（`sidebarRight.openTab`），**主区 DSH 会话不动**；
    - 右侧栏标签页类型 `openstory`（`sidebarRightTabs` + `sidebar.right.pane.tab`），
      可分栏、可收起；右侧栏自己的「全屏」按钮可把工作台放大到整窗；
      右侧栏 guide 页里也有一张 OpenStory 卡片。
+   - 左栏底部动作按钮（`sidebar.footer.action`）已于 2026-12-07 按需求移除，
+     入口只剩右侧栏标签页；要恢复从 git 历史取回那段注册，别留手工备份。
    - 面板以 `?embed=1` 打开，OpenStory 进入**嵌入模式**：收掉它自带的 Agent 栏
      左列（`html.os-embed`），因为左侧已经是 DSH 原本的会话——不会出现两条
      Agent 栏，工作台也拿回这部分宽度。独立在浏览器打开时行为不变。
