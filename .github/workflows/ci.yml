@@ -99,12 +99,18 @@ jobs:
           for log in $LOGS; do
             [ -f "$log" ] || continue
             while IFS= read -r line; do emit "$line" "$log"; done < <(awk '
-              /^✗ |^✖ |^not ok /{bad = 1; frames = 0; next}
-              /^✓ |^△ |^✔ |^ok /{bad = 0; next}
+              /^✗ |^✖ |^not ok /{bad = 1; frames = 0; inerr = 0; next}
+              /^✓ |^△ |^✔ |^ok /{bad = 0; inerr = 0; next}
+              # node:test 的断言原文在 TAP 的 YAML 块里（error: |- 起，到下一个 YAML 键或 --- 止）。
+              # 不抓这段，注解里就只剩用例名，公开仓无权限下载 artifact 的人等于只能猜。
+              inerr && /^[[:space:]]*---[[:space:]]*$/ { inerr = 0; next }
+              inerr && /^  [a-zA-Z_]+: /{ inerr = 0 }
+              inerr { if (eline++ < 14) print; next }
+              bad && /^[[:space:]]*error: \|/{ inerr = 1; eline = 0; print; next }
               bad && /^[[:space:]]*· /{print; next}
               bad && /^[[:space:]]*[A-Za-z]*Error(:| \[)/{print; next}
               bad && /^[[:space:]]+at /{ if (frames++ < 10) print; next }
-            ' "$log" | head -n 16)
+            ' "$log" | head -n 18)
           done
           {
             echo "### 失败摘要（$GITHUB_SHA）"
