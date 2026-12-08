@@ -322,7 +322,7 @@ function markdown(model) {
   lines.push('## 目标与约束（分层为什么长这样）', '', '| 目标 | 含义 | 出处 |', '|---|---|---|')
   for (const [title, meaning, from] of GOALS) lines.push(`| ${title} | ${meaning} | ${from} |`)
   lines.push('')
-  lines.push('## 怎么更新这张图', '', '```bash', 'npm run arch:map          # 改完 manifest / 端点 / 测试 / 工单后重算', 'npm run arch:map:check    # 门禁用：仓库与图不一致即红', '```', '', '不要手改本文件：所有数字与清单都从真源算出来，手改会被 `--check` 判为漂移。')
+  lines.push('## 怎么更新这张图', '', '```bash', 'npm run arch:map          # 改完 manifest / 端点 / 测试后重算', 'npm run arch:map:check    # 门禁用：仓库与图不一致即红', '```', '', '不要手改本文件：所有数字与清单都从真源算出来，手改会被 `--check` 判为漂移。')
   return `${lines.join('\n')}\n`
 }
 
@@ -389,7 +389,8 @@ if (checkOnly) {
   for (const [file, text] of [[OUT.md, md], [OUT.html, htmlText], [OUT.json, json]]) {
     if (!existsSync(file)) { drift.push(`${file} 不存在`); continue }
     const current = readFileSync(file, 'utf-8')
-    const strip = (value) => value.replace(/"at":\s*"[^"]+"/u, '').replace(/生成时间：[^\n]+/u, '').replace(/生成于 [^<]+/u, '')
+    // 行尾先归一：`core.autocrlf=true` 的检出是 CRLF，生成器写 LF——不归一会把干净的仓库判成漂移。
+    const strip = (value) => value.replace(/\r\n/gu, '\n').replace(/"at":\s*"[^"]+"/u, '').replace(/生成时间：[^\n]+/u, '').replace(/生成于 [^<]+/u, '')
     if (strip(current) !== strip(text)) drift.push(`${file} 与真源不一致`)
   }
   if (drift.length) {
