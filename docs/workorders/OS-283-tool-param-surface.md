@@ -6,7 +6,7 @@
 | 依赖 | OS-282（创作链路内容侧补齐之后，才有「同一支笔要写不同东西」的调参需求） |
 | 允许改动范围 | `src/modules/agent-runtime/{toolParams,config,chatUpstream,index}.mjs`、`src/modules/deduce/turnProse.mjs`、`src/modules/roleplay/handlers.mjs`、`src/api/handlers/fact.mjs`、`test/{toolParams,agentRuntimeMedia}.test.mjs`、计数与文档 |
 | 风险 | 中（改动落在所有模型补全的必经通道上；不过参数默认值与改动前逐项等价，六处调用点均有守卫） |
-| 状态 | 已交付（全量 1389 例／0 挂；验收 33/0/0；数字锚 1389/33/152；arch 51 行一致） |
+| 状态 | 已交付（`f2ad7e2`；全量 1389 例／0 挂；验收 33/0/0；数字锚 1389/33/152；arch 51 行一致） |
 | 出处 | 作者：「真实的创作场景里面，直连=tool，agent 位于 tool 的上层……所以创作套件里的 tool，各个参数必须配置化，不能写死，通过传参可以修改，也可以被用户定义（设置面板对应修改），不只是 temperature」 |
 
 ## 这一单解决什么

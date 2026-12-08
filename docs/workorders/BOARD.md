@@ -482,7 +482,7 @@ W6 设计与标准线：270（先补 knowledgeAsk 端点分派） · 272（扩 c
 | [OS-280](OS-280-debt-single-source.md) | **伏笔负债跨页同源**（分析页负债卡改读推演的账：`GET /api/fact/debt` 只读通道，拿不到就如实标「自算」，不再各算一套口径） | 已验收（2026-12-07 收尾转终态） | `f8b33fa` | 专项 7 例全绿；端点 150→151；全层门禁七项全绿 |
 | [OS-281](OS-281-fixture-offboarding.md) | **测试夹具摘牌**：四题材种子包迁 `test/fixtures/`、水浒知识包删除、fixture 自标协议（manifest＋库记录＋前端徽标）、`tools/productAssets.mjs` 落位守卫、货架守卫 6 例（OS-282 扩到 8 例） | 已交付（守卫 6/6；全量 1369/0/3） | `95df212` | S5 清洁门禁 778 文件全绿；`knowledge-packs/` 只剩产品包 |
 | [OS-282](OS-282-knowledge-shelf.md) | **题材知识包货架与动态装载**：九个题材包（都市女频 6 篇 9.9k 字／其余八类各 4 篇 ≈5k 字，套路＋基础知识＋桥段三件套）、`knowledgeShelf.mjs` 扫码架、`POST /api/knowledge/pack/install`（confirm 闸＋`source:'seed'`）、知识库页货架一键装、MCP 装包工具、craft 技能 `knowledge-pack-router` | 已交付（端点 152／MCP 74／技能 35；都市女频真模型验收 `ok:true`） | `95df212` | 货架守卫 8 例＋装包 7 例全绿；真模型提案 1961 字、9 拍大纲、事实链 20 条、推演 3 拍、因果图 12 节点／14 边（causes 9＋reveals 4）／0 告警 |
-| [OS-283](OS-283-tool-param-surface.md) | **创作工具参数面 P0 止血**：`toolParams.mjs` 目录（六支笔的温度/字数/区间/引擎钉死键）＋三层覆盖链（套件默认→用户全局→调用点）＋六处硬编码清零＋CLI/DSH 温度语义透传（system 前缀＋`reasoningEffort`，标 `emulated`）＋`agent-config` 第五块 `toolParams`（逐条并、`null` 即清除）＋富化三通道分派并回单点 | 已交付（待提交） | — | 新增 17 例全绿（含四道守卫）；全量 1389 例／0 挂；验收 33/0/0；数字锚 1389/33/152 |
+| [OS-283](OS-283-tool-param-surface.md) | **创作工具参数面 P0 止血**：`toolParams.mjs` 目录（六支笔的温度/字数/区间/引擎钉死键）＋三层覆盖链（套件默认→用户全局→调用点）＋六处硬编码清零＋CLI/DSH 温度语义透传（system 前缀＋`reasoningEffort`，标 `emulated`）＋`agent-config` 第五块 `toolParams`（逐条并、`null` 即清除）＋富化三通道分派并回单点 | 已交付（待验收） | `f2ad7e2` | 新增 17 例全绿（含四道守卫）；全量 1389 例／0 挂；验收 33/0/0；数字锚 1389/33/152 |
 
 ### 作者试玩清单（语义质量——门禁测不出来，只有用起来才知道）
 
