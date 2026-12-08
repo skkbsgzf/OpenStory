@@ -3,6 +3,15 @@
 > 每张工单只写**本单专属**的内容；纪律、门禁、交付格式一律以本文为准，工单里不再重复。
 > 体系全貌见 [`docs/plan/workorder-system-20261124.md`](../plan/workorder-system-20261124.md)，实时状态见 [`BOARD.md`](BOARD.md)。
 
+## 0. 分支与归档（作者 2026-12-08 定，先于一切）
+
+- **工单只活在 `develop`。** `main` 是产品状态，那边物理上没有 `docs/workorders/`；开工前先 `git switch develop`。
+- **每单收工就地归档**：写「施工回报」→ 状态改「已验收／已交付」→ 跑 `npm run arch:map` 让待办归零 → 才合 `main`。
+  状态停在「待派」冒充后续排期＝违规：架构图会把已交付的单一直算成待办（OS-257 踩过，2026-12-08 修正）。
+- **主线不显示待办是设计**：`main` 上跑 `npm run arch:map`，「待办工单」一栏写「不在本分支（看 `develop`）」。
+- **合主线的配方只有一份**，在 [`AGENTS.md`](../../AGENTS.md)「分支模型」一节；别另发明一套（尤其别把
+  `docs/workorders/` 带进 `main`）。
+
 ## 1. 派发
 
 ```bash
