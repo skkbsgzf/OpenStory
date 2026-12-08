@@ -49,6 +49,8 @@ import { coverageReport } from './moduleCoverage.mjs'
 import { auditMcpDocs } from './mcpDocsAudit.mjs'
 import { auditLineageNames, auditNamingConsistency } from '../verify/verify-os172-naming.mjs'
 import { auditCleanGates, CLEAN_RULES } from './cleanGates.mjs'
+// 分支职责（作者 2026-12-08）：main 只放产品面，施工面文档全在 develop。判据在 tools/branch/layout.mjs。
+import { auditBranchLayout } from '../branch/policy.mjs'
 
 const REPO = pathResolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -144,6 +146,13 @@ try {
 check('S0.2', 'S0', '架构文档数字与实测一致（tools/arch-stats.mjs --check 逐字比对生成段）',
   archStatsOk, archStatsEvidence,
   archStatsOk ? '' : 'ARCHITECTURE.md 生成段与实测不符——跑 npm run arch:stats 回写（手改一个数字就会红）')
+
+// S0.3 分支职责（作者 2026-12-08）：`main` 面向用户（特性／路线图／手册／架构），不得带施工面
+// （工单、遗留台账、一次性盘点）；`develop` ⊃ `main`，施工面必须齐。清单唯一真源 tools/branch/layout.mjs，
+// 特性目录必须逐个登记模块 id。detached 检出（CI merge ref / 导出包）判「跳过」，不猜分支去判红。
+const branchAudit = auditBranchLayout({ repo: REPO })
+check('S0.3', 'S0', `分支职责（${branchAudit.branch ?? '未知'}：施工面 ${branchAudit.devOnlyPresent}/${branchAudit.devOnlyTotal} 在仓，用户文档 ${branchAudit.userDocsPresent}/${branchAudit.userDocsTotal}，特性覆盖 ${branchAudit.featureCoverage.found}/${branchAudit.featureCoverage.total}）`,
+  branchAudit.ok, branchAudit.evidence, branchAudit.note)
 
 /* ================================================================
  * S1 Agentic —— MCP / skill / 知识库 / dsh runtime / 多 CLI

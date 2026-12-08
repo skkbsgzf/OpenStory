@@ -38,7 +38,7 @@
 语料：迷你库（2 篇文档、3 条 query：2 正 1 负）。
 正例 2/2 全部命中目标文档（来源正确率与召回都是满分）；
 负例「量子计算机散热风扇」仍命中了两篇林冲文档——**纯 embedding 分不清领域**，
-与 `docs/knowledge-experience-gaps.md` 记录的干扰 query 问题完全一致，真实复现。
+与 `develop` 分支 `docs/knowledge-experience-gaps.md` 记录的干扰 query 问题完全一致，真实复现。
 
 **因此 `semanticModelVerified` 仍不能算通过**：四门槛里负查询这一项 0 分。
 要过它需要 LLM 精排或领域词门槛，而不是纯向量相似度。

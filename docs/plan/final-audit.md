@@ -28,6 +28,7 @@
 |---|---|---|
 | S0.1 | 仓根文件/目录白名单，实测无越界 | 根级零 `.mjs`、文档在 `docs/`、布局宪法 |
 | S0.2 | `arch-stats --check` 生成段逐字相等 | 架构文档数字不漂移 |
+| S0.3 | 分支职责：`main` 不带施工面、`develop` 齐、特性目录覆盖模块 id | 产品面与施工面不混线（清单真源 `tools/branch/layout.mjs`） |
 | S1.1 | MCP 24 工具、4 模块组均有读写 | 外部 Agent 工具面 |
 | S1.2 | `docs/mcp/OVERVIEW.md` 工具数与实装一致 | 对外工具文档 |
 | S1.3 | `skills/` 31 包都有 `SKILL.md` | 知识库包完整 |

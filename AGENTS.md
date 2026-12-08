@@ -16,7 +16,7 @@ OS-127 进程治理：单实例锁＋stamp＋generation＋`/api/health`）
 **习惯**（写作规矩表）/ **故事源**（fact 链可视化）/ **扮演**（主持人＋多角色，默认）/ **确定性推演**（可选）/ **剧本** / **分析**（本地引擎）/ **知识库**（跨项目储备知识，独立于作品世界书）。
 全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，151 端点）分派；
 MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据操作走 daemon HTTP 薄适配）。
-计数以 `docs/number-anchors.json` 为准（152 端点／21 份 manifest／1414 例单测／33 项门禁）；
+计数以 `docs/number-anchors.json` 为准（152 端点／21 份 manifest／1414 例单测／34 项门禁）；
 `ARCHITECTURE.md` 的分层数字只在生成段里，不手填。
 分层见 [ARCHITECTURE.md](./ARCHITECTURE.md)：OS-173/C6 起不再用 L7–L2 旧层号；按
 前端 `public/` → 契约 `src/api/` → 底座 `src/host/` → 协议 `src/protocol/`＋能力句柄 →
@@ -387,7 +387,7 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
 ```bash
 npm test                                    # ① 全量单测（1414 例）
-node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（33 检查，Rea 式证据；S0=布局宪法）
+node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（34 检查，Rea 式证据；S0=布局宪法）
 node tools/arch-stats.mjs --check           # ③ 架构统计与生成段一致
 node tools/number-anchors.mjs --check       # ③' 数字锚（测试数/门单数/端点数/app.js 上限）
 node tools/verify/verify-ci-workflow.mjs    # ④ CI 三层门禁结构
@@ -482,4 +482,4 @@ node tools/plugin-test/run.mjs --changed --attest <file.md>   # 只验改动影�
 - `skills/` 创作知识库 32 包＋套件捆绑 2（SKILL.md 制，含 `build-project` operate 说明书）· `docs/mcp/` 对外分发材料 · `design-system/` 设计令牌包
 - `tools/acceptance/` 验收门禁 · `.ua/` UA 知识图谱（intermediate/ 与 tmp/ 是运行产物不入库）
 - `test/` node --test 全覆盖；跑法统一走 `.zcode/run-gate.mjs`（它会 chdir 到仓根）
-- 遗留事项与「明确不做」清单：`docs/LEGACY-ITEMS.md`（OS-136 起收官判定的唯一台账）
+- 遗留事项与「明确不做」清单在 `develop` 的 `docs/LEGACY-ITEMS.md`（OS-136 起收官判定的唯一台账；主线不带施工面文档）

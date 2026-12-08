@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用手册与上手演示
+    url: https://github.com/skkbsgzf/OpenStory/blob/main/docs/DEMO.md
+    about: 先看怎么跑起来、页面怎么用——很多"缺陷"其实是没按手册操作
+  - name: 分支与仓库治理
+    url: https://github.com/skkbsgzf/OpenStory/blob/main/docs/BRANCHING.md
+    about: 想贡献代码之前先看这份：哪条线放什么、门禁怎么跑、缺陷怎么进工单
