@@ -1,6 +1,6 @@
 # OS-257 产物与版本中心（产物 × 日志合并）
 
-- **状态：待派**（2026-11-30 盘点完成；两处口径待作者裁定，见文末「待裁定」）
+- **状态：已验收**（2026-11-30 盘点；随 `83aa0dc` 交付，7 条通过，恢复交互留待回归。2026-12-08 归档时补记——此前这行一直停在「待派」，导致 `arch:map` 把它当唯一待办）
 - **范围**：`src/modules/artifacts/`、`src/modules/log/`、`src/modules/storage/libraryInventory.mjs`、
   `src/protocol/changelog.mjs`、`public/views/workbenchViews.mjs`（产物页）、`public/app.js`（日志页分支）
 - **风险**：中（动两个工作台的页签形态与一条日志字段口径；数据面只增不改）

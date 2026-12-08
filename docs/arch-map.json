@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-08T04:13:22.534Z",
+  "at": "2026-12-08T10:02:23.401Z",
   "modules": [
     {
       "id": "agent-runtime",
@@ -3171,11 +3171,5 @@
       ]
     }
   ],
-  "pending": [
-    {
-      "file": "OS-257-artifacts-version-center.md",
-      "title": "产物与版本中心（产物 × 日志合并）",
-      "status": "待派"
-    }
-  ]
+  "pending": []
 }
