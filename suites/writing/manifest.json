@@ -5,9 +5,9 @@
   "version": "0.1.0",
   "class": "suite",
   "builtin": true,
-  "description": "小说写作的业务套件：章节默认规则与推演分支的默认配置（已接线）。",
-  "supplies": ["skill"],
-  "entries": { "skill": "skills" },
+  "description": "小说写作的业务套件：章节默认规则、推演分支默认配置与三支笔的手感（已接线）。",
+  "supplies": ["skill", "tool-params"],
+  "entries": { "skill": "skills", "tool-params": "tools.json" },
   "appliesTo": [{ "id": "prose.write", "min": 1 }],
   "deps": [],
   "settings": [

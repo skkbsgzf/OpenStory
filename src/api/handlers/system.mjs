@@ -68,14 +68,39 @@ export async function healthGet(ctx) {
 
 /* Agent 配置与风格包清单不碰库文件，不做 root 校验。 */
 export async function configGet(ctx) {
-  const { res, context } = ctx
+  const { res, request, context, allowlist } = ctx
   const runtime = await agentRuntimeOrError(res)
   if (!runtime) return null
+  // OS-283：root 可选——设置页开着库时带上它，套件声明层就能按「这个库」的启停算；
+  // 不带（没开库的全局入口）回落机器级套件状态，与套件治理的既有读法一致。
+  const auth = text(request?.root).trim() ? authorizeRoot(allowlist, request.root) : { ok: true, root: '' }
+  if (!auth.ok) return sendError(res, auth.code, auth.message, auth.details)
   const { config } = await runtime.loadConfigV2(context.agentConfigPath)
-  const payload = runtime.configPublicV2(config, context.agentConfigPath)
+  const payload = await withToolParams(runtime, runtime.configPublicV2(config, context.agentConfigPath), {
+    suitesDirs: context.suitesDirs,
+    suiteStatePath: context.suiteStatePath,
+    root: auth.root
+  })
   const checked = validateResponse('configGet', payload)
   if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '配置响应形状不符合契约', { errors: checked.errors })
   return sendJson(res, 200, payload)
+}
+
+/**
+ * OS-283：设置页「创作工具参数」的数据底——目录、套件声明层与作者覆盖三样一起给，
+ * 不让前端拼两处、也不让界面拿产品默认冒充「当前生效值」。
+ */
+async function withToolParams(runtime, payload, suiteOpts) {
+  try {
+    const layer = await runtime.resolveSuiteToolLayer(suiteOpts)
+    return {
+      ...payload,
+      toolCatalog: runtime.toolCatalogPublic(),
+      toolSuite: { tools: layer.tools, sources: layer.sources, warnings: layer.warnings }
+    }
+  } catch {
+    return { ...payload, toolCatalog: [], toolSuite: { tools: {}, sources: {}, warnings: [] } }
+  }
 }
 
 export async function configPut(ctx) {
@@ -85,7 +110,11 @@ export async function configPut(ctx) {
   const errors = runtime.validateConfigPatch(request)
   if (errors.length) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '配置不符合契约', { errors })
   const config = await runtime.saveConfigV2(context.agentConfigPath, request)
-  const payload = runtime.configPublicV2(config, context.agentConfigPath)
+  const payload = await withToolParams(runtime, runtime.configPublicV2(config, context.agentConfigPath), {
+    suitesDirs: context.suitesDirs,
+    suiteStatePath: context.suiteStatePath,
+    root: ''
+  })
   const checked = validateResponse('configPut', payload)
   if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '配置响应形状不符合契约', { errors: checked.errors })
   return sendJson(res, 200, payload)

@@ -100,7 +100,7 @@ function turnProsePrompt(node, previousProse) {
 
 export async function generateTurnProse({ context, root, node, previousProse }) {
   const channel = upstreamChannel()
-  const upstream = await channel.resolveUpstreamSafe({ context })
+  const upstream = await channel.resolveUpstreamSafe({ context, root })
   // OS-283：温度与字数由创作工具参数面给（catalog 默认 0.7/1500，用户可在设置页覆盖），
   // 不在这里写死——同一支笔写正文和抽事实不能一个温度。
   const out = await channel.chatCompleteViaUpstream({
@@ -125,7 +125,7 @@ export async function generateTurnProse({ context, root, node, previousProse }) 
  */
 export async function generateCandidateDraft({ context, root, candidate, round, pov, narrative = null, previousProse = '' } = {}) {
   const channel = upstreamChannel()
-  const upstream = await channel.resolveUpstreamSafe({ context })
+  const upstream = await channel.resolveUpstreamSafe({ context, root })
   if (!upstream) return { prose: '', proseError: '模型不可用' }
   const out = await channel.chatCompleteViaUpstream({
     upstream,
@@ -140,9 +140,9 @@ export async function generateCandidateDraft({ context, root, candidate, round, 
 
 /** OS-82：推演戏剧候选的 llmPort——从全局文本模型配置构建；没配模型返回 null
  *  （vendor 的 dramaCandidates 对 null/异常自己兜底：戏剧层缺席不阻塞必然/命运）。 */
-export async function buildDeduceLlmPort({ context }) {
+export async function buildDeduceLlmPort({ context, root = '' }) {
   const channel = upstreamChannel()
-  const upstream = await channel.resolveUpstreamSafe({ context })
+  const upstream = await channel.resolveUpstreamSafe({ context, root })
   if (!upstream) return null
   return {
     // 字数默认值来自创作工具参数面 deduce.candidates（400），不在这一层再写一个默认——

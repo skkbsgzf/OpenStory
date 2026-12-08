@@ -73,7 +73,8 @@ test('依赖闭包：技能/运行时硬依赖 agent.runtime；体裁依赖 stor
   assert.deepEqual(runtime.supplies, ['runtime'])
   assert.deepEqual(runtime.appliesTo, [{ id: 'agent.runtime', min: 1 }])
   const bundle = byId.writing
-  assert.deepEqual(bundle.supplies, ['skill'])
+  // OS-283：创作套件是三件套——skills（意图层）＋ tools.json（执行层笔感）。
+  assert.deepEqual(bundle.supplies, ['skill', 'tool-params'])
   assert.deepEqual(bundle.appliesTo.map((item) => item.id), ['prose.write'])
 })
 

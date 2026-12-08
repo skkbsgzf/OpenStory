@@ -2,11 +2,11 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | OS-283（P0 止血；P1 套件声明／P2 传参全链／P3 参数面扩展未开） |
+| 批次 | OS-283（P0 止血 ✅ → **P1 套件声明层 ✅**；P2 传参全链／P3 参数面扩展未开） |
 | 依赖 | OS-282（创作链路内容侧补齐之后，才有「同一支笔要写不同东西」的调参需求） |
-| 允许改动范围 | `src/modules/agent-runtime/{toolParams,config,chatUpstream,index}.mjs`、`src/modules/deduce/turnProse.mjs`、`src/modules/roleplay/handlers.mjs`、`src/api/handlers/fact.mjs`、`test/{toolParams,agentRuntimeMedia}.test.mjs`、计数与文档 |
+| 允许改动范围 | `src/protocol/suiteToolParams.mjs`（新）、`src/protocol/{README.md,moduleManifest.mjs}`、`src/modules/agent-runtime/{toolParams,config,chatUpstream,index}.mjs`、`src/modules/deduce/turnProse.mjs`、`src/modules/roleplay/handlers.mjs`、`src/api/{handlers,contracts}/system.mjs`、`src/api/handlers/fact.mjs`、`public/{app.js,views/settingsViews.mjs}`、`suites/writing/*`、`suites/PROTOCOL.md`、`tools/acceptance/capabilityBoundaries.mjs`、`test/{toolParams,agentRuntimeMedia,shelfManifest2}.test.mjs`、计数与文档 |
 | 风险 | 中（改动落在所有模型补全的必经通道上；不过参数默认值与改动前逐项等价，六处调用点均有守卫） |
-| 状态 | 已交付（`f2ad7e2`；全量 1389 例／0 挂；验收 33/0/0；数字锚 1389/33/152；arch 51 行一致） |
+| 状态 | **P0＋P1 已交付**（P0 `f2ad7e2`；P1 见 §八；全量 1395 例／0 挂；验收 33/0/0；数字锚 1395/33/152） |
 | 出处 | 作者：「真实的创作场景里面，直连=tool，agent 位于 tool 的上层……所以创作套件里的 tool，各个参数必须配置化，不能写死，通过传参可以修改，也可以被用户定义（设置面板对应修改），不只是 temperature」 |
 
 ## 这一单解决什么
@@ -59,7 +59,10 @@ tool 的价值是确定性，所以它的每个参数都必须**可配置、可�
 读侧不生效，`toolCatalogPublic()` 的 `userTunable` 把它们排除掉。**OS-146 铁律落到参数面**：
 界面上出现的每个设置项必须有真实消费者。
 
-## 二、三层覆盖链
+## 二、覆盖链（P0 三层 → P1 插入套件层，成四层）
+
+> **P1 更新**：本节写的是 P0 的三层。P1 在 ① 与 ② 之间插进「套件声明 `tools.json`」，
+> 覆盖链变为 **catalog < suite:<id> < user < callSite**，理由与形状见 §八。以下为 P0 原文留档。
 
 ```
 ① 套件默认   CRAFT_TOOL_CATALOG[<toolId>].defaults        （本单建立的目录层）
@@ -104,7 +107,9 @@ UI 显示「已覆盖」与排障。夹紧发生在合并之后——用户给 5
 （这也是 `temperature: 0.4` 硬编码藏身之处）。本单把它并回 `chatCompleteViaUpstream`：
 一处通道实现、一处参数目录，错误文案统一成「模型不可用：…」。
 
-## 六、验收读数
+## 六、验收读数（P0 交付时快照）
+
+> 当前读数见 §八；本节数字是 P0 提交时的历史快照，不得当现状引用。
 
 | 项 | 读数 |
 |---|---|
@@ -124,10 +129,102 @@ UI 显示「已覆盖」与排障。夹紧发生在合并之后——用户给 5
 | 目录有消费者 | `CRAFT_TOOL_CATALOG` 里每一支笔都必须在守卫表里指向真实调用点，且那份文件里真有 `toolId: '<id>'`——**挂一支没人用的笔＝红** |
 | 透传非死代码 | `chatUpstream.mjs` 必须真的调用 `channelDirective`、真的发 `emulatedPrompt`、真的做 `upstream.reasoningEffort \|\| directive.reasoningEffort` |
 
-## 不做（P1–P3 留档）
+## 八、P1 套件声明层：三件套合流（2026-12-08）
 
-- **P1 套件声明**：`tools.json` schema（套件自带工具默认值）＋创作套件三件套合流（`rules.json`／`SKILL.md`／`tools.json`）
-  ＋设置页「创作工具参数」区（读 `configPublicV2().toolParams` ＋ `toolCatalogPublic()`）。
+P0 让「笔」的参数从字面量搬进了目录，但目录是**产品兜底**——所有书写出来的温度都是同一个数。
+真实创作里「这本书该多热」是**这本书的属性**，不是宿主的属性。所以 P1 让套件自己声明手感。
+
+### 8.1 `tools.json`：套件自带的一层
+
+内置写作套件 `suites/writing/` 从两件套变三件套：
+
+```
+suites/writing/manifest.json   已声明 supplies: ["skill", "tool-params"]
+suites/writing/skills/…        SKILL.md   —— 意图层：怎么想（agent 读）
+suites/writing/rules.json      （同名装载惯例）—— 引擎怎么推
+suites/writing/tools.json      —— 执行层：怎么写（这支笔多热、多长）
+```
+
+形状是**最朴素的一层 map**，与 `agent-config.toolParams` 完全同构（`{ "<toolId>": { temperature, maxTokens, … } }`），
+不另起一套词汇——同一份键表、同一份区间表、同一套校验函数 `validateToolParamMap`。当前内容与产品兜底逐键相等：
+
+```json
+{ "deduce.prose": { "temperature": 0.7 }, "deduce.draft": { "temperature": 0.8 },
+  "deduce.candidates": { "temperature": 0.8 } }
+```
+
+书写一套书专属手感时只改这个文件，不改 `toolParams.mjs`。三支笔只声明了温度：字数对它们是引擎结构约束
+（`enginePinned: maxTokens`），在套件里写也会被读侧剔掉，写在里反而误导作者。
+
+### 8.2 装载：协议层只报事实，判据留在消费方
+
+新文件 `src/protocol/suiteToolParams.mjs`（照 `deduceRules.mjs` 的成熟模板写）：
+`loadSuiteToolParams({ suitesDirs, suiteStatePath, root })` → `{ ok, declarations: [{ id, name, entry, params }], warnings }`。
+
+五条口径：
+
+| 口径 | 做法 | 为什么 |
+|---|---|---|
+| 谁可以声明 | `manifest.supplies` 含 `'tool-params'` | 与 `skill`／`runtime`／`resource` 同一套声明词汇，`moduleManifest.mjs` 的 `SUPPLIES` 加一项 |
+| 数据从哪读 | `manifest.entries['tool-params']`（相对套件目录），逐段读 | 套件可以白己组织子目录，装载器不猜文件名 |
+| 停用的套件 | `suite-state.json` 里 `enabled === false` → 不贡献 | 停一套书就该掉它的手感，不该还偷偷生效 |
+| 状态读不了 | fail-open 按全启用 | 装载状态坏掉不该让全产品退化成默认 |
+| 坏包 | 只跳过它自己，`SUITE_TOOL_PARAMS_UNREADABLE`（读不了）／`SUITE_TOOL_PARAMS_SHAPE`（顶层非对象）进 `warnings` | 别人写的包不能拖死整个装载 |
+
+**协议层不认工具目录**：它只说「哪个套件声明了哪些键值」，键名合法性、区间、`enginePinned` 全在
+`agent-runtime/toolParams.mjs` 判。这样新增一支笔只需改一处目录，协议层不用跟着动。
+
+### 8.3 四层覆盖链与溯源
+
+```js
+catalog  CRAFT_TOOL_CATALOG[<toolId>].defaults            → sources[key] = 'catalog'
+suite    suites/*/tools.json（经 mergeSuiteToolParams）    → sources[key] = 'suite:writing'
+user     agent-config.json → toolParams.tools.<toolId>    → sources[key] = 'user'
+callSite 端点请求体 / MCP input 的 params                  → sources[key] = 'callSite'
+```
+
+`mergeSuiteToolParams(declarations)` 落在 `agent-runtime/toolParams.mjs`：逐键合并、越界夹紧、
+两套书写同一键就留 `SUITE_TOOL_PARAMS_CONFLICT`（按装载顺序取后者，不静默），声明里的值也过一遍
+`validateToolParamMap`，不合法留 `SUITE_TOOL_PARAMS_INVALID` 并跳过该包。
+
+`sources` 现在是 UI 的唯一出处：设置页滑块基线能如实写出「产品默认 0.7／套件 writing 声明 0.72／你的设置 0.9」。
+
+### 8.4 设置页「创作工具参数」
+
+`public/views/settingsViews.mjs` 的 `settingsToolParamsSectionHtml()`，挂在「引擎与存储」页最末：
+
+- 数据一次取齐：`GET /api/config?root=…` 回 `toolParams`（用户覆盖）＋`toolCatalog`（目录／区间／`userTunable`）
+  ＋`toolSuite`（套件层与出处）。少一层就会拿产品默认冒充生效值。
+- 只渲染 `userTunable` 的键；`enginePinned` 的键不出现，位置给一句说明：「字数上限由引擎按窗口给定
+  （改小会截断 JSON），这里不摆」——**OS-146 铁律在参数面的第二种写法**（不是压暗，是不占位）。
+- 每支笔一行：滑杆＋实时读数＋出处；有用户覆盖时出「回默认」。拖滑杆只更新读数（`input` 事件），
+  松手（`change`）才落盘，避免一次拖动打出几十个 PUT。
+- 写回仍走同一块 `toolParams`，`PUT` 前先合并该笔已有覆盖，`null` 清除回上层基线——
+  **调温度不会顺手把之前的字数冲掉**。
+- 套件声明有 warning 时在区顶部出一个盒，把套件名与原因列出来（坏包在界面上是可见的，不是只在日志里）。
+
+### 8.5 验收读数（P1 交付）
+
+| 项 | 读数 |
+|---|---|
+| 全量单测 | 1395 例／1392 过／**0 挂**／3 跳过（平台相关） |
+| 新增专项 | `test/toolParams.test.mjs` 24 例（P0 的 17＋P1 的 7：内置声明与兜底逐键相等／钉死键与未知工具丢弃／越界夹紧／来源可追溯／两包冲突／四层链逐层覆盖／停用不贡献／坏包只跳自己） |
+| 受牵连修正 | `test/shelfManifest2.test.mjs` 的写作套件 supplies 期望改 `['skill','tool-params']` |
+| 验收门禁 | 33 检查，33 过 / 0 挂 / 0 警 |
+| 数字锚 | 1395 例／门禁 33／端点 152／测试文件 178／`app.js` 9,165 行 |
+| 协议登记 | `src/protocol/README.md` 文件表＋`PROTOCOL_IO_EXCEPTIONS` 均已登记 `suiteToolParams.mjs`（门禁 S2.7 认这张表） |
+
+### 8.6 P1 的守卫
+
+| 守卫 | 拦什么 |
+|---|---|
+| 声明必过校验 | 套件写的值走 `validateToolParamMap`，坏声明在**装载期**就报，不等到跑一次创作才发现 |
+| 停用即失感 | 停用套件在两层都生效：界面卡片压暗、参数层不贡献 |
+| 四层顺序 | 单测逐层盖：套件盖兜底、用户盖套件、调用点盖一切（`sources.temperature === 'suite:writing'` 这类断言直接钉顺序） |
+| 不骗人 | 设置页只显示 `userTunable`，基线出处来自后端 `sources`，不在前端自己猜 |
+
+## 不做（P2–P3 留档）
+
 - **P2 传参全链**：端点请求体与 MCP input schema 加 `params`（本单已在 `chatCompleteViaUpstream`
   与角色扮演 `chatComplete(prompt, { params })` 留好通路，只差对外契约），以及 skill 教 agent「什么时候该调温」。
 - **P3 参数面扩展**：`top_p`／penalty 的体裁预设、best-of-n 多草稿采样（同参多采择优）。

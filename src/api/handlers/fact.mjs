@@ -698,7 +698,7 @@ export async function enrichRun(ctx) {
   if (!runtime) return null
   const { loadConfigV2, resolveChatUpstream, chatCompleteViaUpstream } = runtime
   const { config } = await loadConfigV2(context.agentConfigPath)
-  const upstream = await resolveChatUpstream(config, context)
+  const upstream = await resolveChatUpstream(config, { ...context, root })
   if (!upstream.ok) return sendError(res, API_ERROR_CODES.AGENT_UPSTREAM_ERROR, upstream.message)
   // llmPort：把「活动运行时」包成引擎要的 prompt→text 形状（OS-58）。
   // 作者裁定：**不接受接口直接接入**，统一走 CLI 子 agent 模式。

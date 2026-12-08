@@ -27,6 +27,7 @@ suites/                          ← 内置 <库或仓>/suites/ 或本机 %LOCAL
   <suite-id>/
     manifest.json                ← openstory-module@2 class:suite（唯一必需）
     rules.json / skills/…        ← 数据 .json/.md/.txt/.yaml/.yml/.css、位图、字体
+    tools.json                   ← 可选：这套书里几支创作工具笔的默认参数（见 §6）
 ```
 
 宿主每次请求现扫货架；**本机目录按 id 覆盖内置，并显式报告谁覆盖谁、来自哪个目录**（`/api/suites`、`/api/plugins` 的 `overrides`）；删目录即下架；`.openstory`／隐藏目录不扫。
@@ -56,7 +57,7 @@ suites/                          ← 内置 <库或仓>/suites/ 或本机 %LOCAL
 | `id` / `name` / `version` | ✓ | id 小写字母开头、`a-z0-9-`、≤40 字；version 三段数字；id 必须等于目录名 |
 | `class` | ✓ | `suite`（内核/工作台另有矩阵） |
 | `builtin` | ✓ | 必须与装载源一致（内置目录 `true`、本机目录 `false`） |
-| `supplies` / `entries` | ✓ | supplies ∈ skill/deduce-rule/media-workflow/resource/runtime/bundle；entries 每个供给一项、必须指向目录内真实文件 |
+| `supplies` / `entries` | ✓ | supplies ∈ skill/deduce-rule/tool-params/media-workflow/resource/runtime/bundle；entries 每个供给一项、必须指向目录内真实文件 |
 | `appliesTo` | ✓ | 硬依赖范围数组（文风包允许空）；`resource` 供给必须声明 `resourceKind: style\|genre` |
 | `deps` |  | 其它套件 id 数组，进 `resolveSuiteDependencies` 依赖闭包 |
 | `settings` |  | `{key,label,type,default,options?}`，type ∈ string/number/boolean/select |
@@ -83,3 +84,33 @@ HTML、SVG、WASM 与任何脚本扩展名一律拒收（理由：不凭空许�
 
 `src/services/suites.mjs` 的 `normalizeSuite()` 是唯一规整入口；内置写作/编剧/推演规则三个套件（见 `suites/`）是金样。
 页面渲染样板见 `public/views/suiteShelfViews.mjs`（只用令牌，无裸色值/裸像素）。
+
+## 6. 创作套件三件套：`SKILL.md` / `rules.json` / `tools.json`
+
+一个能给创作出力的套件，三份数据各管一层（OS-283 P1）：
+
+| 文件 | 供给名 | 管什么 | 谁消费 |
+|---|---|---|---|
+| `skills/SKILL.md` | `skill` | **意图层**：agent 什么时候该叫哪支笔、叫的时候需求怎么说 | 系统提示词装载 |
+| `rules.json` | `deduce-rule` | **引擎层**：推演按什么规则算（检定、候选配比） | `deduce.engine` |
+| `tools.json` | `tool-params` | **执行层**：这支笔默认多热、写多长 | `agent.runtime`（覆盖链第 ①.5 层） |
+
+`tools.json` 的形状就是「工具 id → 参数对象」，键名与区间与设置页「创作工具参数」完全同一套
+（`temperature` / `maxTokens` / `topP` / `presencePenalty` / `frequencyPenalty`，
+区间见 `src/modules/agent-runtime/toolParams.mjs` 的 `TOOL_PARAM_RANGES`）：
+
+```json
+{
+  "deduce.prose": { "temperature": 0.7 },
+  "deduce.draft": { "temperature": 0.8 }
+}
+```
+
+规则（读侧全部 fail-open，坏声明不拦截套件装载，但会进 `/api/plugins` 的 `suiteToolParamWarnings`）：
+
+- **优先级**：产品兜底 `<` 本文件 `<` 作者在设置页的覆盖 `<` 单次调用传参。声明是起点，不是锁。
+- **不认识的工具 id / 参数名直接丢**；**引擎按窗口钉死的键**（如提议器的 `maxTokens`）同样丢弃——
+  这类键改了会被调用点盖回，摆出来只是假开关。
+- **越界值夹紧到边界**并留 warning；两个套件给同一支笔的同一个键写了不同值＝冲突，按装载顺序取后者并留 warning。
+- **套件停用＝声明消失**（与「模块停用＝钩子消失」同一口径）。
+- 内置套件的声明必须与产品兜底逐键相等（测试守着）：内置包是格式金样，不是偷偷调手感的暗门。

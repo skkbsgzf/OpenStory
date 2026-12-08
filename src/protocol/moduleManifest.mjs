@@ -16,7 +16,7 @@ const VERSION_RE = /^\d+\.\d+\.\d+$/u
 const SETTING_KEY_RE = /^[\w.]{1,40}$/u
 const SETTING_TYPES = new Set(['string', 'number', 'boolean', 'select'])
 const CLASSES = new Set(['kernel', 'workbench', 'suite'])
-const SUPPLIES = new Set(['skill', 'deduce-rule', 'media-workflow', 'resource', 'runtime', 'bundle'])
+const SUPPLIES = new Set(['skill', 'deduce-rule', 'tool-params', 'media-workflow', 'resource', 'runtime', 'bundle'])
 const RESOURCE_KINDS = new Set(['style', 'genre'])
 const COMMON_FIELDS = new Set([
   'spec', 'id', 'name', 'version', 'class', 'builtin', 'description', 'entry',

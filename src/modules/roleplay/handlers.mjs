@@ -159,7 +159,7 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       chapterLimit: Number.isFinite(Number(request.chapterLimit)) && Number(request.chapterLimit) > 0 ? Number(request.chapterLimit) : null,
       sessionId: text(request.sessionId).trim() || readActiveSessionId(authorized.root, await resolveBookId(authorized.root, request.bookId)),
       // OS-82：戏剧候选接全局文本模型（没配模型＝null，必然/命运照常）
-      llmPort: await deduce.buildDeduceLlmPort({ context })
+      llmPort: await deduce.buildDeduceLlmPort({ context, root: authorized.root })
     })
     // peek 且无会话：不是错误——前端维持空态
     if (!result.ok && result.code === 'NO_DEDUCE_SESSION') return sendJson(res, 200, { ok: false, code: 'NO_DEDUCE_SESSION', message: result.message })
@@ -440,7 +440,7 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       .filter((c) => c.name)
     const pov = text(request.pov).trim()
     if (!pov) return sendError(res, apiErrors.INVALID_ENTRY, '先选你要扮演谁（pov）')
-    const upstream = await agentRuntime.resolveUpstreamSafe({ context })
+    const upstream = await agentRuntime.resolveUpstreamSafe({ context, root })
     const chatComplete = async (prompt, opts = {}) => {
       // OS-283：温度/字数归创作工具参数面 roleplay.opening（0.9/700），用户可在设置页覆盖；
       // opts.params 是调用点临时传参（P2 起 agent 可单次调温，不落盘）。
@@ -519,7 +519,7 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     // OS-102 长期记忆：滚动摘要（长期）＋最近几拍明细（短期）——跑长了 agent 不会忘前情
     const mem = buildRoleplayMemory(session, { recentLimit: 3 })
     const recent = [mem.summaryText, mem.recentText].filter(Boolean).join('\n\n')
-    const upstream = await agentRuntime.resolveUpstreamSafe({ context })
+    const upstream = await agentRuntime.resolveUpstreamSafe({ context, root })
     const chatComplete = async (prompt, opts = {}) => {
       // OS-283：温度/字数归创作工具参数面 roleplay.turn（0.85/600）。
       const out = await agentRuntime.chatCompleteViaUpstream({

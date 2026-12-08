@@ -70,6 +70,7 @@
 |---|---|
 | `worldbookContract.mjs` | 世界书条目 md 文件格式（worldbook-file@2）的纯解析/序列化，导入与世界书共用同一判定。 |
 | `deduceRules.mjs` | 确定性推演规则包的只读装载与校验（只读读盘），规则是数据而非工作台内部。 |
+| `suiteToolParams.mjs` | 套件自带创作工具参数（`tools.json`）的只读装载（OS-283 P1）：只报「谁声明了什么」，键名与区间由消费方判。 |
 | `chapterNumber.mjs` | 章节号解析纯函数（OS-157 从 textUtil 上移），全仓唯一口径。 |
 | `factNoteProjection.mjs` | 事实链条目 → 世界书笔记的投影纯函数（D6b）：层→目录、frontmatter、`[[双链]]`、分节规则；零 I/O。 |
 | `analysisAnnotation.mjs` | 分析 annotation 归一化（OS-269）：唯一形状、四模块适配器、稳定指纹、quote 二次定位、旧档迁移；零 I/O、零状态，宿主 handler 与前端共用同一份。 |
@@ -77,8 +78,9 @@
 ## 登记在册的 I/O 例外
 
 底座契约原则上不读写文件；下列文件是**登记在册**的例外，门禁据此放行 `node:fs` 等导入。
-前五件是 OS-195a 工点名的写/迁移/目录管道；后六件是 OS-195 之前就存在的只读路径与形状判定，
-本单不动其函数体，如实登记，不许借登记之名新加业务 I/O。
+前五件是 OS-195a 工点名的写/迁移/目录管道；其余是 OS-195 之前就存在的只读路径与形状判定
+（`suiteToolParams.mjs` 是 OS-283 新加的套件参数只读装载），本单不动其函数体，如实登记，
+不许借登记之名新加业务 I/O。
 
 | 文件 | 放行范围 | 理由 |
 |---|---|---|
@@ -93,6 +95,7 @@
 | `shelfManifests.mjs` | 只读 | 货架资源清单只读投影 |
 | `versionGate.mjs` | 只读 | 宿主版本标记只读判定 |
 | `deduceRules.mjs` | 只读 | 推演规则包只读装载 |
+| `suiteToolParams.mjs` | 只读 | 套件自带创作工具参数只读装载 |
 
 > 任何协议文件都不许调用 `fetch`／`spawn`，也不许 import `node:child_process`／`node:http`／
 > `node:net`；本目录当前零命中。网络与子进程只许留在 `agent-runtime`／`knowledge` 模块实现里。

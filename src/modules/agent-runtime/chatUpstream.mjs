@@ -16,7 +16,8 @@ import { probeRuntimeKit, ensureSidecar } from './runtimeSidecar.mjs'
 import { resolveDshRun } from './dsh-bridge.mjs'
 import { runCliChat } from './cli-bridge.mjs'
 import { runDshStdio } from './dsh-cli.mjs'
-import { resolveToolParams, channelDirective } from './toolParams.mjs'
+import { resolveToolParams, channelDirective, mergeSuiteToolParams } from './toolParams.mjs'
+import { loadSuiteToolParams } from '../../protocol/suiteToolParams.mjs'
 
 /**
  * 上游解析（OS-9）：活动 kit 优先（sidecar 拉起/endpoint 直连），不可达且 Pi 有配置＝兜底＋notice；
@@ -56,13 +57,41 @@ function fallbackToPi(config, reason) {
   return { ok: false, code: API_ERROR_CODES.AGENT_UPSTREAM_ERROR, message: `${reason}，且 Pi 兜底也没有可用端点（${pi.message}）` }
 }
 
-export async function resolveChatUpstream(config, context) {
+export async function resolveChatUpstream(config, context = {}) {
   const upstream = await resolveUpstreamRaw(config, context)
-  // OS-283：把创作工具参数的用户层覆盖表挂在 upstream 上——调用点因此不必知道
-  // 配置在哪、怎么读；chatCompleteViaUpstream 拿它做三层覆盖链的第二层。
   if (!upstream?.ok) return upstream
   const tools = config?.toolParams?.tools
-  return { ...upstream, toolParams: tools && typeof tools === 'object' && !Array.isArray(tools) ? tools : {} }
+  // OS-283 P1：套件声明层挂在 upstream 上（catalog < suite < user < callSite）。
+  // 只读装载，读崩了当没有声明——参数面缺失不该让整条创作链起不来。
+  const suite = await resolveSuiteToolLayer(context)
+  return {
+    ...upstream,
+    // OS-283：把创作工具参数的用户层覆盖表挂在 upstream 上——调用点因此不必知道
+    // 配置在哪、怎么读；chatCompleteViaUpstream 拿它做四层覆盖链的第三层。
+    toolParams: tools && typeof tools === 'object' && !Array.isArray(tools) ? tools : {},
+    suiteToolParams: { tools: suite.tools, sources: suite.sources },
+    // 套件声明本身有问题时如实带出去（装载期就能看见，不等到跑一次创作才发现）。
+    ...(suite.warnings.length ? { suiteToolParamWarnings: suite.warnings } : {})
+  }
+}
+
+/**
+ * 套件声明层：只认「这个库」的启停状态；拿不到库根时回落机器级（与套件治理的既有读法一致）。
+ * 设置页也要这一层——它得知道「这支笔现在的基线是产品默认还是某个套件声明的」，
+ * 否则滑杆摆的是产品默认、实际发出去的是套件值，界面就在骗人。
+ */
+export async function resolveSuiteToolLayer({ suitesDirs = [], suiteStatePath = '', root = '' } = {}) {
+  try {
+    const loaded = await loadSuiteToolParams({ suitesDirs, suiteStatePath, root })
+    const merged = mergeSuiteToolParams(loaded.declarations)
+    return { tools: merged.tools, sources: merged.sources, warnings: [...(loaded.warnings ?? []), ...merged.warnings] }
+  } catch (error) {
+    return {
+      tools: {},
+      sources: {},
+      warnings: [{ code: 'SUITE_TOOL_PARAMS_UNREADABLE', message: `套件创作工具参数装载失败（按没有声明处理）：${text(error?.message ?? error)}` }]
+    }
+  }
 }
 
 async function resolveUpstreamRaw(config, context) {
@@ -183,11 +212,11 @@ export async function chatCompleteViaUpstream({ upstream, toolId = '', params = 
   }
 }
 
-/** 解析全局文本模型上游（读不到/没配返回 null）。 */
-export async function resolveUpstreamSafe({ context }) {
+/** 解析全局文本模型上游（读不到/没配返回 null）。root ＝ 当前库（套件声明层按库判启停）。 */
+export async function resolveUpstreamSafe({ context, root = '' }) {
   try {
     const { config } = await loadConfigV2(context.agentConfigPath)
-    const upstream = await resolveChatUpstream(config, context)
+    const upstream = await resolveChatUpstream(config, root ? { ...context, root } : context)
     return upstream?.ok ? upstream : null
   } catch { return null }
 }

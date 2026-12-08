@@ -52,7 +52,7 @@ const HOST_COMPOSITION_DIRS = ['src/modules/agentbar/', 'src/modules/library/']
 const PROTOCOL_IO_EXCEPTIONS = new Set([
   'hostWrite.mjs', 'changelog.mjs', 'libraryUpgrade.mjs', 'capabilityMigration.mjs', 'courtyard.mjs',
   'libState.mjs', 'modules.mjs', 'rootPath.mjs', 'shelfManifests.mjs', 'versionGate.mjs',
-  'deduceRules.mjs', 'factGuard.mjs'
+  'deduceRules.mjs', 'factGuard.mjs', 'suiteToolParams.mjs'
 ])
 const PROTOCOL_FORBIDDEN_IO = /\bfrom\s*['"]node:(?:fs|child_process|http|net)(?:\/[^'"]*)?['"]/u
 const PROTOCOL_FORBIDDEN_CALLS = /\b(?:fetch|spawn)\s*\(/u

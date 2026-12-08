@@ -5,10 +5,15 @@
  * tool 是直连的单发执行层，管 写/编/审/改。所以 tool 的参数必须配置化——
  * 同一支笔，抽事实要冷（0.4），写高潮要热（0.9），写死一个数必然两头不讨好。
  *
- * 三层覆盖链（后者盖前者，逐键合并，来源记在 sources 里）：
- *   ① 套件默认：本文件 CRAFT_TOOL_CATALOG 的 defaults（tool 声明层）
+ * 四层覆盖链（后者盖前者，逐键合并，来源记在 sources 里）：
+ *   ① 套件默认：本文件 CRAFT_TOOL_CATALOG 的 defaults（tool 声明层，产品兜底）
+ *   ①.5 套件声明：套件自己包里的 tools.json（`mergeSuiteToolParams` 合出来的，
+ *        经 protocol/suiteToolParams.mjs 只读装载）——「这套书的这支笔该多热」
  *   ② 用户全局：agent-config.json 的 toolParams.tools.<toolId>（设置页「创作工具参数」）
  *   ③ 调用点传参：端点请求体 / MCP input 的 params（单次生效，不落盘）
+ *
+ * 为什么套件声明比产品兜底更靠前：套件就是「给这一类作品配的默认」，比宿主写死的那份更贴近
+ * 这本书的文体；作者仍然能在设置页盖掉它——声明是起点，不是锁。
  *
  * 通道能力差异（实测，不是猜）：HTTP 端点真发 temperature/top_p/penalty；
  * cli 只认 model；dsh-cli 只认 reasoningEffort。没有采样旋钮的通道上，
@@ -212,19 +217,81 @@ export function validateToolParamMap(raw) {
 }
 
 /**
- * 三层覆盖链求值：目录默认 ← 用户全局 ← 调用点传参。
- * upstream 只用来取 toolParams（用户层）——上游解析时把整张覆盖表挂在 upstream 上，
- * 调用点因此不必知道配置在哪。
+ * 把「各套件声明的参数」合成一层：逐键合并，冲突如实报（不静默吞）。
+ *
+ * 入参是 protocol/suiteToolParams.mjs 的 `declarations`（按装载顺序：内置目录在前、本机在后）。
+ * 合并规则：
+ *   · 未知 tool id / 未知键 / 引擎钉死的键，用 normalizeToolParamMap 直接丢（与用户层同口径）；
+ *   · 越界值夹紧——这是读侧，套件是别人写的包，夹紧比拒载更合适，但要留 warning 让人看见；
+ *   · 两个套件给同一支笔的同一个键写了不同值＝冲突，按装载顺序取后者并留 warning，
+ *     不假装它们能共存（作者改了哪个包、为什么没生效，靠这条 warning 才查得到）。
+ *
+ * @returns {{tools: object, sources: object, warnings: object[]}}
+ *   tools    —— { <toolId>: { <param>: number } }，可直接挂到 upstream.suiteToolParams
+ *   sources  —— { <toolId>: { <param>: suiteId } }，供覆盖链溯源写 `suite:<id>`
+ */
+export function mergeSuiteToolParams(declarations = []) {
+  const tools = {}
+  const sources = {}
+  const warnings = []
+  for (const declaration of Array.isArray(declarations) ? declarations : []) {
+    const suiteId = String(declaration?.id ?? '').trim()
+    if (!suiteId) continue
+    const params = isPlainObject(declaration?.params) ? declaration.params : {}
+    const errors = validateToolParamMap(params)
+    if (errors.length) {
+      // 不整块丢弃：合法的那几支笔照常生效（读侧夹紧），坏的那几处逐条报出来。
+      warnings.push({
+        code: 'SUITE_TOOL_PARAMS_INVALID',
+        suiteId,
+        message: `套件 ${suiteId} 的创作工具参数有 ${errors.length} 处不合法：${errors.map((item) => `${item.field}：${item.message}`).join('；')}`
+      })
+    }
+    for (const [toolId, values] of Object.entries(normalizeToolParamMap(params))) {
+      const merged = { ...(tools[toolId] ?? {}) }
+      const owners = { ...(sources[toolId] ?? {}) }
+      for (const [key, value] of Object.entries(values)) {
+        const previous = owners[key]
+        if (previous && previous !== suiteId && merged[key] !== value) {
+          warnings.push({
+            code: 'SUITE_TOOL_PARAMS_CONFLICT',
+            suiteId,
+            message: `${toolId}.${key}：套件 ${previous} 声明 ${merged[key]}，套件 ${suiteId} 声明 ${value}——按装载顺序取后者`
+          })
+        }
+        merged[key] = value
+        owners[key] = suiteId
+      }
+      tools[toolId] = merged
+      sources[toolId] = owners
+    }
+  }
+  return { tools, sources, warnings }
+}
+
+/**
+ * 四层覆盖链求值：目录默认 ← 套件声明 ← 用户全局 ← 调用点传参。
+ * upstream 只用来取两层上游的值（套件声明 `suiteToolParams` 与用户覆盖 `toolParams`）——
+ * 上游解析时把这些挂上去，调用点因此不必知道配置在哪、套件在哪。
  */
 export function resolveToolParams({ toolId = '', upstream = null, callSite = {} } = {}) {
   const entry = CRAFT_TOOL_CATALOG[toolId] ?? null
   const values = { ...(entry ? entry.defaults : DEFAULT_TOOL_PARAMS) }
   const sources = {}
   for (const key of Object.keys(values)) sources[key] = 'catalog'
+  const pinned = enginePinnedOf(toolId)
+
+  // ①.5 套件声明层：套件自带的手感，盖产品兜底、让位给作者。
+  const suiteTools = isPlainObject(upstream?.suiteToolParams?.tools) ? upstream.suiteToolParams.tools : {}
+  const suiteOwners = isPlainObject(upstream?.suiteToolParams?.sources) ? upstream.suiteToolParams.sources : {}
+  for (const [key, value] of Object.entries(normalizeToolParamOverride(suiteTools[toolId]).values)) {
+    if (pinned.includes(key)) continue
+    values[key] = value
+    sources[key] = `suite:${String(suiteOwners[toolId]?.[key] ?? '?')}`
+  }
 
   const userMap = isPlainObject(upstream?.toolParams) ? upstream.toolParams : {}
   const userOverride = isPlainObject(userMap[toolId]) ? userMap[toolId] : {}
-  const pinned = enginePinnedOf(toolId)
   for (const [key, value] of Object.entries(normalizeToolParamOverride(userOverride).values)) {
     // 引擎钉死的键用户层不生效——调用点每次都会显式给值，摆个滑块只是骗人。
     if (pinned.includes(key)) continue

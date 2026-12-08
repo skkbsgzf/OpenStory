@@ -1,0 +1,5 @@
+{
+  "deduce.prose": { "temperature": 0.7 },
+  "deduce.draft": { "temperature": 0.8 },
+  "deduce.candidates": { "temperature": 0.8 }
+}

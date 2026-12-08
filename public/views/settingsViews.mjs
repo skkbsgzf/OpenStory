@@ -118,7 +118,7 @@ function settingsModulesSectionHtml() {
 // OS-204：帮助文案只按七项正名索引；旧分区 id 经 SETTINGS_REDIRECT 收敛后共用同一份。
 const SETTINGS_HELP = Object.freeze({
   appearance: '皮肤只管配色与明暗，字号分两轨：界面字号影响按钮、表单、卡片、标签与表格，正文字号只管阅读纸面。档位是项目级的，存在当前库的 .openstory/ui-state.json——换机器、清缓存也保持一致。',
-  engines: '这里配四样东西：对话模型（Agent 平时用的那条通道）、生图、识图、以及 Agent 的默认档。填完可以先点「测试连接」——它会真的发一个最小请求试连，没保存的值也能测。生图的测试会真生成一张小图、消耗额度，所以会先问你一次。知识库给 Agent 供弹药（技法、文风、题材、读者信号、同型案例），这里只看连接是否健康。你的稿子始终是磁盘上的文件夹，不另建数据库；下面是各项配置存在哪儿——都只在这台机器上。',
+  engines: '这里配四样东西：对话模型（Agent 平时用的那条通道）、生图、识图、以及 Agent 的默认档；最后一节是创作工具参数——Agent 之下那六支直连的笔（推演正文/草稿/提议器、扮演开场/回合、富化抽取），每支笔的默认温度与字数都能单独调。填完可以先点「测试连接」——它会真的发一个最小请求试连，没保存的值也能测。生图的测试会真生成一张小图、消耗额度，所以会先问你一次。知识库给 Agent 供弹药（技法、文风、题材、读者信号、同型案例），这里只看连接是否健康。你的稿子始终是磁盘上的文件夹，不另建数据库；下面是各项配置存在哪儿——都只在这台机器上。',
   about: 'OpenStory 是给写小说用的本地工作台。稿件、草稿、会话与密钥都只留在本机，所有修改都有备份与日志，不上传也不联网同步。版本号取自 daemon 的 /api/health，取不到就显示「未知」。',
   governance: '插件治理台逐件管 21 件模块：供给、依赖逐条（带谁供给与最低版本）、谁依赖我、设置指路、停用影响都在卡片里。内核件与宿主组合面只读，工作台停用先出确认条、库内数据保留；没开库时开关置灰。能力、依赖与状态全部来自 /api/plugins 投影，不在界面另存名单。',
   panels: '左右栏的面板可以随时插拔：关掉的模块不再出现在左栏或分析面板里，其余照常；左栏三个都关掉，左栏整体收起来，正文更宽。开关写进库内 ui-state 的 moduleHidden，按库分别记，换库不串。',
@@ -397,6 +397,79 @@ function settingsModelsSectionHtml() {
       </div>
       <div class="err" id="mcfg-agent-err"></div>
     </div>`
+}
+
+/**
+ * OS-283：创作工具参数——真实创作里 agent 在上层（chat/ask/需求传递），
+ * 这些直连的笔在下层（写/编/审/改）。一支笔一行滑杆，只摆「作者真能改」的键：
+ * enginePinned 的（比如扮演/富化的字数上限）直接不出现——OS-146 的规矩是
+ * 界面上出现的每个设置项必须有真实消费者，摆出来改不动就是假开关。
+ * 数值旁边的出处写清基线来自哪：产品默认 / 某套件声明 / 你的设置。
+ */
+function toolParamRowHtml(entry, overrides, suiteTools, suiteOwners, key) {
+  const range = entry.ranges?.[key] ?? {}
+  const override = overrides?.[entry.id]?.[key]
+  const suiteValue = suiteTools?.[entry.id]?.[key]
+  const value = override !== undefined ? override : (suiteValue !== undefined ? suiteValue : entry.defaults?.[key])
+  const source = override !== undefined
+    ? '你的设置'
+    : suiteValue !== undefined
+      ? `套件 ${suiteOwners?.[entry.id]?.[key] ?? ''} 声明`
+      : '产品默认'
+  const label = text(range.label) || key
+  const readoutId = `tool-param-readout-${entry.id}-${key}`
+  const control = range.kind === 'integer'
+    ? `<input class="text" type="number" min="${esc(String(range.min))}" max="${esc(String(range.max))}" step="1" value="${esc(String(value))}" data-action="tool-param-set" data-tool="${esc(entry.id)}" data-key="${esc(key)}">`
+    : `<input type="range" min="${esc(String(range.min))}" max="${esc(String(range.max))}" step="${esc(String(range.step))}" value="${esc(String(value))}" data-action="tool-param-set" data-tool="${esc(entry.id)}" data-key="${esc(key)}" data-readout="${esc(readoutId)}">`
+  return `<div class="field tool-param-row">
+    <label>${esc(label)}<span class="count" data-readout-for="${esc(readoutId)}"><b>${esc(String(value))}</b> · ${esc(source)}</span></label>
+    ${control}
+    ${override !== undefined ? `<button type="button" class="btn-ghost" data-action="tool-param-reset" data-tool="${esc(entry.id)}" data-key="${esc(key)}">回默认</button>` : ''}
+  </div>`
+}
+
+function settingsToolParamsSectionHtml() {
+  const catalogList = Array.isArray(agent.config?.toolCatalog) ? agent.config.toolCatalog : []
+  if (!catalogList.length) {
+    return `<div class="step"><h3>创作工具参数</h3><p class="sub">工具目录读不到——确认 daemon 在跑，再回到设置重进这一节。</p></div>`
+  }
+  const overrides = agent.config?.toolParams?.tools ?? {}
+  const suiteTools = agent.config?.toolSuite?.tools ?? {}
+  const suiteOwners = agent.config?.toolSuite?.sources ?? {}
+  const warnings = Array.isArray(agent.config?.toolSuite?.warnings) ? agent.config.toolSuite.warnings : []
+  const groupOrder = []
+  for (const entry of catalogList) {
+    const group = text(entry.group) || '其他'
+    if (!groupOrder.includes(group)) groupOrder.push(group)
+  }
+  const groupsHtml = groupOrder.map((group) => {
+    const cards = catalogList.filter((entry) => (text(entry.group) || '其他') === group).map((entry) => {
+      const rows = (Array.isArray(entry.userTunable) ? entry.userTunable : [])
+        .map((key) => toolParamRowHtml(entry, overrides, suiteTools, suiteOwners, key))
+        .join('')
+      const pinned = Array.isArray(entry.enginePinned) ? entry.enginePinned : []
+      const pinnedNote = pinned.includes('maxTokens')
+        ? '<span class="cfg-note">字数上限由引擎按窗口给定（改小会截断 JSON），这里不摆。</span>'
+        : ''
+      return `<div class="cfg-card tool-param-card" data-tool-card="${esc(entry.id)}">
+        <div class="cfg-head"><h3>${esc(entry.label)}<span class="sub">${esc(entry.what || '')}</span></h3></div>
+        ${rows}
+        ${pinnedNote}
+        <span class="cfg-note">${esc(entry.channelNote || '')}</span>
+      </div>`
+    }).join('')
+    return `<div class="tool-param-group"><h4>${esc(group)}</h4>${cards}</div>`
+  }).join('')
+  const warnHtml = warnings.length
+    ? `<div class="warn-box"><b>套件声明有问题</b>${warnings.map((item) => `<div>${esc(item.message || item.code || '')}</div>`).join('')}</div>`
+    : ''
+  return `<div class="step">
+    <h3>创作工具参数<span class="sub">agent 在上层管需求，这些直连的笔在下层管执行</span></h3>
+    <p class="sub">每支笔单发一次、结构化、可复现。温度管手感：抽事实要冷（0.3–0.45），写高潮要热（0.85–1.0）。
+      改了立刻生效，下一拍就用新值；「回默认」只摘掉这一格，套件声明与产品默认照旧。</p>
+    ${warnHtml}
+    ${groupsHtml}
+  </div>`
 }
 
 function skinCardsHtml() {
@@ -821,6 +894,8 @@ function settingsCombinedEnginesHtml() {
   // 这里的顺序＝「接什么 → 查什么 → 存哪」。
   return [
     section('对话模型与运行时', 'Agent 走哪条通道、用哪个模型', strip(settingsModelsSectionHtml())),
+    // OS-283：创作工具参数——agent 之下那一层「直连的笔」，六支笔各自的手感与字数。
+    section('创作工具参数', '每支笔的默认温度与字数：agent 管需求，笔管执行', strip(settingsToolParamsSectionHtml())),
     ...(moduleOn('knowledge') ? [section('知识库', 'WeKnora 连接、分库与测试', degradedNoticeHtml('knowledge') || strip(settingsKbSectionHtml()))] : []),
     section('能力 provider', '单程短任务上游（关键词/精排/向量化）；与 agent 运行时分开', settingsProviderSectionHtml()),
     section('本地 RAG', '语义检索运行时与 embedding；不装则知识库只能浏览', settingsKnowledgeRuntimeSectionHtml()),
@@ -988,5 +1063,5 @@ function settingsHtml() {
     })
   }
 
-  return { loadKnowledgeRuntime, loadProviderConfig, saveProviderConfig, settingsModulesSectionHtml, SETTINGS_HELP, navLabel: settingsNavLabel, RUNTIME_STATUS_LABEL, runtimeCard, settingsRuntimeSectionHtml, dshDepthFieldHtml, cfgBadgeHtml, dshModelValue, dshModelOptionsHtml, dshModelFieldHtml, settingsModelsSectionHtml, skinCardsHtml, settingsAppearanceSectionHtml, settingsTypographySectionHtml, settingsWritingSectionHtml, settingsDiscoverSectionHtml, settingsCombinedDataSectionHtml, settingsSyncSectionHtml, settingsDataSectionHtml, settingsAboutSectionHtml, settingsKbSectionHtml, settingsCombinedAppearanceHtml, settingsCombinedEnginesHtml, settingsLocalModulesSectionHtml, settingsHtml }
+  return { loadKnowledgeRuntime, loadProviderConfig, saveProviderConfig, settingsModulesSectionHtml, SETTINGS_HELP, navLabel: settingsNavLabel, RUNTIME_STATUS_LABEL, runtimeCard, settingsRuntimeSectionHtml, dshDepthFieldHtml, cfgBadgeHtml, dshModelValue, dshModelOptionsHtml, dshModelFieldHtml, settingsModelsSectionHtml, settingsToolParamsSectionHtml, skinCardsHtml, settingsAppearanceSectionHtml, settingsTypographySectionHtml, settingsWritingSectionHtml, settingsDiscoverSectionHtml, settingsCombinedDataSectionHtml, settingsSyncSectionHtml, settingsDataSectionHtml, settingsAboutSectionHtml, settingsKbSectionHtml, settingsCombinedAppearanceHtml, settingsCombinedEnginesHtml, settingsLocalModulesSectionHtml, settingsHtml }
 }

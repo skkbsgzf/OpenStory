@@ -11,7 +11,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -24,9 +24,12 @@ import {
   normalizeToolParamOverride,
   validateToolParamMap,
   resolveToolParams,
+  mergeSuiteToolParams,
   channelDirective,
   toolCatalogPublic
 } from '../src/modules/agent-runtime/toolParams.mjs'
+import { loadSuiteToolParams } from '../src/protocol/suiteToolParams.mjs'
+import { builtinSuitesDir } from '../src/services/suites.mjs'
 import {
   emptyConfigV2,
   normalizeConfigV2,
@@ -306,7 +309,136 @@ test('全链：resolveChatUpstream 把配置里的覆盖带出来，一路走到
   }
 })
 
-/* ---------- ⑦ 守卫：硬编码清零、目录每支笔都有消费者 ---------- */
+/* ---------- ⑦ 套件声明层（P1）：套件自带的手感 ---------- */
+
+test('套件层：内置写作套件声明的三支笔与产品兜底逐键相等（内置包是格式金样，不是暗门）', async () => {
+  const loaded = await loadSuiteToolParams({ suitesDirs: [builtinSuitesDir()] })
+  assert.equal(loaded.ok, true)
+  const writing = loaded.declarations.find((item) => item.id === 'writing')
+  assert.ok(writing, '写作套件要声明 tool-params 供给，否则 P1 的三件套只有两件')
+  assert.deepEqual(Object.keys(writing.params).sort(), ['deduce.candidates', 'deduce.draft', 'deduce.prose'])
+  for (const [toolId, params] of Object.entries(writing.params)) {
+    for (const [key, value] of Object.entries(params)) {
+      assert.equal(
+        value,
+        CRAFT_TOOL_CATALOG[toolId].defaults[key],
+        `${toolId}.${key}：内置套件声明 ${value} 与产品兜底 ${CRAFT_TOOL_CATALOG[toolId].defaults[key]} 不一致——要改手感就改目录，别在数据包里偷偷改`
+      )
+    }
+  }
+  // 声明合法：过写侧同一套校验，不留「装载就报错」的包
+  assert.deepEqual(validateToolParamMap(writing.params), [])
+})
+
+test('套件层：合并时钉死的键与未知工具丢弃，越界夹紧，来源可追溯到套件 id', () => {
+  const merged = mergeSuiteToolParams([
+    { id: 'a-suite', params: { 'deduce.prose': { temperature: 0.95, maxTokens: 2000 }, 'fact.enrich': { maxTokens: 800 }, 'no.such.tool': { temperature: 1 } } },
+    { id: 'b-suite', params: { 'deduce.draft': { temperature: 9 } } }
+  ])
+  assert.deepEqual(merged.tools['deduce.prose'], { temperature: 0.95, maxTokens: 2000 })
+  assert.equal(merged.tools['fact.enrich'], undefined, '引擎钉死 maxTokens 的笔，声明里只剩被钉死的键＝这条不生效')
+  assert.equal(merged.tools['no.such.tool'], undefined)
+  assert.equal(merged.tools['deduce.draft'].temperature, TOOL_PARAM_RANGES.temperature.max, '越界夹到边界，不拒载')
+  assert.equal(merged.sources['deduce.prose'].temperature, 'a-suite')
+  assert.ok(merged.warnings.some((item) => item.code === 'SUITE_TOOL_PARAMS_INVALID' && item.suiteId === 'a-suite'), '坏声明要报，不能静默')
+})
+
+test('套件层：两个套件写同一支笔同一个键＝冲突要报，按装载顺序取后者', () => {
+  const merged = mergeSuiteToolParams([
+    { id: 'first', params: { 'deduce.prose': { temperature: 0.6 } } },
+    { id: 'second', params: { 'deduce.prose': { temperature: 0.9 } } }
+  ])
+  assert.equal(merged.tools['deduce.prose'].temperature, 0.9)
+  assert.equal(merged.sources['deduce.prose'].temperature, 'second')
+  const conflict = merged.warnings.find((item) => item.code === 'SUITE_TOOL_PARAMS_CONFLICT')
+  assert.ok(conflict, '覆盖冲突必须留痕——不然作者改了包没生效，查不到原因')
+  assert.match(conflict.message, /first/u)
+  assert.match(conflict.message, /second/u)
+})
+
+test('覆盖链：套件声明盖产品兜底、用户设置盖套件声明、调用点盖一切', () => {
+  const upstream = {
+    suiteToolParams: { tools: { 'deduce.prose': { temperature: 0.55 } }, sources: { 'deduce.prose': { temperature: 'writing' } } }
+  }
+  const suiteOnly = resolveToolParams({ toolId: 'deduce.prose', upstream })
+  assert.equal(suiteOnly.values.temperature, 0.55, '套件声明盖掉目录默认 0.7')
+  assert.equal(suiteOnly.values.maxTokens, 1500, '没声明的键仍回目录默认')
+  assert.deepEqual(suiteOnly.sources, { temperature: 'suite:writing', maxTokens: 'catalog' })
+
+  const withUser = resolveToolParams({
+    toolId: 'deduce.prose',
+    upstream: { ...upstream, toolParams: { 'deduce.prose': { temperature: 1.0 } } }
+  })
+  assert.equal(withUser.values.temperature, 1.0, '作者设置盖套件声明——声明是起点不是锁')
+  assert.equal(withUser.sources.temperature, 'user')
+
+  const withCall = resolveToolParams({
+    toolId: 'deduce.prose',
+    upstream: { ...upstream, toolParams: { 'deduce.prose': { temperature: 1.0 } } },
+    callSite: { temperature: 0.2 }
+  })
+  assert.equal(withCall.values.temperature, 0.2)
+  assert.equal(withCall.sources.temperature, 'callSite')
+})
+
+test('套件层：停用的套件不贡献参数（停用＝贡献消失，与钩子同一口径）', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'os-suite-tools-'))
+  try {
+    await writeFixtureSuite(base, 'fixture-tools', { tools: { 'deduce.prose': { temperature: 0.3 } } })
+    const suitesDirs = [join(base, 'suites')]
+    const on = await loadSuiteToolParams({ suitesDirs })
+    assert.deepEqual(on.declarations.map((item) => item.id), ['fixture-tools'])
+
+    const statePath = join(base, 'suite-state.json')
+    await writeFile(statePath, JSON.stringify({ suites: { 'fixture-tools': { enabled: false } } }))
+    const off = await loadSuiteToolParams({ suitesDirs, suiteStatePath: statePath })
+    assert.deepEqual(off.declarations, [], '停用后它的声明不再参与覆盖链')
+  } finally {
+    await rm(base, { recursive: true, force: true })
+  }
+})
+
+test('套件层：坏包只跳过它自己，其余照常声明（一个坏包不该让整条创作链没有默认参数）', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'os-suite-tools-bad-'))
+  try {
+    await writeFixtureSuite(base, 'good-tools', { tools: { 'deduce.prose': { temperature: 0.65 } } })
+    await writeFixtureSuite(base, 'broken-json', { raw: '{ "deduce.prose": ' })
+    await writeFixtureSuite(base, 'array-shape', { raw: '[1,2,3]' })
+    const loaded = await loadSuiteToolParams({ suitesDirs: [join(base, 'suites')], suiteStatePath: '' })
+    assert.equal(loaded.ok, true)
+    assert.deepEqual(loaded.declarations.map((item) => item.id), ['good-tools'])
+    const codes = loaded.warnings.map((item) => item.code)
+    assert.ok(codes.includes('SUITE_TOOL_PARAMS_UNREADABLE'), '坏 JSON 要报读不了')
+    assert.ok(codes.includes('SUITE_TOOL_PARAMS_SHAPE'), '顶层不是对象要报形状不对')
+  } finally {
+    await rm(base, { recursive: true, force: true })
+  }
+})
+
+/** 临时套件目录夹具：只放数据文件（套件不许带可执行代码）。单目录装载＝内置源，故 builtin:true。 */
+async function writeFixtureSuite(base, id, { tools = null, raw = null, manifest = {} } = {}) {
+  const dir = join(base, 'suites', id)
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'manifest.json'), JSON.stringify({
+    spec: 'openstory-module@2',
+    id,
+    name: id,
+    version: '0.1.0',
+    class: 'suite',
+    builtin: true,
+    description: 'fixture',
+    supplies: ['tool-params'],
+    entries: { 'tool-params': 'tools.json' },
+    appliesTo: [{ id: 'prose.write', min: 1 }],
+    deps: [],
+    settings: [],
+    ...manifest
+  }))
+  await writeFile(join(dir, 'tools.json'), raw ?? JSON.stringify(tools ?? {}))
+  return dir
+}
+
+/* ---------- ⑧ 守卫：硬编码清零、目录每支笔都有消费者 ---------- */
 
 /** 去掉整行注释，避免把说明里的示例当成代码。 */
 function codeOnly(source) {

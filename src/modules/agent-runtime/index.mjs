@@ -45,11 +45,13 @@ export const agentRuntimeCapability = Object.freeze({
     resolveDshChat: bridge.resolveDshChat,
     DSH_INSPECTOR_PORT: bridge.DSH_INSPECTOR_PORT,
     resolveChatUpstream: upstream.resolveChatUpstream,
+    resolveSuiteToolLayer: upstream.resolveSuiteToolLayer,
     chatCompleteViaUpstream: upstream.chatCompleteViaUpstream,
     resolveUpstreamSafe: upstream.resolveUpstreamSafe,
     // OS-283：创作工具参数面（目录/区间/三层覆盖/通道语义透传）——设置页与 MCP 都从这里取，
     // 不许另抄一份默认温度。
     resolveToolParams: tool.resolveToolParams,
+    mergeSuiteToolParams: tool.mergeSuiteToolParams,
     channelDirective: tool.channelDirective,
     toolCatalogPublic: tool.toolCatalogPublic,
     normalizeToolParamMap: tool.normalizeToolParamMap,

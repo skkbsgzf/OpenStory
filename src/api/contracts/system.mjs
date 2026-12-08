@@ -11,16 +11,22 @@ export const systemEndpoints = {
   configGet: {
     method: 'GET',
     path: '/api/config',
-    // 全局配置聚合读（S4）：text（对话）/ image（生图）/ vision（识图）/ agent（默认档）四块。
+    // 全局配置聚合读（S4）：text（对话）/ image（生图）/ vision（识图）/ agent（默认档）/ toolParams（创作工具参数）。
     // 凭据红线：只回 apiKeyMasked 尾号，完整 key 永不出 daemon。
     // 读旧格式（顶层 endpoint/model/apiKey）时自动迁移到 text.*，并写回新格式。
-    request: { query: {} },
+    // root 可选（OS-283）：带上它时套件声明层按这个库的启停算，不带回落机器级。
+    request: { query: { root: 'string?' } },
     response: {
       ok: 'true',
       text: 'object',
       image: 'object',
       vision: 'object',
       agent: 'object',
+      // OS-283：创作工具参数面——toolParams 只回作者写过的覆盖（没设过的不出现），
+      // toolCatalog 是工具目录（标签/区间/默认值/哪些键可调），设置页两者拼起来才是完整参数面。
+      toolParams: 'object',
+      toolCatalog: 'array',
+      toolSuite: 'object',
       configPath: 'string'
     },
     errors: []
@@ -29,15 +35,19 @@ export const systemEndpoints = {
   configPut: {
     method: 'PUT',
     path: '/api/config',
-    // 分块写：body 只传要改的块（text/image/vision/agent），块内字段缺省＝保留原值、空串＝清除。
+    // 分块写：body 只传要改的块（text/image/vision/agent/toolParams），块内字段缺省＝保留原值、空串＝清除。
     // 未知键丢弃（与套件设置同口径）；坏类型 400。
-    request: { body: { text: 'object?', image: 'object?', vision: 'object?', agent: 'object?' } },
+    // toolParams.tools.<toolId>：对象＝该工具的参数全量替换，null＝清除覆盖回目录默认。
+    request: { body: { text: 'object?', image: 'object?', vision: 'object?', agent: 'object?', toolParams: 'object?' } },
     response: {
       ok: 'true',
       text: 'object',
       image: 'object',
       vision: 'object',
       agent: 'object',
+      toolParams: 'object',
+      toolCatalog: 'array',
+      toolSuite: 'object',
       configPath: 'string'
     },
     errors: ['INVALID_ENTRY']

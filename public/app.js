@@ -2329,7 +2329,9 @@ async function bootAgentConfig() {
  */
 async function loadGlobalConfig() {
   try {
-    const payload = await api('/api/config')
+    // OS-283：带上当前库，套件声明的创作工具参数才能按这个库的启停算。
+    const root = state.current?.path || ''
+    const payload = await api(root ? `/api/config?root=${encodeURIComponent(root)}` : '/api/config')
     agent.config = payload
     const textBlock = payload.text ?? {}
     agent.configured = textBlock.configured === true
@@ -3106,6 +3108,21 @@ function dshModelFieldHtml(id, label, current, emptyLabel) { return settingsView
 
 function settingsModelsSectionHtml() { return settingsViews?.settingsModelsSectionHtml()  }
 
+/**
+ * OS-283：写创作工具参数（用户全局层）。tools ＝ { <toolId>: { <param>: value } | null }，
+ * null 表示清掉这支笔的覆盖、回上层基线（PUT 的语义：对象＝该工具全量替换，null＝删除）。
+ */
+async function saveToolParams(tools) {
+  try {
+    await api('/api/config', { method: 'PUT', body: JSON.stringify({ toolParams: { tools } }) })
+    await loadGlobalConfig()
+    render()
+  } catch (error) {
+    rememberError(error)
+    render()
+  }
+}
+
 /** 保存一块配置：PUT /api/config 只传这一块，其余块原样不动。 */
 async function saveConfigBlock(block) {
   const errEl = document.getElementById(`mcfg-${block}-err`)
@@ -3165,6 +3182,9 @@ async function saveConfigBlock(block) {
     // 改了配置，上一次的测试结论不再代表这一份，徽标回到「未测试」
     agent.probes[block] = null
     await bootAgentConfig()
+    // OS-283：PUT 的响应里没有「按库算」的套件声明层（它不知道当前库），
+    // 重读一次带 root 的 GET，设置页的「基线来自哪」才不会退回产品默认。
+    await loadGlobalConfig()
     render()
     const noteEl = document.getElementById(`mcfg-${block}-note`)
     if (noteEl) noteEl.textContent = '已保存'
@@ -7627,6 +7647,14 @@ document.addEventListener('click', (event) => {
     rejectCard(target.dataset.cardId)
   } else if (action === 'agent-config-save') {
     saveAgentSettings()
+  } else if (action === 'tool-param-reset') {
+    // 逐键回默认：只摘掉这一格，剩下的覆盖保留；摘空了才整笔清除（PUT 的 null 语义）。
+    const toolId = text(target.dataset.tool)
+    const key = text(target.dataset.key)
+    const next = { ...(agent.config?.toolParams?.tools?.[toolId] ?? {}) }
+    if (key) delete next[key]
+    else for (const name of Object.keys(next)) delete next[name]
+    saveToolParams({ [toolId]: Object.keys(next).length ? next : null })
   } else if (action === 'script-more') {
     openScriptSettingsModal()
   } else if (action === 'script-pref-save-modal') {
@@ -8237,6 +8265,16 @@ document.addEventListener('change', (event) => {
     setModuleHidden(target.dataset.moduleId, target.checked !== true)
     return
   }
+  // OS-283：创作工具参数——滑杆松手/数字框失焦即存，只写这一支笔这一层（用户全局）。
+  if (target.dataset?.action === 'tool-param-set' && target.dataset.tool && target.dataset.key) {
+    const toolId = target.dataset.tool
+    // PUT 的语义是「该工具的参数全量替换」，所以要把这支笔已有的覆盖一起带上，
+    // 否则调温度会把之前调过的字数丢掉。
+    const next = { ...(agent.config?.toolParams?.tools?.[toolId] ?? {}) }
+    next[target.dataset.key] = Number(target.value)
+    saveToolParams({ [toolId]: next })
+    return
+  }
   if (target.id === 'import-root') {
     state.impo.root = target.value
     return
@@ -8267,6 +8305,12 @@ document.addEventListener('change', (event) => {
 document.addEventListener('input', (event) => {
   const target = event.target
   if (state.view === 'knowledge-base') { knowledgeBaseController?.input(target); return }
+  // OS-283：拖滑杆先更新读数，松手（change）才落盘——不每挪一格就发一次请求。
+  if (target.dataset?.action === 'tool-param-set' && target.dataset.readout) {
+    const readout = document.querySelector(`[data-readout-for="${target.dataset.readout}"] b`)
+    if (readout) readout.textContent = text(target.value)
+    return
+  }
   // 推演输入条（OS-81）：自由输入同步进 engine 状态（重渲不丢）＋轻量自适应高度
   if (target.id === 'deduce-custom') {
     const engine = state.deduce.engine

@@ -54,21 +54,21 @@
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
 | 底座 | `src/host/`＋`src/kernel/` | 31 | 7,355 |
-| 契约 | `src/api/` | 20 | 5,505 |
-| 协议 | `src/protocol/` | 39 | 7,879 |
-| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 74 | 16,643 |
+| 契约 | `src/api/` | 20 | 5,544 |
+| 协议 | `src/protocol/` | 40 | 7,973 |
+| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 74 | 16,741 |
 | 工作台（class: workbench，11） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/worldbook/` | 42 | 6,803 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |
 | 服务 | `src/services/` | 7 | 1,910 |
-| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 64 | 3,429 |
+| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 65 | 3,465 |
 | 设计令牌 | `design-system/` | 3 | 145 |
-| 前端 | `public/` | 48 | 26,888 |
+| 前端 | `public/` | 48 | 27,007 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
 
 | 附加指标 | 实测 |
 |---|---:|
-| `public/app.js` 行数 | 9,121 |
+| `public/app.js` 行数 | 9,165 |
 | `public/views/*.mjs` 文件数 | 30 |
 | 契约端点数（`ENDPOINTS` 键数） | 152 |
 | 测试文件数（`test/*.test.mjs`） | 178 |
@@ -101,7 +101,7 @@
 
 合计 21 份 manifest（8 kernel + 11 workbench + 2 host-composition）；63 个模块独占端点，89 个宿主自有端点，端点覆盖 152/152。
 kernel 能力声明：agent.runtime@1 / deduce.engine@1 / fact.store@3 / fact.pack@1 / fact.enrich@1 / fact.engine@1 / fact.books@1 / fact.write@1 / fact.domain@1 / fact.increment@1 / fact.design@1 / knowledge.retrieval@1 / media.generate@1 / media.describe@1 / prose.write@1 / prose.compose@1 / storage.roots@1 / library.list@1 / storage.scaffold@1 / storage.inventory@1 / text.analyze@1。
-`app.js` 当前上限 10,500 行（只降不升），当前实测 9,121 行。
+`app.js` 当前上限 10,500 行（只降不升），当前实测 9,165 行。
 <!-- arch-stats:end -->
 
 ## 底座 `src/host/` ＋ `src/kernel/`
