@@ -172,8 +172,12 @@ test('OS-267 ⑦ 端点级：preview 建卡 → cards 列出 → adopt 写三件
       assert.equal(entries, 1)
     } finally { await browser.close() }
   }, {})
-  // 这条链路（临时 daemon ＋ 无头 Chrome ＋ 首屏异步加载库）在 CI(Linux) 上偶发一次失败：
-  // 第 2 轮跑更容易撞上端口/首屏竞态。重试一次即可恢复全绿；真回归会两轮都红。
+  // 真因（2026-12-08 用 CI 日志定死）：不是端口也不是首屏竞态，是 Chrome 退出前还在往
+  // profile 的 Default/ 里补写文件，`rm` 撞上 ENOTEMPTY——报错原文是
+  // `ENOTEMPTY: directory not empty, rmdir '/tmp/openstory-cdp-xxxx/Default'`。
+  // 已改在拆除侧（tools/verify/cdp-browser.mjs 给 rm 加 maxRetries/retryDelay）。
+  // 这里保留一次重试只作最后网：真回归会两次都红，且重试成功会打日志——**重试救回来的
+  // 一次也要当问题查，不能当绿**。
   try {
     await runOnce()
   } catch (error) {
