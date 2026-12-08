@@ -6,7 +6,7 @@
 | 依赖 | OS-282（创作链路内容侧补齐之后，才有「同一支笔要写不同东西」的调参需求） |
 | 允许改动范围 | `src/protocol/suiteToolParams.mjs`（新）、`src/protocol/{README.md,moduleManifest.mjs}`、`src/modules/agent-runtime/{toolParams,config,chatUpstream,index}.mjs`、`src/modules/deduce/turnProse.mjs`、`src/modules/roleplay/handlers.mjs`、`src/api/{handlers,contracts}/system.mjs`、`src/api/handlers/fact.mjs`、`public/{app.js,views/settingsViews.mjs}`、`suites/writing/*`、`suites/PROTOCOL.md`、`tools/acceptance/capabilityBoundaries.mjs`、`test/{toolParams,agentRuntimeMedia,shelfManifest2}.test.mjs`、计数与文档 |
 | 风险 | 中（改动落在所有模型补全的必经通道上；不过参数默认值与改动前逐项等价，六处调用点均有守卫） |
-| 状态 | **P0＋P1＋P2 已交付**（P0 `f2ad7e2`；P1 `f0d6e40`；P2 见 §九；全量 1399 例／0 挂；验收 33/0/0） |
+| 状态 | **P0＋P1＋P2 已交付**（P0 `f2ad7e2`；P1 `f0d6e40`；P2 `caf09d8` 见 §九；全量 1399 例／0 挂；验收 33/0/0） |
 | 出处 | 作者：「真实的创作场景里面，直连=tool，agent 位于 tool 的上层……所以创作套件里的 tool，各个参数必须配置化，不能写死，通过传参可以修改，也可以被用户定义（设置面板对应修改），不只是 temperature」 |
 
 ## 这一单解决什么
