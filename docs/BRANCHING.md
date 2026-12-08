@@ -124,6 +124,11 @@ git add docs && git commit -m "merge(develop): <主题>"
 - `docs/ARCH-MAP.md`／`arch-map.html`／`arch-map.json`：脚本生成，两边都会改 → 取 `--ours` 后重算；
 - `docs/workorders/*` 的 `modify/delete`：`develop` 改过、`main` 删过 → `git rm -rf` 收走。
 
+**这里的坑（2026-12-08 演练实测）**：141 个工单文件里，**只有 `develop` 侧改过的那两三个会报
+`modify/delete` 冲突，其余上百个 git 会静默按「删除成立」处理**。所以别用「把冲突文件 `git add` 进去」
+的常规解法收尾——那样主线只会复活几个工单残桩，`docs/workorders/` 目录半死不活，S0.3 判「施工面 0/5」
+本该是 0 却读出 2。收尾一律 `git rm -rf docs/workorders`，然后 `git status` 确认它彻底不在树里。
+
 数字漂移就照常 `npm run arch:stats`、`node tools/number-anchors.mjs` 回写再跑门禁。
 
 ## 六、后续管理措施（按节奏执行，不是一次性整理）
@@ -159,3 +164,7 @@ git add docs && git commit -m "merge(develop): <主题>"
 | `node tools/number-anchors.mjs --check` | 文档里的数字是否与实测一致（施工面文档缺失＝跳过，不算失败） |
 
 `S0.3` 在 detached 检出（CI 的 PR merge ref、导出包）判「跳过」并写明理由——**不猜分支去判红**，也不假装验过。
+
+想在合并**提交之前**先看「这棵树按主线判据合不合格」，用分支名的环境变量入口顶替：
+`GITHUB_HEAD_REF=main node tools/branch/policy.mjs`（`S0.3` 读的就是同一份 `tools/branch/layout.mjs`，
+判据只有一处，不存在第二套标准）。演练完记得把临时分支删掉，别让它留在 `git branch` 里。
