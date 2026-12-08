@@ -56,6 +56,8 @@ export const agentRuntimeCapability = Object.freeze({
     toolCatalogPublic: tool.toolCatalogPublic,
     normalizeToolParamMap: tool.normalizeToolParamMap,
     validateToolParamMap: tool.validateToolParamMap,
+    // OS-283 P2：端点/MCP 收 params 时的写侧校验（越界拒收，不悄悄夹紧）。
+    validateCallSiteParams: tool.validateCallSiteParams,
     CRAFT_TOOL_CATALOG: tool.CRAFT_TOOL_CATALOG,
     // OS-195b：运行时 kit 的 sidecar 生命周期与探活归位内核件，handler 经句柄取。
     ensureSidecar: sidecar.ensureSidecar,

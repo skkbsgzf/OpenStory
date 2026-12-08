@@ -488,6 +488,15 @@ export async function deduceDraft(ctx) {
   const authorized = authorizeRoot(allowlist, request.root)
   if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
   const root = authorized.root
+  // OS-283 P2：本次草稿的一次性传参（agent 说「这条候选写锋利一点」）。写侧拒收越界值——
+  // 悄悄夹紧会让调用方以为参数生效了。
+  const callParams = request.params
+  if (callParams !== undefined) {
+    const runtime = await agentRuntimeOrError(res)
+    if (!runtime) return null
+    const paramErrors = runtime.validateCallSiteParams('deduce.draft', callParams)
+    if (paramErrors.length) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '创作参数不符合契约', { errors: paramErrors })
+  }
   const resolved = await resolveDeduceCapability(root)
   if (!resolved.ok) return sendError(res, API_ERROR_CODES.PLUGIN_DEGRADED, resolved.message, resolved.details)
   const { readLastTurn, generateCandidateDraft } = resolved.capability
@@ -513,7 +522,8 @@ export async function deduceDraft(ctx) {
     root,
     candidate,
     round,
-    pov: text(request.pov).trim()
+    pov: text(request.pov).trim(),
+    params: callParams
   })
   if (!drafted.prose) return sendError(res, API_ERROR_CODES.AGENT_UPSTREAM_ERROR, drafted.proseError || '模型不可用：草稿没有产出正文')
   // 目标正文快照 + 待确认卡（与 Agent 栏建卡同一份快照闸实现）。
@@ -565,7 +575,9 @@ export async function deduceDraft(ctx) {
       note: card.note, chars: card.chars, snapshot: card.snapshot, createdAt: card.createdAt
     },
     agentSessionId: sessionId,
-    prose: drafted.prose
+    prose: drafted.prose,
+    // 调参回执（OS-283 P2）：sources 说明这次温度来自哪一层，emulated 说明通道有没有真发出去。
+    ...(drafted.applied ? { applied: drafted.applied } : {})
   })
 }
 

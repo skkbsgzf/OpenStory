@@ -323,12 +323,19 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       ?? normalizeDeduceSession({ schema: DEDUCE_SESSION_SCHEMA, nodes: [] }, bookId, sid)
     const branchId = session.branchId || 'main'
     const branchNodes = session.nodes.filter((node) => (text(node?.branchId) || 'main') === branchId)
+    // OS-283 P2：这一拍的一次性调参（agent 说「写热一点」就走这里）。写侧拒收，不悄悄夹紧——
+    // 传 12 拿到 2，调用方会以为自己调过了。
+    const callParams = request.params
+    if (callParams !== undefined) {
+      const paramErrors = agentRuntime.validateCallSiteParams('deduce.prose', callParams)
+      if (paramErrors.length) return sendError(res, apiErrors.INVALID_ENTRY, '创作参数不符合契约', { errors: paramErrors })
+    }
 
     if (request.regenerate === true) {
       const last = branchNodes[branchNodes.length - 1]
       if (!last) return sendError(res, apiErrors.INVALID_ENTRY, '还没有可重写的拍：先选一条候选或自己写一拍')
       const previous = branchNodes[branchNodes.length - 2]
-      const gen = await deduce.generateTurnProse({ context, root, node: last, previousProse: previous?.prose })
+      const gen = await deduce.generateTurnProse({ context, root, node: last, previousProse: previous?.prose, params: callParams })
       // 模型不可用时不毁旧稿：prose 保持原样，proseError 如实报
       if (gen.prose) {
         last.prose = gen.prose
@@ -338,7 +345,15 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       }
       const saved = await saveDeduceSession(root, bookId, session)
       if (!saved.ok) return sendError(res, saved.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED, saved.message)
-      return sendJson(res, 200, { ok: true, node: last, session, prose: text(last.prose), ...(gen.proseError ? { proseError: gen.proseError } : {}) })
+      return sendJson(res, 200, {
+        ok: true,
+        node: last,
+        session,
+        prose: text(last.prose),
+        ...(gen.proseError ? { proseError: gen.proseError } : {}),
+        // 调参回执：temperature/sources/emulated——CLI/DSH 上温度只是近似，调用方要能如实转述。
+        ...(gen.applied ? { applied: gen.applied } : {})
+      })
     }
 
     if (!customText && !choiceId) {
@@ -386,7 +401,7 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       parentId = text(fork?.id)
     }
     draft.parentId = parentId
-    const gen = await deduce.generateTurnProse({ context, root, node: draft, previousProse: previous?.prose })
+    const gen = await deduce.generateTurnProse({ context, root, node: draft, previousProse: previous?.prose, params: callParams })
     draft.prose = gen.prose
     const node = appendNode(session, draft)
     if (settledEntry || resolvedHypotheses.length) {
@@ -403,7 +418,14 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     }
     const saved = await saveDeduceSession(root, bookId, session)
     if (!saved.ok) return sendError(res, saved.code ?? apiErrors.WRITE_PROTOCOL_IO_FAILED, saved.message)
-    return sendJson(res, 200, { ok: true, node, session, prose: node.prose, ...(gen.proseError ? { proseError: gen.proseError } : {}) })
+    return sendJson(res, 200, {
+      ok: true,
+      node,
+      session,
+      prose: node.prose,
+      ...(gen.proseError ? { proseError: gen.proseError } : {}),
+      ...(gen.applied ? { applied: gen.applied } : {})
+    })
   }
 
   /* ---------- 扮演层（OS-96/97/100/102）---------- */
@@ -440,6 +462,13 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       .filter((c) => c.name)
     const pov = text(request.pov).trim()
     if (!pov) return sendError(res, apiErrors.INVALID_ENTRY, '先选你要扮演谁（pov）')
+    // OS-283 P2：本次开场所有子调用（主持人裁决/角色/世界/开场）共用这一层传参；
+    // 引擎给的字数（opts.maxTokens）仍按窗口，传参盖不动——所以 maxTokens 在写侧就拒收。
+    const callParams = request.params
+    if (callParams !== undefined) {
+      const paramErrors = agentRuntime.validateCallSiteParams('roleplay.opening', callParams)
+      if (paramErrors.length) return sendError(res, apiErrors.INVALID_ENTRY, '创作参数不符合契约', { errors: paramErrors })
+    }
     const upstream = await agentRuntime.resolveUpstreamSafe({ context, root })
     const chatComplete = async (prompt, opts = {}) => {
       // OS-283：温度/字数归创作工具参数面 roleplay.opening（0.9/700），用户可在设置页覆盖；
@@ -447,7 +476,7 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
       const out = await agentRuntime.chatCompleteViaUpstream({
         upstream,
         toolId: 'roleplay.opening',
-        params: opts.params,
+        params: { ...(callParams ?? {}), ...(opts.params ?? {}) },
         system: prompt,
         ...(opts.maxTokens === undefined ? {} : { maxTokens: opts.maxTokens }),
         cwd: root
@@ -519,13 +548,19 @@ export function createHandlers({ host, deduce, factStore, factBooks, prose, agen
     // OS-102 长期记忆：滚动摘要（长期）＋最近几拍明细（短期）——跑长了 agent 不会忘前情
     const mem = buildRoleplayMemory(session, { recentLimit: 3 })
     const recent = [mem.summaryText, mem.recentText].filter(Boolean).join('\n\n')
+    // OS-283 P2：本回合全部子调用共用这一层传参（同 opening 口径：字数由引擎按窗口给）。
+    const callParams = request.params
+    if (callParams !== undefined) {
+      const paramErrors = agentRuntime.validateCallSiteParams('roleplay.turn', callParams)
+      if (paramErrors.length) return sendError(res, apiErrors.INVALID_ENTRY, '创作参数不符合契约', { errors: paramErrors })
+    }
     const upstream = await agentRuntime.resolveUpstreamSafe({ context, root })
     const chatComplete = async (prompt, opts = {}) => {
       // OS-283：温度/字数归创作工具参数面 roleplay.turn（0.85/600）。
       const out = await agentRuntime.chatCompleteViaUpstream({
         upstream,
         toolId: 'roleplay.turn',
-        params: opts.params,
+        params: { ...(callParams ?? {}), ...(opts.params ?? {}) },
         system: prompt,
         ...(opts.maxTokens === undefined ? {} : { maxTokens: opts.maxTokens }),
         cwd: root

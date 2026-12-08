@@ -23,6 +23,7 @@ import {
   normalizeToolParamMap,
   normalizeToolParamOverride,
   validateToolParamMap,
+  validateCallSiteParams,
   resolveToolParams,
   mergeSuiteToolParams,
   channelDirective,
@@ -483,4 +484,66 @@ test('守卫：chatUpstream 的无旋钮通道必须真的用语义透传（不�
   assert.match(source, /emulatedPrompt/u, 'CLI/DSH 分支要发带语义前缀的 prompt')
   assert.match(source, /directive\.reasoningEffort/u, 'DSH 要按温度意图叠推理档位')
   assert.match(source, /upstream\.reasoningEffort \|\| directive\.reasoningEffort/u, '用户显式档位必须盖过推断')
+})
+
+/* ---------- OS-283 P2：调用点传参（端点 / MCP 的 params） ---------- */
+
+test('P2 传参：合法值放行，越界与未知键拒收且报错指到 params.<key>', () => {
+  assert.deepEqual(validateCallSiteParams('deduce.draft', { temperature: 0.95, maxTokens: 3000 }), [])
+  assert.deepEqual(validateCallSiteParams('deduce.draft', undefined), [])
+  assert.deepEqual(validateCallSiteParams('deduce.draft', null), [])
+
+  const outOfRange = validateCallSiteParams('deduce.draft', { temperature: 12 })
+  assert.equal(outOfRange.length, 1)
+  assert.equal(outOfRange[0].field, 'params.temperature')
+  assert.match(outOfRange[0].message, /0–2/u)
+
+  const unknownKey = validateCallSiteParams('deduce.draft', { temperture: 0.8 })
+  assert.equal(unknownKey[0].field, 'params.temperture')
+  assert.match(unknownKey[0].message, /未知参数/u)
+
+  const notNumber = validateCallSiteParams('deduce.draft', { temperature: 'hot' })
+  assert.match(notNumber[0].message, /必须是数字/u)
+
+  const notObject = validateCallSiteParams('deduce.draft', [0.8])
+  assert.equal(notObject[0].field, 'params')
+
+  assert.match(validateCallSiteParams('deduce.nope', { temperature: 0.8 })[0].message, /未知的创作工具/u)
+})
+
+test('P2 传参：引擎钉死的键调用点也盖不动，拒收并列出这支笔能传什么', () => {
+  // 扮演开场按窗口给字数：传了会被显式实参盖回去，收下就是骗人。
+  const errors = validateCallSiteParams('roleplay.opening', { maxTokens: 900 })
+  assert.equal(errors.length, 1)
+  assert.equal(errors[0].field, 'params.maxTokens')
+  assert.match(errors[0].message, /由引擎按窗口给定/u)
+  assert.match(errors[0].message, /temperature/u, '报错要告诉调用方哪些键是能传的')
+  // 同一支笔温度可传。
+  assert.deepEqual(validateCallSiteParams('roleplay.opening', { temperature: 1 }), [])
+})
+
+test('P2 守卫：三个收 params 的创作端点都真的校验过（只加契约不校验＝假开关）', async () => {
+  const expectations = [
+    ['src/modules/roleplay/handlers.mjs', "validateCallSiteParams('deduce.prose'"],
+    ['src/modules/roleplay/handlers.mjs', "validateCallSiteParams('roleplay.opening'"],
+    ['src/modules/roleplay/handlers.mjs', "validateCallSiteParams('roleplay.turn'"],
+    ['src/api/handlers/fact.mjs', "validateCallSiteParams('deduce.draft'"]
+  ]
+  for (const [file, needle] of expectations) {
+    const source = await readFile(new URL(file, REPO), 'utf8')
+    assert.ok(source.includes(needle), `${file} 收了 params 但没调 ${needle}）`)
+  }
+})
+
+test('P2 守卫：MCP 四个有「笔」的工具都声明了 params（agent 才看得见这些旋钮）', async () => {
+  const { MCP_TOOL_SCHEMAS } = await import('../src/host/mcp.mjs')
+  const names = ['openstory_deduce_draft', 'openstory_roleplay_turn', 'openstory_roleplay_opening', 'openstory_roleplay_scene_turn']
+  for (const name of names) {
+    const schema = MCP_TOOL_SCHEMAS[name]
+    assert.ok(schema, `${name} 不在 MCP 工具表`)
+    const params = schema.properties.params
+    assert.ok(params, `${name} 没有 params：agent 传不进来`)
+    assert.ok(params.properties.temperature, `${name}.params.temperature 未声明`)
+    assert.equal(params.additionalProperties, false, `${name}.params 要拒收未知键`)
+  }
 })

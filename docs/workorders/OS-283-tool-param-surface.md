@@ -2,11 +2,11 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | OS-283（P0 止血 ✅ → **P1 套件声明层 ✅**；P2 传参全链／P3 参数面扩展未开） |
+| 批次 | OS-283（P0 止血 ✅ → P1 套件声明层 ✅ → **P2 传参全链 ✅**；P3 参数面扩展未开） |
 | 依赖 | OS-282（创作链路内容侧补齐之后，才有「同一支笔要写不同东西」的调参需求） |
 | 允许改动范围 | `src/protocol/suiteToolParams.mjs`（新）、`src/protocol/{README.md,moduleManifest.mjs}`、`src/modules/agent-runtime/{toolParams,config,chatUpstream,index}.mjs`、`src/modules/deduce/turnProse.mjs`、`src/modules/roleplay/handlers.mjs`、`src/api/{handlers,contracts}/system.mjs`、`src/api/handlers/fact.mjs`、`public/{app.js,views/settingsViews.mjs}`、`suites/writing/*`、`suites/PROTOCOL.md`、`tools/acceptance/capabilityBoundaries.mjs`、`test/{toolParams,agentRuntimeMedia,shelfManifest2}.test.mjs`、计数与文档 |
 | 风险 | 中（改动落在所有模型补全的必经通道上；不过参数默认值与改动前逐项等价，六处调用点均有守卫） |
-| 状态 | **P0＋P1 已交付**（P0 `f2ad7e2`；P1 `f0d6e40`，见 §八；全量 1395 例／0 挂；验收 33/0/0；数字锚 1395/33/152） |
+| 状态 | **P0＋P1＋P2 已交付**（P0 `f2ad7e2`；P1 `f0d6e40`；P2 见 §九；全量 1399 例／0 挂；验收 33/0/0） |
 | 出处 | 作者：「真实的创作场景里面，直连=tool，agent 位于 tool 的上层……所以创作套件里的 tool，各个参数必须配置化，不能写死，通过传参可以修改，也可以被用户定义（设置面板对应修改），不只是 temperature」 |
 
 ## 这一单解决什么
@@ -223,7 +223,79 @@ callSite 端点请求体 / MCP input 的 params                  → sources[key
 | 四层顺序 | 单测逐层盖：套件盖兜底、用户盖套件、调用点盖一切（`sources.temperature === 'suite:writing'` 这类断言直接钉顺序） |
 | 不骗人 | 设置页只显示 `userTunable`，基线出处来自后端 `sources`，不在前端自己猜 |
 
-## 不做（P2–P3 留档）
+## 九、P2 传参全链：agent 真的能调这支笔（2026-12-08）
+
+P0 建了目录、P1 让套件有了自己的声明层，但**覆盖链的最后一层一直是空的**——
+`params` 只在代码里留了接口，对外没有一格入口。agent 想让「这一拍写热一点」，只能去改作者设置。
+这一节把第四层接到端点和 MCP 上，并且接上「调完怎么知道生效没」。
+
+### 9.1 四个入口，两种口径
+
+| 端点 | 笔 | params 作用于 |
+|---|---|---|
+| `POST /api/deduce/turn`（含 `regenerate`） | `deduce.prose` | 这一拍正文那一次调用 |
+| `POST /api/deduce/draft` | `deduce.draft` | 这条草稿那一次调用 |
+| `POST /api/roleplay/opening` | `roleplay.opening` | 开场**所有子调用**（主持人裁决/角色/世界/开场）共用一层 |
+| `POST /api/roleplay/turn` | `roleplay.turn` | 本回合所有子调用共用一层 |
+
+MCP 侧同名四工具（`openstory_deduce_draft`／`openstory_roleplay_turn`／`openstory_roleplay_opening`／
+`openstory_roleplay_scene_turn`）的 `inputSchema.properties.params` 由**一处常量**注入
+（`CRAFT_PARAMS_SCHEMA`，五个键＋区间），不是四份手抄——改区间只改一处，客户端看到的 schema 跟着变。
+
+### 9.2 写侧拒收，读侧夹紧（两条路不同口径）
+
+配置文件与套件声明是**别人写的、作者看不见的地方**，越界就夹紧（拖滑块不该被 400 拦住）。
+调用点传参正相反：它是**一次性的**，传 12 拿到 2，调用方会以为自己调过了。所以
+`validateCallSiteParams(toolId, raw)` 一律拒收，`details.errors` 指到 `params.<key>`：
+
+- 越界（`temperature: 12`）→「temperature 必须在 0–2 之间」
+- 未知键（`temperture`）→「未知参数：temperture（这支笔可传：…）」
+- 非数字、`params` 不是对象、未知工具 → 各自一句
+- **引擎钉死的键也拒收**（扮演开场传 `maxTokens`）→「由引擎按窗口给定，调用点也盖不动；这支笔可传：temperature、topP…」。
+  收下它等于假装调过：调用点每次都显式给值，必然盖回去。
+
+### 9.3 回执：`applied`
+
+只收参数不给回执＝黑箱。两个单发端点（`deduceTurn`／`deduceDraft`）的响应加 `applied`：
+
+```json
+{ "toolId": "deduce.draft", "channel": "http", "temperature": 0.95, "maxTokens": 1600,
+  "sources": { "temperature": "callSite", "maxTokens": "catalog" }, "emulated": false, "band": "native" }
+```
+
+三件值得看：`temperature` 是**实际生效值**、`sources` 说明每个键来自哪一层（`callSite` 才是这次传的）、
+`emulated: true` 说明**参数没真发出去**（CLI/DSH 只把温度翻成 system 前缀＋推理档位——同档内微调无意义）。
+扮演两个端点不给逐子调用回执（一次开场六七个调用，回执表没意义），契约里写明这条差异。
+
+### 9.4 教 agent 怎么调：`skills/craft-tool-tuning`
+
+参数面有了，agent 不知道「什么场景该多热」还是白发。新技能 `craft-tool-tuning`（craft／stage: draft）
+写四件事：场景→温度对照（高潮 0.9–1.05、常规 0.7–0.8、收束 0.45–0.6、抽事实 0.3–0.45、出点子 0.8–0.9）；
+三条纪律（一次只动一两个键／温度一次挪 ≥0.1／别拿 `maxTokens` 硬掰「写不长」，那是素材与提示词的问题）；
+`applied.sources` 与 `emulated` 怎么读；什么时候**不该**调（作者已定、连续五拍扫温度、掩盖内容问题）。
+
+内置技能因此 35 → 36（craft 22 → 23），`/api/skills` 全量 37 → 38。
+
+### 9.5 验收读数（P2 交付）
+
+| 项 | 读数 |
+|---|---|
+| 全量单测 | 1399 例／1396 过／**0 挂**／3 跳过 |
+| 新增专项 | `test/toolParams.test.mjs` 28 例（P1 的 24＋P2 的 4：合法放行与越界拒收／钉死键列出可传键／端点真的校验过／MCP 四工具真的声明了 params） |
+| 受牵连修正 | `test/skills.test.mjs` 三处计数（内置 36、craft 23、短剧体裁 23、全量 38） |
+| 端点冒烟 | `deduceTurn` 传 `temperature: 12` → 400＋`params.temperature` 指位；`deduceDraft` 传 `maxTokens` → 放行（这支笔可调），继续走到候选 404 |
+| 验收门禁 | 33 检查 33 过 / 0 挂 / 0 警 |
+| 数字锚 | 见 `docs/number-anchors.json`（端点数不变，仍是 152——本节只加参数不改端点面） |
+
+### 9.6 P2 的守卫
+
+| 守卫 | 拦什么 |
+|---|---|
+| 校验接线 | 四个端点的 handler 必须真调 `validateCallSiteParams`（只加契约不校验＝假开关），测试按文件名＋笔名逐条核对 |
+| MCP 可见 | 四个 MCP 工具必须真有 `params` 且 `additionalProperties: false`（否则 agent 根本传不进来） |
+| 回执不许编 | `applied` 从 `chatCompleteViaUpstream` 原样透出，不在端点里另造一份 |
+
+## 不做（P3 留档）
 
 - **P2 传参全链**：端点请求体与 MCP input schema 加 `params`（本单已在 `chatCompleteViaUpstream`
   与角色扮演 `chatComplete(prompt, { params })` 留好通路，只差对外契约），以及 skill 教 agent「什么时候该调温」。

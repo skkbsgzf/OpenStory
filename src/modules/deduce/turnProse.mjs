@@ -98,20 +98,23 @@ function turnProsePrompt(node, previousProse) {
   return lines.join('\n')
 }
 
-export async function generateTurnProse({ context, root, node, previousProse }) {
+export async function generateTurnProse({ context, root, node, previousProse, params = {} }) {
   const channel = upstreamChannel()
   const upstream = await channel.resolveUpstreamSafe({ context, root })
   // OS-283：温度与字数由创作工具参数面给（catalog 默认 0.7/1500，用户可在设置页覆盖），
   // 不在这里写死——同一支笔写正文和抽事实不能一个温度。
+  // P2：params 是本次调用的一次性传参（agent 说「这一拍写热一点」就走这里，不落盘）。
   const out = await channel.chatCompleteViaUpstream({
     upstream,
     toolId: 'deduce.prose',
+    params,
     system: DEDUCE_PROSE_SYSTEM,
     user: turnProsePrompt(node, previousProse),
     cwd: root
   })
-  if (out.error || !out.text) return { prose: '', proseError: '模型不可用' }
-  return { prose: out.text, proseError: '' }
+  if (out.error || !out.text) return { prose: '', proseError: '模型不可用', applied: out.applied ?? null }
+  // applied 是这次调参的回执（含 emulated：CLI/DSH 上温度只是近似）——上层要能如实转述给作者。
+  return { prose: out.text, proseError: '', applied: out.applied ?? null }
 }
 
 /**
@@ -123,19 +126,20 @@ export async function generateTurnProse({ context, root, node, previousProse }) 
  * 入参 candidate 是 deducePresent 映射后的候选（含 id/source/function/cost…）；
  * narrative 由调用方给（宿主 handler 从 present 响应/会话重建），没有就不编人物档案。
  */
-export async function generateCandidateDraft({ context, root, candidate, round, pov, narrative = null, previousProse = '' } = {}) {
+export async function generateCandidateDraft({ context, root, candidate, round, pov, narrative = null, previousProse = '', params = {} } = {}) {
   const channel = upstreamChannel()
   const upstream = await channel.resolveUpstreamSafe({ context, root })
-  if (!upstream) return { prose: '', proseError: '模型不可用' }
+  if (!upstream) return { prose: '', proseError: '模型不可用', applied: null }
   const out = await channel.chatCompleteViaUpstream({
     upstream,
     toolId: 'deduce.draft',
+    params,
     system: DEDUCE_DRAFT_SYSTEM_PROMPT,
     user: buildDraftPrompt({ candidateText: candidate?.text ?? '', pov, round, narrative, previousProse }),
     cwd: root
   })
-  if (out.error || !out.text) return { prose: '', proseError: '模型不可用' }
-  return { prose: text(out.text), proseError: '' }
+  if (out.error || !out.text) return { prose: '', proseError: '模型不可用', applied: out.applied ?? null }
+  return { prose: text(out.text), proseError: '', applied: out.applied ?? null }
 }
 
 /** OS-82：推演戏剧候选的 llmPort——从全局文本模型配置构建；没配模型返回 null

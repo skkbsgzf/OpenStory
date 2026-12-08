@@ -53,15 +53,15 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 31 | 7,355 |
-| 契约 | `src/api/` | 20 | 5,544 |
+| 底座 | `src/host/`＋`src/kernel/` | 31 | 7,378 |
+| 契约 | `src/api/` | 20 | 5,562 |
 | 协议 | `src/protocol/` | 40 | 7,973 |
-| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 74 | 16,741 |
-| 工作台（class: workbench，11） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/worldbook/` | 42 | 6,803 |
+| 内核件（class: kernel，8） | `src/modules/agent-runtime/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 74 | 16,791 |
+| 工作台（class: workbench，11） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/worldbook/` | 42 | 6,838 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |
 | 服务 | `src/services/` | 7 | 1,910 |
-| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 65 | 3,465 |
+| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 66 | 3,531 |
 | 设计令牌 | `design-system/` | 3 | 145 |
 | 前端 | `public/` | 48 | 27,007 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |

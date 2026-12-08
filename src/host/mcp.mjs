@@ -1340,7 +1340,7 @@ const tools = [
       const root = requireRoot(args)
       return await daemon('/api/deduce/turn', {
         method: 'POST',
-        body: cleanBody({ root, bookId: args.bookId, sessionId: args.sessionId, choiceId: args.choiceId, customText: args.customText, regenerate: args.regenerate })
+        body: cleanBody({ root, bookId: args.bookId, sessionId: args.sessionId, choiceId: args.choiceId, customText: args.customText, regenerate: args.regenerate, params: args.params })
       })
     }
   },
@@ -1555,7 +1555,7 @@ const tools = [
       if (typeof args.pov !== 'string' || !args.pov.trim()) throw invalidArgs('pov')
       return await daemon('/api/roleplay/opening', {
         method: 'POST',
-        body: cleanBody({ root, bookId: args.bookId, pov: args.pov.trim(), premise: args.premise, openingDetail: args.openingDetail, chapterLimit: args.chapterLimit })
+        body: cleanBody({ root, bookId: args.bookId, pov: args.pov.trim(), premise: args.premise, openingDetail: args.openingDetail, chapterLimit: args.chapterLimit, params: args.params })
       })
     }
   },
@@ -1578,7 +1578,7 @@ const tools = [
       if (typeof args.playerAction !== 'string' || !args.playerAction.trim()) throw invalidArgs('playerAction')
       return await daemon('/api/roleplay/turn', {
         method: 'POST',
-        body: cleanBody({ root, bookId: args.bookId, sessionId: args.sessionId, pov: args.pov.trim(), playerAction: args.playerAction.trim(), premise: args.premise, chapterLimit: args.chapterLimit, activation: args.activation })
+        body: cleanBody({ root, bookId: args.bookId, sessionId: args.sessionId, pov: args.pov.trim(), playerAction: args.playerAction.trim(), premise: args.premise, chapterLimit: args.chapterLimit, activation: args.activation, params: args.params })
       })
     }
   },
@@ -1733,6 +1733,26 @@ function cleanBody(args) {
 const CONFIRM_SCHEMA = { type: 'string', enum: [...TOOL_CONFIRM_LEVELS], description: `作者确认级别（${TOOL_CONFIRM_LEVELS.join('/')}）；写工具按注册表门槛要求，读工具可省略` }
 for (const tool of tools) tool.inputSchema.properties[CONFIRM_PARAM] = CONFIRM_SCHEMA
 
+/* OS-283 P2：创作工具的一次性调参入口——只列真有消费者的五个键，区间与 toolParams.mjs 同口径。
+ * 声明成共用一份而不是四份手抄：改区间只改这里一处，MCP 客户端看到的 schema 也就跟着变。 */
+const CRAFT_PARAMS_SCHEMA = {
+  type: 'object',
+  description: '本次调参（不落盘，只影响这一次调用）：温度决定手感——抽事实冷（0.3–0.45）、写高潮热（0.85–1.0）、常规叙述 0.7 左右。落后端时会如实回 applied（含 emulated：CLI/DSH 上温度以语义前缀近似）；越界或传了引擎钉死的键会 400，不会静默夹紧。',
+  properties: {
+    temperature: { type: 'number', minimum: 0, maximum: 2, description: '温度 0–2（越高越野，越低越稳）' },
+    maxTokens: { type: 'integer', minimum: 64, maximum: 32000, description: '本次字数上限；引擎按窗口钉死的那几支笔不接受此键' },
+    topP: { type: 'number', minimum: 0.01, maximum: 1, description: '核采样 0.01–1' },
+    presencePenalty: { type: 'number', minimum: -2, maximum: 2, description: '话题新鲜度 −2–2' },
+    frequencyPenalty: { type: 'number', minimum: -2, maximum: 2, description: '重复抑制 −2–2' }
+  },
+  additionalProperties: false
+}
+// 只有「有笔」的工具收这个参数：草稿、推演回合成文、扮演开场/回合。
+for (const name of ['openstory_deduce_draft', 'openstory_roleplay_turn', 'openstory_roleplay_opening', 'openstory_roleplay_scene_turn']) {
+  const tool = tools.find((item) => item.name === name)
+  if (tool) tool.inputSchema.properties.params = CRAFT_PARAMS_SCHEMA
+}
+
 const toolsByName = new Map(tools.map((tool) => [tool.name, tool]))
 
 /** OS-212：对外工具名注册表（只读快照）——operate skill 的 tools 声明必须来自这里。
@@ -1762,6 +1782,9 @@ if (!GUIDE_CHECK.ok) {
 export const MCP_GUIDE_CHECK = Object.freeze({ ...GUIDE_CHECK })
 /** 描述原文投影（只读）：供引导面契约测试反证用，不另造第二份描述真源。 */
 export const MCP_TOOL_DESCRIPTIONS = Object.freeze(Object.fromEntries(tools.map((tool) => [tool.name, String(tool.description ?? '')])))
+
+/** OS-283 P2：入参 schema 投影（只读）——测试核「某工具到底收不收 params」用，别再手抄一份。 */
+export const MCP_TOOL_SCHEMAS = Object.freeze(Object.fromEntries(tools.map((tool) => [tool.name, tool.inputSchema])))
 
 /** 工具列表的 MCP 形状（inputSchema 原样透出）。 */
 function toolsForList() {

@@ -219,9 +219,12 @@ export const factEndpoints = {
     // 直接结算（inject）。结算后生成这一拍的正文草稿（小说叙述体，endpoint/cli/dsh 三路），
     // 拍进会话缓存区。模型不可用＝prose:''＋proseError，不伪造。
     // regenerate:true＝只重写最后一拍的正文（覆盖 node.prose），不结算、不新增节点。
-    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', choiceId: 'string?', customText: 'string?', regenerate: 'boolean?' } },
+    // params（OS-283 P2）：这一拍的一次性调参，如 { temperature: 0.95, maxTokens: 1200 }；
+    // 越界/未知键/引擎钉死的键一律 400（写侧拒收，不悄悄夹紧）。不落盘，只影响这一次。
+    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', choiceId: 'string?', customText: 'string?', regenerate: 'boolean?', params: 'object?' } },
     // prose 用 string?：契约语义里空串＝没给，而模型不可用时 prose:'' 正是合法形状
-    response: { ok: 'true', node: 'object', session: 'object', prose: 'string?', proseError: 'string?' },
+    // applied：调参回执 { toolId, channel, temperature, maxTokens, sources, emulated }——emulated 说明通道没真发出去
+    response: { ok: 'true', node: 'object', session: 'object', prose: 'string?', proseError: 'string?', applied: 'object?' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
 
@@ -229,7 +232,8 @@ export const factEndpoints = {
     method: 'POST',
     path: '/api/roleplay/opening',
     // 扮演开场（OS-100）：主持人替世界拉开第一幕——时间/地点/在场/第一眼看见什么＋三条初始分支。
-    request: { body: { root: 'string', bookId: 'string?', pov: 'string', premise: 'string?', openingDetail: 'string?', chapterLimit: 'integer?' } },
+    // params（OS-283 P2）：本次开场所有子调用共用的调参层；字数由引擎按窗口给，传 maxTokens 会 400。
+    request: { body: { root: 'string', bookId: 'string?', pov: 'string', premise: 'string?', openingDetail: 'string?', chapterLimit: 'integer?', params: 'object?' } },
     response: { ok: 'true', feedback: 'string', options: 'array' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
@@ -240,7 +244,8 @@ export const factEndpoints = {
     // 扮演一回合（OS-97）：主持人裁决（谁登场＋本幕指令）→ N 角色各自独立成文 →
     // 主持人收束成对「你」说话的世界反馈。世界书按 chapterLimit 过滤（OS-96）。
     // 会话复用 deduceSession 扮演容器（beats 随节点存）。
-    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', pov: 'string', playerAction: 'string', premise: 'string?', chapterLimit: 'integer?', activation: 'string?' } },
+    // params（OS-283 P2）：本回合所有子调用共用的调参层（同上：字数不可传）。
+    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', pov: 'string', playerAction: 'string', premise: 'string?', chapterLimit: 'integer?', activation: 'string?', params: 'object?' } },
     response: { ok: 'true', beats: 'array', feedback: 'string', options: 'array', node: 'object?' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
@@ -311,8 +316,9 @@ export const factEndpoints = {
     // 草稿提示词是草稿侧常量（DEDUCE_DRAFT_SYSTEM_PROMPT），与提议器绝不共用。
     // 模型不可用＝AGENT_UPSTREAM_ERROR（不建空卡、不伪造正文）。
     // file 缺省＝取正文目录最后一章（纯视图按钮只带 root＋candidateId；指定则按指定落）。
-    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', candidateId: 'string?', pov: 'string?', file: 'string?', agentSessionId: 'string?', title: 'string?' } },
-    response: { ok: 'true', card: 'object', prose: 'string', agentSessionId: 'string' },
+    // params（OS-283 P2）：这条草稿的一次性调参（这支笔的温度与字数都可调）；applied 是回执。
+    request: { body: { root: 'string', bookId: 'string?', sessionId: 'string?', candidateId: 'string?', pov: 'string?', file: 'string?', agentSessionId: 'string?', title: 'string?', params: 'object?' } },
+    response: { ok: 'true', card: 'object', prose: 'string', agentSessionId: 'string', applied: 'object?' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PATH_ESCAPE', 'WRITE_PROTOCOL_IO_FAILED', 'AGENT_UPSTREAM_ERROR', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   },
 

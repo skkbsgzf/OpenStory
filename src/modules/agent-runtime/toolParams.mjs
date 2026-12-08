@@ -217,6 +217,50 @@ export function validateToolParamMap(raw) {
 }
 
 /**
+ * 调用点传参校验（OS-283 P2）：端点与 MCP 收 `params` 时用它。
+ *
+ * 与 `validateToolParamMap` 的差别：这里已经知道是哪支笔，不必再验 toolId；field 直接写
+ * `params.<key>`，报错能指到请求体那一格。
+ *
+ * 为什么写侧拒收而不是悄悄夹紧：调用点传参是**一次性**的，作者看不到结果里的夹紧痕迹；
+ * 传 12 却拿到 2，agent 会以为自己调过了。所以越界/未知键/引擎钉死的键一律拒收，
+ * 只有配置文件（作者手改）与套件声明走夹紧那条路。
+ *
+ * @returns {{field: string, message: string}[]} 空数组＝可以放行
+ */
+export function validateCallSiteParams(toolId, raw) {
+  if (raw === undefined || raw === null) return []
+  const entry = CRAFT_TOOL_CATALOG[toolId]
+  if (!entry) return [{ field: 'params', message: `未知的创作工具：${toolId}` }]
+  if (!isPlainObject(raw)) return [{ field: 'params', message: 'params 必须是对象，形如 { temperature: 0.9 }' }]
+  const pinned = enginePinnedOf(toolId)
+  const tunable = TOOL_PARAM_KEYS.filter((key) => !pinned.includes(key))
+  const errors = []
+  for (const [key, value] of Object.entries(raw)) {
+    const field = `params.${key}`
+    if (!TOOL_PARAM_KEYS.includes(key)) {
+      errors.push({ field, message: `未知参数：${key}（这支笔可传：${tunable.join('、')}）` })
+      continue
+    }
+    if (pinned.includes(key)) {
+      // 这支笔的该键由引擎按窗口给：调用点传了也会被显式实参盖回去，收下就是骗人。
+      errors.push({ field, message: `${toolId} 的 ${key} 由引擎按窗口给定，调用点也盖不动；这支笔可传：${tunable.join('、')}` })
+      continue
+    }
+    const range = TOOL_PARAM_RANGES[key]
+    const number = Number(value)
+    if (!Number.isFinite(number)) {
+      errors.push({ field, message: `${key} 必须是数字` })
+      continue
+    }
+    if (number < range.min || number > range.max) {
+      errors.push({ field, message: `${key} 必须在 ${range.min}–${range.max} 之间` })
+    }
+  }
+  return errors
+}
+
+/**
  * 把「各套件声明的参数」合成一层：逐键合并，冲突如实报（不静默吞）。
  *
  * 入参是 protocol/suiteToolParams.mjs 的 `declarations`（按装载顺序：内置目录在前、本机在后）。
