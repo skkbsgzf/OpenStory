@@ -82,13 +82,20 @@
 
 ### 4.1 分支与保护
 
+**现状（2026-12-08 用 `git ls-remote` 与仓库 API 核对过）**：远端 `main`、`develop` 两条分支都已存在，
+`main` 是默认分支（`default_branch: main`）。下表「分支」三项已是事实；**两行保护规则仍是待办**——
+保护设置只能在仓库 Settings 里点，agent 改不了，`ls-remote` 能证明分支在，证明不了保护开没开。
+
 | 项 | 规矩 |
 |---|---|
-| 默认分支 | `main`（新 clone、PR 默认目标都是它） |
-| 长期分支 | `main`、`develop` 两条，其余都是短命分支 |
-| `main` 保护（建议在仓库设置里开） | 禁直推、禁 force-push、要求 PR、要求 CI `gates` 与 `browser-smoke` 两个 job 绿 |
-| `develop` 保护 | 禁 force-push；允许直推（单人仓），CI 必须绿 |
+| 默认分支 | `main`（新 clone、PR 默认目标都是它）✅ 已确认 |
+| 长期分支 | `main`、`develop` 两条，其余都是短命分支 ✅ 已建 |
+| `main` 保护（**待开**） | 禁直推、禁 force-push、要求 PR、要求 CI `gates` 与 `browser-smoke` 两个 job 绿 |
+| `develop` 保护（**待开**） | 禁 force-push；允许直推（单人仓），CI 必须绿 |
 | PR 目标 | 日常 PR → `develop`；只有发版合并才 → `main` |
+
+> 保护没开之前的过渡期纪律：**`main` 上的直推只允许「已在 `develop` 验证过绿」的内容**，
+> 推完立刻看一眼 Actions 是不是绿的。开了保护以后这条就不靠自觉，靠规则。
 
 CI 已经是「push 全分支 ＋ PR」都跑（`.github/workflows/ci.yml`）：单测跑两遍、验收门禁、架构数字、隔离 E2E、MCP 净室构建、旧库升级 E2E、页面浏览器 smoke。**任何一条红都不合 `main`。**
 
