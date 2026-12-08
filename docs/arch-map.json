@@ -1,8 +1,8 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-08T10:43:02.957Z",
+  "at": "2026-12-08T10:47:36.633Z",
   "workorders": {
-    "present": true,
+    "present": false,
     "branch": "develop"
   },
   "modules": [

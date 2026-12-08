@@ -322,7 +322,7 @@ function markdown(model) {
   lines.push('## 目标与约束（分层为什么长这样）', '', '| 目标 | 含义 | 出处 |', '|---|---|---|')
   for (const [title, meaning, from] of GOALS) lines.push(`| ${title} | ${meaning} | ${from} |`)
   lines.push('')
-  lines.push('## 怎么更新这张图', '', '```bash', 'npm run arch:map          # 改完 manifest / 端点 / 测试 / 工单后重算', 'npm run arch:map:check    # 门禁用：仓库与图不一致即红', '```', '', '不要手改本文件：所有数字与清单都从真源算出来，手改会被 `--check` 判为漂移。')
+  lines.push('## 怎么更新这张图', '', '```bash', 'npm run arch:map          # 改完 manifest / 端点 / 测试后重算', 'npm run arch:map:check    # 门禁用：仓库与图不一致即红', '```', '', '不要手改本文件：所有数字与清单都从真源算出来，手改会被 `--check` 判为漂移。')
   return `${lines.join('\n')}\n`
 }
 
