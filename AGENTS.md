@@ -37,15 +37,23 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 1. **工单只往 `develop` 开。** `main` 上不新造 `docs/workorders/`，也不拿它当待办台账。
 2. **做完先归档，再合主线。** 在该单写「施工回报」、状态改「已验收／已交付」、必要时挪进 `archive/`，
    跑 `npm run arch:map` 让待办归零，然后才合 `main`。工单状态是施工事实，不许停在「待派」冒充后续排期。
-3. **合 `main` 时把工单留在 `develop`**（工单要留档追溯，主线不留）：
+3. **合 `main` 时把工单留在 `develop`**（工单要留档追溯，主线不留）。以下配方已实测跑通：
 
    ```bash
    git switch main
    git merge --no-ff --no-commit develop
-   git rm -r -q --cached docs/workorders && rm -rf docs/workorders
-   npm run arch:map        # 重算：待办一栏会写明「不在本分支」
+   git checkout --ours docs/ARCH-MAP.md docs/arch-map.html docs/arch-map.json  # 生成物：等会儿重算
+   git rm -rf docs/workorders                      # 工单不进主线（顺带解决 modify/delete 冲突）
+   npm run arch:map                                # 重算：待办一栏会写「不在本分支」
+   git add docs
    git commit -m "merge(develop): <主题>"
    ```
+
+   必然出现的两类冲突，别当成事故：
+   - `docs/ARCH-MAP.md`／`arch-map.html`／`arch-map.json`：脚本生成的，两边都会改 → `--ours` 后重算即可；
+   - `docs/workorders/*` 的 `modify/delete`：develop 改过、main 删过 → `git rm -rf` 收走。
+   还有数字漂移就照常 `npm run arch:stats` 与 `node tools/number-anchors.mjs` 回写，再跑一遍全量单测与
+   `node tools/acceptance/acceptance.mjs`。
 
 4. **主线不显示待办是设计，不是缺数据。** `npm run arch:map` 在 `main` 上把「待办工单」写成
    「不在本分支（看 `develop`）」；要看实时待办就 `git switch develop`。
