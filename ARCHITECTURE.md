@@ -290,5 +290,5 @@ OS-172 后 OpenStory 与 旧版库 桌面端没有互认协议、共享运行态
 旧数字重新解释为当前事实。
 
 架构裁定与协议见 [ADR 0002](docs/adr/0002-base-constitution.md)、
-[module-manifest@2](docs/protocol/module-manifest-2.md)；遗留与明确不做事项见
-[docs/LEGACY-ITEMS.md](docs/LEGACY-ITEMS.md)。
+[module-manifest@2](docs/protocol/module-manifest-2.md)；遗留与明确不做事项是施工面台账，
+在 `develop` 分支的 `docs/LEGACY-ITEMS.md`（主线只带产品面文档，规则见 [docs/BRANCHING.md](docs/BRANCHING.md)）。

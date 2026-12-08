@@ -7,6 +7,8 @@ import { MODULE_MANIFESTS } from '../src/protocol/modules.mjs'
 import { countPhysicalLines } from './arch-stats.mjs'
 import { coverageReport } from './acceptance/moduleCoverage.mjs'
 import { CLEAN_RULES } from './acceptance/cleanGates.mjs'
+// 分支职责真源（OS 分支模型）：施工面文档只活在 develop，main 上缺失属于正常，不是笔误。
+import { isDevOnly } from './branch/layout.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const ANCHORS_FILE = 'docs/number-anchors.json'
@@ -199,14 +201,14 @@ export function documentAnchorChecks(anchors, repo = REPO) {
     ...live.filter((item) => !FROZEN_DOCS.has(item.file)),
     ...snapshot.filter((item) => FROZEN_DOCS.has(item.file))
   ]
-  // 分支模型（2026-12-08）：`docs/workorders/` 只活在 develop，main 上没有工单。
-  // 因此工单文档的锚点「文件不在＝跳过」；其他文档缺失仍旧照实报错（不把路径笔误藏起来）。
+  // 分支模型（2026-12-08）：施工面文档（工单/遗留台账/一次性盘点）只活在 develop，main 上没有。
+  // 因此这些文档的锚点「文件不在＝跳过」；其他文档缺失仍旧照实报错（不把路径笔误藏起来）。
   return chosen.flatMap((item) => {
     let source
     try {
       source = readFileSync(join(repo, item.file), 'utf-8')
     } catch (error) {
-      if (item.file.startsWith('docs/workorders/')) return []
+      if (isDevOnly(item.file)) return []
       throw error
     }
     return [{ file: item.file, label: item.label, expected: item.expected, found: source.includes(item.expected) }]

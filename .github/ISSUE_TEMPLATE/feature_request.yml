@@ -1,0 +1,46 @@
+name: 特性请求
+description: 提一个想让产品具备的能力（先说清"什么场景下要它"）
+title: '[特性] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先看清楚这条：**这个产品只给槽位，不给内容**。可调参数、可换套件、可插模块都欢迎；
+        "帮我决定写什么"的需求一般不会做（判据见 `docs/ROADMAP.md` §四）。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 什么场景下需要它
+      description: 讲你在写什么、卡在哪一步；不要先讲方案
+      placeholder: 例：连载写到 80 章后，我想知道某个配角在第几章首次出现，现在只能一章章翻
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望的形态
+      description: 一句话能说清就好；不确定就写"不知道怎么做，但希望能 OO"
+  - type: dropdown
+    id: area
+    attributes:
+      label: 属于哪块
+      options:
+        - 写作（正文/章节/剧本）
+        - 世界书与故事源
+        - 扮演与推演
+        - 知识库与检索
+        - 产物与版本
+        - 导入导出与迁移
+        - 插件与设置
+        - 文档与使用体验
+        - 其他
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我查过 `docs/ROADMAP.md`，这不是已排期或已明确不做的方向
+          required: true

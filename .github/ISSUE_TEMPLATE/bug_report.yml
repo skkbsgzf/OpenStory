@@ -1,0 +1,75 @@
+name: 缺陷报告
+description: 报告一个可复现的缺陷（没有复现路径的"感觉不对"请走讨论区）
+title: '[缺陷] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢报缺陷。这份表单只问三件事：**你看到的**、**怎么重放**、**环境是什么**。
+        缺陷会在 `develop` 上落成工单跟踪；进了 `main` 才算修好。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 设置 → 关于页显示的版本号，或 `git describe --tags` 的输出
+      placeholder: 例：v0.3.0 或 v0.3.0-92-gabc1234
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 看到了什么
+      description: 实际行为 vs 期望行为，各一句话
+      placeholder: |
+        实际：点「保存」后正文页空白，刷新才回来
+        期望：保存后原地看到新内容
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      description: 从打开软件开始，一步一步写；能贴出"第几步开始不对"最好
+      placeholder: |
+        1. 打开示例库《水浒传》
+        2. 进「故事」页签，打开第 3 章
+        3. 改一个字后按 Ctrl+S
+        4. 页面变空白（第 4 步开始不对）
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 影响面
+      options:
+        - 数据可能损坏或丢失（最高优先）
+        - 核心页面不可用
+        - 局部功能不对
+        - 显示/样式问题
+        - 文档与说明不符
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 日志或截图
+      description: 浏览器控制台报错、终端输出、截图都行；粘贴文本比截图更好检索
+      render: shell
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: 操作系统、Node 版本、浏览器版本
+      placeholder: 例：Windows 11 / Node 22.15 / Edge 131
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我搜过已有 issue，没有重复
+          required: true
+        - label: 这不是"没按说明操作"造成的（如果是，请改报文档问题）
+          required: true

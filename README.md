@@ -72,7 +72,7 @@ L1  磁盘库                     文件即真相（.openstory 运行态；旧�
 
 仓根零 `.mjs`（OS-159 布局宪法）：入口直跑 `src/host/daemon.mjs` / `src/host/mcp.mjs`，实现都在 `src/` 六目录。
 
-当前实测：21 份内置 manifest（11 workbench＋8 kernel＋2 宿主组合面）、152 个契约端点、1414 例单测（0 失败；跳过 2–3 例随平台）、33 项验收检查,`app.js` 9,154 行；MCP 74 工具、内置技能 36＋套件捆绑 2。数字由 `ARCHITECTURE.md` 生成段与 `docs/number-anchors.json` 校验，不手写承诺。
+当前实测：21 份内置 manifest（11 workbench＋8 kernel＋2 宿主组合面）、152 个契约端点、1414 例单测（0 失败；跳过 2–3 例随平台）、34 项验收检查,`app.js` 9,154 行；MCP 74 工具、内置技能 36＋套件捆绑 2。数字由 `ARCHITECTURE.md` 生成段与 `docs/number-anchors.json` 校验，不手写承诺。
 
 CI 是合入门禁：推送与合并请求在 Node 24 上跑两轮 `npm test`、验收与架构核对，再用临时 daemon/库/院子跑隔离全栈 E2E；独立 `browser-smoke` job 用 Chromium 跑完整页面矩阵并上传 manifest 与截图。本地等价命令见 [ACCEPTANCE.md](docs/ACCEPTANCE.md)，不连接 8807 或作者真库。
 
@@ -96,7 +96,7 @@ CI 是合入门禁：推送与合并请求在 Node 24 上跑两轮 `npm test`、
 | `tools/dsh-openstory-studio/` | DSH 插件 bundle：宿主侧 daemon 生命周期＋客户端右侧栏工作台（`sidebarRightTabs`，左栏 footer 按钮已移除） |
 | `samples/水浒传/` | 公版演示库（导入即体验） |
 | `test/` | 全量 `node --test`（含 daemon 端到端、入口直跑契约、解耦金样与旧库迁移护栏） |
-| `docs/` | 架构与规划（[ARCHITECTURE.md](./ARCHITECTURE.md) 分层与实测、[内核出处](./docs/kernel-provenance.md)、[错误码改名](./docs/error-code-rename.md)、[遗留台账](./docs/LEGACY-ITEMS.md) 等） |
+| `docs/` | 架构与规则（[ARCHITECTURE.md](./ARCHITECTURE.md) 分层与实测、[特性目录](./docs/FEATURES.md)、[特性路线图](./docs/ROADMAP.md)、[分支与仓库治理](./docs/BRANCHING.md)、[内核出处](./docs/kernel-provenance.md)、[错误码改名](./docs/error-code-rename.md) 等） |
 
 **页面与显示名只来自 manifest（OS-198）**：页签、右栏、侧栏、管理动作等放置位由各模块 `slots[]` 声明（`order` 定先后），daemon 按当前库启用状态投影成 `/api/plugins.slots`；前端 `TAB_REGISTRY` 只登记视图行为（渲染、图标、可关闭），不再持有页签名单与顺序。第三方工作台可用 `pages[].kind:'iframe'` 自带页面，daemon 只对已登记且装载成功的本机模块提供 `/module-page/<id>/<entry>`。
 
@@ -135,7 +135,7 @@ OpenStory 自原上游项目的 openstory/ 线独立而来（2026-11-14 起，OS
   项目、carrier、wiki schema 与临时前缀改为 OpenStory 自有谱系名。旧库一次性备份、迁移、
   退役留档，不双读；旧版库 清单导入端点退役，互认拆除。作者署名统一为 `skkbsgzf`。
 - **内核转自有收官**（2026-11-24，OS-157）：`core/`、`vendor/` 与 vendor 漂移检测整体退役，`旧版库Adapter` 解散，Host API `@2` 五键定稿，错误码去旧前缀；出处见 [docs/kernel-provenance.md](./docs/kernel-provenance.md)，改名对照见 [docs/error-code-rename.md](./docs/error-code-rename.md)。
-- **解耦收官**（2026-11-23，OS-120→136）：插件治理三件套＋能力白名单；内核解耦四步（server 层/载体注册体系移除→建库导入自持→旧版适配层唯一进口→vendor 漂移检测）；进程治理（单实例锁/stamp/generation/health）；AG-UI 协议出口；契约分域（contracts/ 七域）；旧版内核包 tgz 依赖收编移除。架构归档为[七层实测分层](./ARCHITECTURE.md)，遗留与「明确不做」见[遗留台账](./docs/LEGACY-ITEMS.md)。
+- **解耦收官**（2026-11-23，OS-120→136）：插件治理三件套＋能力白名单；内核解耦四步（server 层/载体注册体系移除→建库导入自持→旧版适配层唯一进口→vendor 漂移检测）；进程治理（单实例锁/stamp/generation/health）；AG-UI 协议出口；契约分域（contracts/ 七域）；旧版内核包 tgz 依赖收编移除。架构归档为[七层实测分层](./ARCHITECTURE.md)；遗留与「明确不做」是施工面台账，在 `develop` 分支的 `docs/LEGACY-ITEMS.md`（主线只记录特性，规则见[分支与仓库治理](./docs/BRANCHING.md)）。
 - **v0.2.x**（2026-11-21）：角色时间线泳道图、Windows 原生文件夹选择器/资源管理器唤起、Agent 栏可折叠、剧情密度热力图修复；DSH 插件内嵌模式（OS-113：右侧栏打开工作台，内嵌时收起自带的 Agent 栏左列，左侧交给 DSH 会话）＋窄面板适配约束（OS-114：纸面可读下限 320px、≤1000px 浮层不再让位、内边距/页签按断点降档）＋内嵌 Agent 桥（OS-115：「添加到 Agent / 润笔 / 发给 Agent」以引用块写进 DSH 当前会话输入框）＋MCP 工具面（OS-116：OpenStory 24 个 MCP 工具挂进 DSH，引用附库/章/段/root 来源，DSH Agent 可读章节、按备份语义写回）。
 - **v0.2.0**（2026-11-21）：扮演与文游舞台全面成型（多子 agent 同幕/长期记忆/拍转正/多局管理）、世界书纳入拆解词条（当时命名，现为故事源词条；词条图谱槽）、剧本线（原生工作面＋外部导入）、生图识图、任务中心/修改日志/ui-state、设置重构（本体＋插件中心）、MCP 24 工具、95→99 端点契约、299 例测试。
 - **v0.1.0**（2026-11-19）：首个对外版本。路线图见 [docs/plan/](./docs/plan/)。
