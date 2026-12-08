@@ -389,7 +389,8 @@ if (checkOnly) {
   for (const [file, text] of [[OUT.md, md], [OUT.html, htmlText], [OUT.json, json]]) {
     if (!existsSync(file)) { drift.push(`${file} 不存在`); continue }
     const current = readFileSync(file, 'utf-8')
-    const strip = (value) => value.replace(/"at":\s*"[^"]+"/u, '').replace(/生成时间：[^\n]+/u, '').replace(/生成于 [^<]+/u, '')
+    // 行尾先归一：`core.autocrlf=true` 的检出是 CRLF，生成器写 LF——不归一会把干净的仓库判成漂移。
+    const strip = (value) => value.replace(/\r\n/gu, '\n').replace(/"at":\s*"[^"]+"/u, '').replace(/生成时间：[^\n]+/u, '').replace(/生成于 [^<]+/u, '')
     if (strip(current) !== strip(text)) drift.push(`${file} 与真源不一致`)
   }
   if (drift.length) {
