@@ -2,11 +2,11 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | OS-283（P0 止血 ✅ → P1 套件声明层 ✅ → **P2 传参全链 ✅**；P3 参数面扩展未开） |
+| 批次 | OS-283（P0 止血 ✅ → P1 套件声明层 ✅ → **P2 传参全链 ✅**；P3 参数面扩展 ❌ 作者否决，理由见 §十） |
 | 依赖 | OS-282（创作链路内容侧补齐之后，才有「同一支笔要写不同东西」的调参需求） |
 | 允许改动范围 | `src/protocol/suiteToolParams.mjs`（新）、`src/protocol/{README.md,moduleManifest.mjs}`、`src/modules/agent-runtime/{toolParams,config,chatUpstream,index}.mjs`、`src/modules/deduce/turnProse.mjs`、`src/modules/roleplay/handlers.mjs`、`src/api/{handlers,contracts}/system.mjs`、`src/api/handlers/fact.mjs`、`public/{app.js,views/settingsViews.mjs}`、`suites/writing/*`、`suites/PROTOCOL.md`、`tools/acceptance/capabilityBoundaries.mjs`、`test/{toolParams,agentRuntimeMedia,shelfManifest2}.test.mjs`、计数与文档 |
 | 风险 | 中（改动落在所有模型补全的必经通道上；不过参数默认值与改动前逐项等价，六处调用点均有守卫） |
-| 状态 | **P0＋P1＋P2 已交付**（P0 `f2ad7e2`；P1 `f0d6e40`；P2 `caf09d8` 见 §九；全量 1399 例／0 挂；验收 33/0/0） |
+| 状态 | **P0＋P1＋P2 已交付**（P0 `f2ad7e2`；P1 `f0d6e40`；P2 `caf09d8` 见 §九；全量 1399 例／0 挂；验收 33/0/0）；P3 作者否决，边界见 §十 |
 | 出处 | 作者：「真实的创作场景里面，直连=tool，agent 位于 tool 的上层……所以创作套件里的 tool，各个参数必须配置化，不能写死，通过传参可以修改，也可以被用户定义（设置面板对应修改），不只是 temperature」 |
 
 ## 这一单解决什么
@@ -295,10 +295,37 @@ MCP 侧同名四工具（`openstory_deduce_draft`／`openstory_roleplay_turn`／
 | MCP 可见 | 四个 MCP 工具必须真有 `params` 且 `additionalProperties: false`（否则 agent 根本传不进来） |
 | 回执不许编 | `applied` 从 `chatCompleteViaUpstream` 原样透出，不在端点里另造一份 |
 
-## 不做（P3 留档）
+## 不做
 
-- **P2 传参全链**：端点请求体与 MCP input schema 加 `params`（本单已在 `chatCompleteViaUpstream`
-  与角色扮演 `chatComplete(prompt, { params })` 留好通路，只差对外契约），以及 skill 教 agent「什么时候该调温」。
-- **P3 参数面扩展**：`top_p`／penalty 的体裁预设、best-of-n 多草稿采样（同参多采择优）。
 - 不新增端点、不改 MCP 工具面：本单是**参数面改造**，不是新能力。
 - 不为 `provider` 短任务引入 toolId：它自带 `temperature` 默认 0.2 的显式透传，属另一条并列能力。
+- ~~P3 参数面扩展~~：作者否决，见 §十。
+
+## 十、P3 否决记录（作者裁定，2026-12-08）
+
+P2 交付后，agent 自作主张提出两条 P3 扩展（`top_p`／penalty 的体裁预设、best-of-n 同参多采择优），
+作者未采纳并即时纠偏。原话：
+
+> 「没看懂，我理解我们目前在梳理的是底座能力接口，为什么要涉及参数选择和预设，这个按照已有的经验，
+> 很难判断。至于给用户多份结果，如果用户不这么要求，也不必提供啊。」
+
+据此划清本单边界，作为后续任何「参数面」改动的判据：
+
+| 归本单（接口槽位） | 不归本单（内容与选择） |
+|---|---|
+| 有哪些键可调、取值范围 | 某个体裁「应该」多热 |
+| 当前生效值来自哪一层（`sources`） | 替套件/作者填预设值 |
+| 谁可覆盖、越界怎么拒 | 多采择优这类产品交互 |
+| 调完怎么核实（`applied` / `emulated`） | 无明确需求就摆出的新玩法 |
+
+理由三条：
+
+1. **经验不足以下判断**：体裁→温度的映射没有可验证依据，产品代填等于把猜测固化进默认值，
+   比「留空给作者」更坏。
+2. **未要求的能力不进产品面**：best-of-n 是交互形态（要多份结果、要择优界面），不是接口槽位；
+   作者没提，就不摆出来占版面。
+3. **层级别搞混**：体裁预设若真要有，位置是套件自己的 `tools.json`（套件声明层），
+   由写套件的人填；产品只保证这一层能被读到、被用户盖过。P1 已经给了这个能力，不缺。
+
+保留的现状：`top_p`／penalty 已在 `userTunable` 键表内（能调、能溯源、能拒越界），只是**没有预设值**。
+这份「空」是刻意的。
