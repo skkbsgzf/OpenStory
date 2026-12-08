@@ -190,7 +190,11 @@ export class CdpBrowser {
       await Promise.race([new Promise((done) => this.child.once('exit', done)), sleep(3000)])
       if (!this.child.killed) this.child.kill('SIGKILL')
     }
-    await rm(this.userDataDir, { recursive: true, force: true })
+    // Chrome 退出前还会往 profile 里补写文件（Default/ 下的 Preferences、Sessions 等）。
+    // 直接 rm 会在 CI 上偶发 ENOTEMPTY: directory not empty——这是拆除阶段的竞态，
+    // 不是被测功能的问题，但会把断言红掉。maxRetries/retryDelay 正是 Node 为
+    // EBUSY/ENOTEMPTY/EPERM 设计的线性退避，交给它重试，不要自己 sleep 硬等。
+    await rm(this.userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 }
 
@@ -224,7 +228,7 @@ export async function launchCdpBrowser({ executablePath = '', viewport = { width
   }
   if (!version?.webSocketDebuggerUrl) {
     child.kill('SIGKILL')
-    await rm(userDataDir, { recursive: true, force: true })
+    await rm(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
     throw new Error(`Chromium CDP 启动超时（20s 内 :${port}/json/version 未监听）${stderrTail ? `\n${stderrTail}` : ''}`)
   }
   const connection = new CdpConnection(version.webSocketDebuggerUrl)
