@@ -6,8 +6,12 @@
  *   node tools/arch-map/build.mjs --check    # 只比对不写；与仓库现状不一致＝退出 1
  *
  * 数据全部现场算：manifest（声明面）、contracts（端点）、TAB_REGISTRY（前端）、
- * plugin-test 的标准判定（验收面）、test 语料（测试归属）、workorders（待办）。
+ * plugin-test 的标准判定（验收面）、test 语料（测试归属）、workorders（待办，仅 develop）。
  * 不手写任何模块清单或数字。
+ *
+ * 分支模型（2026-12-08 作者定）：`main` 只放功能，`docs/workorders/` 只活在 `develop`。
+ * 本脚本因此对工单目录做「在则汇总、不在则写明去 develop 看」的处理——
+ * 不要把它改回「目录必须在」，否则 main 上生成不出架构图。
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -134,9 +138,16 @@ async function computeModel() {
   return { at: new Date().toISOString(), modules, consumers }
 }
 
+const WORKORDERS_DIR = join(REPO, 'docs', 'workorders')
+const WORKORDERS_BRANCH = 'develop'
+
+function hasWorkorders() {
+  return existsSync(WORKORDERS_DIR)
+}
+
 function pendingWorkorders() {
-  const dir = join(REPO, 'docs', 'workorders')
-  if (!existsSync(dir)) return []
+  if (!hasWorkorders()) return []
+  const dir = WORKORDERS_DIR
   const out = []
   for (const file of readdirSync(dir).filter((name) => /^OS-\d+.*\.md$/u.test(name))) {
     const text = readFileSync(join(dir, file), 'utf-8')
@@ -241,10 +252,11 @@ function markdown(model) {
   const dims = ['D', 'B', 'F', 'E', 'U', 'T']
   const dimAvg = (dim) => avg(model.modules.map((item) => item.score[dim]).filter((value) => value !== null))
   const pending = pendingWorkorders()
+  const workordersHere = hasWorkorders()
   const lines = []
   lines.push('# OpenStory 工程架构图与完备度（脚本生成，勿手改）', '')
   lines.push(`- 规格：\`${SPEC}\`　生成时间：${model.at}`)
-  lines.push(`- 真源：\`src/modules/*/module.manifest.json\`（声明面）＋ \`src/api/contracts\`（端点）＋ \`tools/plugin-test\`（验收面）＋ \`test/**\`（测试归属）＋ \`docs/workorders\`（待办）`)
+  lines.push(`- 真源：\`src/modules/*/module.manifest.json\`（声明面）＋ \`src/api/contracts\`（端点）＋ \`tools/plugin-test\`（验收面）＋ \`test/**\`（测试归属）${workordersHere ? '＋ `docs/workorders`（待办）' : `（本分支不带工单，待办在 \`${WORKORDERS_BRANCH}\`）`}`)
   lines.push('- 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）')
   lines.push('- 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）')
   lines.push('- 测试口径：[TEST-METHODOLOGY.md](TEST-METHODOLOGY.md)；插件协议：[../tools/plugin-test/README.md](../tools/plugin-test/README.md)', '')
@@ -258,7 +270,7 @@ function markdown(model) {
   lines.push(`| 交互覆盖（U） | ${dimAvg('U')}%（${flowCount}/${workbench.length} 个工作台有交互 flow） |`)
   lines.push(`| 全局完备度 | **${overall}%**（六维均值，非质量分） |`)
   for (const dim of dims) lines.push(`| ${dim} 维度均值 | ${dimAvg(dim)}% |`)
-  lines.push(`| 待办工单 | ${pending.length} |`, '')
+  lines.push(`| 待办工单 | ${workordersHere ? pending.length : `不在本分支（看 \`${WORKORDERS_BRANCH}\`）`} |`, '')
   lines.push('> 完备度是覆盖度，不是质量分。B4 停用隔离 ／ B5 端点存活（需 `--http`）与 U2 交互通过（需 `--ui`）要起真 daemon／浏览器，**不计入本图**；这三项看 `tools/plugin-test` 的验收报告。', '')
   lines.push('## 分层全景', '', asciiTree(layers), '')
   lines.push('## 分层职责与禁止事项', '', '| 层 | 路径 | 职责 | 上层不许做的事 |', '|---|---|---|---|')
@@ -302,6 +314,10 @@ function markdown(model) {
     lines.push('## 待办工单（从工单文件状态实时汇总）', '')
     for (const item of pending) lines.push(`- [${item.file.replace('.md', '')}](workorders/${item.file})　${item.title}　—　${item.status}`)
     lines.push('')
+  } else if (!workordersHere) {
+    lines.push('## 待办工单', '', `本分支不带工单：工单的实时状态与待办汇总都在 \`${WORKORDERS_BRANCH}\` 分支的 \`docs/workorders/\`（\`git switch ${WORKORDERS_BRANCH}\` 后跑 \`npm run arch:map\` 即可在本图看到）。`, '')
+  } else {
+    lines.push('## 待办工单（从工单文件状态实时汇总）', '', '无（工单全部归档，没有排队中的单）。', '')
   }
   lines.push('## 目标与约束（分层为什么长这样）', '', '| 目标 | 含义 | 出处 |', '|---|---|---|')
   for (const [title, meaning, from] of GOALS) lines.push(`| ${title} | ${meaning} | ${from} |`)
@@ -352,7 +368,7 @@ function html(model) {
     <div><div style="font-size:11px;color:#6f6a63">全局完备度</div><div style="font-size:26px;font-weight:500">${overall}%</div></div>
     <div><div style="font-size:11px;color:#6f6a63">模块</div><div style="font-size:26px;font-weight:500">${model.modules.length}</div></div>
     <div><div style="font-size:11px;color:#6f6a63">契约端点</div><div style="font-size:26px;font-weight:500">${Object.keys(ENDPOINTS).length}</div></div>
-    <div><div style="font-size:11px;color:#6f6a63">待办工单</div><div style="font-size:26px;font-weight:500">${pendingWorkorders().length}</div></div>
+    <div><div style="font-size:11px;color:#6f6a63">待办工单${hasWorkorders() ? '' : `（在 ${WORKORDERS_BRANCH}）`}</div><div style="font-size:26px;font-weight:500">${hasWorkorders() ? pendingWorkorders().length : '—'}</div></div>
   </div>
   <h2 style="font-size:14px;font-weight:500;margin:0 0 10px">分层全景（上层经句柄/端点/契约取下层，不许反向 import）</h2>
   ${bands}
@@ -366,7 +382,7 @@ function html(model) {
 const model = await computeModel()
 const md = markdown(model)
 const htmlText = html(model)
-const json = `${JSON.stringify({ spec: SPEC, at: model.at, modules: model.modules, pending: pendingWorkorders() }, null, 2)}\n`
+const json = `${JSON.stringify({ spec: SPEC, at: model.at, workorders: { present: hasWorkorders(), branch: WORKORDERS_BRANCH }, modules: model.modules, pending: pendingWorkorders() }, null, 2)}\n`
 
 if (checkOnly) {
   const drift = []

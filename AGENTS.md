@@ -23,6 +23,35 @@ MCP 对外 73 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 `src/modules/`（八个内核件＋工作台＋宿主组合面）→ 物理写管道 `src/kernel/` → 磁盘库 描述依赖方向。
 `src/kernel/` 只留写管道、错误词表与身份五个文件；fact 链与 enrich 已归 `src/modules/fact/`。
 
+## 分支模型（作者 2026-12-08 定；进仓先认这一条）
+
+两个长期分支，按「功能面」与「工单面」分工：**`main` 是产品状态，`develop` 是施工状态。**
+
+| 分支 | 放什么 | 不放什么 |
+|---|---|---|
+| `main` | 全部功能、文档、测试、门禁——任何时刻 clone 下来就是可归档的产品 | **任何工单**：`docs/workorders/` 在本分支物理不存在 |
+| `develop` | 上面全部 ＋ `docs/workorders/`（看板 `BOARD.md`、工单、`archive/`、`HANDOFF.md`、`COMMON-RULES.md`） | — |
+
+代价与纪律：
+
+1. **工单只往 `develop` 开。** `main` 上不新造 `docs/workorders/`，也不拿它当待办台账。
+2. **做完先归档，再合主线。** 在该单写「施工回报」、状态改「已验收／已交付」、必要时挪进 `archive/`，
+   跑 `npm run arch:map` 让待办归零，然后才合 `main`。工单状态是施工事实，不许停在「待派」冒充后续排期。
+3. **合 `main` 时把工单留在 `develop`**（工单要留档追溯，主线不留）：
+
+   ```bash
+   git switch main
+   git merge --no-ff --no-commit develop
+   git rm -r -q --cached docs/workorders && rm -rf docs/workorders
+   npm run arch:map        # 重算：待办一栏会写明「不在本分支」
+   git commit -m "merge(develop): <主题>"
+   ```
+
+4. **主线不显示待办是设计，不是缺数据。** `npm run arch:map` 在 `main` 上把「待办工单」写成
+   「不在本分支（看 `develop`）」；要看实时待办就 `git switch develop`。
+5. **`docs/plan/` 是历史规划快照，不改写。** 其中指向 `../workorders/` 的链接只在 `develop` 上可点开——
+   这是「主线不带工单」的必然结果，不是死链待修项。
+
 ## 硬规则（违反＝白干）
 
 1. **内核自有、磁盘格式名冻结**：内核身份 `openstory-kernel@1`，实现只在 `src/kernel/**`
@@ -169,7 +198,8 @@ MCP 对外 73 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
   MCP 首版只开放只读 `openstory_knowledge_libraries/search/read`（见 `docs/mcp/knowledge.md`），
   登记／定制／索引同步只在知识库工作台经预览确认执行。凭据只存本机 provider/runtime 配置，不入清单/日志/种子包。
 - 全局搜索：`scope:'global'` 检索所有 enabled 且 fresh 的库，逐库执行后稳定轮转合并；`activeLibraryId` 仅保留旧调用兼容。部分库失败返回逐库诊断，全部不可用不得伪装空 hits。
-- **未验证项**：四题材黄金 query 的召回/来源正确率尚未跑通（阶段 C 收口见 `docs/workorders/stage-c-acceptance.md`），
+- **未验证项**：四题材黄金 query 的召回/来源正确率尚未跑通（阶段 C 收口工单在 `develop` 的
+  `docs/workorders/stage-c-acceptance.md`），
   不得宣称真实语义质量通过。
 
 ## 本地化与可追溯（OS-89 作者立宪，不可协商）

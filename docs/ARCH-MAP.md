@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-08T10:02:23.401Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-08T10:43:02.957Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -161,6 +161,10 @@
 | worldbook | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 100% |
 
 > 图例：✓ 满档　◐ 半档　× 缺口　– 不适用（内核无页面/无端点，不计入均值）
+
+## 待办工单（从工单文件状态实时汇总）
+
+无（工单全部归档，没有排队中的单）。
 
 ## 目标与约束（分层为什么长这样）
 

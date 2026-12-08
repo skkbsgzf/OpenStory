@@ -8,7 +8,7 @@
 | 层 | 内容 | 机制 |
 |---|---|---|
 | 开源仓·产品 | `src/`、`public/`、`test/`、`tools/`、`genres/`、`samples/`、`styles/`、`runtimes/`、`suites/`、`knowledge-packs/`（产品货架：只放人工审核的真内容包，当前十个题材包）、`docs/mcp/`；根文件 `README.md`、`AGENTS.md`、`ARCHITECTURE.md`、`LICENSE`、`package.json`；用户文档 `docs/DEMO.md`、`docs/ACCEPTANCE.md`、`docs/UI-KIT.md`、`docs/PUBLISHING.md`、本文件 | 打包携带 |
-| 在仓·不分发 | `skills/`、`docs/workorders/`、`docs/plan/`、`docs/adr/`（历史决策与谱系记录）、`docs/kb-eval/`、`docs/samples/`、`tools/acceptance/out/`；已移出仓内的 `docs/KB-ARCHITECTURE.md` 私人副本 | 沿用货架排除机制，不进发布包 |
+| 在仓·不分发 | `skills/`、`docs/plan/`、`docs/adr/`（历史决策与谱系记录）、`docs/kb-eval/`、`docs/samples/`、`tools/acceptance/out/`；已移出仓内的 `docs/KB-ARCHITECTURE.md` 私人副本；`docs/workorders/`（工单，只在 `develop` 分支，`main` 上没有） | 沿用货架排除机制，不进发布包 |
 | 不在仓 | `.ua/`、`.zcode/`（工具运行时数据，私人副本已归档到仓外）；私人语料库 语料、番茄下载器归档等私人资产 | `.gitignore` 排除；工作树不保留 |
 
 **知识包两层（OS-281／OS-282）**：产品货架 `knowledge-packs/` 随包分发，只允许

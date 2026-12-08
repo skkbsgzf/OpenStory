@@ -1,6 +1,10 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-08T10:02:23.401Z",
+  "at": "2026-12-08T10:43:02.957Z",
+  "workorders": {
+    "present": true,
+    "branch": "develop"
+  },
   "modules": [
     {
       "id": "agent-runtime",

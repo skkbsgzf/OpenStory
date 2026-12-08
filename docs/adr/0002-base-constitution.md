@@ -2,7 +2,7 @@
 
 **状态：架构方向已裁定；B1–B5、C 批、D1–D8 与清账批 OS-189～OS-199 已实施。动态装载在 OS-196 开放本机模块、OS-196a 返工（ADR 0003），slot 投影在 OS-198 接通前端。**
 
-- 对应工单：[OS-173](../workorders/OS-173-base-constitution.md)
+- 对应工单：OS-173（工单只活在 `develop` 分支的 `docs/workorders/`，主线不带工单）
 - 规划来源：[第三批规划](../plan/batch3-microkernel-plan.md) §1–§3
 - 配套语言：[module-manifest@2 协议](../protocol/module-manifest-2.md)
 - 前序裁定：[ADR 0001 · fact 数据源归一](0001-fact-schema-unification.md)（数据源结论继续有效；文中的旧路径与旧 schema 名是历史证据）

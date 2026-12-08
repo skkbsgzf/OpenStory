@@ -199,9 +199,17 @@ export function documentAnchorChecks(anchors, repo = REPO) {
     ...live.filter((item) => !FROZEN_DOCS.has(item.file)),
     ...snapshot.filter((item) => FROZEN_DOCS.has(item.file))
   ]
-  return chosen.map((item) => {
-    const source = readFileSync(join(repo, item.file), 'utf-8')
-    return { file: item.file, label: item.label, expected: item.expected, found: source.includes(item.expected) }
+  // 分支模型（2026-12-08）：`docs/workorders/` 只活在 develop，main 上没有工单。
+  // 因此工单文档的锚点「文件不在＝跳过」；其他文档缺失仍旧照实报错（不把路径笔误藏起来）。
+  return chosen.flatMap((item) => {
+    let source
+    try {
+      source = readFileSync(join(repo, item.file), 'utf-8')
+    } catch (error) {
+      if (item.file.startsWith('docs/workorders/')) return []
+      throw error
+    }
+    return [{ file: item.file, label: item.label, expected: item.expected, found: source.includes(item.expected) }]
   })
 }
 
