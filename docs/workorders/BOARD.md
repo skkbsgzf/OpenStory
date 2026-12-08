@@ -328,14 +328,14 @@ OS-235 预留给 provider 后续修复，本批不占用；OS-236～242（Releas
 
 **进度小结（2026-12-02）**：地基两张（OS-245/246）已落地并随 `83aa0dc` 入库；
 剧本插件已随 `edfa2f4` 删除、互转件并入 `src/modules/chapters/`（**未新建 `prose-suite/`**，与 OS-247 原单路线不同）；
-形态路由（OS-248）与三向转换（OS-249）**尚未施工**，是本批剩余主体。本批余量排在 OS-263～273 之后。
+形态路由（OS-248）已交付（2026-12-08，1414 例；门禁 33/0/0），三向转换（OS-249）与收口（OS-250）**尚未施工**，是本批剩余主体。
 
 | 序 | 工单 | 内容 | 依赖 | 状态 |
 |---|---|---|---|---|
 | 1 | OS-245 | **结构模型**：`project.json` 升 `schemaVersion:5`，`structure: {form, unit, numbered, volume, division}` | 无 | **已验收**：`FORM_SPECS`/`formOfCarrier`/`defaultStructure`/`validateStructure`；`PROJECT_DOC_FIELDS` 加 structure；读 @4 兼容、写 @5；金样升版 |
 | 2 | OS-246 | **短篇 carrier**：`openstory.carrier.short` + 骨架 + 建库选项 | 245 | **已验收**：`PROJECT_KINDS.short`＝短篇/世界书/日志；carrier 注册表 3 载体全绿；建库三项（小说/短篇/剧本） |
 | 3 | OS-247 | **模块合并**：新建 `prose-suite/`，chapters＋script 搬入，一模块三 page | 246 | **已验收（改口径，2026-12-07 核定）**：原单「不再有剧本单独插件、功能聚拢」的目标已达成——`edfa2f4` 删除剧本插件、`scriptFact`/`scriptParse` 并入 `src/modules/chapters/`、剧本按内容识别；未新建 `prose-suite/` 是**实现路线替换**而非缺交（新建总称模块当时列入取舍①，最终以 chapters 承载三个 page 的方式满足）。后续 OS-248 形态路由直接基于 chapters 做，不再补建目录 |
-| 4 | OS-248 | **形态路由**：投影按 carrier+genre 决定显示哪些 page | 247 | **待施工**：依赖 247 |
+| 4 | OS-248 | **形态路由**：投影按 carrier+genre 决定显示哪些 page | 247 | **已交付（2026-12-08）**：`src/protocol/formRouting.mjs` 纯函数（载体→形态/目录/页、三源形态判定、体裁裁页）＋`/api/plugins.routing` 下发＋前端照投影裁页签；`state.libDirs` 退回磁盘事实（删掉 app.js 两处 excludedPages 改写）；`requiredCarriers` 开始被消费并对未知载体报警；`workbenchRail` 四级回退（含退役目录名`短篇`）收成一处。详见 [OS-248](OS-248-form-routing.md) |
 | 5 | OS-249 | **官方转换端点** | 248 | **未施工**：依赖 OS-248；确定性骨架逻辑已在 `tools/samples/prose-to-script-dryrun.mjs` 验证过（10 章→10 幕 29 场） |
 | 6 | OS-250 | **收口** | 249 | **未施工**：依赖 OS-249 |
 

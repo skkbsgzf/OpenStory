@@ -121,22 +121,19 @@ const uiKitReady = import('./ui-kit.mjs').then((mod) => { uiKit = mod; return mo
 /* ---------- OS-143：页签/路由声明式注册表（public/views/registry.mjs）----------
    app.js 是经典脚本（index.html 非 module 加载），只能动态 import 注册表；
    boot() 首帧前 await 它，此后 renderTabs/go/openTabAdd/视图分派全部由注册表驱动。
-   词表与退场表（DIR_LABELS/DIR_ORDER/READONLY_DIRS/PAGE_TO_DIR_LOCAL/
-   RETIRED_DIRS）唯一真源在注册表，这里只留引用壳。
+   词表与退场表（DIR_LABELS/DIR_ORDER/READONLY_DIRS/RETIRED_DIRS）唯一真源在注册表，这里只留引用壳。
    增量冻结（OS-143）：本文件此后只许减不许增（修 bug 除外），视图渲染函数只出不进。 */
 let registryModule = null
 /* 注册表词表/退场表的引用壳（真源在 registry.mjs；赋值见上方 registryReady 回调） */
 let DIR_LABELS = {}
 let DIR_ORDER = []
 let READONLY_DIRS = new Set()
-let PAGE_TO_DIR_LOCAL = {}
 let RETIRED_DIRS = []
 const registryReady = import('./views/registry.mjs').then((mod) => {
   registryModule = mod
   DIR_LABELS = mod.DIR_LABELS
   DIR_ORDER = mod.DIR_ORDER
   READONLY_DIRS = mod.READONLY_DIRS
-  PAGE_TO_DIR_LOCAL = mod.PAGE_TO_DIR_LOCAL
   RETIRED_DIRS = mod.RETIRED_DIRS
   return mod
 }).catch((error) => { console.error('[registry] 页签注册表加载失败', error); return null })
@@ -2159,25 +2156,21 @@ async function toggleMethod(name) {
 }
 
 /** 点选体裁：写 brief.json（体裁策略从此每轮注入 system prompt＋裁剪技法技能与页签）。
- * libDirs 要按新体裁重建——换库时它是被旧体裁 excludedPages 物理滤过的，直接复用会丢目录。 */
+ * OS-248：libDirs 只记磁盘事实——裁哪个页签由 `/api/plugins` 的 routing 说话，不再改写目录。 */
 async function pickGenre(id) {
   if (!state.current) return
   try {
     const payload = await api('/api/brief', { method: 'PUT', body: JSON.stringify({ root: state.current.path, genre: id }) })
     state.brief = payload.brief ?? null
     state.briefGenre = payload.genre ?? null
-    // 磁盘全目录重新拉 → 按新体裁 excludedPages 重滤页签
     try {
       const topPayload = await api(`/api/files?root=${encodeURIComponent(state.current.path)}`)
-      const rawDirs = Array.isArray(topPayload.dirs) ? topPayload.dirs : []
-      const excluded = new Set((state.briefGenre?.excludedPages ?? []).map((page) => PAGE_TO_DIR_LOCAL[page] ?? page))
-      state.libDirs = rawDirs.filter((dir) => !excluded.has(dir))
-    } catch { /* 目录拉不到就不动 libDirs，页签保持现状 */ }
-    // 当前页签若被新体裁裁掉 → 落回正文
-    if (state.view.startsWith('dir:')) {
-      const dir = state.view.slice(4)
-      if (!(state.libDirs || []).includes(dir)) state.view = 'chapters'
-    }
+      state.libDirs = Array.isArray(topPayload.dirs) ? topPayload.dirs : state.libDirs
+    } catch { /* 目录拉不到就不动 libDirs */ }
+    // 体裁变了 → 路由随 /api/plugins 重算（页签怎么裁只有后端一个口径）
+    await loadPlugins(state.current.path)
+    // 当前页签若被新体裁裁掉 → 落回故事
+    if (state.view.startsWith('dir:') ? !(state.libDirs || []).includes(state.view.slice(4)) : registryModule?.routedOutView(state.view, state.plugins?.routing ?? null, state.plugins?.slots ?? {})) state.view = 'chapters'
     state.agent.picksFlashAt = Date.now()
     closeComposerMenus()
     render()
@@ -5362,6 +5355,7 @@ function renderTabs() {
       brief: state.brief ?? null,
       briefGenre: state.briefGenre ?? null,
       libDirs: state.libDirs,
+      routing: state.plugins?.routing ?? null,
       settingsOpen: state.settings.open
     }
   })
@@ -6984,7 +6978,7 @@ async function openLibrary(path) {
     await loadPlugins(path)
     // OS-84：探已退场旧目录还剩多少篇——页签栏第一帧就要据此决定藏/露，不能等进世界书页
     await probeRetiredDirs()
-    // OS-19：体裁声明后按 excludedPages 裁剪页签（未声明＝不裁剪，保持 OS-8 行为）
+    // OS-19/248：体裁裁剪只记下简报，页签怎么裁由 /api/plugins 的 routing 说话（libDirs 保持磁盘事实）
     try {
       const briefPayload = await api(`/api/brief?root=${encodeURIComponent(path)}`)
       state.brief = briefPayload.brief ?? null
@@ -6996,11 +6990,6 @@ async function openLibrary(path) {
       } catch {
         state.agent.picks = null
         state.agent.picksExplicit = false
-      }
-      if (state.brief && state.briefGenre) {
-        // 页签名 → 目录名（worldbook→世界书 等）
-        const excluded = new Set((state.briefGenre.excludedPages ?? []).map((page) => PAGE_TO_DIR_LOCAL[page] ?? page))
-        state.libDirs = state.libDirs.filter((dir) => !excluded.has(dir))
       }
     } catch {
       state.brief = null
@@ -7139,7 +7128,7 @@ function go(view) {
   }
   // OS-143/198：作用域由注册表驱动；未注册视图留日志并退回第一个可见投影页签，不静默留白。
   // 不需要先打开库；library 作用域没库就退回库清单（扮演也要 root）。
-  if (registryModule && !registryModule.viewKnown(view, state.plugins?.slots ?? {})) { console.error(`[go] 未注册视图：${view}`); go(registryModule.visibleTabDefs(registryModule.projectedTabDefs({ slots: state.plugins?.slots ?? {}, ctx: { current: state.current, brief: state.brief, briefGenre: state.briefGenre, libDirs: state.libDirs, settingsOpen: state.settings.open } }), hiddenTabs())[0]?.view ?? 'chapters'); return }
+  if (registryModule && !registryModule.viewKnown(view, state.plugins?.slots ?? {})) { console.error(`[go] 未注册视图：${view}`); go(registryModule.visibleTabDefs(registryModule.projectedTabDefs({ slots: state.plugins?.slots ?? {}, ctx: { current: state.current, brief: state.brief, briefGenre: state.briefGenre, libDirs: state.libDirs, routing: state.plugins?.routing ?? null, settingsOpen: state.settings.open } }), hiddenTabs())[0]?.view ?? 'chapters'); return }
   const scope = registryModule ? registryModule.viewScope(view) : null
   if (scope !== 'global' && scope !== 'flow' && !state.current) {
     state.view = 'libraries'

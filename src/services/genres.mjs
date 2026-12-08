@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { PAGE_TO_DIR_LOCAL } from '../protocol/naming.mjs'
+import { carrierRoute } from '../protocol/formRouting.mjs'
 import { courtyardPath } from '../protocol/courtyard.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -73,16 +74,28 @@ export function normalizeGenre(raw, { source, file } = {}) {
 
   const structureRaw = raw.structure && typeof raw.structure === 'object' ? raw.structure : {}
   const policyRaw = raw.agentPolicy && typeof raw.agentPolicy === 'object' ? raw.agentPolicy : {}
+  const requiredCarriers = (Array.isArray(raw.requiredCarriers) ? raw.requiredCarriers : []).map((c) => text(c).trim()).filter(Boolean)
+  const optionalCarriers = (Array.isArray(raw.optionalCarriers) ? raw.optionalCarriers : []).map((c) => text(c).trim()).filter(Boolean)
+  // OS-248：载体 id 开始被消费（形态路由按它判形态/页签）。不认得的只警告不拒收——
+  // 社区体裁可能先于产品声明新载体，拒收等于把货架弄死。
+  const carrierWarnings = [...new Set([...requiredCarriers, ...optionalCarriers])]
+    .filter((carrier) => !carrierRoute(carrier))
+    .map((carrier) => ({
+      code: 'GENRE_UNKNOWN_CARRIER',
+      file: where,
+      message: `体裁声明了未知载体「${carrier}」，形态路由会忽略它：${where}`
+    }))
   return {
     ok: true,
+    warnings: carrierWarnings,
     genre: {
       id,
       name,
       tier: text(raw.tier).trim() === 'primary' ? 'primary' : 'extended',
       summary: text(raw.summary).trim(),
       deliverables,
-      requiredCarriers: (Array.isArray(raw.requiredCarriers) ? raw.requiredCarriers : []).map((c) => text(c).trim()).filter(Boolean),
-      optionalCarriers: (Array.isArray(raw.optionalCarriers) ? raw.optionalCarriers : []).map((c) => text(c).trim()).filter(Boolean),
+      requiredCarriers,
+      optionalCarriers,
       excludedPages: (Array.isArray(raw.excludedPages) ? raw.excludedPages : []).map((p) => text(p).trim()).filter(Boolean),
       length: { unit, total, perUnit, divideBy },
       structure: {
@@ -129,6 +142,7 @@ export function loadGenres(dirs = []) {
         warnings.push(normalized.warning)
         continue
       }
+      for (const warning of normalized.warnings ?? []) warnings.push(warning)
       byId.set(normalized.genre.id, normalized.genre)
     }
   })

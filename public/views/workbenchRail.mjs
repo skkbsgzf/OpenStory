@@ -91,24 +91,14 @@ export function createWorkbenchRail(scope) {
   /* ---------- 形态判定 ---------- */
 
   /**
-   * 当前形态名：carrier → structure.form → project.kind → 库内目录，四级回退。
-   * 不引入新真源——libDirs 是宿主已在维护的目录事实。
+   * 当前形态名（OS-248）：形态由后端页签路由一并判出（`/api/plugins.routing.form`），这里只读；
+   * 拿不到（未开库／旧响应）才退回库内目录事实——不引入第二份真源，也不猜成小说。
    */
   function currentForm() {
-    const primary = String(state.current?.carriers?.primary ?? '')
-    if (primary.endsWith('.short')) return 'short'
-    if (primary.endsWith('.script')) return 'script'
-    if (primary.endsWith('.novel')) return 'novel'
-    const form = String(state.current?.structure?.form ?? '')
-    if (form === 'short' || form === 'script' || form === 'novel') return form
-    const kind = String(state.current?.kind ?? '')
-    if (kind === 'short') return 'short'
-    if (kind === 'screenplay' || kind === 'script') return 'script'
-    if (kind === 'novel') return 'novel'
+    const routed = String(state.plugins?.routing?.form ?? '')
+    if (routed === 'short' || routed === 'script' || routed === 'novel') return routed
     const dirs = Array.isArray(state.libDirs) ? state.libDirs : []
-    if (dirs.includes('短篇')) return 'short'
-    if (dirs.includes('剧本')) return 'script'
-    return 'novel'
+    return dirs.includes('短故事') ? 'short' : 'novel'
   }
 
   /** 卡是否属于当前页面范围（scope 页面语义 / forms 库形态 / views 精确页签，全部取「与」）。 */

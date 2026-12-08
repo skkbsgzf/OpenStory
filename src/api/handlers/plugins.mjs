@@ -29,6 +29,9 @@ import {
   saveSuiteSettings,
   setSuiteEnabled
 } from '../../services/suites.mjs'
+import { loadGenres, readBrief } from '../../services/genres.mjs'
+import { resolveStorageCapability } from '../../host/capabilityBindings.mjs'
+import { formOfProject, routePages } from '../../protocol/formRouting.mjs'
 
 /** 五类货架的统一装载参数（一个入口取数：suites/skills/styles/genres/runtimes）。 */
 function shelfOpts(context, root = '') {
@@ -42,6 +45,41 @@ function shelfOpts(context, root = '') {
     root
   }
 }
+
+/**
+ * OS-248：形态路由——「这个库该看见哪些页签」的唯一后端口径。
+ * 输入三处真源：库内 `project.json`（形态）、`brief.json`＋货架（体裁）、本次安装的页 id 全集。
+ * 任何一步拿不到都不挡响应：`routing: null` ＋一条 warning，前端退回旧行为（fail-open）。
+ */
+async function routingFor(root, context, manifests) {
+  if (!root) return { routing: null, warnings: [] }
+  const warnings = []
+  let project = null
+  try {
+    const resolved = await resolveStorageCapability(root, 'storage.scaffold')
+    if (resolved.ok) {
+      const document = await resolved.capability.readProjectDocument(root).catch(() => null)
+      project = document?.ok ? document.value ?? null : null
+    }
+  } catch { /* 读不到库档＝形态未知，不挡清单 */ }
+  let genre = null
+  try {
+    const brief = await readBrief(root, context.genresDirs ?? [])
+    if (brief.ok && brief.brief) {
+      genre = loadGenres(context.genresDirs ?? []).genres.find((item) => item.id === brief.brief.genre) ?? null
+    } else if (!brief.ok) {
+      warnings.push({ code: 'ROUTING_BRIEF_UNREADABLE', message: `体裁简报读不了，页签不按体裁裁剪：${brief.message ?? ''}` })
+    }
+  } catch (error) {
+    warnings.push({ code: 'ROUTING_BRIEF_UNREADABLE', message: `体裁简报读不了，页签不按体裁裁剪：${text(error?.message || error)}` })
+  }
+  const pages = [...new Set([
+    ...BUILTIN_PAGE_IDS,
+    ...manifests.flatMap((manifest) => (manifest.pages ?? []).map((page) => page.id))
+  ])].filter(Boolean)
+  return { routing: { ...routePages({ form: formOfProject(project ?? {}), genre, pages }), carrier: text(project?.carriers?.primary).trim() }, warnings }
+}
+
 
 /** OS-192：四个货架读取端点保留 id/路径/响应形状，内部统一从 shelfManifests 取数。 */
 export async function stylesGet(ctx) {
@@ -168,6 +206,7 @@ export async function pluginsGet(ctx) {
   // OS-200：套件货架并入同一响应（与 GET /api/suites 同一份记录，端点原样保留）。
   const suites = await listSuitesPublic(shelfOpts(context, auth.root))
   const suitesUserDir = Array.isArray(context.suitesDirs) && context.suitesDirs[1] ? context.suitesDirs[1] : ''
+  const routingView = await routingFor(auth.root, context, manifests)
   return sendJson(res, 200, {
     ok: true,
     plugins: listed.plugins,
@@ -219,8 +258,12 @@ export async function pluginsGet(ctx) {
     slots: projection.slots,
     slotWarnings: projection.warnings,
     moduleRootWarnings: report.warnings,
+    // OS-248：形态路由——页签可见性的唯一后端口径（拿不到＝null，前端退回旧行为）。
+    routing: routingView.routing,
     ...(report.blocked ? { moduleRootBlocked: report.blocked } : {}),
-    ...(listed.warnings.length ? { warnings: listed.warnings } : {})
+    ...(listed.warnings.length || routingView.warnings.length
+      ? { warnings: [...listed.warnings, ...routingView.warnings] }
+      : {})
   })
 }
 

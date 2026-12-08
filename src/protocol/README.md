@@ -74,6 +74,7 @@
 | `chapterNumber.mjs` | 章节号解析纯函数（OS-157 从 textUtil 上移），全仓唯一口径。 |
 | `factNoteProjection.mjs` | 事实链条目 → 世界书笔记的投影纯函数（D6b）：层→目录、frontmatter、`[[双链]]`、分节规则；零 I/O。 |
 | `analysisAnnotation.mjs` | 分析 annotation 归一化（OS-269）：唯一形状、四模块适配器、稳定指纹、quote 二次定位、旧档迁移；零 I/O、零状态，宿主 handler 与前端共用同一份。 |
+| `formRouting.mjs` | 形态路由（OS-248）：载体→形态/目录/页的映射、库形态三源判定、体裁裁页判定；零 I/O，页签可见性由 `/api/plugins` 随投影下发。 |
 
 ## 登记在册的 I/O 例外
 

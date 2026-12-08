@@ -56,8 +56,10 @@ export const pluginsEndpoints = {
     // OS-200：modules[] 逐件补 requires/optionalRequires/capabilities/enabled/status/statusReasons/
     // missing/optionalMissing/dependents/impact/toggleCheck；顶层 moduleGraph 是能力图，
     // suites 四键把套件货架并入同一响应（GET /api/suites 原样保留，前端后续改读此处）。
+    // OS-248：routing＝形态路由（`{spec, form, carrier, hide[], nonPageExclusions[], warnings[]}`），
+    // 页签可见性的唯一后端口径；带 root 才算，未开库/读不到＝null，前端退回旧行为。
     request: { query: { root: 'string?' } },
-    response: { ok: 'true', plugins: 'array', byKind: 'object', byGroup: 'object?', overrides: 'array?', stats: 'object', modules: 'array?', moduleManifestWarnings: 'array?', moduleManifestNotices: 'array?', moduleSourceGroups: 'object?', moduleGraph: 'object?', suites: 'array?', suiteOverrides: 'array?', suiteUserDir: 'string?', suiteWarnings: 'array?', capabilityReport: 'object?', warnings: 'array?' },
+    response: { ok: 'true', plugins: 'array', byKind: 'object', byGroup: 'object?', overrides: 'array?', stats: 'object', modules: 'array?', moduleManifestWarnings: 'array?', moduleManifestNotices: 'array?', moduleSourceGroups: 'object?', moduleGraph: 'object?', suites: 'array?', suiteOverrides: 'array?', suiteUserDir: 'string?', suiteWarnings: 'array?', capabilityReport: 'object?', warnings: 'array?', routing: 'object?' },
     errors: []
   },
 

@@ -77,6 +77,22 @@ test('体裁规整：坏声明逐项把门（spec/交付物/单位/分章联动�
   assert.equal(normalizeGenre({ ...good, deliverables: [] }, { source: '内置', file: 'x' }).ok, false)
 })
 
+test('OS-248：体裁声明未知载体只警告、不拒收（社区可先于产品声明新载体）', () => {
+  const good = {
+    schemaVersion: 'openstory-genre@1', id: 'x', name: 'X', deliverables: ['novel'],
+    length: { unit: 'chars', divideBy: 'none' },
+    requiredCarriers: ['openstory.carrier.novel', 'openstory.carrier.holo-deck']
+  }
+  const normalized = normalizeGenre(good, { source: '内置', file: 'x.json' })
+  assert.equal(normalized.ok, true, '未知载体不拒收')
+  assert.equal(normalized.warnings.length, 1)
+  assert.equal(normalized.warnings[0].code, 'GENRE_UNKNOWN_CARRIER')
+  assert.match(normalized.warnings[0].message, /holo-deck/u)
+  // 已知载体一个警告都不出（含剧本这个历史 id）。
+  const known = normalizeGenre({ ...good, requiredCarriers: ['openstory.carrier.script', 'openstory.carrier.outline'] }, { source: '内置', file: 'y.json' })
+  assert.deepEqual(known.warnings, [])
+})
+
 test('体裁货架：本机新增形制（开源自备）与同名覆盖', async () => {
   const { base, userGenres } = await makeFixture()
   try {

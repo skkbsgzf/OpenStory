@@ -19,7 +19,7 @@ import {
   TAB_REGISTRY, BUILTIN_PAGE_IDS,
   DIR_LABELS, DIR_ORDER, READONLY_DIRS, PAGE_TO_DIR_LOCAL,
   DEFAULT_HIDDEN_TABS, RETIRED_DIRS,
-  projectedTabDefs, projectedPanelTabs, visibleTabDefs, moduleView, parseModuleView,
+  projectedTabDefs, projectedPanelTabs, visibleTabDefs, moduleView, parseModuleView, routedOutView,
   slotState, tabButtonHtml,
   viewKnown, viewScope, renderNameForView, modulePagePlacement, creatableDirNames, sanitizeHiddenTabs
 } from '../public/views/registry.mjs'
@@ -126,6 +126,28 @@ test('投影为空/拿不到：不退回硬编码名单，只有宿主设置页'
   assert.deepEqual(projectedTabDefs({ slots: {}, ctx: ctx({ settingsOpen: true }) }).map((def) => def.view), ['settings'])
   assert.equal(modulePagePlacement('module:ext/ext-page', {}), null)
   assert.equal(viewKnown('module:ext/ext-page', {}), false)
+})
+
+/* OS-248：形态路由裁页签——路由说话，前端照做；拿不到路由＝与旧行为逐条一致 */
+test('OS-248 形态路由：routing.hide 里的页跳过，「＋」面板同步不列', () => {
+  const slots = slotsFor()
+  const routing = { spec: 'openstory-form-routing@1', form: 'short', hide: [{ page: 'worldbook', reason: 'genre' }], nonPageExclusions: ['wiki'], warnings: [] }
+  const views = viewsOf(slots, ctx({ routing }))
+  assert.equal(views.includes('worldbook'), false, '被裁的世界书页签要消失')
+  assert.equal(views.includes('chapters'), true, '故事页不受影响')
+  const panel = projectedPanelTabs(slots, undefined, ctx({ routing })).map((item) => item.view)
+  assert.equal(panel.includes('worldbook'), false, '「＋」面板与页签栏同一份投影')
+  assert.equal(routedOutView('worldbook', routing), true)
+  assert.equal(routedOutView('chapters', routing), false)
+  assert.equal(routedOutView('worldbook', null), false, '拿不到路由＝不裁（fail-open）')
+})
+
+test('OS-248 形态路由：不带 routing 时与旧行为逐条一致（兼容旧响应）', () => {
+  const slots = slotsFor()
+  assert.deepEqual(viewsOf(slots, ctx({ routing: null })), viewsOf(slots, ctx()))
+  // 未出现在 hide 里的未知页不影响任何页签
+  const legacy = viewsOf(slots, ctx({ routing: { hide: [{ page: 'no-such-page' }] } }))
+  assert.deepEqual(legacy, viewsOf(slots, ctx()))
 })
 
 test('隐藏过滤与「＋」面板：勾选项只在投影内', () => {

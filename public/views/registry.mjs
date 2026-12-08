@@ -264,9 +264,33 @@ function tabContext(ctx = {}) {
     ...ctx,
     libDirs,
     hasDir: (name) => libDirs.includes(name),
-    excluded: excludedDirSet(ctx.briefGenre)
+    excluded: excludedDirSet(ctx.briefGenre),
+    routedOut: routedOutPages(ctx.routing)
   }
 }
+
+/** OS-248：形态路由下被裁的页 id 集合（`routing.hide` 来自 `/api/plugins`；拿不到＝空集）。 */
+function routedOutPages(routing) {
+  const set = new Set()
+  for (const item of listOf(routing?.hide)) {
+    const page = typeof item === 'string' ? item : item?.page
+    if (page) set.add(page)
+  }
+  return set
+}
+
+/**
+ * OS-248：某视图是否被形态路由裁掉。page id 取自视图行为表条目（内置页 id 与 manifest 页 id 同名），
+ * 模块页再退回投影里的 page。路由拿不到＝false（fail-open，与旧行为一致）。
+ */
+export function routedOutView(view, routing, slots = {}, registry = TAB_REGISTRY) {
+  const routed = routedOutPages(routing)
+  if (!routed.size) return false
+  const entry = registryEntry(view, registry)
+  const page = entry?.id ?? modulePagePlacement(view, slots)?.page ?? ''
+  return Boolean(page) && routed.has(page)
+}
+
 
 /**
  * OS-198：照 `/api/plugins.slots.tab` 投影生成页签定义。
@@ -283,6 +307,7 @@ export function projectedTabDefs({ slots = {}, ctx = {}, registry = TAB_REGISTRY
     const iframe = !entry && placement?.view === 'iframe' && placement?.module && placement?.entry
     if (!entry && !iframe) continue
     if (!context.current && (entry?.scope === 'library' || iframe)) continue
+    if (context.routedOut.has(placement?.page)) continue
     if (entry?.visibleWhen && !entry.visibleWhen(context)) continue
     if (iframe) {
       defs.push({
