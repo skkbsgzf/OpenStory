@@ -52,7 +52,8 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    必然出现的两类冲突，别当成事故：
    - `docs/ARCH-MAP.md`／`arch-map.html`／`arch-map.json`：脚本生成的，两边都会改 → `--ours` 后重算即可；
    - `docs/workorders/*` 的 `modify/delete`：develop 改过、main 删过 → `git rm -rf` 收走。
-   还有数字漂移就照常 `npm run arch:stats` 与 `node tools/number-anchors.mjs` 回写，再跑一遍全量单测与
+   还有数字漂移就照常 `npm run arch:stats` 与 `node tools/number-anchors.mjs --write-docs` 回写（**一条命令搞定**：
+   先读旧锚再写新锚，才能把文档里的旧数字换掉；分两次跑时第二次会判「无需回写」），再跑一遍全量单测与
    `node tools/acceptance/acceptance.mjs`。
 
 4. **主线不显示待办是设计，不是缺数据。** `npm run arch:map` 在 `main` 上把「待办工单」写成
