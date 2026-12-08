@@ -3,7 +3,7 @@
 > OS-123→133 解耦与治理批次建立本台账（2026-11-23），OS-168 按现状总审（2026-11-24），OS-172 拆除互认并正名（2026-11-25），D 批收口（2026-11-25）。
 > 这份文档是「没做完/不做」事项的**唯一台账**：凡不在四档之内的事，等于「已做完且有测试与门禁护栏」。
 > 新事项先入档再动工；做完就删行。OS-157～168 全部有测试与门禁护栏，不入档。
-> 四档条目数：已裁定 6／作者动作 2／后续可选 9／明确不做 5。另设【已知问题】2 条（不影响用户，记录在案）。
+> 四档条目数：已裁定 6／作者动作 2／后续可选 9／明确不做 5。另设【已知问题】3 条（不影响用户，记录在案）。
 > 清账批 OS-189～OS-199 已把 D 批遗留全部收口（Pinax 残留退役、迁移器接线、slot 投影、本机模块五门、文档数字锚）；本台账只保留仍成立与明确不做项。
 
 ## 【已裁定】——作者裁定固化，细节以 ADR 为准（裁定本身不是待办）
@@ -30,6 +30,7 @@
 |---|---|---|
 | **浏览器矩阵两项不稳（2026-12-02 登记）** | `page-browser-smoke` 稳定在 35/36，余两项：①`knowledge-base-empty`——测试用 `evaluate` 造空态，但知识库 `load()` 会 `await` 真实数据覆盖回去，加 `loading=true` 也挡不住（还有别的写入路径），**产品本身正常**（实测 1 库 41 篇文档渲染无误）；②`settings-governance-no-library` 时红时绿——断言「没开库所有工作台开关 disabled」，`governanceViews.mjs` 属并行工作流，本批未改。前者纯测试环境问题，后者需在治理台加载时序上查。 | `test/helpers/pageMatrix.mjs:119`（空态造法）；`public/views/knowledgeBaseController.mjs:36`（load 竞态） |
 | **旧 screenplay 库无迁移路径（2026-12-02）** | `PROJECT_KINDS` 删了 `screenplay`、`CARRIERS` 删了 `carrier.script`，但 `libraryUpgrade` 未加 screenplay → novel 映射。已有 screenplay 库打开会报 `PRIMARY_CARRIER_MISSING`。作者裁定「目前没有用户」故直接删；将来若有存量库，需在 `src/protocol/libraryUpgrade.mjs` 补一条一次性映射（剧本/ 目录合并进 正文/，冲突加 `.upgrade-<时间戳>` 后缀）。 | `src/modules/storage/projectDoc.mjs`（PROJECT_KINDS / CARRIERS）；`src/protocol/libraryUpgrade.mjs` |
+| **版本号三处未同源（2026-12-08 登记）** | `package.json` 写 `0.2.0`，最新标签是 `v0.3.0`，而 `v0.3.0` 之后已积 90 多个提交——「设置 → 关于」与 `/api/health.appVersion` 读的是 `package.json`，所以界面显示的是旧版本号。**不影响任何功能**，属发版纪律欠账。修法写死在 `docs/BRANCHING.md` §4.3：`package.json`／`README.md` §版本／`git tag` 三处同源才算发版。**版本号定多少（`0.3.x` 补号还是直接 `0.4.0`）由作者裁定**；未定之前不动，避免凭空造一个从未发布过的版本号。 | `package.json`（`version`）；`docs/BRANCHING.md` §4.3 |
 
 ## 【后续可选】——有真实价值、无明确排期；动工前先在此登记
 
