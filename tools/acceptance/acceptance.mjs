@@ -114,8 +114,24 @@ console.log('\n── S0 布局 ──')
 const ROOT_FILES = new Set(['AGENTS.md', 'ARCHITECTURE.md', 'LICENSE', 'README.md', 'package.json', 'package-lock.json', '.gitignore'])
 const ROOT_DIRS = new Set(['src', 'public', 'test', 'tools', 'docs', 'samples', 'knowledge-packs', 'suites', 'runtimes', 'styles', 'genres', 'skills', 'design-system', '.github', '.zcode', '.ua', '.cache', 'node_modules'])
 const rootEntries = readdirSync(REPO).sort()
+// 被 `.gitignore` 排除、且未被 git 跟踪的根条目＝作者/工具的本机工作区，不是仓资产（与 `.git` 同类）。
+// 判据的真源就是 `.gitignore` 本身：调 `git check-ignore` 现问，不在这里另抄一份忽略清单
+// （抄一份就会与 `.gitignore` 漂移）。`check-ignore` 默认查索引，被跟踪的文件不会被报成 ignored。
+// git 不可用或异常时集合为空＝退回严格模式（照红），绝不静默放宽布局宪法。
+const gitIgnoredAtRoot = (() => {
+  try {
+    const out = execFileSync('git', ['check-ignore', '--', ...rootEntries], { cwd: REPO, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] })
+    return new Set(String(out).split('\n').map((line) => line.trim()).filter(Boolean))
+  } catch (error) {
+    // 退出码 1＝没有任何条目被忽略，这是正常路径；其余（无 git / 超时）同样落空集合
+    const out = typeof error?.stdout === 'string' ? error.stdout : ''
+    return new Set(out.split('\n').map((line) => line.trim()).filter(Boolean))
+  }
+})()
 const rootStrays = rootEntries.filter((name) => {
   if (ROOT_FILES.has(name) || ROOT_DIRS.has(name)) return false
+  // gitignore 已排除且未被跟踪的本地工作区不算布局条目（`tmp/` 这类临时区）
+  if (gitIgnoredAtRoot.has(name)) return false
   // 隐藏的 git 元数据、工具缓存与运行时日志不算布局条目（由别的门禁/纪律管）；
   // .daemon-<port>.log / .daemon-<port>.err.log 是 daemon 运行时产物，不起服务就不是布局的一部分。
   // 其它 AI 工具的本地备忘目录（非本仓资产，已进 .gitignore）：与 .git/.cache 同类，
