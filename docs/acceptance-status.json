@@ -2,10 +2,10 @@
   "spec": "openstory.acceptance-status/v1",
   "modules": {
     "habits": {
-      "at": "2026-11-30T03:25:36.829Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
         "http": true,
-        "ui": true
+        "ui": false
       },
       "verdict": "pass",
       "results": {
@@ -24,16 +24,16 @@
         "F2": true,
         "F3": true,
         "F4": true,
-        "U1": true,
-        "U2": true,
+        "U1": null,
+        "U2": null,
         "T1": true
       },
       "failures": []
     },
     "agent-runtime": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -47,8 +47,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -60,9 +60,9 @@
       "failures": []
     },
     "agentbar": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -76,8 +76,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": true,
@@ -89,9 +89,9 @@
       "failures": []
     },
     "analysis": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -105,8 +105,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -118,10 +118,10 @@
       "failures": []
     },
     "artifacts": {
-      "at": "2026-11-30T09:07:46.751Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
         "http": true,
-        "ui": true
+        "ui": false
       },
       "verdict": "pass",
       "results": {
@@ -140,17 +140,17 @@
         "F2": true,
         "F3": true,
         "F4": true,
-        "U1": true,
-        "U2": true,
+        "U1": null,
+        "U2": null,
         "T1": true
       },
       "failures": []
     },
     "chapters": {
-      "at": "2026-11-30T03:25:36.829Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
         "http": true,
-        "ui": true
+        "ui": false
       },
       "verdict": "pass",
       "results": {
@@ -169,16 +169,16 @@
         "F2": true,
         "F3": null,
         "F4": true,
-        "U1": true,
-        "U2": true,
+        "U1": null,
+        "U2": null,
         "T1": true
       },
       "failures": []
     },
     "deduce": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -192,8 +192,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -205,9 +205,9 @@
       "failures": []
     },
     "exchange": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -221,8 +221,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -234,9 +234,9 @@
       "failures": []
     },
     "fact": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -250,8 +250,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -263,9 +263,9 @@
       "failures": []
     },
     "imagegen": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -279,8 +279,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -292,9 +292,9 @@
       "failures": []
     },
     "knowledge": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -308,8 +308,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -321,10 +321,10 @@
       "failures": []
     },
     "knowledge-base": {
-      "at": "2026-11-30T06:53:20.174Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
         "http": true,
-        "ui": true
+        "ui": false
       },
       "verdict": "pass",
       "results": {
@@ -343,16 +343,16 @@
         "F2": true,
         "F3": true,
         "F4": true,
-        "U1": true,
-        "U2": true,
+        "U1": null,
+        "U2": null,
         "T1": true
       },
       "failures": []
     },
     "knowledge-runtime": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -366,8 +366,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -379,9 +379,9 @@
       "failures": []
     },
     "library": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -395,8 +395,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": true,
@@ -437,9 +437,9 @@
       "failures": []
     },
     "media": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -453,8 +453,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -466,9 +466,9 @@
       "failures": []
     },
     "prose": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -482,8 +482,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -495,9 +495,9 @@
       "failures": []
     },
     "roleplay": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -511,8 +511,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -553,9 +553,9 @@
       "failures": []
     },
     "storage": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -569,8 +569,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -582,9 +582,9 @@
       "failures": []
     },
     "storysource": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -598,8 +598,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -611,9 +611,9 @@
       "failures": []
     },
     "text": {
-      "at": "2026-11-30T03:25:27.605Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
-        "http": false,
+        "http": true,
         "ui": false
       },
       "verdict": "pass",
@@ -627,8 +627,8 @@
         "B1": true,
         "B2": true,
         "B3": true,
-        "B4": null,
-        "B5": null,
+        "B4": true,
+        "B5": true,
         "F1": true,
         "F2": true,
         "F3": null,
@@ -640,10 +640,10 @@
       "failures": []
     },
     "worldbook": {
-      "at": "2026-11-30T06:53:23.104Z",
+      "at": "2026-12-09T14:08:25.881Z",
       "mode": {
         "http": true,
-        "ui": true
+        "ui": false
       },
       "verdict": "pass",
       "results": {
@@ -662,12 +662,12 @@
         "F2": true,
         "F3": true,
         "F4": true,
-        "U1": true,
-        "U2": true,
+        "U1": null,
+        "U2": null,
         "T1": true
       },
       "failures": []
     }
   },
-  "at": "2026-11-30T09:07:46.751Z"
+  "at": "2026-12-09T14:08:25.881Z"
 }

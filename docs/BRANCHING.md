@@ -112,7 +112,8 @@ CI 已经是「push 全分支 ＋ PR」都跑（`.github/workflows/ci.yml`）：
   1. `package.json` 的 `version`（`/api/health.appVersion` 与「设置 → 关于」读的就是它）；
   2. `README.md` §版本 追一条特性清单（用户语言，不写工单号）；
   3. `git tag -a vX.Y.Z` 打在 `main` 的同一个提交上，并推 `--tags`。
-- **当前已知偏差**：`package.json` 仍写 `0.2.0`，而最新标签是 `v0.3.0`（`v0.3.0` 之后已积 90 多个提交）。下次发版的第一个动作就是把这三处拉到同一版本号。
+- **当前版本**：`0.4.0`（2026-12-09）——`package.json`、`README.md` §版本、`git tag v0.4.0` 三处已同源。
+  历史偏差（`package.json` 停在 `0.2.0` 而标签已到 `v0.3.0`，积压 111 条提交）随本次发版清零。
 
 ## 五、合并配方（`develop` → `main`，已实测跑通）
 
@@ -120,7 +121,7 @@ CI 已经是「push 全分支 ＋ PR」都跑（`.github/workflows/ci.yml`）：
 git switch main
 git merge --no-ff --no-commit develop
 git checkout --ours docs/ARCH-MAP.md docs/arch-map.html docs/arch-map.json  # 生成物：等会儿重算
-git rm -rf docs/workorders                      # 施工面不进主线（顺带解决 modify/delete 冲突）
+git rm -rf docs/workorders docs/LEGACY-ITEMS.md docs/AUDIT-ARTIFACTS.md docs/AUDIT-SYNC.md docs/knowledge-experience-gaps.md  # 施工面 5 条全留 develop（真源 tools/branch/layout.mjs 的 DEV_ONLY_PATHS）
 npm run arch:map                                # 重算：待办一栏写「不在本分支」
 npm test && node tools/acceptance/acceptance.mjs
 git add docs && git commit -m "merge(develop): <主题>"
@@ -129,7 +130,21 @@ git add docs && git commit -m "merge(develop): <主题>"
 必然出现的两类冲突，别当事故：
 
 - `docs/ARCH-MAP.md`／`arch-map.html`／`arch-map.json`：脚本生成，两边都会改 → 取 `--ours` 后重算；
-- `docs/workorders/*` 的 `modify/delete`：`develop` 改过、`main` 删过 → `git rm -rf` 收走。
+- `docs/workorders/*` 的 `modify/delete`：`develop` 改过、`main` 删过 → `git rm -rf` 收走；
+- **施工面另外 4 份**（`LEGACY-ITEMS`／`AUDIT-ARTIFACTS`／`AUDIT-SYNC`／`knowledge-experience-gaps`）
+  在 `develop` 是新增、在 `main` 不存在 → 合并会把它们「加」进主线，必须一并 `git rm`，
+  否则 S0.3 会红（门禁按 `DEV_ONLY_PATHS` 全 5 条判，不只判 workorders）。
+
+**反向半步（`main` → `develop`，补齐血缘）**：合完主线后 `develop` 会缺那条合并提交
+（`develop..main = 1`）。别直接快进——主线的树没有工单，快进等于把 141 份工单全删。正确姿势：
+
+```bash
+git switch develop
+git merge --no-ff --no-commit main
+git checkout ORIG_HEAD -- docs/workorders docs/LEGACY-ITEMS.md docs/AUDIT-ARTIFACTS.md docs/AUDIT-SYNC.md docs/knowledge-experience-gaps.md
+npm run arch:map && git add -A docs
+git commit -m "merge(main→develop): 补回主线合并提交的血缘缺口"
+```
 
 **这里的坑（2026-12-08 演练实测）**：141 个工单文件里，**只有 `develop` 侧改过的那两三个会报
 `modify/delete` 冲突，其余上百个 git 会静默按「删除成立」处理**。所以别用「把冲突文件 `git add` 进去」

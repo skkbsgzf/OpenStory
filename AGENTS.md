@@ -61,6 +61,9 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
 4. **主线不显示待办是设计，不是缺数据。** `npm run arch:map` 在 `main` 上把「待办工单」写成
    「不在本分支（看 `develop`）」；要看实时待办就 `git switch develop`。
+   **反向半步（`main` → `develop`）另见 [docs/BRANCHING.md](docs/BRANCHING.md) §五**：
+   合完主线后 `develop` 缺那条合并提交，补它必须 `--no-ff` 并从 `ORIG_HEAD` 恢复施工面——
+   直接快进会把 141 份工单全删。
 5. **`docs/plan/` 是历史规划快照，不改写。** 其中指向 `../workorders/` 的链接只在 `develop` 上可点开——
    这是「主线不带工单」的必然结果，不是死链待修项。
 

@@ -1,6 +1,6 @@
 {
   "name": "openstory",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "跑在浏览器/DSH 里的本地小说工作台——文件即真相，daemon 只监听本机；世界书双链图谱＋实时写作＋扮演＋确定性推演＋可插拔 Agent 运行时",
   "type": "module",
   "private": true,
