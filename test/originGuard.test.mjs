@@ -12,7 +12,7 @@
  *   ⑦ 既无 Origin 也无 Sec-Fetch 的 node 客户端（fetch/curl/mcp.mjs 面）→ 200；
  *   ⑧ Host 为 localhost＋实际端口 → 200。
  *
- * 跑法：node .zcode/run-gate.mjs（会 chdir 到仓根后跑全量）
+ * 跑法：在仓根 npm test（全量）
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

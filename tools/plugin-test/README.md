@@ -4,7 +4,7 @@
 插件走两段式协议——**先注册告知，再标准验收**，最后批量下发。
 
 ```bash
-npm run plugin:test            # 23 个模块 × 18 条标准（静态，秒级）
+npm run plugin:test            # 21 个模块 × 18 条标准（静态，秒级）
 npm run plugin:test:plugin     # 只验插件层（13 个工作台）
 npm run plugin:test:core       # 只验核心层（8 kernel + 2 宿主组合面）
 npm run plugin:test:http       # 追加真 daemon：端点存活 / 停用隔离

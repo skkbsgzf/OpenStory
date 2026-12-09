@@ -14,7 +14,7 @@ node:http 手写路由，127.0.0.1:8807；
 OS-127 进程治理：单实例锁＋stamp＋generation＋`/api/health`）
 + `public/` 原生 JS 前端。模块：**小说**（纯净写作面）/ **世界书**（世界书笔记＋故事源词条只读层）/
 **习惯**（写作规矩表）/ **故事源**（fact 链可视化）/ **扮演**（主持人＋多角色，默认）/ **确定性推演**（可选）/ **剧本** / **分析**（本地引擎）/ **知识库**（跨项目储备知识，独立于作品世界书）。
-全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，151 端点）分派；
+全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，152 端点）分派；
 MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据操作走 daemon HTTP 薄适配）。
 计数以 `docs/number-anchors.json` 为准（152 端点／21 份 manifest／1414 例单测／34 项门禁）；
 `ARCHITECTURE.md` 的分层数字只在生成段里，不手填。
@@ -43,7 +43,7 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    git switch main
    git merge --no-ff --no-commit develop
    git checkout --ours docs/ARCH-MAP.md docs/arch-map.html docs/arch-map.json  # 生成物：等会儿重算
-   git rm -rf docs/workorders                      # 工单不进主线（顺带解决 modify/delete 冲突）
+   git rm -rf docs/workorders docs/LEGACY-ITEMS.md docs/AUDIT-ARTIFACTS.md docs/AUDIT-SYNC.md docs/knowledge-experience-gaps.md  # 施工面 5 条全留 develop（真源 tools/branch/layout.mjs 的 DEV_ONLY_PATHS）
    npm run arch:map                                # 重算：待办一栏会写「不在本分支」
    git add docs
    git commit -m "merge(develop): <主题>"
@@ -51,7 +51,10 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
    必然出现的两类冲突，别当成事故：
    - `docs/ARCH-MAP.md`／`arch-map.html`／`arch-map.json`：脚本生成的，两边都会改 → `--ours` 后重算即可；
-   - `docs/workorders/*` 的 `modify/delete`：develop 改过、main 删过 → `git rm -rf` 收走。
+   - `docs/workorders/*` 的 `modify/delete`：develop 改过、main 删过 → `git rm -rf` 收走；
+   - **施工面另外 4 份**（`LEGACY-ITEMS`／`AUDIT-ARTIFACTS`／`AUDIT-SYNC`／`knowledge-experience-gaps`）
+     在 develop 上是新增、在 main 上不存在 → 合并会把它们「加」进 main，必须一并 `git rm`，
+     否则 S0.3 会红（门禁按 `DEV_ONLY_PATHS` 全 5 条判，不只判 workorders）。
    还有数字漂移就照常 `npm run arch:stats` 与 `node tools/number-anchors.mjs --write-docs` 回写（**一条命令搞定**：
    先读旧锚再写新锚，才能把文档里的旧数字换掉；分两次跑时第二次会判「无需回写」），再跑一遍全量单测与
    `node tools/acceptance/acceptance.mjs`。
@@ -144,7 +147,7 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    | 目录 | 内容 |
    |---|---|
    | `src/host/` | daemon/mcp 实现（组合根：路由、进程治理、路径解析） |
-   | `src/api/` | 契约层 `contracts.mjs` ＋ `contracts/` 八域分片（API 形状唯一真源） |
+   | `src/api/` | 契约层 `contracts.mjs` ＋ `contracts/` 十分片（API 形状唯一真源） |
    | `src/protocol/` | 底座契约层（逐文件理由见 `src/protocol/README.md`）：形状/错误信封、路径安全、授权、写管道、装载协议、能力图与迁移、slots、命名取表口、旧库一次性升级、进程内事件词表，以及与工作台无关的格式/路径纯函数；零转供叶 |
    | `src/kernel/` | 自有物理内核（`openstory-kernel@1`）：公开面 `index.mjs`＋身份 `identity.mjs`，管道件 `errors.mjs`/`atomicWrite.mjs`/`fsDurability.mjs`；业务 fact/enrich 已降为模块内核，core/、vendor/ 已退役 |
    | `src/modules/` | 21 份 `module.manifest.json`：11 个 workbench（chapters/worldbook/storysource/roleplay/analysis/imagegen/knowledge/knowledge-base/habits/artifacts/exchange；OS-247 起剧本并入 `chapters/`，OS-257 起日志页签并入「产物与版本」）、8 个 kernel（storage/fact/prose/text/deduce/agent-runtime/media/knowledge-runtime）、2 个宿主组合面（agentbar/library，恒启用）；library/ 建库导入、storage/ 库骨架、deduce/ 推演、roleplay/ 扮演、worldbook/ 世界书、knowledge-base/ 独立知识库、knowledge-runtime/ HyperGraphRAG sidecar、agentbar/ Agent 存储 |
@@ -426,7 +429,7 @@ node tools/verify/verify-page-report.mjs /tmp/openstory-page-smoke
 `tools/plugin-test/`（`standards.mjs` 是唯一真源，`README.md` 是协议说明）：
 
 ```bash
-npm run plugin:test                                          # 23 模块 × 静态标准（注册告知＋验收）
+npm run plugin:test                                          # 21 模块 × 静态标准（注册告知＋验收）
 node tools/plugin-test/run.mjs --module <id> --http --ui      # 单插件：真 daemon ＋真 Chromium
 node tools/plugin-test/run.mjs --changed --attest <file.md>   # 只验改动影响面，并落自证结论
 ```
@@ -456,7 +459,7 @@ node tools/plugin-test/run.mjs --changed --attest <file.md>   # 只验改动影�
 
 - 启动入口：`src/host/daemon.mjs` / `src/host/mcp.mjs`（OS-159 直跑，仓根零垫片）
 - 契约层：`src/api/contracts.mjs` 聚合器 ＋ `src/api/contracts/` 十分片（library/chapters/fact/reference/
-  agent/plugins/system/exchange/script/knowledgeBase，151 端点）→ `src/api/handlers/` 域 handler ＋ `src/api/registry.mjs` 注册表（OS-141，键＝endpointId）
+  agent/plugins/system/exchange/script/knowledgeBase，152 端点）→ `src/api/handlers/` 域 handler ＋ `src/api/registry.mjs` 注册表（OS-141，键＝endpointId）
   → `src/host/daemon.mjs` 路由分派（endpointFor → validateRequest → 取 handler → 调用）＋ 共享管线 `src/host/{http,authorize,sse}.mjs`
 - 自有物理内核：`src/kernel/index.mjs`（身份常量＋ok/fail/writeFileAtomic）＋ `identity.mjs`（`openstory-kernel@1`）；
   业务内核能力由 `src/protocol/capabilityImplementations.mjs` 统一注册（含 `knowledge.retrieval@1`），经 `src/host/capabilityBindings.mjs` 按库快照解析。
@@ -482,5 +485,5 @@ node tools/plugin-test/run.mjs --changed --attest <file.md>   # 只验改动影�
   syncCheck）＋ OS-193 遗留兼容叶；jobCenter/nativePicker/uiPreferences 已迁 `src/host/`
 - `skills/` 创作知识库 32 包＋套件捆绑 2（SKILL.md 制，含 `build-project` operate 说明书）· `docs/mcp/` 对外分发材料 · `design-system/` 设计令牌包
 - `tools/acceptance/` 验收门禁 · `.ua/` UA 知识图谱（intermediate/ 与 tmp/ 是运行产物不入库）
-- `test/` node --test 全覆盖；跑法统一走 `.zcode/run-gate.mjs`（它会 chdir 到仓根）
+- `test/` node --test 全覆盖；跑法统一在仓根 `npm test`（`.zcode/` 是工具运行时目录，不入库）
 - 遗留事项与「明确不做」清单在 `develop` 的 `docs/LEGACY-ITEMS.md`（OS-136 起收官判定的唯一台账；主线不带施工面文档）
