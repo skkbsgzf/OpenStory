@@ -7,7 +7,7 @@
 | 依赖 | OS-207～209 |
 | 允许改动 | `.github/workflows/ci.yml`、`tools/**`、`test/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`docs/number-anchors.json` |
 | 风险 | 中——CI 与门禁结构 |
-| 状态 | 待施工 |
+| 状态 | 已验收（结论见同目录 `OS-210-acceptance.md`：通过） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

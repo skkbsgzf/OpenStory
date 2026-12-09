@@ -7,7 +7,7 @@
 | 依赖 | OS-206 |
 | 允许改动 | `test/**`、`tools/verify/**`、`public/**`（仅暴露必要测试语义/修 bug）、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`docs/number-anchors.json` |
 | 风险 | 高——覆盖全页面与真实浏览器交互 |
-| 状态 | 待施工 |
+| 状态 | 已验收（结论见同目录 `OS-207-acceptance.md`：通过） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

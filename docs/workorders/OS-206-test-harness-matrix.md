@@ -7,7 +7,7 @@
 | 依赖 | 无 |
 | 允许改动 | `test/**`、`tools/**`、`package.json`（只可新增 scripts）、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`design-system/**`、`.github/workflows/ci.yml`、`docs/number-anchors.json` |
 | 风险 | 中——新基建，后续四张单都依赖其形状 |
-| 状态 | 待施工 |
+| 状态 | 已验收（结论见同目录 `OS-206-acceptance.md`：通过） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-09T14:13:21.303Z",
+  "at": "2026-12-09T14:58:12.617Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -3184,5 +3184,11 @@
       ]
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "file": "OS-236-242-knowledge-release-local-plan.md",
+      "title": "知识库 Release/Local 改造工单排期（OS-236～242）",
+      "status": "部分覆盖／其余待办"
+    }
+  ]
 }

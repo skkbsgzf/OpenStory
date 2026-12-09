@@ -7,7 +7,7 @@
 | 依赖 | OS-206 |
 | 允许改动 | `test/**`、`tools/**`、`src/**`（仅修真实缺陷）、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`docs/number-anchors.json` |
 | 风险 | 中高——补真实 HTTP 缺口，可能暴露产品 bug |
-| 状态 | 待施工 |
+| 状态 | 已验收（结论见同目录 `OS-208-acceptance.md`：通过） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 
