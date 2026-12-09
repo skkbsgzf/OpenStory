@@ -7,7 +7,7 @@
  *   ③ 可行性校验 probe：不可达 endpoint 回 reachable:false 不抛；overrides 能用未保存的值试连；
  *   ④ 分块写：只传 image 不改 text。
  *
- * 跑法：node .zcode/run-gate.mjs（会 chdir 到仓根后跑全量）
+ * 跑法：在仓根 npm test（全量）
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

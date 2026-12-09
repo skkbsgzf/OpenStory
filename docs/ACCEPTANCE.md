@@ -20,7 +20,7 @@
 
 ```bash
 # ① 单测门禁（1414 例，OS-206～209 起含页面矩阵、MCP 隔离链路与本机运行期契约）
-node .zcode/run-gate.mjs
+npm test
 
 # ② 交付标准门禁（S0–S5，Rea 式证据落盘）
 node tools/acceptance/acceptance.mjs --json tools/acceptance/out/report-<日期>.json
@@ -45,7 +45,7 @@ node tools/acceptance/acceptance.mjs --json tools/acceptance/out/report-<日期>
 本地等价命令：
 
 ```bash
-node .zcode/run-gate.mjs
+npm test
 node tools/acceptance/acceptance.mjs
 node tools/arch-stats.mjs --check
 node tools/verify/verify-ci-workflow.mjs

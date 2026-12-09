@@ -13,7 +13,7 @@
  *      杀掉第一个 → 锁成陈旧（Windows 下 child.kill 是硬杀，处理器不跑，锁留死 pid，
  *      这正是 generation 抢占要处理的形态）→ 再起 generation=2、pid 换人。
  *
- * 跑法：node --test test/daemonSingleInstance.test.mjs（或 node .zcode/run-gate.mjs 全量）
+ * 跑法：node --test test/daemonSingleInstance.test.mjs（或仓根 npm test 全量）
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'

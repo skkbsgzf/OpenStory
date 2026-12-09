@@ -53,9 +53,9 @@
 
 本节与 ADR §二一致；协议校验器以这里的 class/字段边界为准，不重新发明产品名。
 
-### 3.1 七内核件
+### 3.1 八内核件
 
-`storage → fact → prose → text → deduce → agent-runtime → media`（顺序是设计依赖序，实际 id 以 manifest 为准）
+`storage → fact → prose → text → deduce → agent-runtime → media → knowledge-runtime`（顺序是设计依赖序，实际 id 以 manifest 为准）
 
 | id | 实际能力（manifest） | 金样义务 |
 |---|---|---|
@@ -66,6 +66,7 @@
 | `deduce` | `deduce.engine@1` | 同种子/事实包/规则=同拍的金样 |
 | `agent-runtime` | `agent.runtime@1` | 协议帧与存储边界金样；真实上游响应不做逐字节金样；embedding 是 runtime 内部通道，不单列能力 id |
 | `media` | `media.generate@1`、`media.describe@1` | 请求/输出协议与白描结构金样；图片二进制可用结构/哈希断言 |
+| `knowledge-runtime` | `knowledge.retrieval@1` | sidecar JSONL 协议帧（`openstory.knowledge-sidecar@1`）与固定 runtime 源 commit 是金样；失败 staging 永不发布 |
 
 ### 3.2 工作台两档与宿主面
 
@@ -536,7 +537,7 @@ export async function activate(context) {
 
 ### 10.1 装载源
 
-内置源扫描仓内固定 `src/modules/<id>/`；OS-196 起，作者显式登记并确认的本机模块根也进入候选源（只枚举登记根，未登记不扫描；见 §8.5 与 ADR 0003）。来源记录包含 `source`、`sourceDir`、manifest SHA-256、`contentSha256` 与派生角色；固定内置目录声明 `builtin:false` 会被拒绝。当前 21 份内置清单为 7 kernel、12 workbench，以及无 class 的 `agentbar`／`library` 宿主组合面；七内核件已落盘，运行时调用 `loadModuleManifests(dir)`（无 stage 参数）。数据类 suite 从仓内授权货架装载且禁可执行代码；本机/第三方可执行模块的装载门 G1–G5 见 ADR 0003。
+内置源扫描仓内固定 `src/modules/<id>/`；OS-196 起，作者显式登记并确认的本机模块根也进入候选源（只枚举登记根，未登记不扫描；见 §8.5 与 ADR 0003）。来源记录包含 `source`、`sourceDir`、manifest SHA-256、`contentSha256` 与派生角色；固定内置目录声明 `builtin:false` 会被拒绝。当前 21 份内置清单为 8 kernel、11 workbench，以及无 class 的 `agentbar`／`library` 宿主组合面；八内核件已落盘，运行时调用 `loadModuleManifests(dir)`（无 stage 参数）。数据类 suite 从仓内授权货架装载且禁可执行代码；本机/第三方可执行模块的装载门 G1–G5 见 ADR 0003。
 
 套件源映射（OS-192 统一入口 `loadShelfCapabilityManifests()`）：`skills/<id>/SKILL.md`、`styles/<id>.json`、`genres/<id>.json`、`runtimes/<id>/manifest.json`、`suites/<id>/manifest.json`。单文件/单目录货架由域适配器投影成 module@2，不另加 manifest、不发明第二套语法。五类都进能力图（loaded/degraded/disabled）与 `/api/plugins` 启动报告；依赖闭包覆盖 `deps` 与 `appliesTo`。
 

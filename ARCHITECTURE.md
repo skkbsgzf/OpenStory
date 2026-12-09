@@ -159,9 +159,9 @@ kernel 能力声明：agent.runtime@1 / deduce.engine@1 / fact.store@3 / fact.pa
 
 ## 契约 `src/api/`
 
-- `contracts.mjs` 聚合 library/chapters/fact/reference/agent/plugins/system/exchange 八域分片，
+- `contracts.mjs` 聚合 library/chapters/fact/reference/agent/plugins/system/exchange/script/knowledgeBase 十分片，
   是 API 形状唯一真源；端点数取 `ENDPOINTS` 键数，与 S2.3 同口径。
-- `registry.mjs` 以 endpointId 登记 handler；`handlers/` 提供八域业务实现。
+- `registry.mjs` 以 endpointId 登记 handler；`handlers/` 提供各域业务实现。
 - 契约壳拥有 endpoint id/path、HTTP 映射和统一错误信封，不拥有插件内部实现。
 - 业务 handler 必须经协议转供或能力句柄消费模块；当前直接 import 的边界债由 S2.1 点名。
 - 前端与 daemon 共享同一契约；MCP 工具名、外部错误码字符串不随内部 slug 改名。
@@ -183,9 +183,9 @@ kernel 能力声明：agent.runtime@1 / deduce.engine@1 / fact.store@3 / fact.pa
 
 ## 模块角色 `src/modules/`
 
-### 七内核件（manifest `class: kernel`）
+### 八内核件（manifest `class: kernel`）
 
-内置内核件按能力域划分为 `storage/fact/prose/text/deduce/agent-runtime/media`。
+内置内核件按能力域划分为 `storage/fact/prose/text/deduce/agent-runtime/media/knowledge-runtime`。
 它们与 `src/kernel/` 物理管道不是同一概念：前者是带版本的业务能力供给者，后者是统一失败/写盘基础设施。
 
 - 只声明 `capabilities` 与能力依赖；不声明 endpoints/pages/slots/settings/settingsHint/settingsJump。

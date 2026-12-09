@@ -56,6 +56,10 @@ rl.on('line', (line) => {
  * OS-169：造一份「本机 dsh runtime 已就绪」的临时夹具——临时 DSH_HOME 下建 openstory profile，
  * 声明 @open-design/dsh-runtime 依赖，让 probeDshStack 走 ready 分支。
  * 返回 env（全部指向夹具，绝不回退到本机 dsh/profile）；返回 null 表示夹具不可构造，调用方必须 skip。
+ *
+ * 宿主 DSH_* 一律剥掉再注入夹具值：DSH_PROFILE 若从环境漏进来（DSH 会话里默认是 desktop），
+ * 探针会去找 $DSH_HOME/profiles/<宿主 profile>，夹具建了 openstory 也照样判 no-profile。
+ * 只覆盖 DSH_HOME 是不够的——OS-169 的判据是「本机装没装 DSH、用哪个 profile 都不许改变结论」。
  */
 async function seedDshRuntimeFixture(base, fakeShim) {
   const dshHome = join(base, 'dshhome')
@@ -69,13 +73,16 @@ async function seedDshRuntimeFixture(base, fakeShim) {
   } catch {
     return null
   }
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) if (key.startsWith('DSH_')) delete env[key]
   return {
-    ...process.env,
+    ...env,
     LOCALAPPDATA: base,
     APPDATA: base,
     USERPROFILE: base,
     HOME: base,
     DSH_HOME: dshHome,
+    DSH_PROFILE: 'openstory',
     DSH_CLI: fakeShim,
     DSH_CHAT_ENDPOINT: ''
   }
