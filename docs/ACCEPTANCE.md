@@ -9,7 +9,7 @@
 
 | 标准 | 检查 | 口径 |
 |---|---|---|
-| S0 布局 | S0.1–S0.3 | 布局宪法（OS-159）：根目录白名单（零散落 `.mjs`），启动入口直跑 `src/host/{daemon,mcp}.mjs`，自持模块全部在 `src/` 六目录（host/api/protocol/kernel/modules/services）· 架构文档数字与实测一致（OS-150：ARCHITECTURE.md 生成段逐字比对 `tools/arch-stats.mjs`，改了文件结构就跑 `npm run arch:stats` 回写，人不再手填）· 分支职责（2026-12-08：`main` 不带施工面——工单/遗留台账/一次性盘点只活在 `develop`；`develop` ⊃ `main`；`docs/FEATURES.md` 必须逐个登记模块 id。清单唯一真源 `tools/branch/layout.mjs`，人读版 `npm run branch:check`；detached 检出判「跳过」） |
+| S0 布局 | S0.1–S0.3 | 布局宪法（OS-159）：根目录白名单（零散落 `.mjs`；白名单之外**被 `.gitignore` 排除且未被 git 跟踪**的条目不算，判据现问 `git check-ignore`，git 不可用时退回严格模式），启动入口直跑 `src/host/{daemon,mcp}.mjs`，自持模块全部在 `src/` 六目录（host/api/protocol/kernel/modules/services）· 架构文档数字与实测一致（OS-150：ARCHITECTURE.md 生成段逐字比对 `tools/arch-stats.mjs`，改了文件结构就跑 `npm run arch:stats` 回写，人不再手填）· 分支职责（2026-12-08：`main` 不带施工面——工单/遗留台账/一次性盘点只活在 `develop`；`develop` ⊃ `main`；`docs/FEATURES.md` 必须逐个登记模块 id。清单唯一真源 `tools/branch/layout.mjs`，人读版 `npm run branch:check`；detached 检出判「跳过」） |
 | S1 Agentic | S1.1–S1.6 | MCP 工具覆盖四模块（读+写，工具名取真实 `MCP_TOOL_NAMES`）· docs/mcp 完整工具名双向同步（OS-219：幽灵工具/漏文档工具都红；OVERVIEW 若声明工具数必须严格相等，无数字也红）· skills/ 31 包完整 · dsh-cli 运行时 · 多 CLI 派发器 · 测试不依赖本机环境（OS-169：`test/**` 本机绝对路径零容忍，允许清单为空；本机无依赖时显式 skip 并注明守卫理由） |
 | S2 可插拔 | S2.1–S2.10 | 能力路由边界（模块只经协议/能力句柄；显式兼容转供叶不得复制实现）· 前端模块隔离 · 契约驱动（endpointFor + validateResponse）· 底座边界（S2.4'：kernel 不反向依赖、host 不私接模块/前端、无 core/vendor 回潮、base.* 五项句柄齐全）· 来源防护闸常绿 · 命名真源表一致 · 豁免表无腐化 · 能力归属（S2.7：stage C、kernel 零端点/UI、workbench entry/requires/slots、端点唯一归属、能力图与独立进程 activate/贡献校验）· 数字锚一致（S2.8）· 四名一致（S2.9）· 产品谱系名与作者身份（S2.10） |
 | S3 前端一致性 | S3.1–S3.3 | 裸色值零容忍（:root 令牌单一真源）· 浮层宪法（OS-48 不挤压正文）· 组件约定类齐备 |
