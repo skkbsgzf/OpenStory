@@ -7,7 +7,7 @@
 | 依赖 | 无 |
 | 允许改动 | `src/services/skills.mjs`、`src/protocol/mcpToolSemantics.mjs`（新纯注册表）、`src/protocol/README.md`（仅补登记该新文件的一行，S2.1 要求每个协议文件逐字登记）、`src/host/mcp.mjs`（消费注册表与 category enum/说明，含 callTool 实参确认闸）、`skills/PROTOCOL.md`、`skills/README.md`、`skills/humanizer/SKILL.md`、`test/skills.test.mjs`、`test/mcp.test.mjs`、`test/mcpDaemon.test.mjs`（`deduce_present` reset:true 夹具补 confirm 等价加强＋无确认反例）、`test/pageNecessaryApi.test.mjs`（humanizer 分类等价修正）、`ARCHITECTURE.md`（仅生成段）、`docs/mcp/**`、相关门禁与数字锚 |
 | 风险 | 中——协议与注入语义 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 73dd879，测试命中 4 处） |
 
 ## 目标
 

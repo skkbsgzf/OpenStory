@@ -7,7 +7,7 @@
 | 依赖 | OS-211 |
 | 允许改动 | `src/host/mcp.mjs`、`test/mcp.test.mjs`、`test/mcpDaemon.test.mjs`、`test/moduleEndpointMatrix.test.mjs`、`docs/mcp/**`、相关门禁与数字锚 |
 | 风险 | 中高——对外工具面扩大 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 73dd879，测试命中 4 处） |
 
 ## 目标
 

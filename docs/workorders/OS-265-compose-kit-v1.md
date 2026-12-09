@@ -6,7 +6,7 @@
 | 依赖 | 无（建议在 OS-263／264 之后派，二者已交付） |
 | 允许改动范围 | `src/modules/prose/**`（新能力 `prose.compose@1`）、`src/modules/prose/module.manifest.json`、`src/protocol/capabilityImplementations.mjs`、`src/modules/chapters/{handlers.mjs,index.mjs,module.manifest.json}`（端点与 handler 归属）、`src/api/contracts/chapters.mjs`、`src/host/mcp.mjs`（仅加 `openstory_compose`）、`src/protocol/mcpToolSemantics.mjs`、`skills/build-project/SKILL.md`、`docs/mcp/*.md`（novel.md／OVERVIEW.md）、`docs/DEMO.md`、`docs/FACT-FIRST.md`；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 已交付（二轮返工后 7 项验收全通过，待作者验收） |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 5ca50ea，测试命中 7 处） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-265」、§一 决策 7／8／13、§五、§七 |
 
 ## 目标

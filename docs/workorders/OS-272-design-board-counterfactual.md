@@ -6,7 +6,7 @@
 | 依赖 | **OS-266（已交付：因果图泳道视图「浏览」模式）、OS-268（已交付，返工中：筛除留痕三档＋`characterDelta`）**；派工须等 268 提交 |
 | 允许改动范围 | `src/modules/fact/**`、`src/modules/deduce/engine/**`、`src/modules/prose/compose.mjs`（大纲格显示计划债）、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`public/views/**`；默认附带面见计划 §三 |
 | 风险 | **中高（种债是写路径）** |
-| 状态 | 已交付（2026-12-04 全量门禁绿，待作者验收） |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 8641f29，测试命中 6 处） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-272」、§一 决策 19、§三 工单表 |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）

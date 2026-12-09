@@ -7,7 +7,7 @@
 | 依赖 | OS-212、OS-213、OS-215 |
 | 允许改动 | `skills/build-project/**`、`src/services/skills.mjs`（如必须）、`src/host/mcp.mjs`（instructions/说明）、`test/skills.test.mjs`、`test/mcpDaemon.test.mjs`、`docs/mcp/**`、相关门禁与数字锚 |
 | 风险 | 中——官方操作说明书 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 646709b，测试命中 2 处） |
 
 ## 目标
 

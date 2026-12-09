@@ -6,7 +6,7 @@
 | 依赖 | OS-281（产品资产目录先干净，产品包才有位置） |
 | 允许改动范围 | `knowledge-packs/`（九个题材包）、`src/modules/knowledge-base/{knowledgeShelf,knowledgeLibraryStore,knowledgeManifest,handlers}.mjs`、`src/modules/knowledge-base/module.manifest.json`、`src/api/contracts/knowledgeBase.mjs`、`src/host/mcp.mjs`、`src/protocol/mcpToolSemantics.mjs`、`skills/knowledge-pack-router/`（新建 craft 技能）、`test/{knowledgeShelf,knowledgePackShelfGuard}.test.mjs`、`tools/verify/verify-dushi-nvpin-acceptance.mjs`（新建手工验收）、相关计数与文档 |
 | 风险 | 中（新增一个写端点与一个 MCP 工具；走既有 preview→register 唯一写路径，不新增落盘通道） |
-| 状态 | 已交付（全量 1371 例／0 挂；验收 33/0/0；都市女频真模型验收 `ok: true`） |
+| 状态 | 已验收（全量 1371 例／0 挂；验收 33/0/0；都市女频真模型验收 `ok: true`）；2026-12-09 作者追认 |
 | 出处 | 作者：「知识包部分，框架全面铺开，内容全盘注入，不留空。要求是各个类别的常用套路和基础知识，经典桥段各自准备 1k 字，每个模块动态加载，agent 创作通路顺畅。」 |
 
 ## 这一单解决什么

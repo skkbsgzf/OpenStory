@@ -7,7 +7,7 @@
 | 依赖 | OS-225 |
 | 允许改动 | `src/modules/knowledge-base/**`、`knowledge-packs/**`、`src/protocol/courtyard.mjs`（如必须）、`src/api/contracts/knowledgeBase.mjs`、`test/knowledge*.test.mjs`、`docs/protocol/**`、相关数字锚 |
 | 风险 | 高——系统级资产与磁盘契约 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 c458a85） |
 
 ## 目标
 

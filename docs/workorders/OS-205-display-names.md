@@ -7,7 +7,7 @@
 | 依赖 | OS-204 |
 | 允许改动 | `public/views/registry.mjs`、`public/views/referencePageViews.mjs`、`public/views/settingsViews.mjs`、`public/app.js`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md` |
 | 风险 | 中高——动命名单一真源表，以及三条拿它当对照真源的门禁；**口径等价、强度不降** |
-| 状态 | 已交付（2026-11-26，待作者验收） |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 b97c690，测试命中 3 处） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

@@ -7,7 +7,7 @@
 | 依赖 | 无 |
 | 允许改动 | `public/wiki/**`、`public/views/**`、`public/reference.mjs`、`public/referenceStore.mjs`、`public/graph.mjs`、`public/md.mjs`、`public/app.js`（只减不增）、`test/reference*.test.mjs`、`test/wiki*.test.mjs`、相关文档与数字锚 |
 | 风险 | 中高——前端共享层 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：落地物已核，测试命中 2 处） |
 
 ## 目标
 

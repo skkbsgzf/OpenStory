@@ -7,7 +7,7 @@
 | 依赖 | OS-201（治理台卡片流）、OS-200（`/api/plugins.moduleGraph`） |
 | 允许改动 | `public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`design-system/tokens.css` |
 | 风险 | 中——纯前端；布局由数据算，不写死坐标 |
-| 状态 | 已交付（2026-11-26，经 OS-202a 返工后通过，待作者验收） |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：验收记录 OS-202-acceptance.md） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

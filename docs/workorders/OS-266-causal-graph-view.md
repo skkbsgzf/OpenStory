@@ -6,7 +6,7 @@
 | 依赖 | **OS-275（已交付）、OS-263（已交付）**；OS-277 只影响「水浒出图有边」这条验收（可用 263 夹具开发） |
 | 允许改动范围 | `public/views/**`（新渲染件＋`storySourceViews.mjs`/`storySourceController.mjs`）、`public/index.html`、`public/app.js`（只减不增）、`public/views/registry.mjs`（如需）、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`src/host/mcp.mjs`（仅加 `openstory_fact_graph`）、`src/protocol/mcpToolSemantics.mjs`、`src/modules/deduce/{deduceEngine.mjs,deduceCapability.mjs}`（**隐藏缺口 1：扩只读 `deduce.factGraphState`**）、`skills/build-project/SKILL.md`、`docs/mcp/**`、`docs/DEMO.md`、`test/helpers/pageMatrix.mjs`、`tools/plugin-test/ui.mjs`；默认附带面见计划 §三 |
 | 风险 | 中高（新视图 + 手连边写路径） |
-| 状态 | 已交付（前后端两轮复核放行，2026-12-03 验收记录 6 项全通过；页面矩阵 38/38） |
+| 状态 | 已验收（前后端两轮复核放行，2026-12-03 验收记录 6 项全通过；页面矩阵 38/38）；2026-12-09 作者追认 |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-266」、§二 隐藏缺口 1；§一 决策 20／21 |
 
 ## 三件必须知道的事（监督线核实，不要再改）

@@ -7,7 +7,7 @@
 | 依赖 | OS-227、OS-228 |
 | 允许改动 | `src/modules/knowledge-base/**`、`src/modules/knowledge/**`、`src/modules/knowledge-runtime/**`、`src/host/mcp.mjs`、`src/host/moduleHooks.mjs`、`src/services/systemPrompt.mjs`、`src/api/contracts/**`、`test/mcpDaemon.test.mjs`、`test/knowledge*.test.mjs`、`docs/mcp/**`、相关数字锚 |
 | 风险 | 高——三消费通道同源 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 c458a85，测试命中 2 处） |
 
 ## 目标
 

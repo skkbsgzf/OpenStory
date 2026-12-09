@@ -7,7 +7,7 @@
 | 依赖 | OS-226 |
 | 允许改动 | `src/modules/knowledge-runtime/**`、`src/protocol/capabilityImplementations.mjs`、`tools/knowledge-runtime/**`、`test/hypergraph*.test.mjs`、`test/knowledge*.test.mjs`、`docs/protocol/**`、相关数字锚 |
 | 风险 | 高——Python 伴生进程与索引安全 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 c458a85） |
 
 ## 目标
 

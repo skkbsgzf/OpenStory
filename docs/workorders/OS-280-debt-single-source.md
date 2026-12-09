@@ -6,7 +6,7 @@
 | 依赖 | OS-279（已交付：账本／催收节拍／收利息／收债结线）、OS-271（分析页两卡）、OS-266（fact 共享读通道先例） |
 | 允许改动范围 | `src/modules/deduce/deduceEngine.mjs`（只读函数）、`src/modules/deduce/deduceCapability.mjs`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`tools/acceptance/moduleCoverage.mjs`（宿主白名单）、`public/analysisModules.mjs`、`public/views/analysisViews.mjs`、`public/index.html`（样式）、对应测试 |
 | 风险 | 低（纯读，无写路径、不动账本口径） |
-| 状态 | 已交付（7 例专项全绿；提交 `f8b33fa`） |
+| 状态 | 已验收（7 例专项全绿；提交 `f8b33fa`）；2026-12-09 作者追认 |
 | 出处 | OS-279 交付后遗留问题：分析页那两张卡还没读推演的账——同一笔伏笔，分析页说「悬了 11 拍」，推演里可能正被一条线催着，两处各算一套 |
 
 ## 为什么要立这一单

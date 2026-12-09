@@ -7,7 +7,7 @@
 | 依赖 | OS-217 |
 | 允许改动 | `samples/水浒传/**`、`docs/DEMO.md`、`README.md`、`tools/samples/**`、`tools/verify/**`、`test/sampleConfig.test.mjs`、`test/**`、`docs/mcp/**`、`ARCHITECTURE.md`、`docs/number-anchors.json` |
 | 风险 | 高——替换公开样例 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 9b1e5e8，测试命中 1 处） |
 
 ## 目标
 

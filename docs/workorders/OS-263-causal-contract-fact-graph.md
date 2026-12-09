@@ -6,7 +6,7 @@
 | 依赖 | 无（建议在 OS-275 之后派） |
 | 允许改动范围 | `src/modules/fact/**`、`src/modules/deduce/engine/{factGraph.mjs,settle.mjs,fronts.mjs,turn.mjs,sessionState.mjs,sceneContext.mjs,patchChannel.mjs,index.mjs}`、`src/modules/deduce/{index.mjs,deduceCapability.mjs,deduceEngine.mjs,deduceSession.mjs,module.manifest.json}`、`src/modules/roleplay/handlers.mjs`（仅采纳落库处与推演回合／结算两处处理器）、`src/api/contracts/fact.mjs`（**仅** `deduceSettle` 请求体加可选 `frontId`）、`src/protocol/capabilityImplementations.mjs`、`test/fixtures/**`、`docs/FACT-FIRST.md`；默认附带面见计划 §三 |
 | 风险 | 高（fact 写路径、推演结算路径） |
-| 状态 | 已交付，待作者验收（2026-12-02，两轮返工后） |
+| 状态 | 已验收（2026-12-02 两轮返工后；2026-12-09 作者追认） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-263」、§一 决策 3／6／19／22、§五、§七 |
 
 ## 目标

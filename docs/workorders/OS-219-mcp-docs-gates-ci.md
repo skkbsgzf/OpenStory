@@ -7,7 +7,7 @@
 | 依赖 | OS-218 |
 | 允许改动 | `tools/acceptance/**`、`tools/verify/**`、`test/mcp*.test.mjs`、`test/skills.test.mjs`、`.github/workflows/ci.yml`、`docs/mcp/**`、`README.md`、`AGENTS.md`、`docs/ACCEPTANCE.md`、`docs/PUBLISHING.md`、`ARCHITECTURE.md`、`docs/number-anchors.json` |
 | 风险 | 中——门禁与文档一致性 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 9b1e5e8，测试命中 1 处） |
 
 ## 目标
 

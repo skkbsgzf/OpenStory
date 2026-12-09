@@ -7,7 +7,7 @@
 | 依赖 | OS-213、OS-214 |
 | 允许改动 | `src/host/mcp.mjs`、`src/protocol/mcpToolSemantics.mjs`（OS-215 新工具必须同步登记的单一注册表）、`test/mcp.test.mjs`、`test/mcpDaemon.test.mjs`、`test/os215*.test.mjs`（新增）、`docs/mcp/**`、相关门禁与数字锚 |
 | 风险 | 中高——工具面与写安全 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 0784628，测试命中 1 处） |
 
 ## 目标
 

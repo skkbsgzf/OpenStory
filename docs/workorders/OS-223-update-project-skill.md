@@ -7,7 +7,7 @@
 | 依赖 | OS-222 |
 | 允许改动 | `skills/update-project/**`、`src/services/skills.mjs`（如必须）、`src/host/mcp.mjs`（instructions/说明）、`test/skills.test.mjs`、`test/mcpDaemon.test.mjs`、`docs/mcp/**`、相关门禁与数字锚 |
 | 风险 | 高——升级操作说明书 |
-| 状态 | 已完成（监督线直做；2026-11-27） |
+| 状态 | 已验收（监督线直做；2026-11-27）；2026-12-09 作者追认 |
 
 ## 目标
 

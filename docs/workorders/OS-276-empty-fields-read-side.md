@@ -6,7 +6,7 @@
 | 依赖 | OS-263（已交付） |
 | 允许改动范围 | `src/modules/fact/fact/{factPack.mjs,domain/schema.js,domain/vocabulary.js,domain/validity.js,domain/index.mjs}`、`src/modules/deduce/engine/{sceneContext.mjs,factGraph.mjs}`、`test/fixtures/**`；默认附带面见计划 §三 |
 | 风险 | 中（fact 读侧） |
-| 状态 | 已交付，待作者验收 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 8d6a02a，测试命中 1 处） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-276」、§一 决策 19 |
 
 ## 立项前的事实核对（监督线 2026-12-03，必须读——它推翻了原假设）

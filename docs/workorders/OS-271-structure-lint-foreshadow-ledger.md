@@ -6,7 +6,7 @@
 | 依赖 | OS-263（已交付）、OS-266 端点（已交付：`GET /api/fact/graph`）；267 仅「标记了结」按钮的动机，不等它 |
 | 允许改动范围 | `src/modules/deduce/engine/**`（lint 纯函数）、`src/modules/analysis/**`、`public/analysisModules.mjs`、`public/views/**`、**`src/api/contracts/fact.mjs`＋`src/api/handlers/fact.mjs`（监督线补批：总计划漏列——「标记了结」按钮需要写端点，实测两个文件里都没有任何 hypothesis 收束端点，`resolveHypothesisEntry` 目前只被推演 settle 内部调用）**、`tools/acceptance/moduleCoverage.mjs`（新端点登记）；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 已交付（8 项验收点全落地；详见文末「验收结论」） |
+| 状态 | 已验收（8 项验收点全落地；详见文末「验收结论」）；2026-12-09 作者追认 |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-271」、§三 工单表 |
 
 ## 三件必须知道的事（监督线核实，不要重复勘探）

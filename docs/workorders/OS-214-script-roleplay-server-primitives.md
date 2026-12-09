@@ -7,7 +7,7 @@
 | 依赖 | OS-211 |
 | 允许改动 | `src/modules/script/**`、`src/modules/roleplay/**`、`src/modules/deduce/**`、`src/modules/fact/**`、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`test/**`、相关文档与数字锚 |
 | 风险 | 高——跨工作面服务端能力 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 edfa2f4，测试命中 6 处） |
 
 ## 目标
 

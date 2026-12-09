@@ -7,7 +7,7 @@
 | 依赖 | OS-226 |
 | 允许改动 | `src/modules/knowledge-base/**`、`public/views/knowledgeBaseViews.mjs`、`public/views/registry.mjs`、`public/app.js`（只减不增）、`src/api/contracts/knowledgeBase.mjs`、`test/knowledge*.test.mjs`、`test/helpers/pageMatrix.mjs`、`test/helpers/tempDaemon.mjs`、相关文档与数字锚 |
 | 风险 | 高——新 workbench 与系统级状态 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 c458a85） |
 
 ## 目标
 

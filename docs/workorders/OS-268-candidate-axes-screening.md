@@ -6,7 +6,7 @@
 | 依赖 | OS-263（已交付）、OS-276（已交付）；**不依赖 267／277** |
 | 允许改动范围 | `src/modules/deduce/**`（engine＋deduceEngine＋deduceCapability＋module.manifest.json）、`src/api/contracts/fact.mjs`、`src/api/handlers/fact.mjs`、`public/views/deduceViews.mjs`、`test/fixtures/**`；默认附带面见计划 §三 |
 | 风险 | 高（推演核心） |
-| 状态 | 已交付（2026-12-04 两轮复核＋返工，专项 13/13，待作者验收） |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 8b376d5，测试命中 4 处） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-268」、§一 决策 2／18、§五 |
 
 ## 立项前的事实核对（监督线 2026-12-03）

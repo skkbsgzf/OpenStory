@@ -7,7 +7,7 @@
 | 依赖 | 无 |
 | 允许改动 | `src/protocol/libraryUpgrade.mjs`、`src/protocol/capabilityMigration.mjs`、`src/host/libraryMigrations.mjs`、`src/host/moduleRuntime.mjs`、新升级计划模块、`test/libraryUpgrade.test.mjs`、`test/capabilityMigration*.test.mjs`、相关文档与数字锚 |
 | 风险 | 高——升级前预览必须零写入 |
-| 状态 | 已完成（监督线直做；2026-11-27） |
+| 状态 | 已验收（监督线直做；2026-11-27）；2026-12-09 作者追认 |
 
 ## 目标
 

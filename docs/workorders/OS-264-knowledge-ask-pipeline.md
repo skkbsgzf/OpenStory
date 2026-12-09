@@ -6,7 +6,7 @@
 | 依赖 | 无 |
 | 允许改动范围 | `src/modules/knowledge-base/**`（含 manifest 的 `endpoints` 加 `knowledgeAsk`）、`src/api/contracts/knowledgeBase.mjs`、`src/host/hostTools.mjs`（**仅**加一个 `runText` 成员）、`src/host/mcp.mjs`（**仅**加 `openstory_ask` 一个工具）、`public/views/knowledgeBaseViews.mjs`、`public/views/knowledgeBaseController.mjs`、`public/index.html`（仅知识库面板「问」模式的样式，令牌）、`docs/mcp/knowledge.md`、`docs/mcp/OVERVIEW.md`、`docs/DEMO.md`、`tools/acceptance/acceptance.mjs`（仅 S1.1 覆盖面名单）、`tools/verify/knowledge-shuihu-demo.mjs`（仅演示查询清单）；默认附带面见计划 §三 |
 | 风险 | 中 |
-| 状态 | 已交付（2026-12-03 两轮复核后 7 项全通过，待作者验收） |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 df4aaeb，测试命中 4 处） |
 | 计划出处 | [`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md) §四「OS-264」、§一 决策 10／12、§五、§七 |
 
 ## 目标

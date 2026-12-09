@@ -7,7 +7,7 @@
 | 依赖 | 无 |
 | 允许改动 | `src/modules/chapters/**`、`src/modules/worldbook/**`、`src/modules/prose/**`、`src/modules/fact/**`、`src/services/syncCheck.mjs`、`src/api/contracts/**`、`src/api/handlers/**`、`src/host/mcp.mjs`（仅世界书写工具调用方）、`public/app.js`（仅世界书写入调用方，净行数不增）、`public/views/workbenchViews.mjs`（仅新增世界书/正文写入路由选择的纯函数，监督线 2026-11-27 批准）、`test/**`、`tools/acceptance/**`、对应文档与数字锚 |
 | 风险 | 高——写安全与数据契约 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 417a902，测试命中 6 处） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

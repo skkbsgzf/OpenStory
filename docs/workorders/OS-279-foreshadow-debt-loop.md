@@ -6,7 +6,7 @@
 | 依赖 | OS-271（已交付：结构 lint＋伏笔负债表两卡）、OS-263（唯一收束函数）、OS-268（候选五轴／种收对账）、P-M4（fronts·clocks） |
 | 允许改动范围 | `src/modules/deduce/engine/**`（`fronts.mjs`／`turn.mjs`／`candidates.mjs`／`index.mjs`）、`src/modules/deduce/deduceEngine.mjs`（呈现响应带负债、结算结线）、`public/views/deduceViews.mjs`（世界底账一行读数）、对应测试 |
 | 风险 | 中 |
-| 状态 | 已交付（四验收点全落地；见文末「验收结论」） |
+| 状态 | 已验收（四验收点全落地；见文末「验收结论」）；2026-12-09 作者追认 |
 | 出处 | 检测 agent 观察：推演引擎接了压力侧（fronts/时钟/候选五轴/张力曲线/剧情宽线/enrich/settle），**没接回收侧**——伏笔负债表只长在「分析」页，推演里只有压力没有收债 |
 
 ## 为什么要立这一单

@@ -7,7 +7,7 @@
 | 依赖 | OS-230 |
 | 允许改动 | `test/helpers/pageMatrix.mjs`、`test/helpers/tempDaemon.mjs`、`test/knowledge*.test.mjs`、`test/mcpDaemon.test.mjs`、`tools/verify/**`、`.github/workflows/ci.yml`、`tools/acceptance/**`、`docs/ACCEPTANCE.md`、`docs/PUBLISHING.md`、`docs/mcp/**`、`AGENTS.md`、`README.md`、`ARCHITECTURE.md`、`docs/number-anchors.json` |
 | 风险 | 高——全链路总验收 |
-| 状态 | 待施工 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 c458a85） |
 
 ## 目标
 

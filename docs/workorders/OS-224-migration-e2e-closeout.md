@@ -7,7 +7,7 @@
 | 依赖 | OS-223 |
 | 允许改动 | `test/libraryUpgrade*.test.mjs`、`test/capabilityMigration*.test.mjs`、`test/mcpDaemon.test.mjs`、`tools/verify/**`、`.github/workflows/ci.yml`、`docs/ACCEPTANCE.md`、`docs/PUBLISHING.md`、`docs/mcp/**`、`AGENTS.md`、`ARCHITECTURE.md`、`docs/number-anchors.json` |
 | 风险 | 高——迁移安全证据 |
-| 状态 | 已完成（监督线直做；2026-11-27） |
+| 状态 | 已验收（监督线直做；2026-11-27）；2026-12-09 作者追认 |
 
 ## 目标
 

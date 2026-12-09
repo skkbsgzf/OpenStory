@@ -6,7 +6,7 @@
 | 依赖 | OS-247（已验收：剧本并入 `chapters/`，剧本按内容识别） |
 | 允许改动范围 | `src/protocol/formRouting.mjs`（新）、`src/protocol/README.md`（登记新文件）、`src/api/handlers/plugins.mjs`、`src/api/contracts/plugins.mjs`、`src/services/genres.mjs`（只加载体核验警告）、`public/views/registry.mjs`、`public/views/workbenchRail.mjs`、`public/app.js`（只减不增）、`test/formRouting.test.mjs`（新）、`test/tabRegistry.test.mjs`、`test/genres.test.mjs` |
 | 风险 | 中（页签可见性 + 库内目录事实；错裁＝作者看不到工作面） |
-| 状态 | 已交付（2026-12-08），待作者验收 |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：提交 63039e5，测试命中 3 处） |
 | 出处 | [`BOARD.md`](BOARD.md) §「OS-245～250 三形态合一」表格第 4 行：「投影按 carrier+genre 决定显示哪些 page」；同一段现状核实：「真正的缺口是形态无数据承载……`genres.requiredCarriers` 无人消费」 |
 
 ## 动工前的事实核对（监督线 2026-12-08，已核对代码）

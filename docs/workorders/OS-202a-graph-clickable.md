@@ -6,7 +6,7 @@
 | 依赖 | OS-202（`d0dbd56`） |
 | 允许改动 | `public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md` |
 | 风险 | 中——只改 SVG 节点的可点性与一处委托；不新增端点、不动后端 |
-| 状态 | 已交付（2026-11-26，待作者验收） |
+| 状态 | 已验收（2026-12-09 作者裁定追认；证据：验收记录 OS-202-acceptance.md（含本单返工）） |
 
 通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 

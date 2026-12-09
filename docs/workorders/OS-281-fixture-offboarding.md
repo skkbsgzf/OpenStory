@@ -6,7 +6,7 @@
 | 依赖 | 无（独立清账单） |
 | 允许改动范围 | `knowledge-packs/`（摘牌迁出／删除）、`test/fixtures/knowledge-packs/`（新址与 README）、`tools/productAssets.mjs`（新建落位守卫）、`src/modules/knowledge-base/{knowledgeManifest,knowledgeLibraryStore}.mjs`、`public/views/knowledgeBaseViews.mjs`、`public/index.html`（徽标样式）、`tools/knowledge-runtime/build-seed-packs.mjs`、`tools/samples/build-shuihu-{kb,gold}.mjs`、`tools/verify/*`、`test/helpers/{tempDaemon,pageMatrix}.mjs`、`test/knowledgeAndWorldbookEndpoints.test.mjs`、`test/knowledgePackShelfGuard.test.mjs`（新建）、`tools/acceptance/cleanGates.mjs`、相关文档 |
 | 风险 | 中（动产品目录布局 ＋ 一处删包连带 8 处引用；无运行时消费，风险集中在测试与演示链） |
-| 状态 | 已交付（守卫 6/6、知识库相关批 42/42、页面单页 1/1、S5 清洁门禁 727 文件全绿、全量 1362/0/3） |
+| 状态 | 已验收（守卫 6/6、知识库相关批 42/42、页面单页 1/1、S5 清洁门禁 727 文件全绿、全量 1362/0/3）；2026-12-09 作者追认 |
 | 出处 | 作者「检测 agent 发现了一些尾巴」：早期准备测试夹具时，一部分代码混进了核心业务库 |
 
 ## 判据（三条件同时成立才算污染）
