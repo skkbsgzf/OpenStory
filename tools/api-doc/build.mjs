@@ -210,10 +210,13 @@ const json = `${JSON.stringify(doc, null, 2)}\n`
 
 const stripAt = (s) => s.replace(/"at": "[^"]*"/u, '"at": ""')
 const stripMdAt = (s) => s.replace(/^- 生成时间：.*$/mu, '- 生成时间：')
+// 换行归一：Windows 按 autocrlf 检出时文件是 CRLF，而生成物按 LF 产出；
+// 不归一会让「新克隆 + 本机跑 --check」误判为漂移（与 arch-map 的同一教训）。
+const norm = (s) => s.replace(/\r\n?/gu, '\n')
 
 if (process.argv.includes('--check')) {
-  const okJson = existsSync(OUT_JSON) && stripAt(read(OUT_JSON)) === stripAt(json)
-  const okMd = existsSync(OUT_MD) && stripMdAt(read(OUT_MD)) === stripMdAt(md)
+  const okJson = existsSync(OUT_JSON) && stripAt(norm(read(OUT_JSON))) === stripAt(norm(json))
+  const okMd = existsSync(OUT_MD) && stripMdAt(norm(read(OUT_MD))) === stripMdAt(norm(md))
   if (okJson && okMd) {
     console.log(`✓ 接口文档与契约一致（${stats.endpoints} 端点 / ${stats.modules} 模块）`)
     process.exit(0)
