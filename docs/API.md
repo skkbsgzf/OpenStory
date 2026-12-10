@@ -5,9 +5,10 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-10T07:18:14.790Z
+- 生成时间：2026-12-10T08:43:49.430Z
 - 规模：21 个模块（11 工作台 / 8 内核件 / 2 宿主组合面）· 152 个契约端点（模块独占 63 ＋ 宿主 89）
 - 测试覆盖：141/152 个端点的路径在 `test/**` 里被真实调用（11 个未见调用，见文末「未覆盖端点」）
+- 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
 
 ## 怎么用这份文档
 
@@ -48,11 +49,11 @@ _本模块没有独占端点。_
 - 设置：产物与版本是只读的版本中心：字数按小说软件口径（标点算、空白不算），恢复版本会先自动备份当前内容。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `artifactsFile` | GET | `/api/artifacts/file` | — |
-| `artifactsGet` | GET | `/api/artifacts` | ✓ |
-| `artifactsRecent` | GET | `/api/artifacts/recent` | — |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `artifactsFile` | GET | `/api/artifacts/file` | — | HTTP 400 `INVALID_ENTRY` |
+| `artifactsGet` | GET | `/api/artifacts` | ✓ | HTTP 200 |
+| `artifactsRecent` | GET | `/api/artifacts/recent` | — | HTTP 200 |
 
 ## 工作台：故事（`chapters`）
 
@@ -65,18 +66,18 @@ _本模块没有独占端点。_
 - 设置：章节在「正文」页签里写，落盘与版本历史走同一条写协议；停用只收起工作面，不改动已有稿件。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `chapterDelete` | DELETE | `/api/chapter` | ✓ |
-| `chapterGet` | GET | `/api/chapter` | ✓ |
-| `chapterPut` | PUT | `/api/chapter` | ✓ |
-| `chaptersCreate` | POST | `/api/chapters` | ✓ |
-| `chaptersGet` | GET | `/api/chapters` | ✓ |
-| `chaptersRename` | POST | `/api/chapters/rename` | ✓ |
-| `composeGet` | GET | `/api/compose` | ✓ |
-| `draftGet` | GET | `/api/draft` | ✓ |
-| `scriptFromFact` | POST | `/api/script/from-fact` | ✓ |
-| `scriptToFact` | POST | `/api/script/to-fact` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `chapterDelete` | DELETE | `/api/chapter` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `chapterGet` | GET | `/api/chapter` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `chapterPut` | PUT | `/api/chapter` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `chaptersCreate` | POST | `/api/chapters` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `chaptersGet` | GET | `/api/chapters` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `chaptersRename` | POST | `/api/chapters/rename` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `composeGet` | GET | `/api/compose` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `draftGet` | GET | `/api/draft` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `scriptFromFact` | POST | `/api/script/from-fact` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `scriptToFact` | POST | `/api/script/to-fact` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 工作台：导入导出（`exchange`）
 
@@ -89,10 +90,10 @@ _本模块没有独占端点。_
 - 设置：导入导出没有可调参数：入口在顶栏库面板的「导入 / 导出」，格式固定 pedia/v1 与 JSONL；字段映射按 ADR 0001 附录 A，不在此处另配。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `exchangeExport` | POST | `/api/exchange/export` | ✓ |
-| `exchangeImport` | POST | `/api/exchange/import` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `exchangeExport` | POST | `/api/exchange/export` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `exchangeImport` | POST | `/api/exchange/import` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 工作台：习惯（`habits`）
 
@@ -105,10 +106,10 @@ _本模块没有独占端点。_
 - 设置：习惯在库的「习惯」页签里直接编辑（真源是库内 习惯/habits.json）；Agent 成文与右栏分析都读同一份，这里不放第二份输入框。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `habitsGet` | GET | `/api/habits` | ✓ |
-| `habitsPut` | PUT | `/api/habits` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `habitsGet` | GET | `/api/habits` | ✓ | HTTP 200 |
+| `habitsPut` | PUT | `/api/habits` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 工作台：生图与识图（`imagegen`）
 
@@ -121,10 +122,10 @@ _本模块没有独占端点。_
 - 设置：端点、模型、key 与开关都在「设置 · 引擎与存储 · 对话模型与运行时」的生图区里配（真源是本机 agent-config.json）；配好并测试可达后，推演里就能直接生成场景图。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `deduceImage` | POST | `/api/deduce/image` | ✓ |
-| `visionDescribe` | POST | `/api/vision/describe` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `deduceImage` | POST | `/api/deduce/image` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `visionDescribe` | POST | `/api/vision/describe` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 工作台：知识库（`knowledge`）
 
@@ -137,12 +138,12 @@ _本模块没有独占端点。_
 - 设置：服务地址、API Key、Space ID 与分库映射都在「设置 · 引擎与存储 · 知识库」里配（真源是本机 kb-config.json，密钥只回掩码）。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `kbConfigGet` | GET | `/api/kb/config` | ✓ |
-| `kbConfigPut` | PUT | `/api/kb/config` | ✓ |
-| `kbStatusGet` | GET | `/api/kb/status` | ✓ |
-| `kbTest` | POST | `/api/kb/test` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `kbConfigGet` | GET | `/api/kb/config` | ✓ | HTTP 200 |
+| `kbConfigPut` | PUT | `/api/kb/config` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `kbStatusGet` | GET | `/api/kb/status` | ✓ | HTTP 200 |
+| `kbTest` | POST | `/api/kb/test` | ✓ | HTTP 200 |
 
 ## 工作台：知识库（`knowledge-base`）
 
@@ -156,22 +157,22 @@ _本模块没有独占端点。_
 - 设置：服务地址与凭据仍在「设置 · 引擎与存储 · 知识库连接」；这里管理跨项目知识库资产。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `knowledgeAsk` | POST | `/api/knowledge/ask` | ✓ |
-| `knowledgeDocumentGet` | GET | `/api/knowledge/document` | ✓ |
-| `knowledgeDocumentsGet` | GET | `/api/knowledge/documents` | ✓ |
-| `knowledgeGraphGet` | GET | `/api/knowledge/graph` | ✓ |
-| `knowledgeIndexStatusGet` | GET | `/api/knowledge/index/status` | ✓ |
-| `knowledgeIndexSync` | POST | `/api/knowledge/index/sync` | ✓ |
-| `knowledgeLibrariesGet` | GET | `/api/knowledge/libraries` | ✓ |
-| `knowledgeLibraryCreate` | POST | `/api/knowledge/library/create` | ✓ |
-| `knowledgeLibraryCustomizationPut` | PUT | `/api/knowledge/library/customization` | ✓ |
-| `knowledgeLibraryPreview` | POST | `/api/knowledge/library/preview` | ✓ |
-| `knowledgeLibraryRegister` | POST | `/api/knowledge/library/register` | ✓ |
-| `knowledgeLibraryStatePut` | PUT | `/api/knowledge/library/state` | ✓ |
-| `knowledgePackInstall` | POST | `/api/knowledge/pack/install` | ✓ |
-| `knowledgeSearch` | POST | `/api/knowledge/search` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `knowledgeAsk` | POST | `/api/knowledge/ask` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeDocumentGet` | GET | `/api/knowledge/document` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeDocumentsGet` | GET | `/api/knowledge/documents` | ✓ | HTTP 200 |
+| `knowledgeGraphGet` | GET | `/api/knowledge/graph` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeIndexStatusGet` | GET | `/api/knowledge/index/status` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeIndexSync` | POST | `/api/knowledge/index/sync` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeLibrariesGet` | GET | `/api/knowledge/libraries` | ✓ | HTTP 200 |
+| `knowledgeLibraryCreate` | POST | `/api/knowledge/library/create` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeLibraryCustomizationPut` | PUT | `/api/knowledge/library/customization` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeLibraryPreview` | POST | `/api/knowledge/library/preview` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeLibraryRegister` | POST | `/api/knowledge/library/register` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeLibraryStatePut` | PUT | `/api/knowledge/library/state` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgePackInstall` | POST | `/api/knowledge/pack/install` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgeSearch` | POST | `/api/knowledge/search` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 工作台：扮演（`roleplay`）
 
@@ -184,26 +185,26 @@ _本模块没有独占端点。_
 - 设置：会话状态落库内「扮演/」，模型与运行时在「设置 · 引擎与存储」里配；停用保留全部会话与素材。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `deduceArchive` | POST | `/api/deduce/archive` | ✓ |
-| `deduceAssetFile` | GET | `/api/deduce/asset` | ✓ |
-| `deduceAssetPut` | PUT | `/api/deduce/asset` | ✓ |
-| `deduceAssets` | GET | `/api/deduce/assets` | ✓ |
-| `deduceBranch` | POST | `/api/deduce/branch` | ✓ |
-| `deduceExport` | POST | `/api/deduce/export` | ✓ |
-| `deduceOpeningGet` | GET | `/api/deduce/opening` | ✓ |
-| `deducePendingSettle` | POST | `/api/deduce/pending` | ✓ |
-| `deducePresent` | POST | `/api/deduce/present` | ✓ |
-| `deducePromote` | POST | `/api/deduce/promote` | ✓ |
-| `deduceSessionGet` | GET | `/api/deduce/session` | ✓ |
-| `deduceSessionManage` | POST | `/api/deduce/session/manage` | ✓ |
-| `deduceSessionPut` | PUT | `/api/deduce/session` | ✓ |
-| `deduceSessionsGet` | GET | `/api/deduce/sessions` | ✓ |
-| `deduceSettle` | POST | `/api/deduce/settle` | ✓ |
-| `deduceTurn` | POST | `/api/deduce/turn` | ✓ |
-| `roleplayOpeningGet` | POST | `/api/roleplay/opening` | ✓ |
-| `roleplayTurn` | POST | `/api/roleplay/turn` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `deduceArchive` | POST | `/api/deduce/archive` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceAssetFile` | GET | `/api/deduce/asset` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceAssetPut` | PUT | `/api/deduce/asset` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceAssets` | GET | `/api/deduce/assets` | ✓ | HTTP 200 |
+| `deduceBranch` | POST | `/api/deduce/branch` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceExport` | POST | `/api/deduce/export` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceOpeningGet` | GET | `/api/deduce/opening` | ✓ | HTTP 200 |
+| `deducePendingSettle` | POST | `/api/deduce/pending` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deducePresent` | POST | `/api/deduce/present` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deducePromote` | POST | `/api/deduce/promote` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceSessionGet` | GET | `/api/deduce/session` | ✓ | HTTP 200 |
+| `deduceSessionManage` | POST | `/api/deduce/session/manage` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceSessionPut` | PUT | `/api/deduce/session` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceSessionsGet` | GET | `/api/deduce/sessions` | ✓ | HTTP 200 |
+| `deduceSettle` | POST | `/api/deduce/settle` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `deduceTurn` | POST | `/api/deduce/turn` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `roleplayOpeningGet` | POST | `/api/roleplay/opening` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `roleplayTurn` | POST | `/api/roleplay/turn` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 工作台：故事源（`storysource`）
 
@@ -229,16 +230,16 @@ _本模块没有独占端点。_
 - 设置：条目写在「世界书/」，旧库目录已在开库时一次性升级；停用只收起工作面，不删除条目。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
-| 端点 | 方法 | 路径 | 测试覆盖 |
-|---|---|---|---|
-| `referenceAbsorb` | POST | `/api/reference/absorb` | ✓ |
-| `referenceAssetGet` | GET | `/api/reference/asset` | ✓ |
-| `referenceFromFact` | POST | `/api/reference/from-fact` | ✓ |
-| `referenceGet` | GET | `/api/reference` | ✓ |
-| `referenceGraphGet` | GET | `/api/reference/graph` | ✓ |
-| `referenceImageGenerate` | POST | `/api/reference/image` | ✓ |
-| `referenceNoteGet` | GET | `/api/reference/note` | ✓ |
-| `referenceNotePut` | PUT | `/api/reference/note` | ✓ |
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `referenceAbsorb` | POST | `/api/reference/absorb` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `referenceAssetGet` | GET | `/api/reference/asset` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `referenceFromFact` | POST | `/api/reference/from-fact` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `referenceGet` | GET | `/api/reference` | ✓ | HTTP 200 |
+| `referenceGraphGet` | GET | `/api/reference/graph` | ✓ | HTTP 200 |
+| `referenceImageGenerate` | POST | `/api/reference/image` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `referenceNoteGet` | GET | `/api/reference/note` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `referenceNotePut` | PUT | `/api/reference/note` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 内核件：Agent 运行时（`agent-runtime`）
 
@@ -355,7 +356,7 @@ _本模块没有独占端点。_
 
 ### `agentCardAdopt`
 
-`POST /api/agent/cards/adopt` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/agent/cards/adopt` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -372,7 +373,7 @@ _本模块没有独占端点。_
 
 ### `agentCardCreate`
 
-`POST /api/agent/cards` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/agent/cards` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -388,7 +389,7 @@ _本模块没有独占端点。_
 
 ### `agentCardReject`
 
-`POST /api/agent/cards/reject` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/agent/cards/reject` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -402,7 +403,7 @@ _本模块没有独占端点。_
 
 ### `agentChat`
 
-`POST /api/agent/chat` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/agent/chat` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -418,7 +419,7 @@ _本模块没有独占端点。_
 
 ### `agentConfigGet`
 
-`GET /api/agent/config` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/agent/config` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -432,7 +433,7 @@ _本模块没有独占端点。_
 
 ### `agentConfigPut`
 
-`PUT /api/agent/config` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/agent/config` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -456,7 +457,7 @@ _本模块没有独占端点。_
 
 ### `agentDshModelsGet`
 
-`GET /api/agent/dsh/models` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/agent/dsh/models` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -466,7 +467,7 @@ _本模块没有独占端点。_
 
 ### `agentPicksGet`
 
-`GET /api/agent-picks` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/agent-picks` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -479,7 +480,7 @@ _本模块没有独占端点。_
 
 ### `agentPicksPut`
 
-`PUT /api/agent-picks` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/agent-picks` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -494,7 +495,7 @@ _本模块没有独占端点。_
 
 ### `agentRuntimePut`
 
-`PUT /api/agent/runtime` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/agent/runtime` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -506,7 +507,7 @@ _本模块没有独占端点。_
 
 ### `agentRuntimeSetup`
 
-`POST /api/agent/runtime/setup` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/agent/runtime/setup` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -521,7 +522,7 @@ _本模块没有独占端点。_
 
 ### `agentRuntimesGet`
 
-`GET /api/agent/runtimes` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/agent/runtimes` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -532,7 +533,7 @@ _本模块没有独占端点。_
 
 ### `agentSessionCreate`
 
-`POST /api/agent/sessions` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/agent/sessions` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -545,7 +546,7 @@ _本模块没有独占端点。_
 
 ### `agentSessionDelete`
 
-`DELETE /api/agent/session` · 归属：宿主 · 测试覆盖：✓ 有调用
+`DELETE /api/agent/session` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -557,7 +558,7 @@ _本模块没有独占端点。_
 
 ### `agentSessionGet`
 
-`GET /api/agent/session` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/agent/session` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -571,7 +572,7 @@ _本模块没有独占端点。_
 
 ### `agentSessionRename`
 
-`POST /api/agent/session/rename` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/agent/session/rename` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -585,7 +586,7 @@ _本模块没有独占端点。_
 
 ### `agentSessions`
 
-`GET /api/agent/sessions` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/agent/sessions` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -597,7 +598,7 @@ _本模块没有独占端点。_
 
 ### `analysisRun`
 
-`POST /api/analysis/run` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/analysis/run` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -619,7 +620,7 @@ _本模块没有独占端点。_
 
 ### `analysisStateGet`
 
-`GET /api/analysis/state` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/analysis/state` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -634,7 +635,7 @@ _本模块没有独占端点。_
 
 ### `analysisStatePut`
 
-`PUT /api/analysis/state` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/analysis/state` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -651,7 +652,7 @@ _本模块没有独占端点。_
 
 ### `artifactsFile`
 
-`GET /api/artifacts/file` · 归属：产物（`artifacts`） · 测试覆盖：— 未见调用
+`GET /api/artifacts/file` · 归属：产物（`artifacts`） · 测试覆盖：— 未见调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -665,7 +666,7 @@ _本模块没有独占端点。_
 
 ### `artifactsGet`
 
-`GET /api/artifacts` · 归属：产物（`artifacts`） · 测试覆盖：✓ 有调用
+`GET /api/artifacts` · 归属：产物（`artifacts`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -678,7 +679,7 @@ _本模块没有独占端点。_
 
 ### `artifactsRecent`
 
-`GET /api/artifacts/recent` · 归属：产物（`artifacts`） · 测试覆盖：— 未见调用
+`GET /api/artifacts/recent` · 归属：产物（`artifacts`） · 测试覆盖：— 未见调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -692,7 +693,7 @@ _本模块没有独占端点。_
 
 ### `briefGet`
 
-`GET /api/brief` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/brief` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -706,7 +707,7 @@ _本模块没有独占端点。_
 
 ### `briefPut`
 
-`PUT /api/brief` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/brief` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -723,7 +724,7 @@ _本模块没有独占端点。_
 
 ### `changeLogEntry`
 
-`GET /api/log/entry` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/log/entry` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -738,7 +739,7 @@ _本模块没有独占端点。_
 
 ### `changeLogGet`
 
-`GET /api/log` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/log` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -754,7 +755,7 @@ _本模块没有独占端点。_
 
 ### `changeLogRestore`
 
-`POST /api/log/restore` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/log/restore` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -771,7 +772,7 @@ _本模块没有独占端点。_
 
 ### `changeLogSummary`
 
-`GET /api/log/summary` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/log/summary` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -783,7 +784,7 @@ _本模块没有独占端点。_
 
 ### `chapterDelete`
 
-`DELETE /api/chapter` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`DELETE /api/chapter` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -796,7 +797,7 @@ _本模块没有独占端点。_
 
 ### `chapterGet`
 
-`GET /api/chapter` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`GET /api/chapter` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -811,7 +812,7 @@ _本模块没有独占端点。_
 
 ### `chapterPut`
 
-`PUT /api/chapter` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`PUT /api/chapter` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -829,7 +830,7 @@ _本模块没有独占端点。_
 
 ### `chaptersCreate`
 
-`POST /api/chapters` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`POST /api/chapters` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -843,7 +844,7 @@ _本模块没有独占端点。_
 
 ### `chaptersGet`
 
-`GET /api/chapters` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`GET /api/chapters` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -857,7 +858,7 @@ _本模块没有独占端点。_
 
 ### `chaptersRename`
 
-`POST /api/chapters/rename` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`POST /api/chapters/rename` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -872,7 +873,7 @@ _本模块没有独占端点。_
 
 ### `composeGet`
 
-`GET /api/compose` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`GET /api/compose` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -895,7 +896,7 @@ _本模块没有独占端点。_
 
 ### `configGet`
 
-`GET /api/config` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/config` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -912,7 +913,7 @@ _本模块没有独占端点。_
 
 ### `configProbe`
 
-`POST /api/config/probe` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/config/probe` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -930,7 +931,7 @@ _本模块没有独占端点。_
 
 ### `configPut`
 
-`PUT /api/config` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/config` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -953,7 +954,7 @@ _本模块没有独占端点。_
 
 ### `deduceArchive`
 
-`POST /api/deduce/archive` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/archive` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -969,7 +970,7 @@ _本模块没有独占端点。_
 
 ### `deduceAssetFile`
 
-`GET /api/deduce/asset` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`GET /api/deduce/asset` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -982,7 +983,7 @@ _本模块没有独占端点。_
 
 ### `deduceAssetPut`
 
-`PUT /api/deduce/asset` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`PUT /api/deduce/asset` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1004,7 +1005,7 @@ _本模块没有独占端点。_
 
 ### `deduceAssets`
 
-`GET /api/deduce/assets` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`GET /api/deduce/assets` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1020,7 +1021,7 @@ _本模块没有独占端点。_
 
 ### `deduceBranch`
 
-`POST /api/deduce/branch` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/branch` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1035,7 +1036,7 @@ _本模块没有独占端点。_
 
 ### `deduceDraft`
 
-`POST /api/deduce/draft` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/deduce/draft` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1058,7 +1059,7 @@ _本模块没有独占端点。_
 
 ### `deduceExport`
 
-`POST /api/deduce/export` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/export` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1074,7 +1075,7 @@ _本模块没有独占端点。_
 
 ### `deduceImage`
 
-`POST /api/deduce/image` · 归属：生图与识图（`imagegen`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/image` · 归属：生图与识图（`imagegen`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1094,7 +1095,7 @@ _本模块没有独占端点。_
 
 ### `deduceOpeningGet`
 
-`GET /api/deduce/opening` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`GET /api/deduce/opening` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1108,7 +1109,7 @@ _本模块没有独占端点。_
 
 ### `deducePendingSettle`
 
-`POST /api/deduce/pending` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/pending` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1126,7 +1127,7 @@ _本模块没有独占端点。_
 
 ### `deducePresent`
 
-`POST /api/deduce/present` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/present` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1153,7 +1154,7 @@ _本模块没有独占端点。_
 
 ### `deducePromote`
 
-`POST /api/deduce/promote` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/promote` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1171,7 +1172,7 @@ _本模块没有独占端点。_
 
 ### `deduceSessionGet`
 
-`GET /api/deduce/session` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`GET /api/deduce/session` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1186,7 +1187,7 @@ _本模块没有独占端点。_
 
 ### `deduceSessionManage`
 
-`POST /api/deduce/session/manage` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/session/manage` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1206,7 +1207,7 @@ _本模块没有独占端点。_
 
 ### `deduceSessionPut`
 
-`PUT /api/deduce/session` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`PUT /api/deduce/session` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1221,7 +1222,7 @@ _本模块没有独占端点。_
 
 ### `deduceSessionsGet`
 
-`GET /api/deduce/sessions` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`GET /api/deduce/sessions` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1236,7 +1237,7 @@ _本模块没有独占端点。_
 
 ### `deduceSettle`
 
-`POST /api/deduce/settle` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/settle` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1255,7 +1256,7 @@ _本模块没有独占端点。_
 
 ### `deduceTurn`
 
-`POST /api/deduce/turn` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/deduce/turn` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1277,7 +1278,7 @@ _本模块没有独占端点。_
 
 ### `dirCreate`
 
-`POST /api/dir` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/dir` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1291,7 +1292,7 @@ _本模块没有独占端点。_
 
 ### `draftGet`
 
-`GET /api/draft` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`GET /api/draft` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1306,7 +1307,7 @@ _本模块没有独占端点。_
 
 ### `draftPut`
 
-`PUT /api/draft` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/draft` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1323,7 +1324,7 @@ _本模块没有独占端点。_
 
 ### `enrichGraph`
 
-`GET /api/enrich/graph` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/enrich/graph` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1342,7 +1343,7 @@ _本模块没有独占端点。_
 
 ### `enrichRun`
 
-`POST /api/enrich/run` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/enrich/run` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1355,7 +1356,7 @@ _本模块没有独占端点。_
 
 ### `enrichStatus`
 
-`GET /api/enrich/status` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/enrich/status` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1371,7 +1372,7 @@ _本模块没有独占端点。_
 
 ### `exchangeExport`
 
-`POST /api/exchange/export` · 归属：导入导出（`exchange`） · 测试覆盖：✓ 有调用
+`POST /api/exchange/export` · 归属：导入导出（`exchange`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1389,7 +1390,7 @@ _本模块没有独占端点。_
 
 ### `exchangeImport`
 
-`POST /api/exchange/import` · 归属：导入导出（`exchange`） · 测试覆盖：✓ 有调用
+`POST /api/exchange/import` · 归属：导入导出（`exchange`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1410,7 +1411,7 @@ _本模块没有独占端点。_
 
 ### `factBooksGet`
 
-`GET /api/fact/books` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/fact/books` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1420,7 +1421,7 @@ _本模块没有独占端点。_
 
 ### `factCurveGet`
 
-`GET /api/fact/curve` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/fact/curve` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1438,7 +1439,7 @@ _本模块没有独占端点。_
 
 ### `factDebtGet`
 
-`GET /api/fact/debt` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/fact/debt` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1458,7 +1459,7 @@ _本模块没有独占端点。_
 
 ### `factDesignWrite`
 
-`POST /api/fact/design/write` · 归属：宿主 · 测试覆盖：— 未见调用
+`POST /api/fact/design/write` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1483,7 +1484,7 @@ _本模块没有独占端点。_
 
 ### `factEntriesGet`
 
-`GET /api/fact/entries` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/fact/entries` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1506,7 +1507,7 @@ _本模块没有独占端点。_
 
 ### `factEntriesImport`
 
-`POST /api/fact/entries/import` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/fact/entries/import` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1526,7 +1527,7 @@ _本模块没有独占端点。_
 
 ### `factGraphGet`
 
-`GET /api/fact/graph` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/fact/graph` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1542,7 +1543,7 @@ _本模块没有独占端点。_
 
 ### `factHypothesisResolve`
 
-`POST /api/fact/hypothesis/resolve` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/fact/hypothesis/resolve` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1562,7 +1563,7 @@ _本模块没有独占端点。_
 
 ### `factIncrementAdopt`
 
-`POST /api/fact/increment/adopt` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/fact/increment/adopt` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1581,7 +1582,7 @@ _本模块没有独占端点。_
 
 ### `factIncrementCards`
 
-`GET /api/fact/increment/cards` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/fact/increment/cards` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1594,7 +1595,7 @@ _本模块没有独占端点。_
 
 ### `factIncrementPreview`
 
-`POST /api/fact/increment/preview` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/fact/increment/preview` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1612,7 +1613,7 @@ _本模块没有独占端点。_
 
 ### `filesGet`
 
-`GET /api/files` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/files` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1627,7 +1628,7 @@ _本模块没有独占端点。_
 
 ### `fsBrowse`
 
-`POST /api/fs/browse` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/fs/browse` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1645,7 +1646,7 @@ _本模块没有独占端点。_
 
 ### `genresGet`
 
-`GET /api/genres` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/genres` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1655,7 +1656,7 @@ _本模块没有独占端点。_
 
 ### `habitsGet`
 
-`GET /api/habits` · 归属：习惯（`habits`） · 测试覆盖：✓ 有调用
+`GET /api/habits` · 归属：习惯（`habits`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1667,7 +1668,7 @@ _本模块没有独占端点。_
 
 ### `habitsPut`
 
-`PUT /api/habits` · 归属：习惯（`habits`） · 测试覆盖：✓ 有调用
+`PUT /api/habits` · 归属：习惯（`habits`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1681,7 +1682,7 @@ _本模块没有独占端点。_
 
 ### `healthGet`
 
-`GET /api/health` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/health` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1695,7 +1696,7 @@ _本模块没有独占端点。_
 
 ### `jobCancel`
 
-`POST /api/jobs/cancel` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/jobs/cancel` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1706,7 +1707,7 @@ _本模块没有独占端点。_
 
 ### `jobsClear`
 
-`POST /api/jobs/clear` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/jobs/clear` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1716,7 +1717,7 @@ _本模块没有独占端点。_
 
 ### `jobsGet`
 
-`GET /api/jobs` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/jobs` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1730,7 +1731,7 @@ _本模块没有独占端点。_
 
 ### `kbConfigGet`
 
-`GET /api/kb/config` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用
+`GET /api/kb/config` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1744,7 +1745,7 @@ _本模块没有独占端点。_
 
 ### `kbConfigPut`
 
-`PUT /api/kb/config` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用
+`PUT /api/kb/config` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1761,7 +1762,7 @@ _本模块没有独占端点。_
 
 ### `kbStatusGet`
 
-`GET /api/kb/status` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用
+`GET /api/kb/status` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1779,7 +1780,7 @@ _本模块没有独占端点。_
 
 ### `kbTest`
 
-`POST /api/kb/test` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用
+`POST /api/kb/test` · 归属：知识库（`knowledge`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1795,7 +1796,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeAsk`
 
-`POST /api/knowledge/ask` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`POST /api/knowledge/ask` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1821,7 +1822,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeDocumentGet`
 
-`GET /api/knowledge/document` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`GET /api/knowledge/document` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1835,7 +1836,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeDocumentsGet`
 
-`GET /api/knowledge/documents` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`GET /api/knowledge/documents` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1856,7 +1857,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeGraphGet`
 
-`GET /api/knowledge/graph` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`GET /api/knowledge/graph` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1868,7 +1869,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeIndexStatusGet`
 
-`GET /api/knowledge/index/status` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`GET /api/knowledge/index/status` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1883,7 +1884,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeIndexSync`
 
-`POST /api/knowledge/index/sync` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`POST /api/knowledge/index/sync` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1898,7 +1899,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeLibrariesGet`
 
-`GET /api/knowledge/libraries` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`GET /api/knowledge/libraries` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -1911,7 +1912,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeLibraryCreate`
 
-`POST /api/knowledge/library/create` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`POST /api/knowledge/library/create` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1926,7 +1927,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeLibraryCustomizationPut`
 
-`PUT /api/knowledge/library/customization` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`PUT /api/knowledge/library/customization` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1939,7 +1940,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeLibraryPreview`
 
-`POST /api/knowledge/library/preview` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`POST /api/knowledge/library/preview` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1958,7 +1959,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeLibraryRegister`
 
-`POST /api/knowledge/library/register` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`POST /api/knowledge/library/register` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1972,7 +1973,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeLibraryStatePut`
 
-`PUT /api/knowledge/library/state` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`PUT /api/knowledge/library/state` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -1987,7 +1988,7 @@ _本模块没有独占端点。_
 
 ### `knowledgePackInstall`
 
-`POST /api/knowledge/pack/install` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`POST /api/knowledge/pack/install` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2001,7 +2002,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeRuntimeConfigPut`
 
-`PUT /api/knowledge-runtime/config` · 归属：宿主 · 测试覆盖：— 未见调用
+`PUT /api/knowledge-runtime/config` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2015,7 +2016,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeRuntimeInstallPlanGet`
 
-`GET /api/knowledge-runtime/install-plan` · 归属：宿主 · 测试覆盖：— 未见调用
+`GET /api/knowledge-runtime/install-plan` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2030,7 +2031,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeRuntimeStatusGet`
 
-`GET /api/knowledge-runtime/status` · 归属：宿主 · 测试覆盖：— 未见调用
+`GET /api/knowledge-runtime/status` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2047,7 +2048,7 @@ _本模块没有独占端点。_
 
 ### `knowledgeSearch`
 
-`POST /api/knowledge/search` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+`POST /api/knowledge/search` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2070,7 +2071,7 @@ _本模块没有独占端点。_
 
 ### `libraries`
 
-`GET /api/libraries` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/libraries` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2082,7 +2083,7 @@ _本模块没有独占端点。_
 
 ### `libraryCreate`
 
-`POST /api/library/create` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/library/create` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2100,7 +2101,7 @@ _本模块没有独占端点。_
 
 ### `libraryDiagnose`
 
-`GET /api/library/diagnose` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/library/diagnose` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2113,7 +2114,7 @@ _本模块没有独占端点。_
 
 ### `libraryImport`
 
-`POST /api/library/import` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/library/import` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2126,7 +2127,7 @@ _本模块没有独占端点。_
 
 ### `libraryMigrationBackupsGet`
 
-`GET /api/library/migration-backups` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/library/migration-backups` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2146,7 +2147,7 @@ _本模块没有独占端点。_
 
 ### `libraryMigrationStatusGet`
 
-`GET /api/library/migration-status` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/library/migration-status` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2175,7 +2176,7 @@ _本模块没有独占端点。_
 
 ### `libraryPrimary`
 
-`POST /api/library/primary` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/library/primary` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2190,7 +2191,7 @@ _本模块没有独占端点。_
 
 ### `libraryScan`
 
-`POST /api/library/scan` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/library/scan` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2203,7 +2204,7 @@ _本模块没有独占端点。_
 
 ### `libraryUpgradeApply`
 
-`POST /api/library/upgrade-apply` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/library/upgrade-apply` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2228,7 +2229,7 @@ _本模块没有独占端点。_
 
 ### `libraryUpgradeDiagnose`
 
-`GET /api/library/upgrade-diagnose` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/library/upgrade-diagnose` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2243,7 +2244,7 @@ _本模块没有独占端点。_
 
 ### `libraryUpgradePlan`
 
-`POST /api/library/upgrade-plan` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/library/upgrade-plan` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2257,7 +2258,7 @@ _本模块没有独占端点。_
 
 ### `moduleRootsAdd`
 
-`POST /api/module-roots/add` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/module-roots/add` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2273,7 +2274,7 @@ _本模块没有独占端点。_
 
 ### `moduleRootsGet`
 
-`GET /api/module-roots` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/module-roots` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2287,7 +2288,7 @@ _本模块没有独占端点。_
 
 ### `moduleRootsPreview`
 
-`POST /api/module-roots/preview` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/module-roots/preview` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2302,7 +2303,7 @@ _本模块没有独占端点。_
 
 ### `moduleRootsRefresh`
 
-`POST /api/module-roots/refresh` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/module-roots/refresh` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2315,7 +2316,7 @@ _本模块没有独占端点。_
 
 ### `moduleRootsRemove`
 
-`POST /api/module-roots/remove` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/module-roots/remove` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2330,7 +2331,7 @@ _本模块没有独占端点。_
 
 ### `nativePick`
 
-`POST /api/native/pick` · 归属：宿主 · 测试覆盖：— 未见调用
+`POST /api/native/pick` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 400 `NO_DESKTOP`
 
 | 字段 | 类型 |
 |---|---|
@@ -2345,7 +2346,7 @@ _本模块没有独占端点。_
 
 ### `nativeReveal`
 
-`POST /api/native/reveal` · 归属：宿主 · 测试覆盖：— 未见调用
+`POST /api/native/reveal` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2356,7 +2357,7 @@ _本模块没有独占端点。_
 
 ### `pluginsGet`
 
-`GET /api/plugins` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/plugins` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2382,7 +2383,7 @@ _本模块没有独占端点。_
 
 ### `providerConfigGet`
 
-`GET /api/provider/config` · 归属：宿主 · 测试覆盖：— 未见调用
+`GET /api/provider/config` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2396,7 +2397,7 @@ _本模块没有独占端点。_
 
 ### `providerConfigPut`
 
-`PUT /api/provider/config` · 归属：宿主 · 测试覆盖：— 未见调用
+`PUT /api/provider/config` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2410,7 +2411,7 @@ _本模块没有独占端点。_
 
 ### `providerProbe`
 
-`POST /api/provider/probe` · 归属：宿主 · 测试覆盖：— 未见调用
+`POST /api/provider/probe` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2423,7 +2424,7 @@ _本模块没有独占端点。_
 
 ### `referenceAbsorb`
 
-`POST /api/reference/absorb` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`POST /api/reference/absorb` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2437,7 +2438,7 @@ _本模块没有独占端点。_
 
 ### `referenceAssetGet`
 
-`GET /api/reference/asset` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`GET /api/reference/asset` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2449,7 +2450,7 @@ _本模块没有独占端点。_
 
 ### `referenceFromFact`
 
-`POST /api/reference/from-fact` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`POST /api/reference/from-fact` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2468,7 +2469,7 @@ _本模块没有独占端点。_
 
 ### `referenceGet`
 
-`GET /api/reference` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`GET /api/reference` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2485,7 +2486,7 @@ _本模块没有独占端点。_
 
 ### `referenceGraphGet`
 
-`GET /api/reference/graph` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`GET /api/reference/graph` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2500,7 +2501,7 @@ _本模块没有独占端点。_
 
 ### `referenceImageGenerate`
 
-`POST /api/reference/image` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`POST /api/reference/image` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2520,7 +2521,7 @@ _本模块没有独占端点。_
 
 ### `referenceNoteGet`
 
-`GET /api/reference/note` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`GET /api/reference/note` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2534,7 +2535,7 @@ _本模块没有独占端点。_
 
 ### `referenceNotePut`
 
-`PUT /api/reference/note` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用
+`PUT /api/reference/note` · 归属：世界书（`worldbook`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2551,7 +2552,7 @@ _本模块没有独占端点。_
 
 ### `roleplayOpeningGet`
 
-`POST /api/roleplay/opening` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/roleplay/opening` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2570,7 +2571,7 @@ _本模块没有独占端点。_
 
 ### `roleplayTurn`
 
-`POST /api/roleplay/turn` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用
+`POST /api/roleplay/turn` · 归属：扮演（`roleplay`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2593,7 +2594,7 @@ _本模块没有独占端点。_
 
 ### `scriptFromFact`
 
-`POST /api/script/from-fact` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`POST /api/script/from-fact` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2609,7 +2610,7 @@ _本模块没有独占端点。_
 
 ### `scriptToFact`
 
-`POST /api/script/to-fact` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+`POST /api/script/to-fact` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2626,7 +2627,7 @@ _本模块没有独占端点。_
 
 ### `skillGet`
 
-`GET /api/skill` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/skill` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2638,7 +2639,7 @@ _本模块没有独占端点。_
 
 ### `skillsGet`
 
-`GET /api/skills` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/skills` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2649,7 +2650,7 @@ _本模块没有独占端点。_
 
 ### `stylesGet`
 
-`GET /api/styles` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/styles` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2660,7 +2661,7 @@ _本模块没有独占端点。_
 
 ### `suiteSettingsPut`
 
-`PUT /api/suite/settings` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/suite/settings` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2674,7 +2675,7 @@ _本模块没有独占端点。_
 
 ### `suiteStatePut`
 
-`PUT /api/suite/state` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/suite/state` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2688,7 +2689,7 @@ _本模块没有独占端点。_
 
 ### `suitesGet`
 
-`GET /api/suites` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/suites` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2701,7 +2702,7 @@ _本模块没有独占端点。_
 
 ### `syncCheck`
 
-`POST /api/sync/check` · 归属：宿主 · 测试覆盖：✓ 有调用
+`POST /api/sync/check` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2715,7 +2716,7 @@ _本模块没有独占端点。_
 
 ### `uiPreferencesGet`
 
-`GET /api/ui-preferences` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/ui-preferences` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2725,7 +2726,7 @@ _本模块没有独占端点。_
 
 ### `uiPreferencesPut`
 
-`PUT /api/ui-preferences` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/ui-preferences` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2738,7 +2739,7 @@ _本模块没有独占端点。_
 
 ### `uiStateGet`
 
-`GET /api/ui-state` · 归属：宿主 · 测试覆盖：✓ 有调用
+`GET /api/ui-state` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
 
 | 字段 | 类型 |
 |---|---|
@@ -2750,7 +2751,7 @@ _本模块没有独占端点。_
 
 ### `uiStatePut`
 
-`PUT /api/ui-state` · 归属：宿主 · 测试覆盖：✓ 有调用
+`PUT /api/ui-state` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2764,7 +2765,7 @@ _本模块没有独占端点。_
 
 ### `visionDescribe`
 
-`POST /api/vision/describe` · 归属：生图与识图（`imagegen`） · 测试覆盖：✓ 有调用
+`POST /api/vision/describe` · 归属：生图与识图（`imagegen`） · 测试覆盖：✓ 有调用 · 实测：HTTP 400 `INVALID_ENTRY`
 
 | 字段 | 类型 |
 |---|---|
@@ -2779,6 +2780,22 @@ _本模块没有独占端点。_
 | `response.text` | 字符串 |
 
 错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`INVALID_ENTRY`、`AGENT_UPSTREAM_ERROR`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
+## 运行时实测
+
+最近一次探测：2026-12-10T08:42:02.899Z　样本：临时库（test/helpers/tempDaemon.mjs 的 sample 副本），非作者真库
+
+口径：只断言路由与错误信封：状态码 <500，4xx 必须有 {ok:false,error:{code}}；不判业务语义。缺参回 4xx 属预期。
+
+- 探测端点：152　接通：152　异常：0
+
+| 实测结果 | 端点数 |
+|---|---|
+| `400 INVALID_ENTRY` | 94 |
+| `200` | 57 |
+| `400 NO_DESKTOP` | 1 |
+
+全部端点接通且错误信封合规：4xx 一律返回 `{ ok:false, error:{ code } }`，无 5xx。
 
 ## 未覆盖端点（测试里没有真实调用）
 

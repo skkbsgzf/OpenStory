@@ -66,9 +66,16 @@ const testText = readdirSync(join(REPO, 'test'))
 const moduleById = new Map(MODULE_MANIFESTS.map((m) => [m.id, m]))
 const ownerOf = (endpointId) => MODULE_ENDPOINT_OWNERS[endpointId] ?? null
 
+/** 运行时探针结果（可选）：`npm run api:probe` 产出。没有就如实写「未探测」，不假装有。 */
+const probeRaw = read(join(REPO, 'docs', 'api-probe.json'))
+let probe = null
+try { probe = probeRaw ? JSON.parse(probeRaw) : null } catch { probe = null }
+const probeById = new Map((probe?.results ?? []).map((r) => [r.id, r]))
+
 const endpointRows = Object.keys(ENDPOINTS).sort().map((id) => {
   const c = ENDPOINTS[id]
   const owner = ownerOf(id)
+  const probed = probeById.get(id) ?? null
   return {
     id,
     method: c.method ?? '?',
@@ -76,6 +83,7 @@ const endpointRows = Object.keys(ENDPOINTS).sort().map((id) => {
     owner,
     ownerName: owner ? (moduleById.get(owner)?.name ?? owner) : '宿主',
     tested: Boolean(c.path) && testText.includes(c.path),
+    probe: probed ? { status: probed.status, errorCode: probed.errorCode ?? null, routed: probed.routed === true } : null,
     request: c.request ?? {},
     response: c.response ?? {},
     errors: Array.isArray(c.errors) ? [...c.errors] : []
@@ -117,7 +125,9 @@ const stats = {
   moduleOwned: endpointRows.length - hostEndpoints.length,
   hostOwned: hostEndpoints.length,
   tested: endpointRows.filter((e) => e.tested).length,
-  untested: endpointRows.filter((e) => !e.tested).length
+  untested: endpointRows.filter((e) => !e.tested).length,
+  probed: endpointRows.filter((e) => e.probe).length,
+  probeRouted: endpointRows.filter((e) => e.probe?.routed).length
 }
 
 const doc = { spec: SPEC, at: new Date().toISOString(), stats, modules: moduleDocs, endpoints: endpointRows }
@@ -133,7 +143,8 @@ push('> 重算 `npm run api:doc`；比对 `npm run api:doc -- --check`（验收�
 push('> 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。', '')
 push(`- 生成时间：${doc.at}`)
 push(`- 规模：${stats.modules} 个模块（${stats.workbench} 工作台 / ${stats.kernel} 内核件 / ${stats.hostComposition} 宿主组合面）· ${stats.endpoints} 个契约端点（模块独占 ${stats.moduleOwned} ＋ 宿主 ${stats.hostOwned}）`)
-push(`- 测试覆盖：${stats.tested}/${stats.endpoints} 个端点的路径在 \`test/**\` 里被真实调用（${stats.untested} 个未见调用，见文末「未覆盖端点」）`, '')
+push(`- 测试覆盖：${stats.tested}/${stats.endpoints} 个端点的路径在 \`test/**\` 里被真实调用（${stats.untested} 个未见调用，见文末「未覆盖端点」）`)
+push(`- 运行时实测：${stats.probed ? `${stats.probeRouted}/${stats.probed} 个端点接通且错误信封合规（最近探测 ${probe?.at ?? '未知'}，见文末「运行时实测」）` : '**未探测**（跑 `npm run api:probe`）'}`, '')
 
 push('## 怎么用这份文档', '')
 push('| 你是 | 从这里读 |', '|---|---|')
@@ -165,10 +176,11 @@ const sectionFor = (mod, title) => {
     push(mod.class === 'kernel' ? '_内核件不提供端点——能力经 `context.resolve()` 句柄消费。_' : '_本模块没有独占端点。_', '')
     return
   }
-  push('| 端点 | 方法 | 路径 | 测试覆盖 |', '|---|---|---|---|')
+  push('| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |', '|---|---|---|---|---|')
   for (const id of mod.endpoints) {
     const e = endpointRows.find((x) => x.id === id)
-    push(`| \`${e.id}\` | ${e.method} | \`${e.path}\` | ${e.tested ? '✓' : '—'} |`)
+    const probeCell = e.probe ? `HTTP ${e.probe.status}${e.probe.errorCode ? ` \`${e.probe.errorCode}\`` : ''}` : '未探测'
+    push(`| \`${e.id}\` | ${e.method} | \`${e.path}\` | ${e.tested ? '✓' : '—'} | ${probeCell} |`)
   }
   push('')
 }
@@ -181,7 +193,10 @@ push('## 端点详情', '')
 push('按 endpointId 字典序。请求/响应字段来自契约的扁平形状表；`?` 结尾表示可选。', '')
 for (const e of endpointRows) {
   push(`### \`${e.id}\``, '')
-  push(`\`${e.method} ${e.path}\` · 归属：${e.ownerName}${e.owner ? `（\`${e.owner}\`）` : ''} · 测试覆盖：${e.tested ? '✓ 有调用' : '— 未见调用'}`, '')
+  const probeNote = e.probe
+    ? ` · 实测：HTTP ${e.probe.status}${e.probe.errorCode ? ` \`${e.probe.errorCode}\`` : '（成功）'}${e.probe.routed ? '' : ' ⚠ 异常'}`
+    : ''
+  push(`\`${e.method} ${e.path}\` · 归属：${e.ownerName}${e.owner ? `（\`${e.owner}\`）` : ''} · 测试覆盖：${e.tested ? '✓ 有调用' : '— 未见调用'}${probeNote}`, '')
   const rows = [...shapeRows(e.request, 'request'), ...shapeRows(e.response, 'response')]
   if (rows.length) {
     push('| 字段 | 类型 |', '|---|---|')
@@ -189,6 +204,35 @@ for (const e of endpointRows) {
     push('')
   }
   if (e.errors.length) { push(`错误码：${e.errors.map((c) => `\`${c}\``).join('、')}`, '') }
+}
+
+push('## 运行时实测', '')
+if (!probe) {
+  push('_未探测。跑 `npm run api:probe`（临时 daemon ＋ 临时库，不碰真库）。_', '')
+} else {
+  push(`最近一次探测：${probe.at}　样本：${probe.sample ?? '临时库'}`)
+  push('')
+  push(`口径：${probe.policy}`)
+  push('')
+  push(`- 探测端点：${probe.stats.endpoints}　接通：${probe.stats.routed}　异常：${probe.stats.failed}`)
+  push('')
+  const dist = new Map()
+  for (const r of probe.results ?? []) {
+    const key = `${r.status}${r.errorCode ? ` ${r.errorCode}` : ''}`
+    dist.set(key, (dist.get(key) ?? 0) + 1)
+  }
+  push('| 实测结果 | 端点数 |', '|---|---|')
+  for (const [k, v] of [...dist.entries()].sort((a, b) => b[1] - a[1])) push(`| \`${k}\` | ${v} |`)
+  push('')
+  const bad = (probe.results ?? []).filter((r) => !r.routed)
+  if (bad.length) {
+    push(`**异常端点 ${bad.length} 个**（这是缺陷线索，不是验证缺口）：`, '')
+    push('| 端点 | 方法 | 路径 | 实测 | 说明 |', '|---|---|---|---|---|')
+    for (const r of bad) push(`| \`${r.id}\` | ${r.method} | \`${r.path}\` | HTTP ${r.status} | ${r.note} |`)
+    push('')
+  } else {
+    push('全部端点接通且错误信封合规：4xx 一律返回 `{ ok:false, error:{ code } }`，无 5xx。', '')
+  }
 }
 
 push('## 未覆盖端点（测试里没有真实调用）', '')

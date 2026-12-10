@@ -22,6 +22,7 @@
     "arch:map:check": "node tools/arch-map/build.mjs --check",
     "api:doc": "node tools/api-doc/build.mjs",
     "api:doc:check": "node tools/api-doc/build.mjs --check",
+    "api:probe": "node tools/api-doc/probe.mjs",
     "branch:check": "node tools/branch/policy.mjs",
     "plugin:test:scenarios": "node tools/plugin-test/scenarios.mjs"
   },

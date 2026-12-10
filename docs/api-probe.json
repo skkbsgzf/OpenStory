@@ -1,0 +1,1533 @@
+{
+  "spec": "openstory.api-probe@1",
+  "at": "2026-12-10T08:42:02.899Z",
+  "policy": "只断言路由与错误信封：状态码 <500，4xx 必须有 {ok:false,error:{code}}；不判业务语义。缺参回 4xx 属预期。",
+  "sample": "临时库（test/helpers/tempDaemon.mjs 的 sample 副本），非作者真库",
+  "stats": {
+    "endpoints": 152,
+    "routed": 152,
+    "failed": 0
+  },
+  "results": [
+    {
+      "id": "agentCardAdopt",
+      "method": "POST",
+      "path": "/api/agent/cards/adopt",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 19
+    },
+    {
+      "id": "agentCardCreate",
+      "method": "POST",
+      "path": "/api/agent/cards",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "agentCardReject",
+      "method": "POST",
+      "path": "/api/agent/cards/reject",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "agentChat",
+      "method": "POST",
+      "path": "/api/agent/chat",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "agentConfigGet",
+      "method": "GET",
+      "path": "/api/agent/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 6
+    },
+    {
+      "id": "agentConfigPut",
+      "method": "PUT",
+      "path": "/api/agent/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 9
+    },
+    {
+      "id": "agentDshModelsGet",
+      "method": "GET",
+      "path": "/api/agent/dsh/models",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 111
+    },
+    {
+      "id": "agentPicksGet",
+      "method": "GET",
+      "path": "/api/agent-picks",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "agentPicksPut",
+      "method": "PUT",
+      "path": "/api/agent-picks",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "agentRuntimePut",
+      "method": "PUT",
+      "path": "/api/agent/runtime",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 8
+    },
+    {
+      "id": "agentRuntimeSetup",
+      "method": "POST",
+      "path": "/api/agent/runtime/setup",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "agentRuntimesGet",
+      "method": "GET",
+      "path": "/api/agent/runtimes",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 107
+    },
+    {
+      "id": "agentSessionCreate",
+      "method": "POST",
+      "path": "/api/agent/sessions",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "agentSessionDelete",
+      "method": "DELETE",
+      "path": "/api/agent/session",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "agentSessionGet",
+      "method": "GET",
+      "path": "/api/agent/session",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "agentSessionRename",
+      "method": "POST",
+      "path": "/api/agent/session/rename",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "agentSessions",
+      "method": "GET",
+      "path": "/api/agent/sessions",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "analysisRun",
+      "method": "POST",
+      "path": "/api/analysis/run",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "analysisStateGet",
+      "method": "GET",
+      "path": "/api/analysis/state",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "analysisStatePut",
+      "method": "PUT",
+      "path": "/api/analysis/state",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "artifactsFile",
+      "method": "GET",
+      "path": "/api/artifacts/file",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "artifactsGet",
+      "method": "GET",
+      "path": "/api/artifacts",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 20
+    },
+    {
+      "id": "artifactsRecent",
+      "method": "GET",
+      "path": "/api/artifacts/recent",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "briefGet",
+      "method": "GET",
+      "path": "/api/brief",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "briefPut",
+      "method": "PUT",
+      "path": "/api/brief",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "changeLogEntry",
+      "method": "GET",
+      "path": "/api/log/entry",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "changeLogGet",
+      "method": "GET",
+      "path": "/api/log",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "changeLogRestore",
+      "method": "POST",
+      "path": "/api/log/restore",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "changeLogSummary",
+      "method": "GET",
+      "path": "/api/log/summary",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "chapterDelete",
+      "method": "DELETE",
+      "path": "/api/chapter",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "chapterGet",
+      "method": "GET",
+      "path": "/api/chapter",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "chapterPut",
+      "method": "PUT",
+      "path": "/api/chapter",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "chaptersCreate",
+      "method": "POST",
+      "path": "/api/chapters",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 0
+    },
+    {
+      "id": "chaptersGet",
+      "method": "GET",
+      "path": "/api/chapters",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "chaptersRename",
+      "method": "POST",
+      "path": "/api/chapters/rename",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "composeGet",
+      "method": "GET",
+      "path": "/api/compose",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "configGet",
+      "method": "GET",
+      "path": "/api/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "configProbe",
+      "method": "POST",
+      "path": "/api/config/probe",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "configPut",
+      "method": "PUT",
+      "path": "/api/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 7
+    },
+    {
+      "id": "deduceArchive",
+      "method": "POST",
+      "path": "/api/deduce/archive",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceAssetFile",
+      "method": "GET",
+      "path": "/api/deduce/asset",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 0
+    },
+    {
+      "id": "deduceAssetPut",
+      "method": "PUT",
+      "path": "/api/deduce/asset",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceAssets",
+      "method": "GET",
+      "path": "/api/deduce/assets",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "deduceBranch",
+      "method": "POST",
+      "path": "/api/deduce/branch",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceDraft",
+      "method": "POST",
+      "path": "/api/deduce/draft",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceExport",
+      "method": "POST",
+      "path": "/api/deduce/export",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceImage",
+      "method": "POST",
+      "path": "/api/deduce/image",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceOpeningGet",
+      "method": "GET",
+      "path": "/api/deduce/opening",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 7
+    },
+    {
+      "id": "deducePendingSettle",
+      "method": "POST",
+      "path": "/api/deduce/pending",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deducePresent",
+      "method": "POST",
+      "path": "/api/deduce/present",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deducePromote",
+      "method": "POST",
+      "path": "/api/deduce/promote",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceSessionGet",
+      "method": "GET",
+      "path": "/api/deduce/session",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "deduceSessionManage",
+      "method": "POST",
+      "path": "/api/deduce/session/manage",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceSessionPut",
+      "method": "PUT",
+      "path": "/api/deduce/session",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceSessionsGet",
+      "method": "GET",
+      "path": "/api/deduce/sessions",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "deduceSettle",
+      "method": "POST",
+      "path": "/api/deduce/settle",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "deduceTurn",
+      "method": "POST",
+      "path": "/api/deduce/turn",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "dirCreate",
+      "method": "POST",
+      "path": "/api/dir",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "draftGet",
+      "method": "GET",
+      "path": "/api/draft",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 0
+    },
+    {
+      "id": "draftPut",
+      "method": "PUT",
+      "path": "/api/draft",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "enrichGraph",
+      "method": "GET",
+      "path": "/api/enrich/graph",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "enrichRun",
+      "method": "POST",
+      "path": "/api/enrich/run",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "enrichStatus",
+      "method": "GET",
+      "path": "/api/enrich/status",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "exchangeExport",
+      "method": "POST",
+      "path": "/api/exchange/export",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "exchangeImport",
+      "method": "POST",
+      "path": "/api/exchange/import",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "factBooksGet",
+      "method": "GET",
+      "path": "/api/fact/books",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "factCurveGet",
+      "method": "GET",
+      "path": "/api/fact/curve",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "factDebtGet",
+      "method": "GET",
+      "path": "/api/fact/debt",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 6
+    },
+    {
+      "id": "factDesignWrite",
+      "method": "POST",
+      "path": "/api/fact/design/write",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "factEntriesGet",
+      "method": "GET",
+      "path": "/api/fact/entries",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 7
+    },
+    {
+      "id": "factEntriesImport",
+      "method": "POST",
+      "path": "/api/fact/entries/import",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "factGraphGet",
+      "method": "GET",
+      "path": "/api/fact/graph",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 10
+    },
+    {
+      "id": "factHypothesisResolve",
+      "method": "POST",
+      "path": "/api/fact/hypothesis/resolve",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "factIncrementAdopt",
+      "method": "POST",
+      "path": "/api/fact/increment/adopt",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "factIncrementCards",
+      "method": "GET",
+      "path": "/api/fact/increment/cards",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "factIncrementPreview",
+      "method": "POST",
+      "path": "/api/fact/increment/preview",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "filesGet",
+      "method": "GET",
+      "path": "/api/files",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "fsBrowse",
+      "method": "POST",
+      "path": "/api/fs/browse",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "genresGet",
+      "method": "GET",
+      "path": "/api/genres",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "habitsGet",
+      "method": "GET",
+      "path": "/api/habits",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "habitsPut",
+      "method": "PUT",
+      "path": "/api/habits",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "healthGet",
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 0
+    },
+    {
+      "id": "jobCancel",
+      "method": "POST",
+      "path": "/api/jobs/cancel",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "jobsClear",
+      "method": "POST",
+      "path": "/api/jobs/clear",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "jobsGet",
+      "method": "GET",
+      "path": "/api/jobs",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "kbConfigGet",
+      "method": "GET",
+      "path": "/api/kb/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 7
+    },
+    {
+      "id": "kbConfigPut",
+      "method": "PUT",
+      "path": "/api/kb/config",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "kbStatusGet",
+      "method": "GET",
+      "path": "/api/kb/status",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 6
+    },
+    {
+      "id": "kbTest",
+      "method": "POST",
+      "path": "/api/kb/test",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "knowledgeAsk",
+      "method": "POST",
+      "path": "/api/knowledge/ask",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgeDocumentGet",
+      "method": "GET",
+      "path": "/api/knowledge/document",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgeDocumentsGet",
+      "method": "GET",
+      "path": "/api/knowledge/documents",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "knowledgeGraphGet",
+      "method": "GET",
+      "path": "/api/knowledge/graph",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 0
+    },
+    {
+      "id": "knowledgeIndexStatusGet",
+      "method": "GET",
+      "path": "/api/knowledge/index/status",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "knowledgeIndexSync",
+      "method": "POST",
+      "path": "/api/knowledge/index/sync",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgeLibrariesGet",
+      "method": "GET",
+      "path": "/api/knowledge/libraries",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 20
+    },
+    {
+      "id": "knowledgeLibraryCreate",
+      "method": "POST",
+      "path": "/api/knowledge/library/create",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgeLibraryCustomizationPut",
+      "method": "PUT",
+      "path": "/api/knowledge/library/customization",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgeLibraryPreview",
+      "method": "POST",
+      "path": "/api/knowledge/library/preview",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgeLibraryRegister",
+      "method": "POST",
+      "path": "/api/knowledge/library/register",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgeLibraryStatePut",
+      "method": "PUT",
+      "path": "/api/knowledge/library/state",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "knowledgePackInstall",
+      "method": "POST",
+      "path": "/api/knowledge/pack/install",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 0
+    },
+    {
+      "id": "knowledgeRuntimeConfigPut",
+      "method": "PUT",
+      "path": "/api/knowledge-runtime/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "knowledgeRuntimeInstallPlanGet",
+      "method": "GET",
+      "path": "/api/knowledge-runtime/install-plan",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 20
+    },
+    {
+      "id": "knowledgeRuntimeStatusGet",
+      "method": "GET",
+      "path": "/api/knowledge-runtime/status",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 5
+    },
+    {
+      "id": "knowledgeSearch",
+      "method": "POST",
+      "path": "/api/knowledge/search",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "libraries",
+      "method": "GET",
+      "path": "/api/libraries",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "libraryCreate",
+      "method": "POST",
+      "path": "/api/library/create",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "libraryDiagnose",
+      "method": "GET",
+      "path": "/api/library/diagnose",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "libraryImport",
+      "method": "POST",
+      "path": "/api/library/import",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "libraryMigrationBackupsGet",
+      "method": "GET",
+      "path": "/api/library/migration-backups",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "libraryMigrationStatusGet",
+      "method": "GET",
+      "path": "/api/library/migration-status",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "libraryPrimary",
+      "method": "POST",
+      "path": "/api/library/primary",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "libraryScan",
+      "method": "POST",
+      "path": "/api/library/scan",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "libraryUpgradeApply",
+      "method": "POST",
+      "path": "/api/library/upgrade-apply",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "libraryUpgradeDiagnose",
+      "method": "GET",
+      "path": "/api/library/upgrade-diagnose",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "libraryUpgradePlan",
+      "method": "POST",
+      "path": "/api/library/upgrade-plan",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 0
+    },
+    {
+      "id": "moduleRootsAdd",
+      "method": "POST",
+      "path": "/api/module-roots/add",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "moduleRootsGet",
+      "method": "GET",
+      "path": "/api/module-roots",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "moduleRootsPreview",
+      "method": "POST",
+      "path": "/api/module-roots/preview",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "moduleRootsRefresh",
+      "method": "POST",
+      "path": "/api/module-roots/refresh",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "moduleRootsRemove",
+      "method": "POST",
+      "path": "/api/module-roots/remove",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "nativePick",
+      "method": "POST",
+      "path": "/api/native/pick",
+      "status": 400,
+      "errorCode": "NO_DESKTOP",
+      "routed": true,
+      "note": "",
+      "ms": 8028
+    },
+    {
+      "id": "nativeReveal",
+      "method": "POST",
+      "path": "/api/native/reveal",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 10
+    },
+    {
+      "id": "pluginsGet",
+      "method": "GET",
+      "path": "/api/plugins",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 187
+    },
+    {
+      "id": "providerConfigGet",
+      "method": "GET",
+      "path": "/api/provider/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 9
+    },
+    {
+      "id": "providerConfigPut",
+      "method": "PUT",
+      "path": "/api/provider/config",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 6
+    },
+    {
+      "id": "providerProbe",
+      "method": "POST",
+      "path": "/api/provider/probe",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "referenceAbsorb",
+      "method": "POST",
+      "path": "/api/reference/absorb",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "referenceAssetGet",
+      "method": "GET",
+      "path": "/api/reference/asset",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "referenceFromFact",
+      "method": "POST",
+      "path": "/api/reference/from-fact",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "referenceGet",
+      "method": "GET",
+      "path": "/api/reference",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 16
+    },
+    {
+      "id": "referenceGraphGet",
+      "method": "GET",
+      "path": "/api/reference/graph",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 33
+    },
+    {
+      "id": "referenceImageGenerate",
+      "method": "POST",
+      "path": "/api/reference/image",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "referenceNoteGet",
+      "method": "GET",
+      "path": "/api/reference/note",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "referenceNotePut",
+      "method": "PUT",
+      "path": "/api/reference/note",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "roleplayOpeningGet",
+      "method": "POST",
+      "path": "/api/roleplay/opening",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 3
+    },
+    {
+      "id": "roleplayTurn",
+      "method": "POST",
+      "path": "/api/roleplay/turn",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "scriptFromFact",
+      "method": "POST",
+      "path": "/api/script/from-fact",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "scriptToFact",
+      "method": "POST",
+      "path": "/api/script/to-fact",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "skillGet",
+      "method": "GET",
+      "path": "/api/skill",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "skillsGet",
+      "method": "GET",
+      "path": "/api/skills",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 18
+    },
+    {
+      "id": "stylesGet",
+      "method": "GET",
+      "path": "/api/styles",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 6
+    },
+    {
+      "id": "suiteSettingsPut",
+      "method": "PUT",
+      "path": "/api/suite/settings",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    },
+    {
+      "id": "suiteStatePut",
+      "method": "PUT",
+      "path": "/api/suite/state",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "suitesGet",
+      "method": "GET",
+      "path": "/api/suites",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 59
+    },
+    {
+      "id": "syncCheck",
+      "method": "POST",
+      "path": "/api/sync/check",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 4
+    },
+    {
+      "id": "uiPreferencesGet",
+      "method": "GET",
+      "path": "/api/ui-preferences",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 14
+    },
+    {
+      "id": "uiPreferencesPut",
+      "method": "PUT",
+      "path": "/api/ui-preferences",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 12
+    },
+    {
+      "id": "uiStateGet",
+      "method": "GET",
+      "path": "/api/ui-state",
+      "status": 200,
+      "errorCode": null,
+      "routed": true,
+      "note": "",
+      "ms": 6
+    },
+    {
+      "id": "uiStatePut",
+      "method": "PUT",
+      "path": "/api/ui-state",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 2
+    },
+    {
+      "id": "visionDescribe",
+      "method": "POST",
+      "path": "/api/vision/describe",
+      "status": 400,
+      "errorCode": "INVALID_ENTRY",
+      "routed": true,
+      "note": "",
+      "ms": 1
+    }
+  ]
+}
