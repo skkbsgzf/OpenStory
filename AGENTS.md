@@ -3,9 +3,11 @@
 > 给所有在本仓干活的 agent（Zcode / 编码代理 / Codex / Claude / 编码代理…）的入仓须知。
 > 人在环：作者本人裁定一切；拿不准就问，别自作主张动稿。
 >
-> **接手先读三份**：[docs/ARCH-MAP.md](docs/ARCH-MAP.md)（分层全景＋各模块完备度，脚本生成，
-> `npm run arch:map` 重算）→ [docs/TEST-METHODOLOGY.md](docs/TEST-METHODOLOGY.md)（测试分层与验收口径）
+> **接手先读四份**：[docs/ARCH-MAP.md](docs/ARCH-MAP.md)（分层全景＋各模块完备度，脚本生成，
+> `npm run arch:map` 重算）→ [docs/API.md](docs/API.md)（接口文档与模块使用手册，外部 agent 可解析
+> `docs/api.json`，`npm run api:doc` 重算）→ [docs/TEST-METHODOLOGY.md](docs/TEST-METHODOLOGY.md)（测试分层与验收口径）
 > → [tools/plugin-test/README.md](tools/plugin-test/README.md)（插件两段协议与命令）。
+> 缺口与缺陷看 [docs/KNOWN-GAPS.md](docs/KNOWN-GAPS.md)（能力缺口／验证缺口／缺陷三档）。
 
 ## 这里是什么
 
@@ -394,7 +396,7 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
 ```bash
 npm test                                    # ① 全量单测（1414 例）
-node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（34 检查，Rea 式证据；S0=布局宪法）
+node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（35 检查，Rea 式证据；S0=布局宪法）
 node tools/arch-stats.mjs --check           # ③ 架构统计与生成段一致
 node tools/number-anchors.mjs --check       # ③' 数字锚（测试数/门单数/端点数/app.js 上限）
 node tools/verify/verify-ci-workflow.mjs    # ④ CI 三层门禁结构

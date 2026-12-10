@@ -72,7 +72,7 @@ L1  磁盘库                     文件即真相（.openstory 运行态；旧�
 
 仓根零 `.mjs`（OS-159 布局宪法）：入口直跑 `src/host/daemon.mjs` / `src/host/mcp.mjs`，实现都在 `src/` 六目录。
 
-当前实测：21 份内置 manifest（11 workbench＋8 kernel＋2 宿主组合面）、152 个契约端点、1414 例单测（0 失败；跳过 2–3 例随平台）、34 项验收检查,`app.js` 9,154 行；MCP 74 工具、内置技能 36＋套件捆绑 2。数字由 `ARCHITECTURE.md` 生成段与 `docs/number-anchors.json` 校验，不手写承诺。
+当前实测：21 份内置 manifest（11 workbench＋8 kernel＋2 宿主组合面）、152 个契约端点、1414 例单测（0 失败；跳过 2–3 例随平台）、35 项验收检查,`app.js` 9,154 行；MCP 74 工具、内置技能 36＋套件捆绑 2。数字由 `ARCHITECTURE.md` 生成段与 `docs/number-anchors.json` 校验，不手写承诺。
 
 CI 是合入门禁：推送与合并请求在 Node 24 上跑两轮 `npm test`、验收与架构核对，再用临时 daemon/库/院子跑隔离全栈 E2E；独立 `browser-smoke` job 用 Chromium 跑完整页面矩阵并上传 manifest 与截图。本地等价命令见 [ACCEPTANCE.md](docs/ACCEPTANCE.md)，不连接 8807 或作者真库。
 
@@ -96,6 +96,7 @@ CI 是合入门禁：推送与合并请求在 Node 24 上跑两轮 `npm test`、
 | `tools/dsh-openstory-studio/` | DSH 插件 bundle：宿主侧 daemon 生命周期＋客户端右侧栏工作台（`sidebarRightTabs`，左栏 footer 按钮已移除） |
 | `samples/水浒传/` | 公版演示库（导入即体验） |
 | `test/` | 全量 `node --test`（含 daemon 端到端、入口直跑契约、解耦金样与旧库迁移护栏） |
+| `docs/API.md` · `docs/api.json` | **接口文档与模块使用手册**（脚本生成 `npm run api:doc`，禁手改；给人读也供外部 agent 直接解析；门禁 S2.13 盯漂移。缺口另见 `docs/KNOWN-GAPS.md`） |
 | `docs/` | 架构与规则（[ARCHITECTURE.md](./ARCHITECTURE.md) 分层与实测、[特性目录](./docs/FEATURES.md)、[特性路线图](./docs/ROADMAP.md)、[分支与仓库治理](./docs/BRANCHING.md)、[内核出处](./docs/kernel-provenance.md)、[错误码改名](./docs/error-code-rename.md) 等） |
 
 **页面与显示名只来自 manifest（OS-198）**：页签、右栏、侧栏、管理动作等放置位由各模块 `slots[]` 声明（`order` 定先后），daemon 按当前库启用状态投影成 `/api/plugins.slots`；前端 `TAB_REGISTRY` 只登记视图行为（渲染、图标、可关闭），不再持有页签名单与顺序。第三方工作台可用 `pages[].kind:'iframe'` 自带页面，daemon 只对已登记且装载成功的本机模块提供 `/module-page/<id>/<entry>`。

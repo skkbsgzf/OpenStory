@@ -19,7 +19,7 @@
     "hostDomainIds": []
   },
   "testFiles": 179,
-  "gateCount": 34,
+  "gateCount": 35,
   "tests": {
     "total": 1414,
     "pass": 1411,

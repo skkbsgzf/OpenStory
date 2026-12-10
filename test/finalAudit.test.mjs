@@ -31,10 +31,10 @@ const architecture = read('ARCHITECTURE.md').replace(/\r\n?/gu, '\n')
 const numberAnchors = JSON.parse(read('docs/number-anchors.json'))
 const fmt = (value) => String(value).replace(/\B(?=(\d{3})+(?!\d))/gu, ',')
 
-// OS-193 新增 S2.11；docs/plan/final-audit.md 与 docs/PUBLISHING.md 不在该单允许改动范围
-// （与 tools/number-anchors.mjs 的 FROZEN_DOCS 同一口径，文档收口归 OS-199）。
-// 这里只对本单新增的门禁编号放行，其余编号仍逐条钉死——不是放宽既有覆盖断言。
-const DEFERRED_DOC_GATE_IDS = Object.freeze(['S2.11', 'S5.1', 'S5.2', 'S5.3', 'S5.4'])
+// OS-193 新增 S2.11、OS-288 新增 S2.13（接口文档门禁）；docs/plan/final-audit.md 与
+// docs/PUBLISHING.md 不在这些单的允许改动范围（与 tools/number-anchors.mjs 的 FROZEN_DOCS 同一口径）。
+// 这里只对「新增的那个编号」放行，其余编号仍逐条钉死——不是放宽既有覆盖断言。
+const DEFERRED_DOC_GATE_IDS = Object.freeze(['S2.11', 'S2.13', 'S5.1', 'S5.2', 'S5.3', 'S5.4'])
 
 test('门禁表覆盖：final-audit.md 列出 acceptance 的全部 check 编号', () => {
   assert.equal(gateIds.length, numberAnchors.gateCount, `门禁项数漂移：${gateIds.join('/')}`)

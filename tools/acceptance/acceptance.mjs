@@ -594,6 +594,24 @@ check('S2.12', 'S2', `OS-198 页签清单只来自投影（manifest 页签 ${tab
       ? `前端仍有第二份页签清单：${[...forbiddenTabFields, ...unprojectedTabs, ...projectionMissing].join(', ')}`
       : (appUsesProjection ? '页签名与顺序只从 /api/plugins.slots.tab 投影取，内置视图优先于 iframe' : 'app.js 未消费 slot 投影')))
 
+// S2.13 接口文档与契约一致（openstory.api-doc@1）：外部 agent 与人共用同一份接口/使用手册，
+// 由 tools/api-doc/build.mjs 从「契约＋manifest＋测试」生成；文档与真源不一致即红，禁手改。
+let apiDocOk = false
+let apiDocDetail = ''
+try {
+  execFileSync(process.execPath, ['tools/api-doc/build.mjs', '--check'], { cwd: REPO, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] })
+  apiDocOk = exists('docs/API.md') && exists('docs/api.json')
+  apiDocDetail = apiDocOk
+    ? `docs/API.md／docs/api.json 与契约、manifest、测试一致（${Object.keys(ENDPOINTS).length} 端点 / ${MODULE_MANIFESTS.length} 模块）`
+    : '接口文档缺失：跑 `npm run api:doc` 生成'
+} catch (error) {
+  apiDocDetail = String(error?.stdout || error?.stderr || error?.message || '').split('\n').filter(Boolean).slice(-2).join('｜') || '接口文档与真源不一致'
+}
+check('S2.13', 'S2', 'OS-288 接口文档与契约一致（docs/API.md＋docs/api.json 由脚本生成，禁手改）',
+  apiDocOk,
+  [lineOf('tools/api-doc/build.mjs', "const SPEC = "), lineOf('docs/API.md', '# OpenStory 接口文档'), lineOf('docs/api.json', '"spec"')].filter(Boolean),
+  apiDocDetail)
+
 const fourNameAudit = auditNamingConsistency()
 check('S2.9', 'S2', `OS-172 显示名＝入口名＝磁盘目录名＝日志模块名（${fourNameAudit.concepts} 概念）`,
   fourNameAudit.ok, fourNameAudit.violations.slice(0, 6),
