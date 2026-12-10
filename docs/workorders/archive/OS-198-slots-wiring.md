@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 11 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 11 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §三 B5；规划 §1.3「工作台（用户功能面，全部带 slots 与 requires）」、§2.6 底座供给的装载 API；ADR 0003 §一、G4 |
 | 依赖 | OS-192、OS-194（OS-196 的本机模块根就绪后一并验证第三方工作台） |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/acceptance/**`、`docs/number-anchors.json`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`docs/protocol/module-manifest-2.md`、`docs/UX-STRUCTURE.md`、`docs/workorders/OS-198-slots-wiring.md` |
 | 风险 | **高**——动前端的页签主干；`app.js` 只许减不许增 |
 | 状态 | 已交付（2026-11-25，经 OS-198a 返工后通过，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

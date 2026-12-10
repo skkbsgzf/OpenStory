@@ -3,13 +3,13 @@
 | 项 | 值 |
 |---|---|
 | 批次 | 第三批·批次 A 宪法批（工作包 A1「互认拆除」；按作者「三名一致」裁定扩成完整的去 Pinax 化） |
-| 对应 | 规划 [`batch3-microkernel-plan.md`](../plan/batch3-microkernel-plan.md) §1.3a 第二版（规则与不一致清单）、§3 R1／R14 |
+| 对应 | 规划 [`batch3-microkernel-plan.md`](../../plan/batch3-microkernel-plan.md) §1.3a 第二版（规则与不一致清单）、§3 R1／R14 |
 | 依赖 | OS-170（数字锚门禁已就位，文档改动受控） |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/**`、`skills/**`、`suites/**`、`genres/**`、`samples/**`、`.gitignore`、`docs/**`、`AGENTS.md`、`ARCHITECTURE.md`、`README.md`、`package.json`（只许改 `description`／`keywords` 一类元数据与 `scripts`；`author` 按作者裁定改为 `skkbsgzf`；**`version`、依赖不动**） |
 | 风险 | **高**（改库的落盘位置与目录名；会迁移作者既有库） |
 | 状态 | 已验收（2026-11-25 主 agent 独立完成；未提交，待作者统一提交后回填提交号） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

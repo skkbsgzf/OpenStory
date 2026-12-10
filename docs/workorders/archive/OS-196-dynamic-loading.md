@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 9 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 9 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | 规划 §1.6「第三方生态的门打开」、§2.8 装载源、§2.4 覆盖优先级；ADR 0003 §三 G1–G4、§四 开门验收 1–5 |
 | 依赖 | OS-195 |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/acceptance/**`、`docs/number-anchors.json`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md`、`docs/protocol/module-manifest-2.md`、`docs/workorders/OS-196-dynamic-loading.md` |
 | 风险 | **高**——开放的是「往 daemon 进程里装载可执行代码」；每一道门都要有守护测试 |
 | 状态 | 已交付（2026-11-25，经 OS-196a 返工后通过，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

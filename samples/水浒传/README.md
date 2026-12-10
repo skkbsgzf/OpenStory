@@ -59,7 +59,7 @@ node tools/samples/build-shuihu-gold.mjs --out test/fixtures/knowledge-packs/shu
 ## 已知边界
 
 - clean-room 使用**假文本上游**验证协议与落盘（`semanticModelVerified:false`）；**不 BYOK**。
-- 黄金 query 已有独立真实 HyperGraphRAG 四门槛通过记录（`docs/knowledge-semantic-acceptance.json`）；该记录不表示 clean-room 样本自身使用真模型，也不等于工作台索引/检索链路已经端到端验证。
+- 黄金 query 已有独立真实 HyperGraphRAG 四门槛通过记录（`docs/knowledge-semantic-acceptance.json`）；该记录不表示 clean-room 样本自身使用真模型，也不等于工作台索引/检索链路已经端到端验证，且其语料已从产品货架摘牌（属历史测量，见 `docs/KNOWN-GAPS.md` G3）。
 - 识图/生图/enrich 的真实模型能力仍需作者配置；样本不伪造这些结果。
 - 安装器在替换前保留同盘旧样本备份，全部校验通过后才换入；失败可回滚。
 

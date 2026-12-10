@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 4 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 4 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §三 B2、B3、B4、B8，§五 D8 |
 | 依赖 | OS-188a |
 | 允许改动 | `src/protocol/capabilityGraph.mjs`、`src/protocol/capabilityMigration.mjs`、`src/services/suites.mjs`、`test/capabilityGraph.test.mjs`、`test/capabilityMigration.test.mjs`、`test/suiteModuleManifest.test.mjs`、`docs/protocol/module-manifest-2.md`、`ARCHITECTURE.md`、`docs/number-anchors.json`、`docs/workorders/OS-191-graph-migration-consistency.md` |
 | 风险 | 低——纯函数，目前没有生产调用方；但这是 OS-196 接线前的地基 |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

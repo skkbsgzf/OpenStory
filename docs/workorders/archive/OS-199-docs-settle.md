@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 12 张（收口）；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 12 张（收口）；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §二 A3；作者验收意见 S2（文档数字漂移） |
 | 依赖 | OS-188a～OS-198 全部验收 |
 | 允许改动 | `docs/**`、`README.md`、`AGENTS.md`、`ARCHITECTURE.md`、`LICENSE`（仅当 OS-189 的核对结论需要修正事实陈述）、`tools/number-anchors.mjs`、`tools/acceptance/acceptance.mjs`、`test/numberAnchors.test.mjs`、`test/finalAudit.test.mjs`、`docs/number-anchors.json`、`docs/workorders/OS-199-docs-settle.md` |
 | 风险 | 低——只动文档与数字锚门禁 |
 | 状态 | 已交付（2026-11-25，经 OS-199a 返工后通过，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

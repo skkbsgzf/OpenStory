@@ -9,7 +9,7 @@
 | 风险 | 中——动前端的「＋」面板与页面路由；`app.js` 只减不增 |
 | 状态 | 已验收（监督线，2026-11-25）；提交 `453df91` |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 已经站得住、不要动坏的部分（监督线实测）
 

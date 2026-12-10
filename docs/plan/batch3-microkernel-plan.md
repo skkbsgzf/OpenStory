@@ -277,9 +277,9 @@ storage × genres 边界（倾向：骨架模板属体裁包，storage 件只提
 
 | 工单 | 对应 | 内容 | 风险 |
 |---|---|---|---|
-| [OS-169](../workorders/OS-169-test-hermetic.md) | S1 | 测试环境健壮性：修 5 红，测试不依赖本机环境 | 低 |
-| [OS-170](../workorders/OS-170-doc-number-anchors.md) | S2／A3 | 数字锚自动化＋三处漂移对齐＋`app.js` 行数上限锚进门禁 | 低 |
-| [OS-171](../workorders/OS-171-ci-pipeline.md) | 基建 | CI 就绪流水线（`npm test` 两轮＋验收门禁） | 低 |
+| [OS-169](../workorders/archive/OS-169-test-hermetic.md) | S1 | 测试环境健壮性：修 5 红，测试不依赖本机环境 | 低 |
+| [OS-170](../workorders/archive/OS-170-doc-number-anchors.md) | S2／A3 | 数字锚自动化＋三处漂移对齐＋`app.js` 行数上限锚进门禁 | 低 |
+| [OS-171](../workorders/archive/OS-171-ci-pipeline.md) | 基建 | CI 就绪流水线（`npm test` 两轮＋验收门禁） | 低 |
 | — | S3 | 核心插件集合追认 → 已在看板留痕（本文 §4.1） | — |
 | — | S4 | `app.js` 壳目标重定 → 已在看板留痕（本文 §4.1） | — |
 
@@ -287,8 +287,8 @@ storage × genres 边界（倾向：骨架模板属体裁包，storage 件只提
 
 | 工单 | 工作包 | 内容 |
 |---|---|---|
-| [OS-172](../workorders/OS-172-interop-retire.md) | A1 | 去 Pinax 化：库的一次性升级（`.pinax/`→`.openstory/` 单态收敛＋目录正名 `参考/`→`世界书/`、`拆解/`→`故事源/`、`推演/`→`扮演/`）＋落盘谱系名、用户文案、货架内容里的 Pinax 提法清扫＋pinax 导入端点退役 |
-| [OS-173](../workorders/OS-173-base-constitution.md) | A2 | 底座宪法 ADR 0002 定稿＋协议定稿（设计单，闭掉 §3 全部评审意见） |
+| [OS-172](../workorders/archive/OS-172-interop-retire.md) | A1 | 去 Pinax 化：库的一次性升级（`.pinax/`→`.openstory/` 单态收敛＋目录正名 `参考/`→`世界书/`、`拆解/`→`故事源/`、`推演/`→`扮演/`）＋落盘谱系名、用户文案、货架内容里的 Pinax 提法清扫＋pinax 导入端点退役 |
+| [OS-173](../workorders/archive/OS-173-base-constitution.md) | A2 | 底座宪法 ADR 0002 定稿＋协议定稿（设计单，闭掉 §3 全部评审意见） |
 
 **实施状态（2026-11-25，OS-199 核对）**：B、C、D 三批工作包均已实施；原预写的 OS-174～OS-188 工单已撤回，实际落点以 C 批与清账批真实工单为准（下表「落点」列）。本表保留工作包口径，不再表示待立工单。
 

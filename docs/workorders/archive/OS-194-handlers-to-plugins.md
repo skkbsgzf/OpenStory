@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 7 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 7 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | 规划 §1.2 底座宪法第 3 件「契约壳：注册在此、实现归插件」、§2.6 禁改区「不得注册未在 manifest 声明的端点」；ADR 0003 §二·4、G4 |
 | 依赖 | OS-193 |
 | 允许改动 | `src/**`、`test/**`、`tools/acceptance/**`、`tools/arch-stats.mjs`、`docs/number-anchors.json`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/workorders/OS-194-handlers-to-plugins.md` |
 | 风险 | **高**——动分派主干；端点 id、路径、请求/响应形状、错误码一个不变 |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

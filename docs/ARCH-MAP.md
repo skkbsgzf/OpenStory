@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-09T17:25:12.621Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-10T03:03:33.336Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -21,7 +21,7 @@
 | E 维度均值 | 94% |
 | U 维度均值 | 50% |
 | T 维度均值 | 90% |
-| 待办工单 | 1 |
+| 待办工单 | 0 |
 
 > 完备度是覆盖度，不是质量分。B4 停用隔离 ／ B5 端点存活（需 `--http`）与 U2 交互通过（需 `--ui`）要起真 daemon／浏览器，**不计入本图**；这三项看 `tools/plugin-test` 的验收报告。
 
@@ -164,7 +164,7 @@
 
 ## 待办工单（从工单文件状态实时汇总）
 
-- [OS-236-242-knowledge-release-local-plan](workorders/OS-236-242-knowledge-release-local-plan.md)　知识库 Release/Local 改造工单排期（OS-236～242）　—　部分覆盖／其余待办
+无（工单全部归档，没有排队中的单）。
 
 ## 目标与约束（分层为什么长这样）
 

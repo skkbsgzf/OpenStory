@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 2 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 2 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | **作者裁定（2026-11-25）：「待定里面的几个 Pinax 业务必须全部退役」**；D 批验收记录 §五 D1–D3、§七 第 4／5 项 |
 | 依赖 | OS-188a（旧数据键与旧临时文件残留已由升级接管） |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/acceptance/**`、`tools/verify/**`、`tools/audit/**`、`skills/README.md`、`LICENSE`、`README.md`、`AGENTS.md`、`ARCHITECTURE.md`、`docs/LEGACY-ITEMS.md`、`docs/workorders/OS-189-pinax-retire.md` |
 | 风险 | **中**——删的是兼容分支；每删一处都要有「确认不再被读」的测试顶上 |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)（第 13 条是本单的边界）。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)（第 13 条是本单的边界）。
 
 ## 退役边界（写死）
 

@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 10 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 10 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §三 B1；规划 §2.4 覆盖协议「迁移器责任」、§2.5 迁移协议；ADR 0003 §三 G5、§四 6 |
 | 依赖 | OS-196（有了本机模块根，覆盖与迁移才有真实的来路） |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/acceptance/**`、`docs/number-anchors.json`、`ARCHITECTURE.md`、`README.md`、`docs/protocol/module-manifest-2.md`、`docs/workorders/OS-197-migration-wiring.md` |
 | 风险 | **中高**——迁移改的是库里的落盘数据；失败路径必须先于成功路径被测试 |
 | 状态 | 已交付（2026-11-25，经 OS-197a 返工后通过，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

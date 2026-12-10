@@ -3,13 +3,13 @@
 | 项 | 值 |
 |---|---|
 | 批次 | 第三批·收尾批（作者验收意见 S5 的出口之后） |
-| 对应 | 规划 [`batch3-microkernel-plan.md`](../plan/batch3-microkernel-plan.md) §4 收尾批 |
+| 对应 | 规划 [`batch3-microkernel-plan.md`](../../plan/batch3-microkernel-plan.md) §4 收尾批 |
 | 依赖 | **OS-169、OS-170 验收通过**（即出口条件 S5：前两批关闭，准予上 CI） |
 | 允许改动 | `.github/**`、`docs/**`、`README.md`、`AGENTS.md`、`PUBLISHING.md`、`tools/**`、`package.json`（只许改 `scripts`） |
 | 风险 | 低 |
 | 状态 | 已验收（2026-11-25 主 agent 独立完成，本地等价命令全绿，待提交后远端首跑） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

@@ -98,7 +98,7 @@ node tools/verify/knowledge-pack-demo.mjs
 这样可以验证全局目录与跨库搜索，而不只看单库结果。
 演示检索使用**确定性 fixture**：真文档、真登记、真 HTTP 搜索链路，但命中按脚本返回；
 页面与报告标明 `demo-fixture`，`semanticModelVerified:false`。已有真实 HyperGraphRAG
-四门槛记录独立保存在 `docs/knowledge-semantic-acceptance.json`，不以演示结果冒充。
+四门槛记录独立保存在 `docs/knowledge-semantic-acceptance.json`，不以演示结果冒充（该文件是**历史测量**，`passScope.appliesToCurrentShelf:false`；当前货架复验见 `docs/KNOWN-GAPS.md` G3）。
 ## 九、世界书参考图（OS-75）
 
 世界书条目支持**参考图/设定图**，人物单页是角色档案风格：

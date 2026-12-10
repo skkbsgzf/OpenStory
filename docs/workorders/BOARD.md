@@ -5,7 +5,7 @@
 > 体系说明见 [`docs/plan/workorder-system-20261124.md`](../plan/workorder-system-20261124.md)。
 > 状态取值：待派 / 施工中 / 门禁中 / 待验收 / 已验收 / 返工 / 停线 / 挂账 / 作者动作。
 
-## 当前快照（2026-12-09，`develop@v0.4.0`）
+## 当前快照（2026-12-10，`develop@v0.4.0`）
 
 | 项 | 实况 |
 |---|---|
@@ -13,9 +13,9 @@
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `efb18cc` 分支模型（main 只放功能／develop 管工单）· `63039e5` OS-248 形态路由 · `5bee2bb` OS-283 P3 否决存档 · `d012114` OS-283 P2 看板回写 · `caf09d8` OS-283 P2 传参全链 · `f0d6e40` OS-283 P1 套件声明层 · `f2ad7e2` OS-283 P0 创作工具参数面 · `95df212` OS-281/282 知识包货架 · `12e5d98` OS-279 伏笔负债闭环 |
 | 已验收 | OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施（2026-12-07 收尾，证据见各单「状态」行） |
-| 排在前面 | **无待派主批**——OS-263～277 十五张已全部交付／验收（2026-12-07 收尾），OS-283 三批已交付，OS-248 已交付（2026-12-08） |
-| 排在其后 | OS-249／250 三形态合一收尾（转换端点＋收口）· OS-258 B3/B4 · OS-236～242 知识库 Release/Local（236/238/240/241/242 待开工；237/239 已由后续单覆盖，OS-240 仅「知识包」半面） |
-| 已知未闭环 | **无**（2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 152／74）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
+| 排在前面 | **在役工单 0 张**——2026-12-10 全量归档：根目录 87 份（工单＋验收记录＋批次/阶段报告＋计划）移入 [`archive/`](archive/)，历史归档累计 137 份；看板此后只记在役单 |
+| 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4 能力缺口（含知识库作品级引用、语义质量复验）、V1~V4 验证缺口（交互 flow／专属测试／端点覆盖）。缺口修好即删行，不排单到看板 |
+| 已知未闭环 | **无**（2026-12-10 复核：在役 0 张，缺口全部转入 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，缺陷计数 0）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 152／74）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
 
 ## 已验收（第二批开工前）
 
@@ -32,11 +32,11 @@
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 | 复核 | 浏览器验收 |
 |---|---|---|---|---|---|---|---|
-| [OS-148](OS-148-naming-source.md) | G8a＋G8d 五层命名单一真源表 | 低 | 已验收 | `b2a296c` | 523 例 · 17 项 · 水浒 · 新建 · vendor 未动 | 通过 | 八个页签全出、顺序不变；正文／世界书／剧本／产物／习惯／日志页正常 |
-| [OS-149](OS-149-anchors-echo-kit.md) | G8c＋G8e 验收锚点强检查、落盘表补行、echo-kit 隐身 | 低 | 已验收（经 OS-150a／OS-150b 修复） | `d6bc106` | 529 例 · 17 项 · 水浒 · 新建 · vendor 未动 | 放行；1 medium（插件总览仍列回声套件）＋2 low | 运行时下拉已无回声套件；停用生图后设置里的生图配置区隐藏 |
-| [OS-150](OS-150-doc-numbers.md) | 架构文档数字脚本生成＋门禁比对 | 低 | 已验收 | `b046e63` | 529 例 · 18 项 · 水浒 · 新建 · vendor 未动 | 通过 | 亲验：`arch-stats --check` 与实测一致 |
-| [OS-150b](OS-150b-gate-gaps.md) | 复核 4 条：S2.2 覆盖动态 import、豁免按边登记、FACT_EMPTY 细分坏档、夹具套件不许激活 | 低 | 已验收 | `f3908ce` | 547 例 · 19 项 · 水浒 10/10 · 新建 13/13 · daemon 重启闸首次生效 | | |
-| [OS-150a](OS-150a-segA-fixes.md) | 段 A 验收与复核修复 7 条（含两处既有问题：扮演页读不到修改记录、故事源空库显示内部错误文案） | 低到中 | 已验收 | `1f4ee2f` | 537 例 · 18 项 · 水浒 10/10 · 新建 13/13（重启 daemon 后复跑）· vendor 未动 | | 故事源空态改人话；插件总览已无回声套件（39 → 38） |
+| [OS-148](archive/OS-148-naming-source.md) | G8a＋G8d 五层命名单一真源表 | 低 | 已验收 | `b2a296c` | 523 例 · 17 项 · 水浒 · 新建 · vendor 未动 | 通过 | 八个页签全出、顺序不变；正文／世界书／剧本／产物／习惯／日志页正常 |
+| [OS-149](archive/OS-149-anchors-echo-kit.md) | G8c＋G8e 验收锚点强检查、落盘表补行、echo-kit 隐身 | 低 | 已验收（经 OS-150a／OS-150b 修复） | `d6bc106` | 529 例 · 17 项 · 水浒 · 新建 · vendor 未动 | 放行；1 medium（插件总览仍列回声套件）＋2 low | 运行时下拉已无回声套件；停用生图后设置里的生图配置区隐藏 |
+| [OS-150](archive/OS-150-doc-numbers.md) | 架构文档数字脚本生成＋门禁比对 | 低 | 已验收 | `b046e63` | 529 例 · 18 项 · 水浒 · 新建 · vendor 未动 | 通过 | 亲验：`arch-stats --check` 与实测一致 |
+| [OS-150b](archive/OS-150b-gate-gaps.md) | 复核 4 条：S2.2 覆盖动态 import、豁免按边登记、FACT_EMPTY 细分坏档、夹具套件不许激活 | 低 | 已验收 | `f3908ce` | 547 例 · 19 项 · 水浒 10/10 · 新建 13/13 · daemon 重启闸首次生效 | | |
+| [OS-150a](archive/OS-150a-segA-fixes.md) | 段 A 验收与复核修复 7 条（含两处既有问题：扮演页读不到修改记录、故事源空库显示内部错误文案） | 低到中 | 已验收 | `1f4ee2f` | 537 例 · 18 项 · 水浒 10/10 · 新建 13/13（重启 daemon 后复跑）· vendor 未动 | | 故事源空态改人话；插件总览已无回声套件（39 → 38） |
 
 ## 段 B · 内核转自有
 
@@ -45,67 +45,67 @@
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 | 复核 |
 |---|---|---|---|---|---|---|
-| [OS-151](OS-151-kernel-own-design.md) | 定名与归属（设计单）：内核身份、每个文件归内核还是归模块、改名对照表、磁盘兼容名清单；不迁代码 | 低 | 已验收（设计稿）`dc72131` | | 537 例 · 18 项 | 主 agent 抽核通过；**三件事等作者一句话** |
-| [OS-152](OS-152-kernel-plumber.md) | 管道件转自有：errors／atomicWrite／fsDurability（123 行，影子复制） | 低 | 已验收 | `5c3a887` | 560 例 · 19 项 · 水浒 10/10 · 新建 13/13 · vendor 未动 | 码值 25 条逐字未变、core 仍 24 文件 |
-| [OS-153](OS-153-kernel-fact-domain.md) | fact 词表与校验转自有：`fact/domain` 8 件（1,233 行）＋S2.4 允许清单收紧 | 中 | 已验收 `e9835e8` | 573 例 · 19 项 · 等价性 13 例 | 门禁绿 |
-| [OS-154](OS-154-kernel-derive.md) | fact 派生与包装转自有：wikiDerive＋factPack＋enrich 2 件（984 行，首次真删 core：24→22 文件、4,332→3,980 行） | 中 | 已验收 `bc24c3b` | 582 例 · 19 项 · vendor 清单除名 2 项 | 门禁绿 |
-| [OS-155](OS-155-kernel-deduce.md) | 推演链归位：deduce 8 件进 `src/modules/deduce/engine/`＋Host API 升 `@2`＋llmPort 显式化（core 22→13 文件、3,980→2,550 行） | 中 | 已验收 `f11743f` | 591 例 · 19 项 · 水浒 10/10 · 新建 13/13 · 确定性 8 例 | 未经单独复核（终态被 OS-157 的独立复核 8/8 与后续门禁覆盖） |
-| [OS-156](OS-156-kernel-factstore.md) | 写协议转自有：`factFileStore`（756 行）＋ core 13 件全删 → **core/pinax 归零** | 高 | 已验收 `ae01987` | 598 例 · 19 项 · 金样 7/7＋9/9 · 写协议直测 7 例 | 未经单独复核（终态被 OS-157 的独立复核 8/8 与后续门禁覆盖） |
-| [OS-157](OS-157-kernel-retire.md) | 收尾退役：世界书契约转自有、`core/`＋`vendor/` 退役、vendor 纪律退役、`pinaxAdapter` 解散、Host API `@2` 定稿、**`PINAX_` 前缀一次扫净**、出处声明 | 高 | **已验收**（`ce14075`，补记 2026-11-24）· 8/8 独立复核 · 金样 7/7＋9/9 · `PINAX_KB_WATCH` 遗留已收口 | 独立复核 ✓ |
+| [OS-151](archive/OS-151-kernel-own-design.md) | 定名与归属（设计单）：内核身份、每个文件归内核还是归模块、改名对照表、磁盘兼容名清单；不迁代码 | 低 | 已验收（设计稿）`dc72131` | | 537 例 · 18 项 | 主 agent 抽核通过；**三件事等作者一句话** |
+| [OS-152](archive/OS-152-kernel-plumber.md) | 管道件转自有：errors／atomicWrite／fsDurability（123 行，影子复制） | 低 | 已验收 | `5c3a887` | 560 例 · 19 项 · 水浒 10/10 · 新建 13/13 · vendor 未动 | 码值 25 条逐字未变、core 仍 24 文件 |
+| [OS-153](archive/OS-153-kernel-fact-domain.md) | fact 词表与校验转自有：`fact/domain` 8 件（1,233 行）＋S2.4 允许清单收紧 | 中 | 已验收 `e9835e8` | 573 例 · 19 项 · 等价性 13 例 | 门禁绿 |
+| [OS-154](archive/OS-154-kernel-derive.md) | fact 派生与包装转自有：wikiDerive＋factPack＋enrich 2 件（984 行，首次真删 core：24→22 文件、4,332→3,980 行） | 中 | 已验收 `bc24c3b` | 582 例 · 19 项 · vendor 清单除名 2 项 | 门禁绿 |
+| [OS-155](archive/OS-155-kernel-deduce.md) | 推演链归位：deduce 8 件进 `src/modules/deduce/engine/`＋Host API 升 `@2`＋llmPort 显式化（core 22→13 文件、3,980→2,550 行） | 中 | 已验收 `f11743f` | 591 例 · 19 项 · 水浒 10/10 · 新建 13/13 · 确定性 8 例 | 未经单独复核（终态被 OS-157 的独立复核 8/8 与后续门禁覆盖） |
+| [OS-156](archive/OS-156-kernel-factstore.md) | 写协议转自有：`factFileStore`（756 行）＋ core 13 件全删 → **core/pinax 归零** | 高 | 已验收 `ae01987` | 598 例 · 19 项 · 金样 7/7＋9/9 · 写协议直测 7 例 | 未经单独复核（终态被 OS-157 的独立复核 8/8 与后续门禁覆盖） |
+| [OS-157](archive/OS-157-kernel-retire.md) | 收尾退役：世界书契约转自有、`core/`＋`vendor/` 退役、vendor 纪律退役、`pinaxAdapter` 解散、Host API `@2` 定稿、**`PINAX_` 前缀一次扫净**、出处声明 | 高 | **已验收**（`ce14075`，补记 2026-11-24）· 8/8 独立复核 · 金样 7/7＋9/9 · `PINAX_KB_WATCH` 遗留已收口 | 独立复核 ✓ |
 
 ## 段 B⁺ · 推送前整备（作者 2026-11-24 裁定：git push 之前做完）
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 | 复核 |
 |---|---|---|---|---|---|---|
-| [OS-158](OS-158-no-browser-storage.md) | 浏览器端存储清零：皮肤进服务端；门禁「前端零浏览器存储」——任何端口打开都是同一份设置 | 低 | **已验收** | 见工单 | 21/0/0 · 592 例 | 反证✓ 冒烟✓ |
-| [OS-159](OS-159-root-layout.md) | 仓根结构精简：根目录零 .mjs、根级文档与零散小目录归位、`scripts/` 并入 `tools/`；门禁 S0.1 收紧为根目录白名单 | 中 | **已验收** | 见工单 | 21/0/0 · 592 例 | 双入口冒烟✓ |
-| [OS-160](OS-160-sample-hidden-data.md) | 样例库带隐藏数据与插件配置：套件状态随库走、样例库提交 `.pinax`／`.openstory` 配置、样例库洁净门禁 | 中 | **已验收** | 见工单 | 22/0/0 · 597 例 | 反证✓ 复现✓ |
+| [OS-158](archive/OS-158-no-browser-storage.md) | 浏览器端存储清零：皮肤进服务端；门禁「前端零浏览器存储」——任何端口打开都是同一份设置 | 低 | **已验收** | 见工单 | 21/0/0 · 592 例 | 反证✓ 冒烟✓ |
+| [OS-159](archive/OS-159-root-layout.md) | 仓根结构精简：根目录零 .mjs、根级文档与零散小目录归位、`scripts/` 并入 `tools/`；门禁 S0.1 收紧为根目录白名单 | 中 | **已验收** | 见工单 | 21/0/0 · 592 例 | 双入口冒烟✓ |
+| [OS-160](archive/OS-160-sample-hidden-data.md) | 样例库带隐藏数据与插件配置：套件状态随库走、样例库提交 `.pinax`／`.openstory` 配置、样例库洁净门禁 | 中 | **已验收** | 见工单 | 22/0/0 · 597 例 | 反证✓ 复现✓ |
 
 ## 段 C · 工作面插件化收尾
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 | 复核 |
 |---|---|---|---|---|---|---|
-| [OS-161](OS-161-modules-habits-source-artifacts.md) | G5b 习惯／故事源／产物中心模块插件 | 中 ✅ 已验收（3 提交 `510366b`/`46f220e`/`569d6f7`；618 例·门禁 22·app.js 12,466→12,256 净降 210） | | | |
-| [OS-162](OS-162-exchange-module.md) | G5b 导入导出模块＋NovelPedia 适配器（G7 落地） | 中 ✅ 已验收（625 例·门禁 22·八域契约·共用写通道不新开写口） | | | |
-| [OS-163](OS-163-core-chapters-script.md) | G5c 正文／剧本核心模块（不可停用） | 中 ✅ 已验收（638 例·门禁 22·app.js 12,310→12,242 净降 68·四证据齐） | | | |
-| [OS-164](OS-164-core-worldbook-roleplay.md) | G5c 世界书／扮演核心模块＋G8b 世界书目录归属 | 中 ✅ 已验收（660 例·门禁 22·app.js 12,242→11,841 净降 401·四核心齐） | | | |
-| [OS-165](OS-165-module-coverage.md) | G5d 收口：覆盖面门禁、模块闸审计、台账同步 | 低 ✅ 已验收（664 例·门禁 23·端点覆盖 105/105·模块闸无残留） | | | |
+| [OS-161](archive/OS-161-modules-habits-source-artifacts.md) | G5b 习惯／故事源／产物中心模块插件 | 中 ✅ 已验收（3 提交 `510366b`/`46f220e`/`569d6f7`；618 例·门禁 22·app.js 12,466→12,256 净降 210） | | | |
+| [OS-162](archive/OS-162-exchange-module.md) | G5b 导入导出模块＋NovelPedia 适配器（G7 落地） | 中 ✅ 已验收（625 例·门禁 22·八域契约·共用写通道不新开写口） | | | |
+| [OS-163](archive/OS-163-core-chapters-script.md) | G5c 正文／剧本核心模块（不可停用） | 中 ✅ 已验收（638 例·门禁 22·app.js 12,310→12,242 净降 68·四证据齐） | | | |
+| [OS-164](archive/OS-164-core-worldbook-roleplay.md) | G5c 世界书／扮演核心模块＋G8b 世界书目录归属 | 中 ✅ 已验收（660 例·门禁 22·app.js 12,242→11,841 净降 401·四核心齐） | | | |
+| [OS-165](archive/OS-165-module-coverage.md) | G5d 收口：覆盖面门禁、模块闸审计、台账同步 | 低 ✅ 已验收（664 例·门禁 23·端点覆盖 105/105·模块闸无残留） | | | |
 
 ## 段 D · 品牌分家（开工前主 agent 先备份真实院子）
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 | 复核 |
 |---|---|---|---|---|---|---|
-| [OS-166](OS-166-courtyard-rename.md) | G10a＋G10c 院子改名、首启迁移、运行态归口 | 高 | **已验收**（670 例·门禁 23/0/0·临时院迁移演练证据齐·产品代码 PinaxNext 直拼 0） | `cf24bfe` | 23/0/0 · 670 例 | 双院复核✓ |
-| [OS-167](OS-167-library-manifest.md) | G10b 库清单分家、导入 Pinax 清单 | 高 | **已验收**（678 例·门禁 23/0/0·端点 107·旧清单只读导入、零写回） | `e282e8e` | 23/0/0 · 678 例 | 临时院导入演练✓ |
+| [OS-166](archive/OS-166-courtyard-rename.md) | G10a＋G10c 院子改名、首启迁移、运行态归口 | 高 | **已验收**（670 例·门禁 23/0/0·临时院迁移演练证据齐·产品代码 PinaxNext 直拼 0） | `cf24bfe` | 23/0/0 · 670 例 | 双院复核✓ |
+| [OS-167](archive/OS-167-library-manifest.md) | G10b 库清单分家、导入 Pinax 清单 | 高 | **已验收**（678 例·门禁 23/0/0·端点 107·旧清单只读导入、零写回） | `e282e8e` | 23/0/0 · 678 例 | 临时院导入演练✓ |
 
 ## 段 E · 总收口
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 | 复核 |
 |---|---|---|---|---|---|---|
-| [OS-168](OS-168-final-archive.md) | 路线状态归档、台账与架构文档同步、总复核、全页验收 | 低 | **已验收**（682 例·门禁 23/0/0·arch check 通过·路线 14/14 已做） | `5a43d6c` | 23/0/0 · 682 例 | 总复核✓；真库 e2e 已由后续隔离 E2E 与页面矩阵覆盖，2026-12-07 收尾消账 |
+| [OS-168](archive/OS-168-final-archive.md) | 路线状态归档、台账与架构文档同步、总复核、全页验收 | 低 | **已验收**（682 例·门禁 23/0/0·arch check 通过·路线 14/14 已做） | `5a43d6c` | 23/0/0 · 682 例 | 总复核✓；真库 e2e 已由后续隔离 E2E 与页面矩阵覆盖，2026-12-07 收尾消账 |
 
 ## 第三批 · 微内核（三层半）——**D 批验收有条件通过（2026-11-25），遗留清零走清账批（12 张，见下）**
 
 > 规划与评审意见见 [`docs/plan/batch3-microkernel-plan.md`](../plan/batch3-microkernel-plan.md)；工单通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
 > **出口条件（作者验收意见 S5）**：OS-169（S1）＋ OS-170（S2）验收通过 ⇒ **前两批关闭，准予上 CI**。
 > **裁定留痕**：S3 核心插件集合追认、S4 `app.js` 壳目标重定——见规划 §4.1。
-> **D 批验收记录（监督线独立实跑，自报数字全部属实）见 [OS-185-188-batch-d-acceptance.md](OS-185-188-batch-d-acceptance.md)**：两轮测试 812／810 过／2 跳过／0 挂、门禁 27／0／0、水浒 10/10、新建 13/13。
+> **D 批验收记录（监督线独立实跑，自报数字全部属实）见 [OS-185-188-batch-d-acceptance.md](archive/OS-185-188-batch-d-acceptance.md)**：两轮测试 812／810 过／2 跳过／0 挂、门禁 27／0／0、水浒 10/10、新建 13/13。
 > **整批未提交**：HEAD 仍是 `ce44e43`，352 个路径在工作树里；验收前快照 `refs/backup/batch3-d-worktree-20261125`（`e773d1f`），bundle 在 `D:\_openstory-backup\`。8807 上仍是 11-24 15:03 启动的旧进程，真库未升级——切换留给作者。
 
 ### 收尾批（出口 S5）
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 |
 |---|---|---|---|---|---|
-| [OS-169](OS-169-test-hermetic.md) | S1 测试环境健壮性：修 5 红，测试不依赖本机环境 | 低 | 已验收（监督线 2026-11-25 独立复跑机器门禁通过）；未提交 | | 24/0/0 · 682 例 |
-| [OS-170](OS-170-doc-number-anchors.md) | S2／A3 数字锚自动化＋三处漂移对齐＋`app.js` 行数上限锚进门禁 | 低 | 已验收（监督线 2026-11-25 独立复跑机器门禁通过）；未提交 | | 25/0/0 · 686 例 |
-| [OS-171](OS-171-ci-pipeline.md) | CI 就绪流水线（`npm test` 两轮＋验收门禁） | 低 | 已验收（本地等价全绿；监督线复跑 CI 结构校验通过）；未提交，push 后看 ubuntu 首跑 | | 25/0/0 · 686 例×2 |
+| [OS-169](archive/OS-169-test-hermetic.md) | S1 测试环境健壮性：修 5 红，测试不依赖本机环境 | 低 | 已验收（监督线 2026-11-25 独立复跑机器门禁通过）；未提交 | | 24/0/0 · 682 例 |
+| [OS-170](archive/OS-170-doc-number-anchors.md) | S2／A3 数字锚自动化＋三处漂移对齐＋`app.js` 行数上限锚进门禁 | 低 | 已验收（监督线 2026-11-25 独立复跑机器门禁通过）；未提交 | | 25/0/0 · 686 例 |
+| [OS-171](archive/OS-171-ci-pipeline.md) | CI 就绪流水线（`npm test` 两轮＋验收门禁） | 低 | 已验收（本地等价全绿；监督线复跑 CI 结构校验通过）；未提交，push 后看 ubuntu 首跑 | | 25/0/0 · 686 例×2 |
 
 ### 批次 A · 宪法批
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 |
 |---|---|---|---|---|---|
-| [OS-172](OS-172-interop-retire.md) | A1 去 Pinax 化：库的一次性升级（单态收敛＋目录正名）＋落盘谱系名／用户文案／货架内容清扫＋pinax 导入端点退役＋署名统一为 `skkbsgzf` | 高 | 已验收，带一处必修（旧库升级路径改写误伤嵌套同名段 → OS-188a A1）；未提交 | | 27/0/0 · 702 例 · 水浒 10/10 · 新建 13/13 · 反证✓ · 675/420✓ |
-| [OS-173](OS-173-base-constitution.md) | A2 底座宪法 ADR 0002＋协议定稿（设计单） | 低 | 已实现；ADR 0002 与实现有出入（→ OS-188a A3）；未提交 | | ADR/协议与七内核能力口径已按 C 批实装回填 |
+| [OS-172](archive/OS-172-interop-retire.md) | A1 去 Pinax 化：库的一次性升级（单态收敛＋目录正名）＋落盘谱系名／用户文案／货架内容清扫＋pinax 导入端点退役＋署名统一为 `skkbsgzf` | 高 | 已验收，带一处必修（旧库升级路径改写误伤嵌套同名段 → OS-188a A1）；未提交 | | 27/0/0 · 702 例 · 水浒 10/10 · 新建 13/13 · 反证✓ · 675/420✓ |
+| [OS-173](archive/OS-173-base-constitution.md) | A2 底座宪法 ADR 0002＋协议定稿（设计单） | 低 | 已实现；ADR 0002 与实现有出入（→ OS-188a A3）；未提交 | | ADR/协议与七内核能力口径已按 C 批实装回填 |
 
 ### 批次 B／C／D（工作包直做，未立单独工单）
 
@@ -132,7 +132,7 @@
 
 | 工单 | 内容 | 风险 | 状态 | 提交 | 门禁 |
 |---|---|---|---|---|---|
-| [OS-188a](OS-188a-batch-d-fixes.md) | D 批验收修复：A1 旧库升级路径改写锚定在库根／A2 Agent 栏显示名「Pi-Agent」改「Agent 栏」＋门禁／A3 文档与实现对齐；可选 B2–B4 能力图与迁移框架自洽 | 中 | 待派（**等作者对第三批整体提交点头**） | | |
+| [OS-188a](archive/OS-188a-batch-d-fixes.md) | D 批验收修复：A1 旧库升级路径改写锚定在库根／A2 Agent 栏显示名「Pi-Agent」改「Agent 栏」＋门禁／A3 文档与实现对齐；可选 B2–B4 能力图与迁移框架自洽 | 中 | 待派（**等作者对第三批整体提交点头**） | | |
 
 ## 清账批 · D 批遗留清零（作者 2026-11-25 裁定：「规划好之后安排 CodeBuddy CLI 协助完成，不接受妥协」「待定里面的几个 Pinax 业务必须全部退役」）
 
@@ -142,27 +142,27 @@
 
 | 序 | 工单 | 内容 | 风险 | 状态 |
 |---|---|---|---|---|
-| 1 | [OS-188a](OS-188a-batch-d-fixes.md) | 旧库升级补强：路径改写锚定库根、旧关系扩展键抬升、旧临时文件残留归档、解析失败入报告 | 中 | **已验收** `135a346`（探针✓ 812 例✓ 门禁 27✓） |
-| 2 | [OS-189](OS-189-pinax-retire.md) | Pinax 残留业务全部退役：院子克隆、旧清单读、导入识别、旧前缀、LICENSE、过时指引、门禁收紧 | 中 | **已验收** `3763589`（pinax 残留 29 处全属升级器/出处✓ 反向守卫 5 条✓） |
-| 2a | [OS-190a](OS-190a-page-ids-frontend.md) | 页面 id＝slug 的前端一半：页签 id／视图键归一、升级后视图可解析、门禁补核 `TAB_REGISTRY` | 中 | **已验收** `cfc550f`（反证✓ 门禁点名✓） |
-| 3 | [OS-190](OS-190-classify-complete.md) | 分类补齐：`imagegen`／`knowledge` 两个 slug、页面 id＝slug、「日志」立 manifest、Agent 栏正名、套件归属统一 | 中 | **部分验收** `f68331c`（slug／日志／Agent 栏／套件✓；前端页签未归一 → OS-190a） |
-| 4 | [OS-191](OS-191-graph-migration-consistency.md) | 能力图与迁移框架自洽：校验对齐、回退语义、journal 补全、可执行扫描改白名单 | 低 | **已验收**（监督线补齐 `arch:stats` 回写；探针 A1–A7✓） |
-| 5 | [OS-192](OS-192-shelves-manifest2.md) | 货架全面升格：五类货架进能力图、漫剧占位套件与 legacy 页面模式退役、过渡脚手架退役 | 中高 | **已验收** `2c99b6c`（48 货架全 loaded✓ 两处退役面 404✓ 808 例✓） |
-| 6 | [OS-193](OS-193-kernel-handles.md) | 内核件归位与句柄化：services 里的内核代码搬家、内核之间只经句柄、转供叶减半 | 高 | **已验收** `7f28172`（跨内核直连 0✓ services→内核 0✓ S2.11✓ 金样未动✓；K4 签名一半转 OS-195） |
-| 7 | [OS-194](OS-194-handlers-to-plugins.md) | 端点实现归插件：handler 搬进模块、经 `activate()` 登记、daemon 按库快照分派 | 高 | **已验收** `826e75e`（activate 生产调用点✓ 停用 409✓ 契约零变✓） |
-| 8 | [OS-195](OS-195-boundary-gates.md) | 边界收口：工作台之间去直连、`protocol` 只留底座契约、门禁改量真实耦合 | 高 | **返工**（`50dccae`：把约 4,000 行实现搬进 `protocol`、13 个模块变空壳，门禁是倒着做绿的） |
-| 8a | [OS-195a](OS-195a-boundary-rework.md) | 边界收口返工：搬回模块、四条消费路径、钩子贡献、`services` 只留七个底座服务、门禁补三条断言 | 高 | **主体已验收** `2e17198`（空壳 0✓ 跨模块 0✓ 钩子贡献✓ 反证红✓）；余项 → OS-195b |
-| 8b | [OS-195b](OS-195b-boundary-tails.md) | 边界收口返工（二）：`factGuard` 回内核、`host-api@2` 退役、经 protocol 绕行的叶子清零、门禁加「protocol 不许经登记表取能力」 | 中 | **已验收** `b3342f8`（登记表持有者只剩自身✓ 绕行叶子清零✓） |
-| 9 | [OS-196](OS-196-dynamic-loading.md) | 动态装载开放：本机模块根的信任门、身份门、边界门、切换门、失败门 | 高 | **返工**（`4532448`：信任门与来源闸✓；边界门可绕过、先激活后检查、依赖文件改了不生效、能接管宿主端点——均端到端实证） |
-| 9a | [OS-196a](OS-196a-dynamic-loading-rework.md) | 动态装载返工：边界门运行期强制、先检查后激活、整图缓存失效、端点归属规则＋模块自带端点契约、钩子接入 | 高 | **已验收** `28ca775`（六场景仪器全翻转✓ 九例对抗全拒✓ 832 例✓；engines 抬到 ≥22.15） |
-| 10 | [OS-197](OS-197-migration-wiring.md) | 迁移器接线：生产调用点、失败安全阀、回退保护 | 中高 | **主体已验收**（Qoder 施工；探针 13 项 12 过✓）；两处返工 → OS-197a |
-| 10a | [OS-197a](OS-197a-migration-rework.md) | 迁移器接线返工：修好迁移器后要能重试、回退保护下沉到能力解析 | 中 | **已验收** `bb248eb`（探针 13/13✓ 解析层拒绝✓） |
-| 11 | [OS-198](OS-198-slots-wiring.md) | slot 编排接线：前端消费 manifest 投影；第三方工作台的页面 | 高 | **主体已验收**（Qoder 施工；接口探针✓ 浏览器冒烟✓ 截图已归档）；四处返工 → OS-198a |
-| 11a | [OS-198a](OS-198a-slots-rework.md) | slot 编排返工：第三方页签收得起要放得回、模块页面只服务声明的入口、门禁补断言、`app.js` 回落 | 中 | **已验收** `453df91`（探针 15/15✓ 资源白名单✓ 浏览器收起→勾回→刷新仍在✓） |
-| 12 | [OS-199](OS-199-docs-settle.md) | 文档与门禁收口：ADR／协议／README／AGENTS 对齐，数字锚扩到 README | 低 | **部分通过**（Qoder 施工；数字锚✓ ADR 两张表与 manifest 逐项一致✓）；六处对不上实现 → OS-199a |
-| 12a | [OS-199a](OS-199a-docs-rework.md) | 文档收口返工：README 仓结构表、ADR 0002／0003、协议文档、AGENTS、规划状态对齐实现 | 低 | **已验收** `18e7bed`（六处逐条核✓ 发布检查器 11/11✓） |
+| 1 | [OS-188a](archive/OS-188a-batch-d-fixes.md) | 旧库升级补强：路径改写锚定库根、旧关系扩展键抬升、旧临时文件残留归档、解析失败入报告 | 中 | **已验收** `135a346`（探针✓ 812 例✓ 门禁 27✓） |
+| 2 | [OS-189](archive/OS-189-pinax-retire.md) | Pinax 残留业务全部退役：院子克隆、旧清单读、导入识别、旧前缀、LICENSE、过时指引、门禁收紧 | 中 | **已验收** `3763589`（pinax 残留 29 处全属升级器/出处✓ 反向守卫 5 条✓） |
+| 2a | [OS-190a](archive/OS-190a-page-ids-frontend.md) | 页面 id＝slug 的前端一半：页签 id／视图键归一、升级后视图可解析、门禁补核 `TAB_REGISTRY` | 中 | **已验收** `cfc550f`（反证✓ 门禁点名✓） |
+| 3 | [OS-190](archive/OS-190-classify-complete.md) | 分类补齐：`imagegen`／`knowledge` 两个 slug、页面 id＝slug、「日志」立 manifest、Agent 栏正名、套件归属统一 | 中 | **部分验收** `f68331c`（slug／日志／Agent 栏／套件✓；前端页签未归一 → OS-190a） |
+| 4 | [OS-191](archive/OS-191-graph-migration-consistency.md) | 能力图与迁移框架自洽：校验对齐、回退语义、journal 补全、可执行扫描改白名单 | 低 | **已验收**（监督线补齐 `arch:stats` 回写；探针 A1–A7✓） |
+| 5 | [OS-192](archive/OS-192-shelves-manifest2.md) | 货架全面升格：五类货架进能力图、漫剧占位套件与 legacy 页面模式退役、过渡脚手架退役 | 中高 | **已验收** `2c99b6c`（48 货架全 loaded✓ 两处退役面 404✓ 808 例✓） |
+| 6 | [OS-193](archive/OS-193-kernel-handles.md) | 内核件归位与句柄化：services 里的内核代码搬家、内核之间只经句柄、转供叶减半 | 高 | **已验收** `7f28172`（跨内核直连 0✓ services→内核 0✓ S2.11✓ 金样未动✓；K4 签名一半转 OS-195） |
+| 7 | [OS-194](archive/OS-194-handlers-to-plugins.md) | 端点实现归插件：handler 搬进模块、经 `activate()` 登记、daemon 按库快照分派 | 高 | **已验收** `826e75e`（activate 生产调用点✓ 停用 409✓ 契约零变✓） |
+| 8 | [OS-195](archive/OS-195-boundary-gates.md) | 边界收口：工作台之间去直连、`protocol` 只留底座契约、门禁改量真实耦合 | 高 | **返工**（`50dccae`：把约 4,000 行实现搬进 `protocol`、13 个模块变空壳，门禁是倒着做绿的） |
+| 8a | [OS-195a](archive/OS-195a-boundary-rework.md) | 边界收口返工：搬回模块、四条消费路径、钩子贡献、`services` 只留七个底座服务、门禁补三条断言 | 高 | **主体已验收** `2e17198`（空壳 0✓ 跨模块 0✓ 钩子贡献✓ 反证红✓）；余项 → OS-195b |
+| 8b | [OS-195b](archive/OS-195b-boundary-tails.md) | 边界收口返工（二）：`factGuard` 回内核、`host-api@2` 退役、经 protocol 绕行的叶子清零、门禁加「protocol 不许经登记表取能力」 | 中 | **已验收** `b3342f8`（登记表持有者只剩自身✓ 绕行叶子清零✓） |
+| 9 | [OS-196](archive/OS-196-dynamic-loading.md) | 动态装载开放：本机模块根的信任门、身份门、边界门、切换门、失败门 | 高 | **返工**（`4532448`：信任门与来源闸✓；边界门可绕过、先激活后检查、依赖文件改了不生效、能接管宿主端点——均端到端实证） |
+| 9a | [OS-196a](archive/OS-196a-dynamic-loading-rework.md) | 动态装载返工：边界门运行期强制、先检查后激活、整图缓存失效、端点归属规则＋模块自带端点契约、钩子接入 | 高 | **已验收** `28ca775`（六场景仪器全翻转✓ 九例对抗全拒✓ 832 例✓；engines 抬到 ≥22.15） |
+| 10 | [OS-197](archive/OS-197-migration-wiring.md) | 迁移器接线：生产调用点、失败安全阀、回退保护 | 中高 | **主体已验收**（Qoder 施工；探针 13 项 12 过✓）；两处返工 → OS-197a |
+| 10a | [OS-197a](archive/OS-197a-migration-rework.md) | 迁移器接线返工：修好迁移器后要能重试、回退保护下沉到能力解析 | 中 | **已验收** `bb248eb`（探针 13/13✓ 解析层拒绝✓） |
+| 11 | [OS-198](archive/OS-198-slots-wiring.md) | slot 编排接线：前端消费 manifest 投影；第三方工作台的页面 | 高 | **主体已验收**（Qoder 施工；接口探针✓ 浏览器冒烟✓ 截图已归档）；四处返工 → OS-198a |
+| 11a | [OS-198a](archive/OS-198a-slots-rework.md) | slot 编排返工：第三方页签收得起要放得回、模块页面只服务声明的入口、门禁补断言、`app.js` 回落 | 中 | **已验收** `453df91`（探针 15/15✓ 资源白名单✓ 浏览器收起→勾回→刷新仍在✓） |
+| 12 | [OS-199](archive/OS-199-docs-settle.md) | 文档与门禁收口：ADR／协议／README／AGENTS 对齐，数字锚扩到 README | 低 | **部分通过**（Qoder 施工；数字锚✓ ADR 两张表与 manifest 逐项一致✓）；六处对不上实现 → OS-199a |
+| 12a | [OS-199a](archive/OS-199a-docs-rework.md) | 文档收口返工：README 仓结构表、ADR 0002／0003、协议文档、AGENTS、规划状态对齐实现 | 低 | **已验收** `18e7bed`（六处逐条核✓ 发布检查器 11/11✓） |
 
-**清账批已全部收口（2026-11-25 晚）**：19 张单（12 主单＋7 张段内返工，含 OS-196a）全部已验收；总验收记录见 [`OS-cleanup-final-acceptance.md`](OS-cleanup-final-acceptance.md)——845 例／843 过／2 跳过／0 挂、门禁 29／0／0、端点 108、`app.js` 10,107 行、发布检查器 11/11、隔离 e2e 全绿；七句完成口径逐句有探针。本地提交未推送。
+**清账批已全部收口（2026-11-25 晚）**：19 张单（12 主单＋7 张段内返工，含 OS-196a）全部已验收；总验收记录见 [`OS-cleanup-final-acceptance.md`](archive/OS-cleanup-final-acceptance.md)——845 例／843 过／2 跳过／0 挂、门禁 29／0／0、端点 108、`app.js` 10,107 行、发布检查器 11/11、隔离 e2e 全绿；七句完成口径逐句有探针。本地提交未推送。
 
 **完成口径**（七句，见规划 §1）：Pinax 运行时关联为零；旧库升级不改错不漏改；分类表逐行落地；内核只经能力句柄；D 批四个机制都有生产调用方；第三方可执行模块按 ADR 0003 开门；文档与实现一致。
 
@@ -173,19 +173,19 @@
 
 | 序 | 工单 | 内容 | 风险 | 状态 |
 |---|---|---|---|---|
-| 1 | [OS-200](OS-200-projection-fields.md) | 后端投影补全：模块逐条依赖解析、反向依赖、降级态、停用预检、slot 降级标记、货架并入、启停闸同源 | 中 | **已验收** `0cfc25c`（探针 53/53✓ 闸同源反证✓ 853 例／门禁 29／数字锚✓；记录见 [OS-200-acceptance.md](OS-200-acceptance.md)） |
-| 2 | [OS-201](OS-201-governance-cards.md) | 治理台·卡片流与启停确认：替换「模块」节，21 件逐卡，确认条按位置生成，没开库置灰，闸报错如实显示 | 中高 | **已验收** `527d0b6`＋`0952c8e`（探针 41/41✓ 反证✓ 868 例／门禁 29✓ 浏览器冒烟 3 图✓；记录见 [OS-201-acceptance.md](OS-201-acceptance.md)） |
-| 2a | [OS-201a](OS-201a-governance-modules-only.md) | 治理台返工：只管 21 件模块，48 件货架不进治理台、不给假开关 | 中 | **已验收** `0952c8e` |
-| 3 | [OS-202](OS-202-governance-graph.md) | 治理台·能力图：吃投影算布局的 SVG，点选高亮并定位卡片，可收起 | 中 | **已验收** `d0dbd56`＋`5769635`（探针 17/17✓ 反证✓ 878 例／门禁 29✓ 浏览器实测点选生效＋2 图；记录见 [OS-202-acceptance.md](OS-202-acceptance.md)） |
-| 3a | [OS-202a](OS-202a-graph-clickable.md) | 能力图返工：节点必须点得动（补 data-gov-action／键盘可达＋接线回归测试） | 中 | **已验收** `5769635` |
-| 4 | [OS-203](OS-203-degraded-surfaces.md) | 降级显形：页签／右栏入口／顶栏动作／设置区统一灰显＋悬停说明，直接进视图给说明页 | 中高 | **已验收** `1077313`＋`7d401f7`（探针 19/19＋专项 10/10✓ 反证✓ 893 例／门禁 29✓ 浏览器实测 3 图；记录见 [OS-203-acceptance.md](OS-203-acceptance.md)） |
-| 4a | [OS-203a](OS-203a-degraded-tails.md) | 降级返工：右栏入口不许消失（改灰显）、设置区降级提示必须命中 | 中 | **已验收** `7d401f7` |
-| 5 | [OS-204](OS-204-settings-converge.md) | 设置页收敛：导航两大域七项只在一处定义，面板独立成节，三处单一装载，旧分区深链重定向，「关于」版本号 | 中 | **已验收** `b2083d4`（探针 20/20✓ 900 例／门禁 29✓ app.js 10,095→10,044✓ 浏览器实测：七项导航＋/api/suites 零请求＋版本 0.2.0；记录见 [OS-204-acceptance.md](OS-204-acceptance.md)） |
-| 6 | [OS-205](OS-205-display-names.md) | 显示名迁入投影：命名表退掉模块页签列，门禁与测试改指 manifest 显示名（等价加强） | 中高 | **已验收** `8af8062`（探针 19/19✓ 两条反证均红✓ 900 例／门禁 29✓ manifest 零改动；记录见 [OS-205-acceptance.md](OS-205-acceptance.md)） |
+| 1 | [OS-200](archive/OS-200-projection-fields.md) | 后端投影补全：模块逐条依赖解析、反向依赖、降级态、停用预检、slot 降级标记、货架并入、启停闸同源 | 中 | **已验收** `0cfc25c`（探针 53/53✓ 闸同源反证✓ 853 例／门禁 29／数字锚✓；记录见 [OS-200-acceptance.md](archive/OS-200-acceptance.md)） |
+| 2 | [OS-201](archive/OS-201-governance-cards.md) | 治理台·卡片流与启停确认：替换「模块」节，21 件逐卡，确认条按位置生成，没开库置灰，闸报错如实显示 | 中高 | **已验收** `527d0b6`＋`0952c8e`（探针 41/41✓ 反证✓ 868 例／门禁 29✓ 浏览器冒烟 3 图✓；记录见 [OS-201-acceptance.md](archive/OS-201-acceptance.md)） |
+| 2a | [OS-201a](archive/OS-201a-governance-modules-only.md) | 治理台返工：只管 21 件模块，48 件货架不进治理台、不给假开关 | 中 | **已验收** `0952c8e` |
+| 3 | [OS-202](archive/OS-202-governance-graph.md) | 治理台·能力图：吃投影算布局的 SVG，点选高亮并定位卡片，可收起 | 中 | **已验收** `d0dbd56`＋`5769635`（探针 17/17✓ 反证✓ 878 例／门禁 29✓ 浏览器实测点选生效＋2 图；记录见 [OS-202-acceptance.md](archive/OS-202-acceptance.md)） |
+| 3a | [OS-202a](archive/OS-202a-graph-clickable.md) | 能力图返工：节点必须点得动（补 data-gov-action／键盘可达＋接线回归测试） | 中 | **已验收** `5769635` |
+| 4 | [OS-203](archive/OS-203-degraded-surfaces.md) | 降级显形：页签／右栏入口／顶栏动作／设置区统一灰显＋悬停说明，直接进视图给说明页 | 中高 | **已验收** `1077313`＋`7d401f7`（探针 19/19＋专项 10/10✓ 反证✓ 893 例／门禁 29✓ 浏览器实测 3 图；记录见 [OS-203-acceptance.md](archive/OS-203-acceptance.md)） |
+| 4a | [OS-203a](archive/OS-203a-degraded-tails.md) | 降级返工：右栏入口不许消失（改灰显）、设置区降级提示必须命中 | 中 | **已验收** `7d401f7` |
+| 5 | [OS-204](archive/OS-204-settings-converge.md) | 设置页收敛：导航两大域七项只在一处定义，面板独立成节，三处单一装载，旧分区深链重定向，「关于」版本号 | 中 | **已验收** `b2083d4`（探针 20/20✓ 900 例／门禁 29✓ app.js 10,095→10,044✓ 浏览器实测：七项导航＋/api/suites 零请求＋版本 0.2.0；记录见 [OS-204-acceptance.md](archive/OS-204-acceptance.md)） |
+| 6 | [OS-205](archive/OS-205-display-names.md) | 显示名迁入投影：命名表退掉模块页签列，门禁与测试改指 manifest 显示名（等价加强） | 中高 | **已验收** `8af8062`（探针 19/19✓ 两条反证均红✓ 900 例／门禁 29✓ manifest 零改动；记录见 [OS-205-acceptance.md](archive/OS-205-acceptance.md)） |
 
-| 6a | [OS-205a](OS-205a-no-library-toggle.md) | 批末返工：没开库时启停开关必须置灰 | 低 | **已验收** `7cfe41b` |
+| 6a | [OS-205a](archive/OS-205a-no-library-toggle.md) | 批末返工：没开库时启停开关必须置灰 | 低 | **已验收** `7cfe41b` |
 
-**第四批已收口（2026-11-26）**：6 张主单＋4 张段内返工全部验收；902 例／900 过／2 跳过／0 挂、门禁 29／0／0、端点 108、`app.js` 10,107→**10,044**（净降 63）、模块清单零改动；七句出口条件由 `final-seven-batch4.mjs` 逐句实测 17/17。总验收记录见 [batch4-final-acceptance.md](batch4-final-acceptance.md)。22 个提交未 push。
+**第四批已收口（2026-11-26）**：6 张主单＋4 张段内返工全部验收；902 例／900 过／2 跳过／0 挂、门禁 29／0／0、端点 108、`app.js` 10,107→**10,044**（净降 63）、模块清单零改动；七句出口条件由 `final-seven-batch4.mjs` 逐句实测 17/17。总验收记录见 [batch4-final-acceptance.md](archive/batch4-final-acceptance.md)。22 个提交未 push。
 
 **出口条件（七句）**见规划 §6；**不做**见规划 §7。
 
@@ -195,13 +195,13 @@
 
 | 序 | 工单 | 内容 | 风险 | 状态 |
 |---|---|---|---|---|
-| 1 | [OS-206](OS-206-test-harness-matrix.md) | 共享临时 daemon fixture、页面矩阵、CDP 客户端、浏览器 smoke 入口与报告 schema | 中 | **已验收** `963d4a8` |
-| 2 | [OS-207](OS-207-browser-page-tests.md) | 全页面真实可视测试、页内视图、弹层、窄屏、iframe、截图与错误门禁 | 高 | **已验收** `5888f45`（34/34） |
-| 3 | [OS-208](OS-208-page-api-tests.md) | 页面必需 API 真实 HTTP 测试，补日志/草稿/Agent/任务/偏好/KB 缺口 | 中高 | **已验收** `435fe64` |
-| 4 | [OS-209](OS-209-write-governance-mcp-tests.md) | 写入/治理/恢复/迁移/41 模块端点停用恢复/MCP 隔离数据工具矩阵 | 高 | **已验收** `5993357`（[记录](OS-209-acceptance.md)） |
-| 5 | [OS-210](OS-210-ci-report-docs.md) | CI 隔离 e2e＋browser job、报告完整性门禁、文档与数字锚收口 | 中 | **已验收**（[记录](OS-210-acceptance.md)） |
+| 1 | [OS-206](archive/OS-206-test-harness-matrix.md) | 共享临时 daemon fixture、页面矩阵、CDP 客户端、浏览器 smoke 入口与报告 schema | 中 | **已验收** `963d4a8` |
+| 2 | [OS-207](archive/OS-207-browser-page-tests.md) | 全页面真实可视测试、页内视图、弹层、窄屏、iframe、截图与错误门禁 | 高 | **已验收** `5888f45`（34/34） |
+| 3 | [OS-208](archive/OS-208-page-api-tests.md) | 页面必需 API 真实 HTTP 测试，补日志/草稿/Agent/任务/偏好/KB 缺口 | 中高 | **已验收** `435fe64` |
+| 4 | [OS-209](archive/OS-209-write-governance-mcp-tests.md) | 写入/治理/恢复/迁移/41 模块端点停用恢复/MCP 隔离数据工具矩阵 | 高 | **已验收** `5993357`（[记录](archive/OS-209-acceptance.md)） |
+| 5 | [OS-210](archive/OS-210-ci-report-docs.md) | CI 隔离 e2e＋browser job、报告完整性门禁、文档与数字锚收口 | 中 | **已验收**（[记录](archive/OS-210-acceptance.md)） |
 
-**第五批已收口（2026-11-26）**：OS-206～210 五张单全部验收；真实 Chromium 34/34（47 viewport／34 截图）、页面必需 API 22 项、41 模块端点停用恢复、MCP 24 工具隔离链路全绿；全量 930 例／928 过／2 跳过／0 挂、门禁 29/0/0、隔离 E2E 23/23。五张实施提交未 push。总验收见 [batch5-final-acceptance.md](batch5-final-acceptance.md)。
+**第五批已收口（2026-11-26）**：OS-206～210 五张单全部验收；真实 Chromium 34/34（47 viewport／34 截图）、页面必需 API 22 项、41 模块端点停用恢复、MCP 24 工具隔离链路全绿；全量 930 例／928 过／2 跳过／0 挂、门禁 29/0/0、隔离 E2E 23/23。五张实施提交未 push。总验收见 [batch5-final-acceptance.md](archive/batch5-final-acceptance.md)。
 
 **出口条件（六句）**见规划 §4；**不做**：不引 npm 浏览器框架、不做像素 diff、不连 8807、不写真实库。
 
@@ -292,7 +292,7 @@ D3 的唯一事实源＝水浒前 10 回满配的**事实链**（fact entries＋
 | 状态 | 已验收（2026-12-07 收尾；终态） |
 | 范围 | 现有知识库前端；不实现 Release/Local，不融合世界书 |
 | 交付 | 统一搜索面板、结果来源、命中打开原文、文档阅读、Enter 搜索、切库隔离；单测 1087 过、验收 33 全过、Chromium 39/39、隔离 E2E 23/23 |
-| 工单 | [`OS-243-knowledge-document-search.md`](OS-243-knowledge-document-search.md) |
+| 工单 | [`OS-243-knowledge-document-search.md`](archive/OS-243-knowledge-document-search.md) |
 
 ### OS-244 · 知识库插件完整闭环与水浒演示（2026-11-29）
 
@@ -303,7 +303,7 @@ D3 的唯一事实源＝水浒前 10 回满配的**事实链**（fact entries＋
 | 范围 | 单库插件：分类、文档、图谱、RAG、索引生产链、错误恢复、隔离演示；不实现 Release/Local |
 | 交付 | 后端 staging/publish/fresh/query 主链；前端图谱/标签/双链/竞态；演示语料 2026-12-07 由水浒 41 文档摘牌换为产品包 `official-starter`（5 篇），演示脚本改 `tools/verify/knowledge-pack-demo.mjs`，文档数改为动态读数 |
 | 验证 | 单测 1107 过、验收 33 全过、Chromium 39/39＋水浒 1/1、隔离 E2E 23/23 |
-| 工单 | [`OS-244-knowledge-plugin-complete.md`](OS-244-knowledge-plugin-complete.md) |
+| 工单 | [`OS-244-knowledge-plugin-complete.md`](archive/OS-244-knowledge-plugin-complete.md) |
 
 ### OS-255 · 知识库改为全局文档库（2026-11-30）
 
@@ -314,9 +314,9 @@ D3 的唯一事实源＝水浒前 10 回满配的**事实链**（fact entries＋
 | 范围 | 去 Wiki 化前端＋全局 catalog＋跨库 RAG；Release/Local 仍不施工 |
 | 交付 | 全局文档目录、纯 Markdown 阅读、右上角搜索、跨库轮转与逐库诊断、MCP/Agent 同源 |
 | 验证 | 单测 1117 过、验收 33 全过、Chromium 38/38＋水浒 1/1、隔离 E2E 23/23 |
-| 工单 | [`OS-255-global-knowledge-documents.md`](OS-255-global-knowledge-documents.md) |
+| 工单 | [`OS-255-global-knowledge-documents.md`](archive/OS-255-global-knowledge-documents.md) |
 
-完整依赖、允许改动范围、验收点与“不做”见 [`OS-236-242-knowledge-release-local-plan.md`](OS-236-242-knowledge-release-local-plan.md)。
+完整依赖、允许改动范围、验收点与“不做”见 [`OS-236-242-knowledge-release-local-plan.md`](archive/OS-236-242-knowledge-release-local-plan.md)。
 架构与原型见 [`architecture-worldbook-vs-knowledgebase.md`](../architecture-worldbook-vs-knowledgebase.md)。
 OS-243／244／255 三单已于 2026-12-07 收尾转「已验收」，不再挂「待验收」。
 OS-235 预留给 provider 后续修复，本批不占用；OS-236～242（Release/Local）仍**未批准施工**，属下一个待派批次而非遗留尾巴。
@@ -340,7 +340,7 @@ OS-235 预留给 provider 后续修复，本批不占用；OS-236～242（Releas
 | 1 | OS-245 | **结构模型**：`project.json` 升 `schemaVersion:5`，`structure: {form, unit, numbered, volume, division}` | 无 | **已验收**：`FORM_SPECS`/`formOfCarrier`/`defaultStructure`/`validateStructure`；`PROJECT_DOC_FIELDS` 加 structure；读 @4 兼容、写 @5；金样升版 |
 | 2 | OS-246 | **短篇 carrier**：`openstory.carrier.short` + 骨架 + 建库选项 | 245 | **已验收**：`PROJECT_KINDS.short`＝短篇/世界书/日志；carrier 注册表 3 载体全绿；建库三项（小说/短篇/剧本） |
 | 3 | OS-247 | **模块合并**：新建 `prose-suite/`，chapters＋script 搬入，一模块三 page | 246 | **已验收（改口径，2026-12-07 核定）**：原单「不再有剧本单独插件、功能聚拢」的目标已达成——`edfa2f4` 删除剧本插件、`scriptFact`/`scriptParse` 并入 `src/modules/chapters/`、剧本按内容识别；未新建 `prose-suite/` 是**实现路线替换**而非缺交（新建总称模块当时列入取舍①，最终以 chapters 承载三个 page 的方式满足）。后续 OS-248 形态路由直接基于 chapters 做，不再补建目录 |
-| 4 | OS-248 | **形态路由**：投影按 carrier+genre 决定显示哪些 page | 247 | **已交付（2026-12-08）**：`src/protocol/formRouting.mjs` 纯函数（载体→形态/目录/页、三源形态判定、体裁裁页）＋`/api/plugins.routing` 下发＋前端照投影裁页签；`state.libDirs` 退回磁盘事实（删掉 app.js 两处 excludedPages 改写）；`requiredCarriers` 开始被消费并对未知载体报警；`workbenchRail` 四级回退（含退役目录名`短篇`）收成一处。详见 [OS-248](OS-248-form-routing.md) |
+| 4 | OS-248 | **形态路由**：投影按 carrier+genre 决定显示哪些 page | 247 | **已交付（2026-12-08）**：`src/protocol/formRouting.mjs` 纯函数（载体→形态/目录/页、三源形态判定、体裁裁页）＋`/api/plugins.routing` 下发＋前端照投影裁页签；`state.libDirs` 退回磁盘事实（删掉 app.js 两处 excludedPages 改写）；`requiredCarriers` 开始被消费并对未知载体报警；`workbenchRail` 四级回退（含退役目录名`短篇`）收成一处。详见 [OS-248](archive/OS-248-form-routing.md) |
 | 5 | OS-249 | **官方转换端点** | 248 | **未施工**：依赖 OS-248；确定性骨架逻辑已在 `tools/samples/prose-to-script-dryrun.mjs` 验证过（10 章→10 幕 29 场） |
 | 6 | OS-250 | **收口** | 249 | **未施工**：依赖 OS-249 |
 
@@ -402,68 +402,68 @@ OS-235 预留给 provider 后续修复，本批不占用；OS-236～242（Releas
 
 | 工单 | 内容 | 风险 | 状态 | 验收点 |
 |---|---|---|---|---|
-| [OS-256](OS-256-worldbook-create-note-button.md) | 世界书「新建笔记/标签」创建按钮无效（`data-kind` 截胡 `ref-create`） | 中 | 已验收（1–5 通过；全量单测待补跑） | 6 条，见工单 |
+| [OS-256](archive/OS-256-worldbook-create-note-button.md) | 世界书「新建笔记/标签」创建按钮无效（`data-kind` 截胡 `ref-create`） | 中 | 已验收（1–5 通过；全量单测待补跑） | 6 条，见工单 |
 
 ## OS-257 · 产物与版本中心（2026-11-30 盘点完成，待派）
 
 | 工单 | 内容 | 风险 | 状态 | 验收点 |
 |---|---|---|---|---|
-| [OS-257](OS-257-artifacts-version-center.md) | 产物 × 日志合并为「产物与版本」页签（左目录/最近修改，右时间线/diff/版本） | 中 | 已验收（7 条通过；恢复交互留待回归） | 8 条，见工单 |
+| [OS-257](archive/OS-257-artifacts-version-center.md) | 产物 × 日志合并为「产物与版本」页签（左目录/最近修改，右时间线/diff/版本） | 中 | 已验收（7 条通过；恢复交互留待回归） | 8 条，见工单 |
 
 ## OS-262 · 分析基础设施（2026-12-02 已交付）
 
 | 工单 | 内容 | 风险 | 状态 | 验收点 |
 |---|---|---|---|---|
-| [OS-262](OS-262-analysis-infrastructure.md) | 分析任务进任务中心、结果落 .openstory/analysis、任务球重做、模型调用补 session 头 | 中 | 已交付 | job 可见／刷新不丢／log 有 analysis 记录 |
+| [OS-262](archive/OS-262-analysis-infrastructure.md) | 分析任务进任务中心、结果落 .openstory/analysis、任务球重做、模型调用补 session 头 | 中 | 已交付 | job 可见／刷新不丢／log 有 analysis 记录 |
 
 ## OS-260 · 大纲插件（2026-12-01 已交付）
 
 | 工单 | 内容 | 风险 | 状态 | 验收点 |
 |---|---|---|---|---|
-| [OS-260](OS-260-outline-plugin.md) | 按章存、100 章分片、实时渲染＋无框编辑 | 低 | 已交付 | part-NN 落盘／保存只回写本节／标题层级 |
+| [OS-260](archive/OS-260-outline-plugin.md) | 按章存、100 章分片、实时渲染＋无框编辑 | 低 | 已交付 | part-NN 落盘／保存只回写本节／标题层级 |
 
 ## OS-261 · 智能分析模块解耦（2026-12-02 P1–P4 已交付）
 
 | 工单 | 内容 | 风险 | 状态 | 验收点 |
 |---|---|---|---|---|
-| [OS-261](OS-261-analysis-modules-design.md) | 文风/OOC/剧情/编辑点评 四模块独立；轻任务批注、重任务 agent | 中（涉及分析链路重排） | P1–P4 已交付（四 tab／OOC 单角色／剧情三档权限） | 四 tab、annotation 归一、job 与 runtime 分流 |
+| [OS-261](archive/OS-261-analysis-modules-design.md) | 文风/OOC/剧情/编辑点评 四模块独立；轻任务批注、重任务 agent | 中（涉及分析链路重排） | P1–P4 已交付（四 tab／OOC 单角色／剧情三档权限） | 四 tab、annotation 归一、job 与 runtime 分流 |
 
 ## OS-259 · 世界书插件化设计（2026-12-02 v3.0 已交付）
 
 | 工单 | 内容 | 风险 | 状态 | 验收点 |
 |---|---|---|---|---|
-| [OS-259](OS-259-worldbook-plugin-design.md) | 世界书插件形态：条目/关系/摘要三视图，人物并入 | 中（涉及右栏卡片收敛） | v3.0 已交付（货架/两口径/双链降级/图谱裁剪） | 缩略行、类型 chips、双链降级、图谱裁剪 |
+| [OS-259](archive/OS-259-worldbook-plugin-design.md) | 世界书插件形态：条目/关系/摘要三视图，人物并入 | 中（涉及右栏卡片收敛） | v3.0 已交付（货架/两口径/双链降级/图谱裁剪） | 缩略行、类型 chips、双链降级、图谱裁剪 |
 
 ## OS-258 · 正文工作台前端走查（2026-12-01，待点名批次）
 
 | 工单 | 内容 | 风险 | 状态 | 验收点 |
 |---|---|---|---|---|
-| [OS-258](OS-258-chapters-frontend-review.md) | 正文/短篇/剧本共用组件的前端一致性问题与收敛方案 | 低（纯走查） | B1/B2 已交付（P0-2、P1-4、P1-5、P1-6）；B3/B4 待派 | 4 条测试建议，见工单 |
+| [OS-258](archive/OS-258-chapters-frontend-review.md) | 正文/短篇/剧本共用组件的前端一致性问题与收敛方案 | 低（纯走查） | B1/B2 已交付（P0-2、P1-4、P1-5、P1-6）；B3/B4 待派 | 4 条测试建议，见工单 |
 
 ## OS-263～277 · 质量三面＋备课包＋剧情因果图（2026-12-02 已定稿，待派）
 
 > 作者交来两份蓝图并授权「我给诉求，你来决策……往上迭代创作能力，工程细节我不 care」；「不必额外安排验证」。
 > 蓝图原文（逐字）＋校勘记：[质量三面](../plan/quality-three-faces-blueprint.md) · [因果图](../plan/causal-graph-blueprint.md)。
-> **决策记录、依赖图、每单允许改动范围与做完判据只在计划文件**：[`OS-263-273-quality-causal-plan.md`](OS-263-273-quality-causal-plan.md)。
+> **决策记录、依赖图、每单允许改动范围与做完判据只在计划文件**：[`OS-263-273-quality-causal-plan.md`](archive/OS-263-273-quality-causal-plan.md)。
 > 立项时按 OS-256 口径一单一文件、先写验收点；本段只记状态。
 
 | 工单 | 内容 | 依赖 | 风险 | 状态 | 做完判据 |
 |---|---|---|---|---|---|
-| [OS-263](OS-263-causal-contract-fact-graph.md) | 因果契约（`causes`／hypothesis 时间锚）＋**唯一收束函数**＋factGraph 投影＋无环与种收对账 | 无 | 高 | **已验收（监督线）**（两轮返工后独立复验「可放行」；门禁/E2E 全绿） | 赐宴五拍 trace 夹具→投影出图要素齐 |
+| [OS-263](archive/OS-263-causal-contract-fact-graph.md) | 因果契约（`causes`／hypothesis 时间锚）＋**唯一收束函数**＋factGraph 投影＋无环与种收对账 | 无 | 高 | **已验收（监督线）**（两轮返工后独立复验「可放行」；门禁/E2E 全绿） | 赐宴五拍 trace 夹具→投影出图要素齐 |
 | OS-264 | 问答管线 ask：端点＋MCP `openstory_ask`＋面板「问」模式＋Agent 消费 | 无 | 中 | **已验收（监督线）**（两轮复核修完 6+2 项；隔离 8/8、矩阵 37/37。语义质量留作者试玩） | 「淑人」问答含引用；空命中不凭记忆答 |
-| [OS-265](OS-265-compose-kit-v1.md) | 备课包 compose v1：大纲格＋世界书格＋前情格，`prose.compose@1`，`view=writer/author` | 无 | 中 | **已验收（监督线）**（两轮复核后 author⊇writer/混书/旁路档/跨章剧透全修；门禁全绿） | 水浒第 5 章三格在预算内 |
-| [OS-266](OS-266-causal-graph-view.md) | 因果图视图：章 × 线头泳道 DAG（SVG）、点 A 点 B 手连边、时钟压力条、写作前沿线、MCP `openstory_fact_graph` | **275、263**（277 仅验收；含 fronts 读面扩展） | 中高 | **已验收**（返工后门禁闭环；后端成环闸已补、`.history` 口径改实述、矩阵 39/39；2026-12-07 收尾转终态） | 水浒库出图且有边；两布局切换有位移动画；手连边落账且有 diff log |
-| [OS-267](OS-267-fact-increment-writeback.md) | 事实增量回写：待确认卡、因果边提议、读者知情（`readerCognition`）、enrich 旁证入账、MCP `openstory_fact_write` | 263、276 | 高 | **已交付（监督线，门禁闭环）** | 采纳后 fact 长出本章实体／事件（带 causes）；`wiki.json` 伏笔可入卡 |
-| [OS-268](OS-268-candidate-axes-screening.md) | 候选五轴＋提议器 v2＋**筛除留痕**（幽灵边数据源）＋采纳回写带边／生成草稿 | 263、276 | 高 | **已交付（8b376d5；监督线两轮复核＋返工，1239/0 挂）** | 每拍候选带功能／代价；被筛候选带档位与理由 |
-| [OS-269](OS-269-annotation-normalize.md) | annotation 归一化；文风／OOC／点评吃备课包（normalize 落 src/protocol，端点不搬） | 265 | 中 | **已验收**（四条缺陷先红后修；指纹去重为单一实现；全量 1335 例全绿、矩阵 39/39；2026-12-07 收尾转终态） | 四模块同一渲染路径；四个已复现缺陷修好；旧结果仍可见 |
-| [OS-270](OS-270-compose-knowledge-slot.md) | 备课包 v2 知识格＋推演 ✦ 知识注入 | 264、265、268（走端点分派） | 中 | **已交付（独立复核＋返工后，门禁闭环）** | 四格齐；✦ 候选带考据来源 |
-| [OS-271](OS-271-structure-lint-foreshadow-ledger.md) | 结构 lint＋伏笔负债表两卡＋伏笔 fact 对照 | 263、266（端点） | 中 | **已交付（独立复核＋返工后，门禁闭环）** | 三类伏笔问题可报；lint 四项可报 |
-| [OS-272](OS-272-design-board-counterfactual.md) | 读者知情视图＋反事实游览＋设计板（种债／弧光） | 266、268 | 中高 | **已验收**（返工后门禁闭环；投影污染已修、设计板真 handler 漏 await 已修；2026-12-07 收尾转终态） | 图上种债→下一章备课包可见 |
-| [OS-273](OS-273-rhythm-recipe-tension-curve.md) | 节奏调节闭环＋张力曲线接 fronts | **268** | 中 | **已交付（独立复核可放行，门禁闭环）** | 铺垫过密推转折；配方只是建议 |
-| [OS-274](OS-274-plot-standard-line.md) | **剧情标准线**：五硬伤＋五区间＋四象限（「剧情体检」卡），不合总分、无数据不判绿 | **268、266（端点）** | 中 | **已交付（独立复核可放行，门禁闭环）** | 每个硬伤有必报夹具；界面无总分；水浒无红色区间 |
+| [OS-265](archive/OS-265-compose-kit-v1.md) | 备课包 compose v1：大纲格＋世界书格＋前情格，`prose.compose@1`，`view=writer/author` | 无 | 中 | **已验收（监督线）**（两轮复核后 author⊇writer/混书/旁路档/跨章剧透全修；门禁全绿） | 水浒第 5 章三格在预算内 |
+| [OS-266](archive/OS-266-causal-graph-view.md) | 因果图视图：章 × 线头泳道 DAG（SVG）、点 A 点 B 手连边、时钟压力条、写作前沿线、MCP `openstory_fact_graph` | **275、263**（277 仅验收；含 fronts 读面扩展） | 中高 | **已验收**（返工后门禁闭环；后端成环闸已补、`.history` 口径改实述、矩阵 39/39；2026-12-07 收尾转终态） | 水浒库出图且有边；两布局切换有位移动画；手连边落账且有 diff log |
+| [OS-267](archive/OS-267-fact-increment-writeback.md) | 事实增量回写：待确认卡、因果边提议、读者知情（`readerCognition`）、enrich 旁证入账、MCP `openstory_fact_write` | 263、276 | 高 | **已交付（监督线，门禁闭环）** | 采纳后 fact 长出本章实体／事件（带 causes）；`wiki.json` 伏笔可入卡 |
+| [OS-268](archive/OS-268-candidate-axes-screening.md) | 候选五轴＋提议器 v2＋**筛除留痕**（幽灵边数据源）＋采纳回写带边／生成草稿 | 263、276 | 高 | **已交付（8b376d5；监督线两轮复核＋返工，1239/0 挂）** | 每拍候选带功能／代价；被筛候选带档位与理由 |
+| [OS-269](archive/OS-269-annotation-normalize.md) | annotation 归一化；文风／OOC／点评吃备课包（normalize 落 src/protocol，端点不搬） | 265 | 中 | **已验收**（四条缺陷先红后修；指纹去重为单一实现；全量 1335 例全绿、矩阵 39/39；2026-12-07 收尾转终态） | 四模块同一渲染路径；四个已复现缺陷修好；旧结果仍可见 |
+| [OS-270](archive/OS-270-compose-knowledge-slot.md) | 备课包 v2 知识格＋推演 ✦ 知识注入 | 264、265、268（走端点分派） | 中 | **已交付（独立复核＋返工后，门禁闭环）** | 四格齐；✦ 候选带考据来源 |
+| [OS-271](archive/OS-271-structure-lint-foreshadow-ledger.md) | 结构 lint＋伏笔负债表两卡＋伏笔 fact 对照 | 263、266（端点） | 中 | **已交付（独立复核＋返工后，门禁闭环）** | 三类伏笔问题可报；lint 四项可报 |
+| [OS-272](archive/OS-272-design-board-counterfactual.md) | 读者知情视图＋反事实游览＋设计板（种债／弧光） | 266、268 | 中高 | **已验收**（返工后门禁闭环；投影污染已修、设计板真 handler 漏 await 已修；2026-12-07 收尾转终态） | 图上种债→下一章备课包可见 |
+| [OS-273](archive/OS-273-rhythm-recipe-tension-curve.md) | 节奏调节闭环＋张力曲线接 fronts | **268** | 中 | **已交付（独立复核可放行，门禁闭环）** | 铺垫过密推转折；配方只是建议 |
+| [OS-274](archive/OS-274-plot-standard-line.md) | **剧情标准线**：五硬伤＋五区间＋四象限（「剧情体检」卡），不合总分、无数据不判绿 | **268、266（端点）** | 中 | **已交付（独立复核可放行，门禁闭环）** | 每个硬伤有必报夹具；界面无总分；水浒无红色区间 |
 | OS-275 | 故事源页迁出 `app.js`（约 700 行）＋导航收敛为「翻账本／看结构」——266 的硬前置 | 无 | 中 | **已验收（监督线）**（独立复核「可放行」，一轮返工清四项；`app.js` 净减 857） | 故事源页各 flow 照旧；`app.js` 净减；「因果」入口占位 |
-| [OS-276](OS-276-empty-fields-read-side.md) | 数据本体：把空置字段接上读侧（校验已存在——核对推翻了原假设）＋全字段夹具 | 263 | 中 | **已验收（监督线）**（复核 P1 同名回归已修＋2 条反例；atSpan 生产休眠已如实标注，激活留后续单） | 带字段夹具被读到；旧条目输出逐字节不变 |
-| [OS-277](OS-277-shuihu-sample-resample.md) | 事件粒度到拍级＋水浒样本重抽（数据单；现 10 回仅 17 个事件） | 267【唯一真硬串行】 | 中 | **已交付（独立复核＋返工后，门禁闭环；真实数据质量问题如实留存）** | 水浒 10 回事件 ≥40，带章锚点、章内序、`causes`／`function` |
+| [OS-276](archive/OS-276-empty-fields-read-side.md) | 数据本体：把空置字段接上读侧（校验已存在——核对推翻了原假设）＋全字段夹具 | 263 | 中 | **已验收（监督线）**（复核 P1 同名回归已修＋2 条反例；atSpan 生产休眠已如实标注，激活留后续单） | 带字段夹具被读到；旧条目输出逐字节不变 |
+| [OS-277](archive/OS-277-shuihu-sample-resample.md) | 事件粒度到拍级＋水浒样本重抽（数据单；现 10 回仅 17 个事件） | 267【唯一真硬串行】 | 中 | **已交付（独立复核＋返工后，门禁闭环；真实数据质量问题如实留存）** | 水浒 10 回事件 ≥40，带章锚点、章内序、`causes`／`function` |
 
 **波次（2026-12-03 收回重排：按真硬依赖重画）**
 
@@ -482,12 +482,12 @@ W6 设计与标准线：270（先补 knowledgeAsk 端点分派） · 272（扩 c
 
 | 工单 | 内容 | 状态 | 提交 | 门禁 |
 |---|---|---|---|---|
-| [OS-278](OS-278-process-guide-gate-probe.md) | 引导面契约、真源探针、gate:report 机器汇总、CI 接入、test:affected 开发内循环 | 已交付（两轮 CI 全绿） | `969e86c`／`a6a58b1` | gate:report 全层绿；GitHub Actions run #45 两 job success |
-| [OS-279](OS-279-foreshadow-debt-loop.md) | **伏笔负债 → 收利息 → 推演收债**（回收侧闭环：负债表进推演、超期伏笔自动开线、揭示候选物化成能点的选项、收债结线） | 已验收（2026-12-07 收尾转终态） | `12e5d98` | 专项 8 例＋视图 1 例全绿；全量单测 1362 例零挂 |
-| [OS-280](OS-280-debt-single-source.md) | **伏笔负债跨页同源**（分析页负债卡改读推演的账：`GET /api/fact/debt` 只读通道，拿不到就如实标「自算」，不再各算一套口径） | 已验收（2026-12-07 收尾转终态） | `f8b33fa` | 专项 7 例全绿；端点 150→151；全层门禁七项全绿 |
-| [OS-281](OS-281-fixture-offboarding.md) | **测试夹具摘牌**：四题材种子包迁 `test/fixtures/`、水浒知识包删除、fixture 自标协议（manifest＋库记录＋前端徽标）、`tools/productAssets.mjs` 落位守卫、货架守卫 6 例（OS-282 扩到 8 例） | 已交付（守卫 6/6；全量 1369/0/3） | `95df212` | S5 清洁门禁 778 文件全绿；`knowledge-packs/` 只剩产品包 |
-| [OS-282](OS-282-knowledge-shelf.md) | **题材知识包货架与动态装载**：九个题材包（都市女频 6 篇 9.9k 字／其余八类各 4 篇 ≈5k 字，套路＋基础知识＋桥段三件套）、`knowledgeShelf.mjs` 扫码架、`POST /api/knowledge/pack/install`（confirm 闸＋`source:'seed'`）、知识库页货架一键装、MCP 装包工具、craft 技能 `knowledge-pack-router` | 已交付（端点 152／MCP 74／技能 35；都市女频真模型验收 `ok:true`） | `95df212` | 货架守卫 8 例＋装包 7 例全绿；真模型提案 1961 字、9 拍大纲、事实链 20 条、推演 3 拍、因果图 12 节点／14 边（causes 9＋reveals 4）／0 告警 |
-| [OS-283](OS-283-tool-param-surface.md) | **创作工具参数面**：P0 止血＝`toolParams.mjs` 目录（六支笔的温度/字数/区间/引擎钉死键）＋覆盖链＋六处硬编码清零＋CLI/DSH 温度语义透传（system 前缀＋`reasoningEffort`，标 `emulated`）＋`agent-config` 第五块 `toolParams`（逐条并、`null` 即清除）＋富化三通道分派并回单点；P1 套件声明层＝`tools.json` 三件套合流＋四层链（catalog＜suite＜user＜callSite）＋设置页「创作工具参数」区（滑杆/读数/出处/逐键回默认）＋装载期校验；P2 传参全链＝四端点与 MCP 四工具收 `params`（`validateCallSiteParams` 写侧拒收、指到 `params.<key>`）＋回执 `applied`（`sources`／`emulated`）＋新技能 `craft-tool-tuning` 教 agent 何时调温 | 已交付（P0＋P1＋P2；P3 作者否决，工单 §十） | `f2ad7e2`／`f0d6e40`／`caf09d8` | P0 17＋P1 7＋P2 4 例全绿；全量 1399 例／0 挂；验收 33/0/0；app.js 9,165 行 |
+| [OS-278](archive/OS-278-process-guide-gate-probe.md) | 引导面契约、真源探针、gate:report 机器汇总、CI 接入、test:affected 开发内循环 | 已交付（两轮 CI 全绿） | `969e86c`／`a6a58b1` | gate:report 全层绿；GitHub Actions run #45 两 job success |
+| [OS-279](archive/OS-279-foreshadow-debt-loop.md) | **伏笔负债 → 收利息 → 推演收债**（回收侧闭环：负债表进推演、超期伏笔自动开线、揭示候选物化成能点的选项、收债结线） | 已验收（2026-12-07 收尾转终态） | `12e5d98` | 专项 8 例＋视图 1 例全绿；全量单测 1362 例零挂 |
+| [OS-280](archive/OS-280-debt-single-source.md) | **伏笔负债跨页同源**（分析页负债卡改读推演的账：`GET /api/fact/debt` 只读通道，拿不到就如实标「自算」，不再各算一套口径） | 已验收（2026-12-07 收尾转终态） | `f8b33fa` | 专项 7 例全绿；端点 150→151；全层门禁七项全绿 |
+| [OS-281](archive/OS-281-fixture-offboarding.md) | **测试夹具摘牌**：四题材种子包迁 `test/fixtures/`、水浒知识包删除、fixture 自标协议（manifest＋库记录＋前端徽标）、`tools/productAssets.mjs` 落位守卫、货架守卫 6 例（OS-282 扩到 8 例） | 已交付（守卫 6/6；全量 1369/0/3） | `95df212` | S5 清洁门禁 778 文件全绿；`knowledge-packs/` 只剩产品包 |
+| [OS-282](archive/OS-282-knowledge-shelf.md) | **题材知识包货架与动态装载**：九个题材包（都市女频 6 篇 9.9k 字／其余八类各 4 篇 ≈5k 字，套路＋基础知识＋桥段三件套）、`knowledgeShelf.mjs` 扫码架、`POST /api/knowledge/pack/install`（confirm 闸＋`source:'seed'`）、知识库页货架一键装、MCP 装包工具、craft 技能 `knowledge-pack-router` | 已交付（端点 152／MCP 74／技能 35；都市女频真模型验收 `ok:true`） | `95df212` | 货架守卫 8 例＋装包 7 例全绿；真模型提案 1961 字、9 拍大纲、事实链 20 条、推演 3 拍、因果图 12 节点／14 边（causes 9＋reveals 4）／0 告警 |
+| [OS-283](archive/OS-283-tool-param-surface.md) | **创作工具参数面**：P0 止血＝`toolParams.mjs` 目录（六支笔的温度/字数/区间/引擎钉死键）＋覆盖链＋六处硬编码清零＋CLI/DSH 温度语义透传（system 前缀＋`reasoningEffort`，标 `emulated`）＋`agent-config` 第五块 `toolParams`（逐条并、`null` 即清除）＋富化三通道分派并回单点；P1 套件声明层＝`tools.json` 三件套合流＋四层链（catalog＜suite＜user＜callSite）＋设置页「创作工具参数」区（滑杆/读数/出处/逐键回默认）＋装载期校验；P2 传参全链＝四端点与 MCP 四工具收 `params`（`validateCallSiteParams` 写侧拒收、指到 `params.<key>`）＋回执 `applied`（`sources`／`emulated`）＋新技能 `craft-tool-tuning` 教 agent 何时调温 | 已交付（P0＋P1＋P2；P3 作者否决，工单 §十） | `f2ad7e2`／`f0d6e40`／`caf09d8` | P0 17＋P1 7＋P2 4 例全绿；全量 1399 例／0 挂；验收 33/0/0；app.js 9,165 行 |
 
 ### 作者试玩清单（语义质量——门禁测不出来，只有用起来才知道）
 

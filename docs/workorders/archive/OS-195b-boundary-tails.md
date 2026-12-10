@@ -9,7 +9,7 @@
 | 风险 | 中——都是小件，但动的是能力入口；对外契约一个不变 |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 现状（监督线探针实测，OS-195a 之后）
 

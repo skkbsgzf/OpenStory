@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 第四批（插件前端适配）第 1 张；规划见 [`plugin-frontend-batch-20261126.md`](../plan/plugin-frontend-batch-20261126.md) §5 |
+| 批次 | 第四批（插件前端适配）第 1 张；规划见 [`plugin-frontend-batch-20261126.md`](../../plan/plugin-frontend-batch-20261126.md) §5 |
 | 对应 | 规划书 §四-4.1「治理台不新造数据，后端只补推导字段」、§五 第 1 步；监督线实况 §4 第 1、2、7、8 条 |
 | 依赖 | 无（清账批已全部收口，HEAD `030dd37`） |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/**`、`docs/**`、`ARCHITECTURE.md`、`AGENTS.md`、`README.md` |
 | 风险 | 中——动 `/api/plugins` 的响应形状与启停闸的取数口；端点数与路径不变 |
 | 状态 | 已交付（2026-11-26，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

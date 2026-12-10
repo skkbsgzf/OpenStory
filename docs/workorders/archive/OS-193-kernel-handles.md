@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 6 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 6 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §三 B6、B9；规划 §1.5「全程经底座路由，代码零直连」、§2.6 禁改区；ADR 0002 §一 目标 2 |
 | 依赖 | OS-191 |
 | 允许改动 | `src/**`、`test/**`、`tools/acceptance/**`、`tools/arch-stats.mjs`、`docs/number-anchors.json`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/workorders/OS-193-kernel-handles.md` |
 | 风险 | **高**——动 fact 链与写通道；金样测试全程不许动，端点与落盘格式一个不变 |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 8 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 8 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §三 B6、B9；规划 §1.1「分层负担消失：门禁改写为两条——底座边界＋能力图」、§2.6 禁改区；ADR 0002 §3、§八·补 |
 | 依赖 | OS-194 |
 | 允许改动 | `src/**`、`test/**`、`tools/acceptance/**`、`tools/arch-stats.mjs`、`docs/number-anchors.json`、`ARCHITECTURE.md`、`AGENTS.md`、`docs/workorders/OS-195-boundary-gates.md` |
 | 风险 | **高**——收口单，前面的直连台账在这张单全部归零 |
 | 状态 | 已交付（2026-11-25，经 OS-195a/OS-195b 返工后通过，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

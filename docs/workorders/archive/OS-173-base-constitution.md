@@ -3,13 +3,13 @@
 | 项 | 值 |
 |---|---|
 | 批次 | 第三批·批次 A 宪法批（工作包 A2） |
-| 对应 | 规划 [`batch3-microkernel-plan.md`](../plan/batch3-microkernel-plan.md) §1、§2、§3（全部评审意见）、§4 批次 A |
+| 对应 | 规划 [`batch3-microkernel-plan.md`](../../plan/batch3-microkernel-plan.md) §1、§2、§3（全部评审意见）、§4 批次 A |
 | 依赖 | OS-172（互认拆除的结论要写进 ADR） |
 | 允许改动 | `docs/**`（只许新建／修改 `docs/adr/0002-base-constitution.md`、`docs/protocol/module-manifest-2.md` 与本工单） |
 | 风险 | 低（不迁代码） |
 | 状态 | A2 设计已验收；B1–B5、C 批与 D1–D4 已实施，D4 动态装载裁定见 ADR 0003 |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 
@@ -65,8 +65,8 @@
 ## 施工回报（编排器自动归档）
 
 - 2026-11-25：主 agent 完成 A2 设计，未派 CodeBuddy，未改代码/测试/manifest/规划文档。
-- 新建 [ADR 0002](../adr/0002-base-constitution.md)：三名一致表、七内核件、工作台两档＋宿主面、六种套件、底座五件质询、自举、四个开放问题、R1–R14、三条反转留痕、Pinax 收尾落点、待作者裁定。
-- 新建 [module-manifest@2 协议](../protocol/module-manifest-2.md)：class 必填矩阵、能力区间与金样、启动三检查、两条停用语义、覆盖四守卫、单向迁移、底座 API/禁改区、错误信封、装载源、现行机制迁移索引、@1→@2 推断与 B/C/D 必填时点。
+- 新建 [ADR 0002](../../adr/0002-base-constitution.md)：三名一致表、七内核件、工作台两档＋宿主面、六种套件、底座五件质询、自举、四个开放问题、R1–R14、三条反转留痕、Pinax 收尾落点、待作者裁定。
+- 新建 [module-manifest@2 协议](../../protocol/module-manifest-2.md)：class 必填矩阵、能力区间与金样、启动三检查、两条停用语义、覆盖四守卫、单向迁移、底座 API/禁改区、错误信封、装载源、现行机制迁移索引、@1→@2 推断与 B/C/D 必填时点。
 - 证据基线：`openstory-module@1`、14 模块/4 core、105 端点、27 项验收、702 例（700 过/2 跳过/0 挂）、`app.js` 11,838 行；货架覆盖、suite page 模式、runtime kit 命令入口、naming re-export 均按当前代码记录。
 - 设计推荐：新增 `text/media`；runtime kit 作为 suite 的 `runtime` 受控扩展；`生图与识图→imagegen`、`知识库→knowledge`；宿主面不套 workbench；新 suite 禁宿主可执行代码，legacy page 模式隔离。
 - 明确未做：不运行产品测试（纯文档单）；不新建 demo；不立 B 批工单；不 commit/push。

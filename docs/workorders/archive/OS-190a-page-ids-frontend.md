@@ -9,7 +9,7 @@
 | 风险 | 中——动前端页签 id 与视图键；对外契约名不变 |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 现状（监督线验收实测）
 

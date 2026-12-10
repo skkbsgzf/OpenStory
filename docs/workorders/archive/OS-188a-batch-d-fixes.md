@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 1 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 1 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §二 A1、§五 D3；OS-189（Pinax 退役）的前置 |
 | 依赖 | 无 |
 | 允许改动 | `src/protocol/libraryUpgrade.mjs`、`src/modules/library/textUtil.mjs`、`test/libraryUpgrade.test.mjs`、`test/naming.test.mjs`、`test/os172Naming.test.mjs`、`tools/verify/verify-os172-naming.mjs`、`docs/workorders/OS-188a-batch-d-fixes.md` |
 | 风险 | **中**——这段代码会在作者真库上执行；测试一律只用临时夹具库 |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

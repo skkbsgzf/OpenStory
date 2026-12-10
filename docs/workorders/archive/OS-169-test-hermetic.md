@@ -3,13 +3,13 @@
 | 项 | 值 |
 |---|---|
 | 批次 | 第三批·收尾批（作者验收意见 S1） |
-| 对应 | 规划 [`batch3-microkernel-plan.md`](../plan/batch3-microkernel-plan.md) §4 收尾批 |
+| 对应 | 规划 [`batch3-microkernel-plan.md`](../../plan/batch3-microkernel-plan.md) §4 收尾批 |
 | 依赖 | 无（**必须最先做**：它是前两批关闭与上 CI 的前提） |
 | 允许改动 | `test/**`、`tools/acceptance/**`、`docs/**`、`AGENTS.md`、`ARCHITECTURE.md` |
 | 风险 | 低 |
 | 状态 | 已验收（2026-11-25 主 agent 独立复跑通过，待提交后回填提交号） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

@@ -2,14 +2,14 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 5 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 5 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §三 B7；规划 §1.4「三层货架整体升格」、§1.6「货架与模块一套治理」；ADR 0002 §2.5 |
 | 依赖 | OS-190 |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/**`、`suites/**`、`skills/README.md`、`package.json`（只许删 `scripts` 里的 `modules:migrate`）、`docs/number-anchors.json`、`ARCHITECTURE.md`、`README.md`、`AGENTS.md`、`docs/protocol/**`、`suites/PROTOCOL.md`、`docs/workorders/OS-192-shelves-manifest2.md` |
 | 风险 | **中高**——动装载协议与设置页；端点 id 与对外契约名不变（退役的两个除外） |
 | 状态 | 已交付（2026-11-25，待作者验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

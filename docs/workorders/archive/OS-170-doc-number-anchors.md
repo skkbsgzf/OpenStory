@@ -3,13 +3,13 @@
 | 项 | 值 |
 |---|---|
 | 批次 | 第三批·收尾批（作者验收意见 S2；即工作包 A3） |
-| 对应 | 规划 [`batch3-microkernel-plan.md`](../plan/batch3-microkernel-plan.md) §4 收尾批、§4.1（`app.js` 行数上限锚） |
+| 对应 | 规划 [`batch3-microkernel-plan.md`](../../plan/batch3-microkernel-plan.md) §4 收尾批、§4.1（`app.js` 行数上限锚） |
 | 依赖 | 无（可与 OS-169 并行阅读，施工串行） |
 | 允许改动 | `tools/**`、`test/**`、`docs/**`、`AGENTS.md`、`ARCHITECTURE.md`、`README.md`、`package.json`（只许改 `scripts`） |
 | 风险 | 低 |
 | 状态 | 已验收（2026-11-25 主 agent 独立完成并复跑通过，待提交） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 

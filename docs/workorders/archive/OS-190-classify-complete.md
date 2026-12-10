@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| 批次 | 清账批（E）第 3 张；规划见 [`cleanup-batch-20261125.md`](../plan/cleanup-batch-20261125.md) |
+| 批次 | 清账批（E）第 3 张；规划见 [`cleanup-batch-20261125.md`](../../plan/cleanup-batch-20261125.md) |
 | 对应 | D 批验收记录 §四 C1–C3、§五 D7；ADR 0002 §2.2／§2.4／§九 D3 |
 | 依赖 | OS-189 |
 | 允许改动 | `src/**`、`public/**`、`test/**`、`tools/**`、`samples/**`、`docs/number-anchors.json`、`ARCHITECTURE.md`、`README.md`、`AGENTS.md`、`docs/adr/0002-base-constitution.md`（§2.2／§2.4 两张表）、`docs/workorders/OS-190-classify-complete.md` |
@@ -10,7 +10,7 @@
 | 状态 | 已交付（2026-11-25，前端一半经 OS-190a 返工后通过，待作者验收） |
 | 状态 | 已实施（2026-11-25；机器门禁全绿，待监督线验收） |
 
-通用规则见 [`COMMON-RULES.md`](COMMON-RULES.md)。
+通用规则见 [`COMMON-RULES.md`](../COMMON-RULES.md)。
 
 ## 目标
 
