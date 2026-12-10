@@ -1,0 +1,4733 @@
+{
+  "spec": "openstory.api-doc/v1",
+  "at": "2026-12-10T07:18:14.790Z",
+  "stats": {
+    "modules": 21,
+    "workbench": 11,
+    "kernel": 8,
+    "hostComposition": 2,
+    "endpoints": 152,
+    "moduleOwned": 63,
+    "hostOwned": 89,
+    "tested": 141,
+    "untested": 11
+  },
+  "modules": [
+    {
+      "id": "analysis",
+      "name": "分析",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "分析工作台：章节统计/节奏/情绪/文风/AI 味界面，消费 text.analyze@1 内核能力（真源在 src/modules/text/，public/analysis.mjs 仅为浏览器转供叶）。停用＝右栏分析入口消失、扮演的 AI 味闸跳过、MCP 分析工具回 MODULE_DISABLED；稿件与卡片级勾选全部保留。两层插拔各存各键：卡片级 ui-state analyzeEnabled（右栏里勾哪几张卡）与本模块级 modules.enabled.analysis（整个工作面开关）并存，互不覆盖。",
+      "pages": [
+        {
+          "id": "analysis",
+          "label": "分析",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "right",
+          "page": "analysis",
+          "order": 10
+        }
+      ],
+      "settings": [],
+      "settingsHint": "分析没有独立的可调参数：右栏勾哪几张卡片在右栏里直接勾（ui-state analyzeEnabled），去 AI 味阈值随扮演的改写闸走。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "text.analyze@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "artifacts",
+      "name": "产物",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "产物与版本中心（OS-257）：全库文本产物＋版本链（changelog diff 与 .history 档合并）＋最近修改。独占 artifactsGet/artifactsFile/artifactsRecent；停用后页签消失、端点回 MODULE_DISABLED。只读盘点，无写盘副作用。",
+      "pages": [
+        {
+          "id": "artifacts",
+          "label": "产物",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "artifacts",
+          "order": 10
+        }
+      ],
+      "settings": [],
+      "settingsHint": "产物与版本是只读的版本中心：字数按小说软件口径（标点算、空白不算），恢复版本会先自动备份当前内容。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "storage.roots@1",
+        "storage.inventory@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "artifactsFile",
+        "artifactsGet",
+        "artifactsRecent"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "chapters",
+      "name": "故事",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "故事工作台（原「正文」）：独占 chapterGet / chapterPut / chaptersGet / chaptersCreate / chaptersRename / chapterDelete / composeGet / draftGet。changeLog* 属宿主的跨模块修改痕迹（OS-89 立宪），不归本模块。剧本↔fact 互转（scriptToFact/scriptFromFact）也已并入——剧本不再独立成模块，写进 正文/ 由内容识别。composeGet（OS-265 备课包）只是 prose.compose@1 的 HTTP 适配，不直引内核内部。写入必经 writeChapterWithBackup（原子写＋.history＋修改痕迹），编辑/研究可改，不另设批准动作。",
+      "pages": [
+        {
+          "id": "chapters",
+          "label": "故事",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "chapters",
+          "order": 20
+        }
+      ],
+      "settings": [],
+      "settingsHint": "章节在「正文」页签里写，落盘与版本历史走同一条写协议；停用只收起工作面，不改动已有稿件。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "prose.write@1",
+        "prose.compose@1",
+        "fact.store@3"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "chapterDelete",
+        "chapterGet",
+        "chapterPut",
+        "chaptersCreate",
+        "chaptersGet",
+        "chaptersRename",
+        "composeGet",
+        "draftGet",
+        "scriptFromFact",
+        "scriptToFact"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "exchange",
+      "name": "导入导出",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "导入导出工作面（G7 NovelPedia 薄适配器）：pedia/v1 ↔ fact.data/v3 只做字段映射，写一律走 factEntriesImport 抽出的同一写入函数（不新开写口）。独占 exchangeImport / exchangeExport；停用时两端点回 MODULE_DISABLED、宿主顶栏的「导入 / 导出」动作消失。导出可选存到库内「导入导出/」，走宿主写协议。",
+      "pages": [
+        {
+          "id": "exchange",
+          "label": "导入导出",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "host-actions",
+          "page": "exchange",
+          "order": 10
+        }
+      ],
+      "settings": [],
+      "settingsHint": "导入导出没有可调参数：入口在顶栏库面板的「导入 / 导出」，格式固定 pedia/v1 与 JSONL；字段映射按 ADR 0001 附录 A，不在此处另配。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "fact.store@3",
+        "fact.domain@1",
+        "storage.roots@1",
+        "prose.write@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "exchangeExport",
+        "exchangeImport"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "habits",
+      "name": "习惯",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "写作习惯工作面（习惯/habits.json 专页）：正向惯用词/公式＋负向禁用词/句式/修辞。独占 habitsGet/habitsPut；停用后习惯页签消失、两端点回 MODULE_DISABLED，且写入前的习惯 lint 与 Agent 系统提示词注入都经宿主模块钩子跳过——习惯表本身不删，重新启用即恢复。",
+      "pages": [
+        {
+          "id": "habits",
+          "label": "习惯",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "habits",
+          "order": 70
+        }
+      ],
+      "settings": [],
+      "settingsHint": "习惯在库的「习惯」页签里直接编辑（真源是库内 习惯/habits.json）；Agent 成文与右栏分析都读同一份，这里不放第二份输入框。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "text.analyze@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "habitsGet",
+        "habitsPut"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "imagegen",
+      "name": "生图与识图",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "生图/识图工作面：ComfyUI 与 OpenAI 兼容生图、DSH 识图。独占端点随停用失效；设置里的生图/识图配置区与生成入口一并隐去，已存的配置值不删。生图/识图的真配置在本机 agent-config.json（settings.image / settings.vision），本模块只报「配置在哪」，不再放第二份输入框（OS-146：界面上的每个设置项必须有真实消费者）。写世界书条目的参考图端点归世界书模块（OS-195a：端点分派，不跨模块 import）。",
+      "pages": [
+        {
+          "id": "imagegen",
+          "label": "生图与识图",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "settings",
+          "page": "imagegen",
+          "order": 10
+        }
+      ],
+      "settings": [],
+      "settingsHint": "端点、模型、key 与开关都在「设置 · 引擎与存储 · 对话模型与运行时」的生图区里配（真源是本机 agent-config.json）；配好并测试可达后，推演里就能直接生成场景图。",
+      "settingsJump": "engines",
+      "capabilities": [],
+      "requires": [
+        "deduce.engine@1",
+        "media.generate@1",
+        "media.describe@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "deduceImage",
+        "visionDescribe"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "knowledge",
+      "name": "知识库",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "知识库连接（WeKnora/embedding）：路由、适配与健康三件套。独占端点随停用失效；设置「引擎与存储」里的知识库连接配置区隐去，本机 kb-config 不删。连接参数的真源是本机 kb-config.json（经 /api/kb/config 读写，密钥只回掩码），本模块只报「配置在哪」，不再放第二份输入框（OS-146）。Agent 输入条上的「知识链」灯泡不属于本模块。",
+      "pages": [
+        {
+          "id": "knowledge",
+          "label": "知识库",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "settings",
+          "page": "knowledge",
+          "order": 20
+        }
+      ],
+      "settings": [],
+      "settingsHint": "服务地址、API Key、Space ID 与分库映射都在「设置 · 引擎与存储 · 知识库」里配（真源是本机 kb-config.json，密钥只回掩码）。",
+      "settingsJump": "engines",
+      "capabilities": [],
+      "requires": [
+        "agent.runtime@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "kbConfigGet",
+        "kbConfigPut",
+        "kbStatusGet",
+        "kbTest"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "knowledge-base",
+      "name": "知识库",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "全局参考文档库的登记、分类目录、Markdown 阅读、RAG 搜索与索引状态工作台。不是 Wiki；源文档只读。",
+      "pages": [
+        {
+          "id": "knowledge-base",
+          "label": "知识库",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "knowledge-base",
+          "order": 25
+        },
+        {
+          "slot": "host-actions",
+          "page": "knowledge-base",
+          "order": 10
+        }
+      ],
+      "settings": [],
+      "settingsHint": "服务地址与凭据仍在「设置 · 引擎与存储 · 知识库连接」；这里管理跨项目知识库资产。",
+      "settingsJump": "engines",
+      "capabilities": [],
+      "requires": [
+        "base.write@1"
+      ],
+      "optionalRequires": [
+        "knowledge.retrieval@1"
+      ],
+      "endpoints": [
+        "knowledgeAsk",
+        "knowledgeDocumentGet",
+        "knowledgeDocumentsGet",
+        "knowledgeGraphGet",
+        "knowledgeIndexStatusGet",
+        "knowledgeIndexSync",
+        "knowledgeLibrariesGet",
+        "knowledgeLibraryCreate",
+        "knowledgeLibraryCustomizationPut",
+        "knowledgeLibraryPreview",
+        "knowledgeLibraryRegister",
+        "knowledgeLibraryStatePut",
+        "knowledgePackInstall",
+        "knowledgeSearch"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "roleplay",
+      "name": "扮演",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "扮演工作面：独占 deduce*/roleplay* 会话与推演端点（含 session/turn/settle/branch/assets/promote/export 等）；deduceImage 归生图模块，不在此列。扮演/ 目录只存会话、素材与导出，页签「扮演」由视图驱动。",
+      "pages": [
+        {
+          "id": "roleplay",
+          "label": "扮演",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "roleplay",
+          "order": 80
+        }
+      ],
+      "settings": [],
+      "settingsHint": "会话状态落库内「扮演/」，模型与运行时在「设置 · 引擎与存储」里配；停用保留全部会话与素材。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "deduce.engine@1",
+        "fact.store@3",
+        "prose.write@1",
+        "text.analyze@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "deduceArchive",
+        "deduceAssetFile",
+        "deduceAssetPut",
+        "deduceAssets",
+        "deduceBranch",
+        "deduceExport",
+        "deduceOpeningGet",
+        "deducePendingSettle",
+        "deducePresent",
+        "deducePromote",
+        "deduceSessionGet",
+        "deduceSessionManage",
+        "deduceSessionPut",
+        "deduceSessionsGet",
+        "deduceSettle",
+        "deduceTurn",
+        "roleplayOpeningGet",
+        "roleplayTurn"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "storysource",
+      "name": "故事源",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "故事源工作面（故事源目录承载的 Fact 链可视化：章→段→条目、表格、溯源、图表）。没有独占端点——它读的都是宿主共享的 fact 读端点（factCurveGet／factEntriesGet／factBooksGet 等），停用后这些端点照常 200（世界书侧仍在用）；停用时故事源页签消失、右栏分析入口里的故事源形态不再露出，数据与条目不删。",
+      "pages": [
+        {
+          "id": "storysource",
+          "label": "故事源",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "storysource",
+          "order": 60
+        }
+      ],
+      "settings": [],
+      "settingsHint": "故事源没有可调参数：它是故事源条目与 fact 链的可视化读面；条目从扮演与导入产生，分析卡片在正文右栏里勾。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "fact.store@3",
+        "fact.enrich@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "worldbook",
+      "name": "世界书",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "世界书工作面：独占 referenceGet / referenceGraphGet / referenceNoteGet / referenceNotePut / referenceAssetGet / referenceAbsorb / referenceImageGenerate（条目写入与设定图端点，OS-195a 从生图模块收回，走端点分派；referenceNotePut 是 OS-211 起的专用写端点，复用 prose.writeChapterWithBackup）。fact 读端点为共享通道，如实登记但不随本模块启停。显示名、页签名、磁盘目录与日志模块名统一为世界书。",
+      "pages": [
+        {
+          "id": "worldbook",
+          "label": "世界书",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "worldbook",
+          "order": 30
+        }
+      ],
+      "settings": [],
+      "settingsHint": "条目写在「世界书/」，旧库目录已在开库时一次性升级；停用只收起工作面，不删除条目。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "fact.store@3",
+        "media.generate@1",
+        "agent.runtime@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "referenceAbsorb",
+        "referenceAssetGet",
+        "referenceFromFact",
+        "referenceGet",
+        "referenceGraphGet",
+        "referenceImageGenerate",
+        "referenceNoteGet",
+        "referenceNotePut"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "agent-runtime",
+      "name": "Agent 运行时",
+      "class": "kernel",
+      "version": "0.1.0",
+      "description": "内置内核件：模型配置、凭据掩码、对话探测与 DSH stdio 调用；不拥有界面或端点。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "agent.runtime@1"
+      ],
+      "requires": [
+        "base.write@1",
+        "base.contract@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "deduce",
+      "name": "推演引擎",
+      "class": "kernel",
+      "version": "0.1.0",
+      "description": "内置内核件：确定性 2d6、局面卡与候选生成通过 deduce.engine@1 供扮演工作台消费；不占端点或页签，启停由能力图与活跃消费者推导。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "deduce.engine@1"
+      ],
+      "requires": [
+        "base.naming@1",
+        "fact.store@3",
+        "fact.pack@1",
+        "agent.runtime@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "fact",
+      "name": "事实内核",
+      "class": "kernel",
+      "version": "1.0.0",
+      "description": "故事源事实仓储、事实包投影与只读富化的唯一能力供给者；fact.data/v3 与 wiki 派生格式不随插件装卸改变。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "fact.store@3",
+        "fact.pack@1",
+        "fact.enrich@1",
+        "fact.engine@1",
+        "fact.books@1",
+        "fact.write@1",
+        "fact.domain@1",
+        "fact.increment@1",
+        "fact.design@1"
+      ],
+      "requires": [
+        "base.write@1",
+        "base.naming@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "knowledge-runtime",
+      "name": "知识检索运行时内核",
+      "class": "kernel",
+      "version": "1.0.0",
+      "description": "HyperGraphRAG 固定提交运行时、JSONL sidecar 与知识库索引原子发布。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "knowledge.retrieval@1"
+      ],
+      "requires": [],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "media",
+      "name": "媒体引擎",
+      "class": "kernel",
+      "version": "0.1.0",
+      "description": "内置内核件：OpenAI/ComfyUI 生图与 DSH 识图执行；识图调用端口由宿主显式注入，不反向依赖 agent.runtime。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "media.generate@1",
+        "media.describe@1"
+      ],
+      "requires": [
+        "base.contract@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "prose",
+      "name": "正文内核",
+      "class": "kernel",
+      "version": "1.0.0",
+      "description": "正文与剧本共用的章节命名、列举、保号改名、非破坏删除及带备份与修改痕迹的写协议。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "prose.write@1",
+        "prose.compose@1"
+      ],
+      "requires": [
+        "base.write@1",
+        "base.naming@1",
+        "fact.store@3",
+        "fact.pack@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "storage",
+      "name": "存储内核",
+      "class": "kernel",
+      "version": "1.0.0",
+      "description": "库根、本机院子、库清单与建库骨架的唯一能力供给者；路径防逃逸与物理写管道仍归底座。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "storage.roots@1",
+        "library.list@1",
+        "storage.scaffold@1",
+        "storage.inventory@1"
+      ],
+      "requires": [
+        "base.write@1",
+        "base.naming@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "text",
+      "name": "文本内核",
+      "class": "kernel",
+      "version": "1.0.0",
+      "description": "确定性文本分析唯一内核件：章节统计、节奏、情绪、文风、AI 味与可定位问题清单；不依赖工作台、DOM、存储或第三方包。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "text.analyze@1"
+      ],
+      "requires": [
+        "base.naming@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "agentbar",
+      "name": "Agent 栏",
+      "class": "host-composition",
+      "version": "0.1.0",
+      "description": "宿主组合面登记：Agent 栏消费 Agent 存储与上游通道；端点由 system/agent 域提供，不随工作台启停。后续拆为 agent.runtime 内核件与栏宿主面，零独占端点、零页签。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "宿主域实现：Agent 栏是宿主自带对话面，模型与运行时在「设置 · 引擎与存储」里配；这里只作为 src/modules/ 清单登记。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "agent.runtime@1",
+        "storage.roots@1",
+        "fact.store@3"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "library",
+      "name": "库管理",
+      "class": "host-composition",
+      "version": "0.1.0",
+      "description": "宿主组合面登记：库管理消费建库骨架、原稿导入与 OpenStory 自持 libraries.json，不随工作台启停。后续拆为 storage 内核件与库管理宿主面，零页签。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "宿主域实现：库清单在 %LOCALAPPDATA%/OpenStory/libraries.json；旧版桌面端清单不再导入，也不会被写回。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "storage.roots@1",
+        "library.list@1",
+        "storage.scaffold@1",
+        "fact.store@3"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "agentCardAdopt",
+      "method": "POST",
+      "path": "/api/agent/cards/adopt",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "sessionId": "string",
+          "id": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "card": "object",
+        "chars": "integer",
+        "savedAt": "string",
+        "backup": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "REVISION_MISMATCH",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "agentCardCreate",
+      "method": "POST",
+      "path": "/api/agent/cards",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "sessionId": "string",
+          "file": "string",
+          "text": "string",
+          "note": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "card": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "agentCardReject",
+      "method": "POST",
+      "path": "/api/agent/cards/reject",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "sessionId": "string",
+          "id": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "card": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "agentChat",
+      "method": "POST",
+      "path": "/api/agent/chat",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "sessionId": "string?",
+          "content": "string",
+          "model": "string?",
+          "ephemeral": "boolean?",
+          "newSession": "boolean?"
+        }
+      },
+      "response": {
+        "stream": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "AGENT_NOT_CONFIGURED",
+        "AGENT_UPSTREAM_ERROR"
+      ]
+    },
+    {
+      "id": "agentConfigGet",
+      "method": "GET",
+      "path": "/api/agent/config",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "configured": "boolean",
+        "endpoint": "string?",
+        "model": "string?",
+        "apiKeyMasked": "string?",
+        "runtime": "string?",
+        "configPath": "string"
+      },
+      "errors": []
+    },
+    {
+      "id": "agentConfigPut",
+      "method": "PUT",
+      "path": "/api/agent/config",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "endpoint": "string?",
+          "model": "string?",
+          "apiKey": "string?",
+          "runtime": "string?",
+          "reasoningEffort": "string?",
+          "chineseReasoning": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "configured": "boolean",
+        "endpoint": "string?",
+        "model": "string?",
+        "apiKeyMasked": "string?",
+        "runtime": "string?",
+        "reasoningEffort": "string?",
+        "chineseReasoning": "boolean",
+        "configPath": "string"
+      },
+      "errors": [
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "agentDshModelsGet",
+      "method": "GET",
+      "path": "/api/agent/dsh/models",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "profile": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "models": "array"
+      },
+      "errors": []
+    },
+    {
+      "id": "agentPicksGet",
+      "method": "GET",
+      "path": "/api/agent-picks",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "picks": "object?",
+        "explicit": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "agentPicksPut",
+      "method": "PUT",
+      "path": "/api/agent-picks",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "style": "string",
+          "methods": "array"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "picks": "object",
+        "path": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "agentRuntimePut",
+      "method": "PUT",
+      "path": "/api/agent/runtime",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "id": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "active": "string?"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "AGENT_RUNTIME_FIXTURE"
+      ]
+    },
+    {
+      "id": "agentRuntimeSetup",
+      "method": "POST",
+      "path": "/api/agent/runtime/setup",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "id": "string",
+          "runtimeTarball": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "state": "string",
+        "steps": "array",
+        "message": "string?"
+      },
+      "errors": [
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "agentRuntimesGet",
+      "method": "GET",
+      "path": "/api/agent/runtimes",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "active": "string?",
+        "runtimes": "array",
+        "userDir": "string?"
+      },
+      "errors": []
+    },
+    {
+      "id": "agentSessionCreate",
+      "method": "POST",
+      "path": "/api/agent/sessions",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "title": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "session": "object"
+      },
+      "errors": [
+        "NO_LIBRARY"
+      ]
+    },
+    {
+      "id": "agentSessionDelete",
+      "method": "DELETE",
+      "path": "/api/agent/session",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "id": "string"
+        }
+      },
+      "response": {
+        "ok": "true"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "agentSessionGet",
+      "method": "GET",
+      "path": "/api/agent/session",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "id": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "session": "object",
+        "items": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "agentSessionRename",
+      "method": "POST",
+      "path": "/api/agent/session/rename",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "id": "string",
+          "title": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "session": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "agentSessions",
+      "method": "GET",
+      "path": "/api/agent/sessions",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "sessions": "array"
+      },
+      "errors": [
+        "NO_LIBRARY"
+      ]
+    },
+    {
+      "id": "analysisRun",
+      "method": "POST",
+      "path": "/api/analysis/run",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "module": "string",
+          "label": "string?",
+          "prompt": "string",
+          "maxTokens": "number?",
+          "chapter": "integer?",
+          "file": "string?",
+          "view": "string?",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "jobId": "string",
+        "async": "boolean",
+        "compose": "object?"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "PROVIDER_UNAVAILABLE"
+      ]
+    },
+    {
+      "id": "analysisStateGet",
+      "method": "GET",
+      "path": "/api/analysis/state",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "file": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "state": "object?",
+        "dismissed": "object?",
+        "legacy": "boolean?"
+      },
+      "errors": [
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "analysisStatePut",
+      "method": "PUT",
+      "path": "/api/analysis/state",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "file": "string",
+          "textHash": "string?",
+          "modules": "object?",
+          "dismissed": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "state": "object?",
+        "dismissed": "object?"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "artifactsFile",
+      "method": "GET",
+      "path": "/api/artifacts/file",
+      "owner": "artifacts",
+      "ownerName": "产物",
+      "tested": false,
+      "request": {
+        "query": {
+          "root": "string",
+          "file": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "file": "object",
+        "versions": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "artifactsGet",
+      "method": "GET",
+      "path": "/api/artifacts",
+      "owner": "artifacts",
+      "ownerName": "产物",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "groups": "array",
+        "totals": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "artifactsRecent",
+      "method": "GET",
+      "path": "/api/artifacts/recent",
+      "owner": "artifacts",
+      "ownerName": "产物",
+      "tested": false,
+      "request": {
+        "query": {
+          "root": "string",
+          "limit": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "items": "array",
+        "truncated": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "briefGet",
+      "method": "GET",
+      "path": "/api/brief",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "brief": "object?",
+        "genre": "object?",
+        "path": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "briefPut",
+      "method": "PUT",
+      "path": "/api/brief",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "genre": "string",
+          "deliverables": "array?",
+          "length": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "brief": "object",
+        "genre": "object?",
+        "path": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "changeLogEntry",
+      "method": "GET",
+      "path": "/api/log/entry",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "module": "string",
+          "at": "string",
+          "afterHash": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "entry": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "changeLogGet",
+      "method": "GET",
+      "path": "/api/log",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "module": "string?",
+          "file": "string?",
+          "limit": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "entries": "array",
+        "truncated": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY"
+      ]
+    },
+    {
+      "id": "changeLogRestore",
+      "method": "POST",
+      "path": "/api/log/restore",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "module": "string",
+          "at": "string",
+          "afterHash": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "file": "string",
+        "restoredFrom": "string",
+        "safetyBackup": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "changeLogSummary",
+      "method": "GET",
+      "path": "/api/log/summary",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "modules": "array"
+      },
+      "errors": [
+        "NO_LIBRARY"
+      ]
+    },
+    {
+      "id": "chapterDelete",
+      "method": "DELETE",
+      "path": "/api/chapter",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "file": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "backup": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "chapterGet",
+      "method": "GET",
+      "path": "/api/chapter",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "file": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "name": "string",
+        "text": "string",
+        "chars": "integer"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "chapterPut",
+      "method": "PUT",
+      "path": "/api/chapter",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "file": "string",
+          "text": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "chars": "integer",
+        "savedAt": "string",
+        "backup": "string?",
+        "factStale": "boolean?",
+        "factEntries": "integer?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "chaptersCreate",
+      "method": "POST",
+      "path": "/api/chapters",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "dir": "string",
+          "title": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "chapter": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "chaptersGet",
+      "method": "GET",
+      "path": "/api/chapters",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "dir": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "chapters": "array",
+        "warnings": "array?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "chaptersRename",
+      "method": "POST",
+      "path": "/api/chapters/rename",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "file": "string",
+          "title": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "chapter": "object",
+        "previousFile": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "composeGet",
+      "method": "GET",
+      "path": "/api/compose",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "chapter": "integer",
+          "view": "string?",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "chapter": "integer",
+        "view": "string",
+        "bookId": "string?",
+        "outline": "object?",
+        "worldbook": "object",
+        "recap": "object",
+        "knowledge": "object?",
+        "budget": "object",
+        "clipped": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "configGet",
+      "method": "GET",
+      "path": "/api/config",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "text": "object",
+        "image": "object",
+        "vision": "object",
+        "agent": "object",
+        "toolParams": "object",
+        "toolCatalog": "array",
+        "toolSuite": "object",
+        "configPath": "string"
+      },
+      "errors": []
+    },
+    {
+      "id": "configProbe",
+      "method": "POST",
+      "path": "/api/config/probe",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "kind": "string",
+          "overrides": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "kind": "string",
+        "reachable": "boolean",
+        "latencyMs": "number",
+        "model": "string?",
+        "detail": "string?",
+        "error": "string?"
+      },
+      "errors": [
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "configPut",
+      "method": "PUT",
+      "path": "/api/config",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "text": "object?",
+          "image": "object?",
+          "vision": "object?",
+          "agent": "object?",
+          "toolParams": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "text": "object",
+        "image": "object",
+        "vision": "object",
+        "agent": "object",
+        "toolParams": "object",
+        "toolCatalog": "array",
+        "toolSuite": "object",
+        "configPath": "string"
+      },
+      "errors": [
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "deduceArchive",
+      "method": "POST",
+      "path": "/api/deduce/archive",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "title": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "words": "integer"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceAssetFile",
+      "method": "GET",
+      "path": "/api/deduce/asset",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?",
+          "path": "string"
+        }
+      },
+      "response": {
+        "stream": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceAssetPut",
+      "method": "PUT",
+      "path": "/api/deduce/asset",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "path": "string",
+          "dataBase64": "string",
+          "overwrite": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "bytes": "integer",
+        "mediaType": "string",
+        "sha256": "string",
+        "backup": "string?",
+        "changeId": "string?",
+        "logError": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceAssets",
+      "method": "GET",
+      "path": "/api/deduce/assets",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string",
+        "characters": "array",
+        "scenes": "array",
+        "bgm": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceBranch",
+      "method": "POST",
+      "path": "/api/deduce/branch",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "fromNodeId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "session": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceDraft",
+      "method": "POST",
+      "path": "/api/deduce/draft",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "candidateId": "string?",
+          "pov": "string?",
+          "file": "string?",
+          "agentSessionId": "string?",
+          "title": "string?",
+          "params": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "card": "object",
+        "prose": "string",
+        "agentSessionId": "string",
+        "applied": "object?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PATH_ESCAPE",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "AGENT_UPSTREAM_ERROR",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceExport",
+      "method": "POST",
+      "path": "/api/deduce/export",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "title": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "words": "integer"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceImage",
+      "method": "POST",
+      "path": "/api/deduce/image",
+      "owner": "imagegen",
+      "ownerName": "生图与识图",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "name": "string",
+          "prompt": "string",
+          "size": "string?",
+          "stylePrompt": "string?",
+          "negative": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "name": "string",
+        "path": "string",
+        "size": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "AGENT_UPSTREAM_ERROR",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceOpeningGet",
+      "method": "GET",
+      "path": "/api/deduce/opening",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "books": "array",
+        "characters": "array",
+        "openings": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deducePendingSettle",
+      "method": "POST",
+      "path": "/api/deduce/pending",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "pendingId": "string",
+          "action": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "action": "string",
+        "session": "object",
+        "revision": "integer?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deducePresent",
+      "method": "POST",
+      "path": "/api/deduce/present",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "pov": "string?",
+          "seed": "integer?",
+          "seedPrompt": "string?",
+          "chapterLimit": "integer?",
+          "reset": "boolean?",
+          "rules": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "root": "string?",
+        "round": "integer",
+        "sceneCard": "object",
+        "candidates": "array",
+        "tension": "object?",
+        "fronts": "array?",
+        "budget": "object?",
+        "screenRejected": "array?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deducePromote",
+      "method": "POST",
+      "path": "/api/deduce/promote",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "nodeId": "string",
+          "title": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "file": "string",
+        "chapter": "object",
+        "chars": "integer"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceSessionGet",
+      "method": "GET",
+      "path": "/api/deduce/session",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "session": "object?",
+        "activeId": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceSessionManage",
+      "method": "POST",
+      "path": "/api/deduce/session/manage",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "action": "string",
+          "sessionId": "string?",
+          "title": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "action": "string",
+        "sessionId": "string?",
+        "session": "object?",
+        "activeId": "string?",
+        "sessions": "array?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceSessionPut",
+      "method": "PUT",
+      "path": "/api/deduce/session",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "session": "object"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "session": "object",
+        "backup": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceSessionsGet",
+      "method": "GET",
+      "path": "/api/deduce/sessions",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string",
+        "activeId": "string",
+        "sessions": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceSettle",
+      "method": "POST",
+      "path": "/api/deduce/settle",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "candidateId": "string?",
+          "action": "string?",
+          "note": "string?",
+          "frontId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "action": "string",
+        "round": "integer"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "deduceTurn",
+      "method": "POST",
+      "path": "/api/deduce/turn",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "choiceId": "string?",
+          "customText": "string?",
+          "regenerate": "boolean?",
+          "params": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "node": "object",
+        "session": "object",
+        "prose": "string?",
+        "proseError": "string?",
+        "applied": "object?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "dirCreate",
+      "method": "POST",
+      "path": "/api/dir",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "name": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "name": "string",
+        "created": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "draftGet",
+      "method": "GET",
+      "path": "/api/draft",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "module": "string",
+          "id": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "draft": "object?",
+        "drafts": "array?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "draftPut",
+      "method": "PUT",
+      "path": "/api/draft",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "module": "string",
+          "id": "string",
+          "text": "string?",
+          "meta": "object?",
+          "delete": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "draft": "object?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "enrichGraph",
+      "method": "GET",
+      "path": "/api/enrich/graph",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string",
+        "causalGraph": "object?",
+        "metrics": "object?",
+        "needs": "array",
+        "slots": "object?",
+        "ledger": "object?",
+        "failures": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "NOT_FOUND",
+        "ENRICH_GRAPH_FAILED"
+      ]
+    },
+    {
+      "id": "enrichRun",
+      "method": "POST",
+      "path": "/api/enrich/run",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "jobId": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "LLM_UPSTREAM_UNSUPPORTED",
+        "ENRICH_FAILED"
+      ]
+    },
+    {
+      "id": "enrichStatus",
+      "method": "GET",
+      "path": "/api/enrich/status",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "jobId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "jobId": "string",
+        "state": "string",
+        "progress": "array",
+        "summary": "object?",
+        "error": "string?"
+      },
+      "errors": [
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "exchangeExport",
+      "method": "POST",
+      "path": "/api/exchange/export",
+      "owner": "exchange",
+      "ownerName": "导入导出",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "format": "string",
+          "save": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string",
+        "entries": "array",
+        "lost": "array",
+        "file": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "exchangeImport",
+      "method": "POST",
+      "path": "/api/exchange/import",
+      "owner": "exchange",
+      "ownerName": "导入导出",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "format": "string",
+          "text": "string",
+          "dryRun": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "dryRun": "boolean",
+        "entries": "integer",
+        "errors": "array",
+        "warnings": "array",
+        "skipped": "array",
+        "written": "object?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "factBooksGet",
+      "method": "GET",
+      "path": "/api/fact/books",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "books": "array"
+      },
+      "errors": []
+    },
+    {
+      "id": "factCurveGet",
+      "method": "GET",
+      "path": "/api/fact/curve",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string?",
+        "title": "string?",
+        "words": "number",
+        "chapters": "array",
+        "foreshadows": "array",
+        "books": "array"
+      },
+      "errors": [
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "factDebtGet",
+      "method": "GET",
+      "path": "/api/fact/debt",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string",
+        "round": "number",
+        "chapter": "number?",
+        "dueCount": "number",
+        "ledger": "object",
+        "due": "array",
+        "fronts": "array",
+        "official": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "factDesignWrite",
+      "method": "POST",
+      "path": "/api/fact/design/write",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "op": "string",
+          "chapter": "integer",
+          "entryId": "string?",
+          "name": "string?",
+          "definition": "string?",
+          "writtenUpTo": "integer?",
+          "operationId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "entryId": "string?",
+        "revision": "number?",
+        "backup": "string?",
+        "duplicate": "boolean?",
+        "changeId": "string?",
+        "logError": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_VALIDATION_FAILED",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "factEntriesGet",
+      "method": "GET",
+      "path": "/api/fact/entries",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?",
+          "layer": "string?",
+          "q": "string?",
+          "offset": "string?",
+          "limit": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string",
+        "book": "object?",
+        "revision": "number",
+        "total": "number",
+        "entries": "array",
+        "layers": "object",
+        "warnings": "array?"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "FACT_EMPTY",
+        "FACT_UNREADABLE"
+      ]
+    },
+    {
+      "id": "factEntriesImport",
+      "method": "POST",
+      "path": "/api/fact/entries/import",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "title": "string?",
+          "entries": "array",
+          "wiki": "object?",
+          "operationId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "bookId": "string",
+        "entries": "number",
+        "revision": "number?",
+        "backup": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_VALIDATION_FAILED",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "factGraphGet",
+      "method": "GET",
+      "path": "/api/fact/graph",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "graph": "object",
+        "validation": "object",
+        "metrics": "object?",
+        "bookId": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "factHypothesisResolve",
+      "method": "POST",
+      "path": "/api/fact/hypothesis/resolve",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "entryId": "string",
+          "bookId": "string?",
+          "chapter": "integer?",
+          "round": "integer?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "entryId": "string",
+        "revision": "number?",
+        "backup": "string?",
+        "changeId": "string?",
+        "logError": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "factIncrementAdopt",
+      "method": "POST",
+      "path": "/api/fact/increment/adopt",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "cardId": "string",
+          "action": "string?",
+          "entryIds": "array?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "action": "string",
+        "cardId": "string",
+        "entryIds": "array?",
+        "revision": "number?",
+        "backup": "string?"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "REVISION_MISMATCH",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "factIncrementCards",
+      "method": "GET",
+      "path": "/api/fact/increment/cards",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "cards": "array"
+      },
+      "errors": [
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "factIncrementPreview",
+      "method": "POST",
+      "path": "/api/fact/increment/preview",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "file": "string?",
+          "chapter": "number?",
+          "extraction": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "card": "object?",
+        "jobId": "string?",
+        "async": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PROVIDER_UNAVAILABLE",
+        "AGENT_UPSTREAM_ERROR"
+      ]
+    },
+    {
+      "id": "filesGet",
+      "method": "GET",
+      "path": "/api/files",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "dir": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "dirs": "array?",
+        "files": "array",
+        "warnings": "array?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "fsBrowse",
+      "method": "POST",
+      "path": "/api/fs/browse",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "path": "string?",
+          "remember": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "parent": "string?",
+        "entries": "array",
+        "isDefaultRoot": "boolean?",
+        "defaultRoot": "string?",
+        "lastPicked": "string?"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "genresGet",
+      "method": "GET",
+      "path": "/api/genres",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "genres": "array",
+        "warnings": "array?"
+      },
+      "errors": []
+    },
+    {
+      "id": "habitsGet",
+      "method": "GET",
+      "path": "/api/habits",
+      "owner": "habits",
+      "ownerName": "习惯",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "habits": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "habitsPut",
+      "method": "PUT",
+      "path": "/api/habits",
+      "owner": "habits",
+      "ownerName": "习惯",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "habits": "object"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "habits": "object",
+        "backup": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "healthGet",
+      "method": "GET",
+      "path": "/api/health",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "pid": "integer",
+        "port": "integer",
+        "generation": "integer",
+        "startedAt": "string",
+        "uptimeMs": "integer",
+        "appVersion": "string"
+      },
+      "errors": []
+    },
+    {
+      "id": "jobCancel",
+      "method": "POST",
+      "path": "/api/jobs/cancel",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "id": "string"
+        }
+      },
+      "response": {
+        "ok": "true"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "ALREADY_SETTLED"
+      ]
+    },
+    {
+      "id": "jobsClear",
+      "method": "POST",
+      "path": "/api/jobs/clear",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "removed": "number"
+      },
+      "errors": []
+    },
+    {
+      "id": "jobsGet",
+      "method": "GET",
+      "path": "/api/jobs",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string?",
+          "kind": "string?",
+          "state": "string?",
+          "limit": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "jobs": "array",
+        "active": "number"
+      },
+      "errors": []
+    },
+    {
+      "id": "kbConfigGet",
+      "method": "GET",
+      "path": "/api/kb/config",
+      "owner": "knowledge",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "config": "object",
+        "configPath": "string",
+        "masked": "boolean"
+      },
+      "errors": [
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "kbConfigPut",
+      "method": "PUT",
+      "path": "/api/kb/config",
+      "owner": "knowledge",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string?",
+          "backend": "string?",
+          "baseUrl": "string?",
+          "apiKey": "string?",
+          "spaceId": "string?",
+          "collections": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "status": "object"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "kbStatusGet",
+      "method": "GET",
+      "path": "/api/kb/status",
+      "owner": "knowledge",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "configured": "boolean",
+        "backend": "string?",
+        "configPath": "string",
+        "configError": "string?",
+        "services": "object",
+        "lastCheck": "string?",
+        "collections": "array"
+      },
+      "errors": [
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "kbTest",
+      "method": "POST",
+      "path": "/api/kb/test",
+      "owner": "knowledge",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string?",
+          "baseUrl": "string?",
+          "apiKey": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "weknora": "object",
+        "embedding": "object",
+        "collections": "array"
+      },
+      "errors": [
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeAsk",
+      "method": "POST",
+      "path": "/api/knowledge/ask",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string?",
+          "libraryId": "string?",
+          "libraryIds": "array?",
+          "scope": "string?",
+          "categories": "array?",
+          "query": "string",
+          "wait": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "answer": "string?",
+        "citations": "array?",
+        "evidence": "array?",
+        "libraries": "array?",
+        "noEvidence": "boolean?",
+        "diagnostics": "array?",
+        "cached": "boolean?",
+        "async": "boolean?",
+        "jobId": "string?"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PLUGIN_DEGRADED",
+        "RUNTIME_MISSING",
+        "RUNTIME_VERSION_MISMATCH",
+        "INDEX_NOT_READY",
+        "STALE_INDEX",
+        "QUERY_TIMEOUT",
+        "REQUEST_CANCELLED",
+        "RUNTIME_CRASHED",
+        "PROVIDER_UNAVAILABLE",
+        "MODULE_DISABLED"
+      ]
+    },
+    {
+      "id": "knowledgeDocumentGet",
+      "method": "GET",
+      "path": "/api/knowledge/document",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "query": {
+          "libraryId": "string",
+          "documentRef": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "document": "object",
+        "backlinks": "object"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeDocumentsGet",
+      "method": "GET",
+      "path": "/api/knowledge/documents",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "query": {
+          "libraryId": "string?",
+          "categories": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "libraryId": "string?",
+        "documents": "array?",
+        "tags": "array?",
+        "contentRevision": "string?",
+        "indexStatus": "string?",
+        "graph": "object?",
+        "items": "array?",
+        "libraries": "array?",
+        "scope": "string?"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeGraphGet",
+      "method": "GET",
+      "path": "/api/knowledge/graph",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "query": {
+          "libraryId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "graph": "object"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeIndexStatusGet",
+      "method": "GET",
+      "path": "/api/knowledge/index/status",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "query": {
+          "libraryId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "libraryId": "string",
+        "index": "object",
+        "contentRevision": "string",
+        "runtime": "object"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeIndexSync",
+      "method": "POST",
+      "path": "/api/knowledge/index/sync",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "libraryId": "string",
+          "confirm": "boolean"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "async": "boolean",
+        "jobId": "string",
+        "job": "object"
+      },
+      "errors": [
+        "CONFIRM_REQUIRED",
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PLUGIN_DEGRADED",
+        "RUNTIME_MISSING",
+        "PROVIDER_UNAVAILABLE",
+        "MODULE_DISABLED"
+      ]
+    },
+    {
+      "id": "knowledgeLibrariesGet",
+      "method": "GET",
+      "path": "/api/knowledge/libraries",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "libraries": "array",
+        "activeLibraryId": "string?",
+        "shelf": "array?"
+      },
+      "errors": [
+        "KNOWLEDGE_LIBRARY_CORRUPT",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeLibraryCreate",
+      "method": "POST",
+      "path": "/api/knowledge/library/create",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "id": "string",
+          "name": "string?",
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "library": "object",
+        "operationId": "string"
+      },
+      "errors": [
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "KNOWLEDGE_LIBRARY_CORRUPT",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeLibraryCustomizationPut",
+      "method": "PUT",
+      "path": "/api/knowledge/library/customization",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "libraryId": "string",
+          "customization": "object"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "library": "object"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "KNOWLEDGE_LIBRARY_CORRUPT",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeLibraryPreview",
+      "method": "POST",
+      "path": "/api/knowledge/library/preview",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "id": "string?",
+          "name": "string?",
+          "description": "string?",
+          "manifest": "string?",
+          "customization": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "previewId": "string",
+        "fingerprint": "string",
+        "preview": "object"
+      },
+      "errors": [
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "KNOWLEDGE_LIBRARY_CORRUPT",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeLibraryRegister",
+      "method": "POST",
+      "path": "/api/knowledge/library/register",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "previewId": "string",
+          "confirm": "boolean"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "library": "object",
+        "operationId": "string"
+      },
+      "errors": [
+        "CONFIRM_REQUIRED",
+        "PLAN_NOT_FOUND",
+        "PLAN_STALE",
+        "INVALID_ENTRY",
+        "KNOWLEDGE_LIBRARY_CORRUPT",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeLibraryStatePut",
+      "method": "PUT",
+      "path": "/api/knowledge/library/state",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "libraryId": "string",
+          "enabled": "boolean?",
+          "activate": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "library": "object",
+        "activeLibraryId": "string?"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "KNOWLEDGE_LIBRARY_CORRUPT",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgePackInstall",
+      "method": "POST",
+      "path": "/api/knowledge/pack/install",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "id": "string",
+          "confirm": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "library": "object",
+        "operationId": "string"
+      },
+      "errors": [
+        "CONFIRM_REQUIRED",
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PATH_ESCAPE",
+        "PLAN_STALE",
+        "KNOWLEDGE_LIBRARY_CORRUPT",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgeRuntimeConfigPut",
+      "method": "PUT",
+      "path": "/api/knowledge-runtime/config",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "body": {
+          "embedding": "object?",
+          "llm": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "config": "object",
+        "path": "string"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "NO_COURTYARD"
+      ]
+    },
+    {
+      "id": "knowledgeRuntimeInstallPlanGet",
+      "method": "GET",
+      "path": "/api/knowledge-runtime/install-plan",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "canInstall": "boolean",
+        "blockers": "array",
+        "python": "string",
+        "target": "string",
+        "packageCount": "integer",
+        "estimatedBytes": "integer",
+        "note": "string"
+      },
+      "errors": []
+    },
+    {
+      "id": "knowledgeRuntimeStatusGet",
+      "method": "GET",
+      "path": "/api/knowledge-runtime/status",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "state": "string",
+        "python": "string",
+        "worker": "string",
+        "venvDir": "string",
+        "venvBytes": "integer",
+        "config": "object",
+        "configPath": "string",
+        "configError": "string?",
+        "missing": "array"
+      },
+      "errors": []
+    },
+    {
+      "id": "knowledgeSearch",
+      "method": "POST",
+      "path": "/api/knowledge/search",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "request": {
+        "body": {
+          "libraryId": "string?",
+          "libraryIds": "array?",
+          "scope": "string?",
+          "categories": "array?",
+          "query": "string",
+          "topK": "integer?",
+          "minScore": "number?",
+          "budgetChars": "integer?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "hits": "array",
+        "provenance": "object?",
+        "provider": "string",
+        "scope": "string",
+        "libraries": "array"
+      },
+      "errors": [
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "PLUGIN_DEGRADED",
+        "RUNTIME_MISSING",
+        "RUNTIME_VERSION_MISMATCH",
+        "INDEX_NOT_READY",
+        "STALE_INDEX",
+        "QUERY_TIMEOUT",
+        "REQUEST_CANCELLED",
+        "RUNTIME_CRASHED",
+        "MODULE_DISABLED"
+      ]
+    },
+    {
+      "id": "libraries",
+      "method": "GET",
+      "path": "/api/libraries",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "libraries": "array",
+        "warnings": "array",
+        "preferencesPath": "string?",
+        "defaultRoot": "string?"
+      },
+      "errors": []
+    },
+    {
+      "id": "libraryCreate",
+      "method": "POST",
+      "path": "/api/library/create",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "path": "string",
+          "name": "string",
+          "primaryCarrier": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "root": "string",
+        "document": "object",
+        "enabled": "array?",
+        "needsPrimary": "boolean",
+        "registered": "object"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "PATH_ESCAPE",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "libraryDiagnose",
+      "method": "GET",
+      "path": "/api/library/diagnose",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "shape": "object",
+        "verdict": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "libraryImport",
+      "method": "POST",
+      "path": "/api/library/import",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "sourcePath": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "report": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PATH_ESCAPE",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "libraryMigrationBackupsGet",
+      "method": "GET",
+      "path": "/api/library/migration-backups",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "backup": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "spec": "string",
+        "root": "string",
+        "checkedAt": "string",
+        "healthy": "boolean",
+        "historyDir": "string",
+        "backups": "array",
+        "issues": "array",
+        "writes": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "MIGRATION_BACKUP_PATH_INVALID"
+      ]
+    },
+    {
+      "id": "libraryMigrationStatusGet",
+      "method": "GET",
+      "path": "/api/library/migration-status",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "spec": "string",
+        "root": "string",
+        "checkedAt": "string",
+        "status": "string",
+        "healthy": "boolean",
+        "upgrade": "object",
+        "legacyPresent": "boolean",
+        "journals": "array",
+        "dataVersions": "array",
+        "dataAhead": "array",
+        "failures": "array",
+        "rolledBack": "array",
+        "rollbackErrors": "array",
+        "running": "array",
+        "pending": "array",
+        "backupPaths": "array",
+        "issues": "array",
+        "writes": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "libraryPrimary",
+      "method": "POST",
+      "path": "/api/library/primary",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "primaryCarrier": "string",
+          "expectedRevision": "integer?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "document": "object",
+        "enabled": "array?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "REVISION_MISMATCH",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "libraryScan",
+      "method": "POST",
+      "path": "/api/library/scan",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "sourcePath": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "plan": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PATH_ESCAPE"
+      ]
+    },
+    {
+      "id": "libraryUpgradeApply",
+      "method": "POST",
+      "path": "/api/library/upgrade-apply",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "planId": "string",
+          "confirm": "boolean",
+          "operationId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "spec": "string",
+        "root": "string",
+        "planId": "string",
+        "outcome": "string",
+        "libraryUpgrade": "object?",
+        "capabilityMigrations": "array?",
+        "journals": "array",
+        "backups": "array",
+        "rolledBack": "boolean",
+        "rollbackErrors": "array",
+        "message": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "CONFIRM_REQUIRED",
+        "PLAN_REQUIRED",
+        "PLAN_NOT_FOUND",
+        "PLAN_ROOT_MISMATCH",
+        "PLAN_STALE",
+        "DATA_VERSION_AHEAD",
+        "MIGRATION_FAILED",
+        "LIBRARY_UPGRADE_FAILED"
+      ]
+    },
+    {
+      "id": "libraryUpgradeDiagnose",
+      "method": "GET",
+      "path": "/api/library/upgrade-diagnose",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "spec": "string",
+        "root": "string",
+        "section": "object",
+        "writes": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "libraryUpgradePlan",
+      "method": "POST",
+      "path": "/api/library/upgrade-plan",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "plan": "object",
+        "planId": "string",
+        "writes": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "moduleRootsAdd",
+      "method": "POST",
+      "path": "/api/module-roots/add",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "path": "string",
+          "confirm": "true"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "roots": "array",
+        "localModules": "array",
+        "warnings": "array"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "moduleRootsGet",
+      "method": "GET",
+      "path": "/api/module-roots",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "roots": "array",
+        "localModules": "array",
+        "slotPlacements": "object",
+        "warnings": "array",
+        "path": "string",
+        "blocked": "object?"
+      },
+      "errors": []
+    },
+    {
+      "id": "moduleRootsPreview",
+      "method": "POST",
+      "path": "/api/module-roots/preview",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "path": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "modules": "array",
+        "risk": "string",
+        "warnings": "array"
+      },
+      "errors": [
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "moduleRootsRefresh",
+      "method": "POST",
+      "path": "/api/module-roots/refresh",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {}
+      },
+      "response": {
+        "ok": "true",
+        "id": "string",
+        "roots": "array",
+        "localModules": "array",
+        "warnings": "array",
+        "blocked": "object?"
+      },
+      "errors": []
+    },
+    {
+      "id": "moduleRootsRemove",
+      "method": "POST",
+      "path": "/api/module-roots/remove",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "path": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "roots": "array",
+        "localModules": "array",
+        "warnings": "array"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "nativePick",
+      "method": "POST",
+      "path": "/api/native/pick",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "body": {
+          "kind": "string?",
+          "title": "string?",
+          "initialDir": "string?",
+          "filter": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "nativeReveal",
+      "method": "POST",
+      "path": "/api/native/reveal",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "body": {
+          "path": "string"
+        }
+      },
+      "response": {
+        "ok": "true"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "pluginsGet",
+      "method": "GET",
+      "path": "/api/plugins",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "plugins": "array",
+        "byKind": "object",
+        "byGroup": "object?",
+        "overrides": "array?",
+        "stats": "object",
+        "modules": "array?",
+        "moduleManifestWarnings": "array?",
+        "moduleManifestNotices": "array?",
+        "moduleSourceGroups": "object?",
+        "moduleGraph": "object?",
+        "suites": "array?",
+        "suiteOverrides": "array?",
+        "suiteUserDir": "string?",
+        "suiteWarnings": "array?",
+        "capabilityReport": "object?",
+        "warnings": "array?",
+        "routing": "object?"
+      },
+      "errors": []
+    },
+    {
+      "id": "providerConfigGet",
+      "method": "GET",
+      "path": "/api/provider/config",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "config": "object",
+        "path": "string",
+        "ready": "object",
+        "shortTaskLimitMs": "integer"
+      },
+      "errors": [
+        "PROVIDER_CONFIG_CORRUPT"
+      ]
+    },
+    {
+      "id": "providerConfigPut",
+      "method": "PUT",
+      "path": "/api/provider/config",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "body": {
+          "text": "object?",
+          "embedding": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "config": "object",
+        "path": "string"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "NO_COURTYARD"
+      ]
+    },
+    {
+      "id": "providerProbe",
+      "method": "POST",
+      "path": "/api/provider/probe",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "request": {
+        "body": {
+          "purpose": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "jobId": "string",
+        "async": "boolean"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "PROVIDER_UNAVAILABLE"
+      ]
+    },
+    {
+      "id": "referenceAbsorb",
+      "method": "POST",
+      "path": "/api/reference/absorb",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "dirs": "array"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "moved": "array",
+        "skipped": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "referenceAssetGet",
+      "method": "GET",
+      "path": "/api/reference/asset",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "path": "string"
+        }
+      },
+      "response": {
+        "ok": "true"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "NOT_FOUND",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "referenceFromFact",
+      "method": "POST",
+      "path": "/api/reference/from-fact",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "dryRun": "boolean?",
+          "conflict": "string?",
+          "layers": "array?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "dryRun": "boolean",
+        "planned": "array",
+        "written": "array",
+        "skipped": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "referenceGet",
+      "method": "GET",
+      "path": "/api/reference",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "currentChapter": "integer?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "notes": "array",
+        "tags": "array",
+        "tagNotes": "object",
+        "stats": "object",
+        "filtered": "boolean?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "referenceGraphGet",
+      "method": "GET",
+      "path": "/api/reference/graph",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "nodes": "array",
+        "edges": "array",
+        "tags": "array",
+        "stats": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "referenceImageGenerate",
+      "method": "POST",
+      "path": "/api/reference/image",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "path": "string",
+          "prompt": "string?",
+          "stylePrompt": "string?",
+          "size": "string?",
+          "kind": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "imagePath": "string",
+        "frontmatter": "object",
+        "chars": "number"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "AGENT_UPSTREAM_ERROR",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "referenceNoteGet",
+      "method": "GET",
+      "path": "/api/reference/note",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string",
+          "path": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "note": "object",
+        "backlinks": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "referenceNotePut",
+      "method": "PUT",
+      "path": "/api/reference/note",
+      "owner": "worldbook",
+      "ownerName": "世界书",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "path": "string",
+          "text": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "path": "string",
+        "chars": "integer",
+        "savedAt": "string",
+        "backup": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "roleplayOpeningGet",
+      "method": "POST",
+      "path": "/api/roleplay/opening",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "pov": "string",
+          "premise": "string?",
+          "openingDetail": "string?",
+          "chapterLimit": "integer?",
+          "params": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "feedback": "string",
+        "options": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "roleplayTurn",
+      "method": "POST",
+      "path": "/api/roleplay/turn",
+      "owner": "roleplay",
+      "ownerName": "扮演",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "sessionId": "string?",
+          "pov": "string",
+          "playerAction": "string",
+          "premise": "string?",
+          "chapterLimit": "integer?",
+          "activation": "string?",
+          "params": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "beats": "array",
+        "feedback": "string",
+        "options": "array",
+        "node": "object?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "scriptFromFact",
+      "method": "POST",
+      "path": "/api/script/from-fact",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string?",
+          "entries": "array?",
+          "wiki": "object?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "text": "string",
+        "stats": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "FACT_EMPTY",
+        "FACT_UNREADABLE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "scriptToFact",
+      "method": "POST",
+      "path": "/api/script/to-fact",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "text": "string",
+          "bookId": "string?",
+          "domain": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "entries": "array",
+        "wiki": "object",
+        "stats": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "skillGet",
+      "method": "GET",
+      "path": "/api/skill",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "name": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "skill": "object"
+      },
+      "errors": [
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "skillsGet",
+      "method": "GET",
+      "path": "/api/skills",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "genre": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "skills": "array",
+        "warnings": "array"
+      },
+      "errors": []
+    },
+    {
+      "id": "stylesGet",
+      "method": "GET",
+      "path": "/api/styles",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "styles": "array",
+        "warnings": "array",
+        "dirs": "array?"
+      },
+      "errors": []
+    },
+    {
+      "id": "suiteSettingsPut",
+      "method": "PUT",
+      "path": "/api/suite/settings",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "id": "string",
+          "values": "object",
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "values": "object"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "NO_LIBRARY"
+      ]
+    },
+    {
+      "id": "suiteStatePut",
+      "method": "PUT",
+      "path": "/api/suite/state",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "id": "string",
+          "enabled": "boolean",
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "enabled": "boolean"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "NO_LIBRARY"
+      ]
+    },
+    {
+      "id": "suitesGet",
+      "method": "GET",
+      "path": "/api/suites",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "suites": "array",
+        "overrides": "array?",
+        "userDir": "string?",
+        "warnings": "array?"
+      },
+      "errors": []
+    },
+    {
+      "id": "syncCheck",
+      "method": "POST",
+      "path": "/api/sync/check",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "sameSource": "object",
+        "external": "object",
+        "factRevision": "integer"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "uiPreferencesGet",
+      "method": "GET",
+      "path": "/api/ui-preferences",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": "true",
+        "preferences": "object",
+        "path": "string"
+      },
+      "errors": []
+    },
+    {
+      "id": "uiPreferencesPut",
+      "method": "PUT",
+      "path": "/api/ui-preferences",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "skin": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "preferences": "object",
+        "path": "string"
+      },
+      "errors": [
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED"
+      ]
+    },
+    {
+      "id": "uiStateGet",
+      "method": "GET",
+      "path": "/api/ui-state",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "state": "object"
+      },
+      "errors": [
+        "NO_LIBRARY"
+      ]
+    },
+    {
+      "id": "uiStatePut",
+      "method": "PUT",
+      "path": "/api/ui-state",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "state": "object"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "state": "object",
+        "backup": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "CAPABILITY_MISSING",
+        "CAPABILITY_CONFLICT",
+        "CAPABILITY_IN_USE",
+        "OVERRIDE_REJECTED"
+      ]
+    },
+    {
+      "id": "visionDescribe",
+      "method": "POST",
+      "path": "/api/vision/describe",
+      "owner": "imagegen",
+      "ownerName": "生图与识图",
+      "tested": true,
+      "request": {
+        "body": {
+          "root": "string",
+          "image": "string",
+          "target": "string?",
+          "focus": "string?",
+          "habitContext": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "text": "string",
+        "chars": "number",
+        "model": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "AGENT_UPSTREAM_ERROR",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    }
+  ]
+}

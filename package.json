@@ -20,6 +20,8 @@
     "plugin:test:changed": "node tools/plugin-test/run.mjs --changed",
     "arch:map": "node tools/arch-map/build.mjs",
     "arch:map:check": "node tools/arch-map/build.mjs --check",
+    "api:doc": "node tools/api-doc/build.mjs",
+    "api:doc:check": "node tools/api-doc/build.mjs --check",
     "branch:check": "node tools/branch/policy.mjs",
     "plugin:test:scenarios": "node tools/plugin-test/scenarios.mjs"
   },
