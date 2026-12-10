@@ -109,7 +109,7 @@
 该包已作为夹具摘牌（2026-12-07），下列实测是当时语料上的历史记录。复跑先用
 `node tools/samples/build-shuihu-kb.mjs` 与 `build-shuihu-gold.mjs` 生成到
 `test/fixtures/knowledge-packs/shuihu-10ch`，再把 `--library` 指过去。
-16 条黄金 query（14 正 + 2 负）。原始记录见 `docs/knowledge-semantic-acceptance.json`。
+16 条黄金 query（14 正 + 2 负）。原始记录见 `docs/knowledge-semantic-acceptance.json`——它是**历史测量**（语料 `shuihu-10ch` 已从产品货架摘牌、provider 不可复现），不适用于当前九题材货架；当前货架的复验见 `docs/KNOWN-GAPS.md` G3。
 
 ### 让它通过的两个关键决定
 

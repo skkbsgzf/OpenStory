@@ -24,11 +24,11 @@
 
 | 序 | 工单 | 内容 | 依赖 |
 |---|---|---|---|
-| 1 | [OS-206](../workorders/OS-206-test-harness-matrix.md) | 共享临时 daemon fixture、页面矩阵、零依赖 CDP 客户端、浏览器 smoke 入口与报告 schema | 无 |
-| 2 | [OS-207](../workorders/OS-207-browser-page-tests.md) | 全页面真实可视测试、页内视图、弹层、窄屏、iframe、截图与错误门禁 | OS-206 |
-| 3 | [OS-208](../workorders/OS-208-page-api-tests.md) | 页面必需 API 真实 HTTP 测试，补日志/草稿/Agent/任务/偏好/KB 缺口 | OS-206 |
-| 4 | [OS-209](../workorders/OS-209-write-governance-mcp-tests.md) | 写入/治理/恢复/迁移/41 模块端点停用恢复/MCP 隔离数据工具矩阵 | OS-206～208 |
-| 5 | [OS-210](../workorders/OS-210-ci-report-docs.md) | CI 隔离 e2e＋browser job、报告完整性门禁、文档与数字锚收口 | OS-207～209 |
+| 1 | [OS-206](../workorders/archive/OS-206-test-harness-matrix.md) | 共享临时 daemon fixture、页面矩阵、零依赖 CDP 客户端、浏览器 smoke 入口与报告 schema | 无 |
+| 2 | [OS-207](../workorders/archive/OS-207-browser-page-tests.md) | 全页面真实可视测试、页内视图、弹层、窄屏、iframe、截图与错误门禁 | OS-206 |
+| 3 | [OS-208](../workorders/archive/OS-208-page-api-tests.md) | 页面必需 API 真实 HTTP 测试，补日志/草稿/Agent/任务/偏好/KB 缺口 | OS-206 |
+| 4 | [OS-209](../workorders/archive/OS-209-write-governance-mcp-tests.md) | 写入/治理/恢复/迁移/41 模块端点停用恢复/MCP 隔离数据工具矩阵 | OS-206～208 |
+| 5 | [OS-210](../workorders/archive/OS-210-ci-report-docs.md) | CI 隔离 e2e＋browser job、报告完整性门禁、文档与数字锚收口 | OS-207～209 |
 
 ## 4. 出口条件
 

@@ -189,12 +189,12 @@ fact.store@v3 ★金样 · fact.pack@v1 ★金样 · fact.enrich@v1 ★金样
 
 | 序 | 工单 | 内容 | 风险 | 依赖 |
 |---|---|---|---|---|
-| 1 | [OS-200](../workorders/OS-200-projection-fields.md) | 后端投影补全：模块逐条依赖解析、反向依赖、降级态、停用预检、slot 降级标记、货架并入、启停闸同源 | 中 | 无 |
-| 2 | [OS-201](../workorders/OS-201-governance-cards.md) | 治理台·卡片流与启停确认：替换「模块」节，21 件逐卡，确认条按位置生成，没开库置灰，闸报错如实显示 | 中高 | OS-200 |
-| 3 | [OS-202](../workorders/OS-202-governance-graph.md) | 治理台·能力图：吃投影算布局的 SVG，点选高亮并定位卡片，可收起 | 中 | OS-201 |
-| 4 | [OS-203](../workorders/OS-203-degraded-surfaces.md) | 降级显形：页签／右栏入口／顶栏动作／设置区统一灰显＋悬停说明，直接进视图给说明页 | 中高 | OS-201 |
-| 5 | [OS-204](../workorders/OS-204-settings-converge.md) | 设置页收敛：导航两大域七项只在一处定义，面板独立成节，三处单一装载，旧分区深链重定向，「关于」版本号 | 中 | OS-201～203 |
-| 6 | [OS-205](../workorders/OS-205-display-names.md) | 显示名迁入投影：命名表退掉模块页签列，门禁与测试改指 manifest 显示名（等价加强） | 中高 | OS-204 |
+| 1 | [OS-200](../workorders/archive/OS-200-projection-fields.md) | 后端投影补全：模块逐条依赖解析、反向依赖、降级态、停用预检、slot 降级标记、货架并入、启停闸同源 | 中 | 无 |
+| 2 | [OS-201](../workorders/archive/OS-201-governance-cards.md) | 治理台·卡片流与启停确认：替换「模块」节，21 件逐卡，确认条按位置生成，没开库置灰，闸报错如实显示 | 中高 | OS-200 |
+| 3 | [OS-202](../workorders/archive/OS-202-governance-graph.md) | 治理台·能力图：吃投影算布局的 SVG，点选高亮并定位卡片，可收起 | 中 | OS-201 |
+| 4 | [OS-203](../workorders/archive/OS-203-degraded-surfaces.md) | 降级显形：页签／右栏入口／顶栏动作／设置区统一灰显＋悬停说明，直接进视图给说明页 | 中高 | OS-201 |
+| 5 | [OS-204](../workorders/archive/OS-204-settings-converge.md) | 设置页收敛：导航两大域七项只在一处定义，面板独立成节，三处单一装载，旧分区深链重定向，「关于」版本号 | 中 | OS-201～203 |
+| 6 | [OS-205](../workorders/archive/OS-205-display-names.md) | 显示名迁入投影：命名表退掉模块页签列，门禁与测试改指 manifest 显示名（等价加强） | 中高 | OS-204 |
 
 与规划书 §五 的对应：第 1 步＝OS-200；第 2 步＝OS-201＋OS-202＋OS-204；第 3 步＝OS-201 的确认条＋OS-203；第 4 步＝OS-204（本机模块归入插件中心、套件货架并入同一投影）；规划书 §三-4＝OS-205。
 

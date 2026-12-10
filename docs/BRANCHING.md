@@ -35,7 +35,7 @@
 | `docs/UI-KIT.md`、`docs/UX-STRUCTURE.md`、`docs/FACT-FIRST.md`、`docs/MODULE-POSITIONING.md` | 前端契约、跳转层级、数据体系声明、模块分界 |
 | `docs/adr/`、`docs/plan/` | 决策留痕与批次规划（**历史记录，不按新规则改写**，见 §七） |
 | `docs/protocol/`、`docs/mcp/`、`docs/kernel-provenance.md`、`docs/error-code-rename.md` | 协议、工具面、内核出处与改名对照 |
-| `docs/number-anchors.json`、`docs/acceptance-status.json`、`docs/knowledge-semantic-acceptance.json` | 数字锚与验收台账（机器真源） |
+| `docs/number-anchors.json`、`docs/acceptance-status.json`、`docs/knowledge-semantic-acceptance.json` | 数字锚与验收台账（机器真源）。语义验收是**历史测量**（`passScope.appliesToCurrentShelf:false`），当前货架的复验由 `docs/KNOWN-GAPS.md` G3 承接 |
 
 **只在 `develop`（施工面，`main` 上物理不存在）**
 

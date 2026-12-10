@@ -3,6 +3,11 @@
   "measuredAt": "2026-11-28T20:35:38.613Z",
   "corpus": "shuihu-10ch",
   "queries": 16,
+  "passScope": {
+    "appliesToCurrentShelf": false,
+    "note": "本记录是该次测量的历史证据，不构成本产品货架的语义质量验收：语料 shuihu-10ch 已随 OS-281/282 从 knowledge-packs/ 摘牌（现仅存在于 test/fixtures/），且 provider 依赖本机配置、不可复现。按 AGENTS「未验证项」与 docs/KNOWN-GAPS.md G3，不得据此宣称真实语义质量通过。",
+    "supersededAt": "2026-12-10"
+  },
   "verdict": {
     "sourceAccuracy": 1,
     "negativePrecision": 1,

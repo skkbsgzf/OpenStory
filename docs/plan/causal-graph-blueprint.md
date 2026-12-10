@@ -1,7 +1,7 @@
 # OpenStory 剧情因果图：底层能力规划蓝图
 
 > **来源**：作者 2026-12-02 交来的蓝图原文（已在另一环境设计并跑过验证），**逐字归档，正文未改**；只把粘贴时散落的「代码块」标记还原为围栏、把压平的表格还原为表格。
-> **落地计划与对现状的裁决**见 [`docs/workorders/OS-263-273-quality-causal-plan.md`](../workorders/OS-263-273-quality-causal-plan.md)。
+> **落地计划与对现状的裁决**见 [`docs/workorders/OS-263-273-quality-causal-plan.md`](../workorders/archive/OS-263-273-quality-causal-plan.md)。
 > 姊妹蓝图：[质量三面优化蓝图](quality-three-faces-blueprint.md)。两份在「事实增量回写」处合流。
 
 ## 校勘记（监督线对着 `main@1c2a15c` 核出，不属原文）
