@@ -199,6 +199,37 @@ export async function factEntriesGet(ctx) {
   return sendJson(res, 200, payload)
 }
 
+/* ---------- 拍表 → plot 条目（G7 生产者，纯投影零写入）---------- */
+
+export async function factPlan(ctx) {
+  const { res, request, allowlist } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  // 只把拍表变成**过校验的** plot 条目；写回仍由 factEntriesImport 负责（整份替换＋备份＋日志），
+  // 这里绝不新增写通道（R-b：本模块 handler 只做授权与整形）。
+  const domain = await factCapabilityOrError(res, authorized.root, 'fact.domain')
+  if (!domain) return null
+  const built = domain.buildPlotPlanEntries({
+    bookId: text(request.bookId),
+    book: text(request.book),
+    domain: text(request.domain),
+    chapter: Number(request.chapter) || 1,
+    beats: Array.isArray(request.beats) ? request.beats : []
+  })
+  if (!built.ok) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '拍表还不成形，未生成条目', { errors: built.errors })
+  }
+  const payload = {
+    ok: true,
+    builder: built.builder,
+    entries: built.entries,
+    validation: built.validation.map((row) => ({ name: row.name, ok: row.ok }))
+  }
+  const checked = validateResponse('factPlan', payload)
+  if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, '预览响应形状不对', { errors: checked.errors })
+  return sendJson(res, 200, payload)
+}
+
 export async function factBooksGet(ctx) {
   const { res, request, allowlist } = ctx
   const authorized = authorizeRoot(allowlist, request.root)
@@ -806,6 +837,7 @@ export const handlers = {
   factHypothesisResolve,
   factDesignWrite,
   factEntriesImport,
+  factPlan,
   deduceDraft,
   enrichRun,
   enrichStatus,

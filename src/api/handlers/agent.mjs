@@ -377,7 +377,9 @@ export async function agentChat(ctx) {
       chineseReasoning: configTextBlock(config).chineseReasoning !== false,
       suitesDirs: context.suitesDirs,
       suiteStatePath: context.suiteStatePath,
-      env: context.env
+      env: context.env,
+      // 第 ③ 层：审稿阶段把 review/transform 技能注入进来（写稿阶段不注入）。
+      phase: text(request.phase) === 'review' ? 'review' : 'write'
     })
     const systemPrompt = promptBundle.prompt
     const applied = promptBundle.applied
@@ -455,6 +457,18 @@ export async function agentChat(ctx) {
         resultIsError: outcome.isError
       }))
     }
+    // 看门狗巡查：每轮静默先告知用户「还在等」，连续 stuckPolls 轮才真正取消。
+    // 只发 notice，不打断会话；用户看到的是进度，而不是忽然被杀。
+    const onStallNotice = (info) => {
+      const silentSec = Math.round(Number(info?.silentMs) / 1000)
+      const poll = Number(info?.poll) || 0
+      const required = Number(info?.required) || 0
+      const textOut = info?.willCancel
+        ? `已静默 ${silentSec}s（${poll}/${required}），判定卡死并取消本次运行。`
+        : `模型已静默 ${silentSec}s（第 ${poll} 轮巡查），仍在思考，不作取消。`
+      safeSend(projectLegacyFrame({ type: 'notice', text: textOut }))
+    }
+
     const startedAt = Date.now()
     let result = await runDshStdio({
       dshCmd: upstream.dshRun.dshCmd,
@@ -465,8 +479,13 @@ export async function agentChat(ctx) {
       ...(dshModel ? { model: dshModel } : {}),
       ...(upstream.reasoningEffort ? { reasoningEffort: upstream.reasoningEffort } : {}),
       signal: controller.signal,
+      // 静默容忍＝inactivityMs×stuckPolls≈9 分钟。原为 3 轮（4.5 分钟）会在正常长思考时误杀：
+      // 实测 DSH 在推演 12 拍结构期间连续 270s 零帧（工具调用后只在 289s 才吐出思考），
+      // 看门狗据此判「卡死」。外层 timeoutMs 仍是硬顶。见 docs/KNOWN-GAPS.md G10。
       inactivityMs: 90000,
-      timeoutMs: 600000,
+      stuckPolls: 6,
+      onStall: onStallNotice,
+      timeoutMs: 1800000,
       onText: (piece) => {
         sawText = true
         collected += piece
@@ -503,8 +522,11 @@ export async function agentChat(ctx) {
         ...(dshModel ? { model: dshModel } : {}),
         ...(upstream.reasoningEffort ? { reasoningEffort: upstream.reasoningEffort } : {}),
         signal: controller.signal,
+        // 与首轮同口径：90s×6≈9 分钟静默容忍（见本文件首轮注释与 KNOWN-GAPS G10）
         inactivityMs: 90000,
-        timeoutMs: 600000,
+        stuckPolls: 6,
+        onStall: onStallNotice,
+        timeoutMs: 1800000,
         onText: (piece) => {
           sawText = true
           collected += piece

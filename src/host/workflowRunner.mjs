@@ -1,0 +1,466 @@
+/**
+ * 创作 workflow 编排器（ADR 0004；OS-297 起改为「按定义跑」）。
+ *
+ * 为什么在宿主侧：S0–S2 要写 brief、S3/S4 要写故事源、S5 要写正文——
+ * 这三处都有既有写协议（services/brief、fact.write、hostWrite），工作台模块按边界规则碰不到。
+ * 所以编排住宿主，阶段判定住内核件 craft.workflow@1（纯函数），模块只提供页面。
+ *
+ * 关键语义（ADR 0004）：
+ *   · 形式死线只计分，权重 0.1，**永不阻塞**；不达标写 degraded 继续；
+ *   · 硬停止只有 tokenBudget / deadline / cancel 三种；
+ *   · 每段最多 maxAttempts 次自修，整链最多 maxRounds 轮；
+ *   · 每段结束落 record（含产物引用＋hash），resume 跳过未变段。
+ *
+ * OS-297：阶段表与提示词不再写死在这里——一律来自**工作流定义**
+ * （`craft.workflow@1` 的 `defaultWorkflow()` 或库内 JSON）。定义里两种段：
+ *   · 提示词段（prompt／sections／split／contract）＝ 让模型产文学或 JSON；
+ *   · 步骤段（steps）＝ 依次调用能力句柄，实现「任意能力组合」。
+ * OS-299：`contract: true` 的段写前取 `prose.render` 契约、写后跑 `checkRender`——
+ * 旧编排器缺这一位，S5 的 craft 分恒为 0。
+ * OS-300：落盘只留分数／引用／hash／度量／前 200 字预览，**不再复制正文**（ADR ⑤）。
+ */
+import { createHash } from 'node:crypto'
+import { readFile, mkdir } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { atomicWriteFile } from '../protocol/hostWrite.mjs'
+import { text } from '../protocol/rootPath.mjs'
+import { isStepStage } from '../protocol/workflowSpec.mjs'
+import { resolveCapability } from './capabilityBindings.mjs'
+import { runSteps } from './workflowSteps.mjs'
+
+export const WORKFLOW_SPEC = 'openstory.craft-workflow@1'
+/** 预览长度：编排态里留一小段正文，够人认出是哪一稿，又不构成第二真源。 */
+const PREVIEW_CHARS = 200
+
+export function recordPath(root, bookId) {
+  return join(root, '.openstory', 'workflow', String(bookId || 'book') + '.json')
+}
+
+export function sha256(input) {
+  return 'sha256:' + createHash('sha256').update(String(input ?? ''), 'utf8').digest('hex').slice(0, 32)
+}
+
+export async function readRecord(root, bookId) {
+  const target = recordPath(root, bookId)
+  try {
+    const raw = await readFile(target, 'utf-8')
+    return { ok: true, record: JSON.parse(raw), path: target }
+  } catch (error) {
+    if (error?.code === 'ENOENT') return { ok: true, record: null, path: target }
+    return { ok: false, code: 'INVALID_ENTRY', message: '编排态读不了：' + String(error?.message || error), path: target }
+  }
+}
+
+export async function writeRecord(root, bookId, record) {
+  const target = recordPath(root, bookId)
+  await mkdir(dirname(target), { recursive: true })
+  const next = { ...record, updatedAt: new Date().toISOString() }
+  await atomicWriteFile(target, JSON.stringify(next, null, 2) + '\n')
+  return { ok: true, record: next, path: target }
+}
+
+function nowIso() {
+  return new Date().toISOString()
+}
+
+function pushEvent(record, kind, detail) {
+  record.events = Array.isArray(record.events) ? record.events : []
+  record.events.push({ at: nowIso(), kind, detail: String(detail ?? '').slice(0, 400) })
+  if (record.events.length > 400) record.events = record.events.slice(-400)
+}
+
+const FENCE = '\u0060\u0060\u0060'
+
+export function parseJsonLoose(raw) {
+  const body = String(raw ?? '').trim().split(FENCE).join('').trim()
+  const start = body.search(/[{[]/u)
+  const end = Math.max(body.lastIndexOf('}'), body.lastIndexOf(']'))
+  if (start < 0 || end <= start) return null
+  try { return JSON.parse(body.slice(start, end + 1)) } catch { return null }
+}
+
+// 单发请求受 provider 短任务上限（120s）约束：正文写不完一发，S5 分节连写。
+const S5_SECTION_TOKENS = 2200
+
+/**
+ * 第 part/parts 节的写作指令：只写自己那几拍、给自己那一份字数，不替别人收尾。
+ * 实测（2026-12-14）这条模型不写长度目标就只交 170 字，所以字数必须写进指令。
+ */
+function sectionBrief(part, parts, targetChars) {
+  const beats = 12
+  const from = Math.floor(((part - 1) * beats) / parts) + 1
+  const to = Math.floor((part * beats) / parts)
+  return '【分节写作 ' + part + '/' + parts + '】只写第 ' + from + '–' + to + ' 拍，约 ' + targetChars + ' 字，'
+    + '承接前文语气与物证，不重复前文、不做全篇总结。'
+    + '**这一节的第一行只写小节号「' + part + '、」（阿拉伯数字加顿号），换行再写正文。**'
+    + '正文段落要短：一段最多两句、一段不超过 40 字；长句拆开，句号多、逗号少。'
+}
+
+/** 第 part/parts 节的排拍指令：只给这几拍，整份 12 拍的 JSON 一发跑不进 120s。 */
+function beatRangeBrief(part, parts) {
+  const beats = 12
+  const from = Math.floor(((part - 1) * beats) / parts) + 1
+  const to = Math.floor((part * beats) / parts)
+  return '【分节排拍 ' + part + '/' + parts + '】只给第 ' + from + '–' + to + ' 拍，'
+    + 'i 用 ' + from + '..' + to + ' 的真实拍号，别的拍一个都别写。'
+}
+
+/** 从既有编排态里找拍表（任何一段的 output.beats）——契约的内容锁就取它。 */
+function findBeats(record) {
+  for (const stage of record?.stages || []) {
+    const beats = stage?.output?.beats
+    if (Array.isArray(beats) && beats.length) return beats
+  }
+  return []
+}
+
+/** 落盘瘦身：正文只留预览与度量，全文在 `正文/`（ADR ⑤ 不许复制正文）。 */
+function slimOutput(outputs) {
+  const out = {}
+  for (const [key, value] of Object.entries(outputs || {})) {
+    if ((key === 'text' || key === 'prose') && typeof value === 'string') {
+      out.textPreview = value.slice(0, PREVIEW_CHARS)
+      out.textChars = value.length
+      continue
+    }
+    out[key] = value
+  }
+  return out
+}
+
+/** 提示词段的 JSON → 各段的产物形状（与 craft 打分的取值键一一对应）。 */
+function shapeOutputs(stageId, parsed) {
+  if (stageId === 'S0') return { brief: parsed }
+  if (stageId === 'S1') return { concern: parsed }
+  if (stageId === 'S2') return { lifeDetails: parsed.lifeDetails || [], works: parsed.works || [] }
+  if (stageId === 'S3') return { cast: parsed.cast || [], antagonist: parsed.antagonist || {}, relations: parsed.relations || [] }
+  if (stageId === 'S4') return { beats: parsed.beats || [], innovation: parsed.innovation || '' }
+  return { archive: parsed }
+}
+
+/**
+ * 按定义跑一条流水线。
+ * @param {object} input
+ * @param {string} input.root
+ * @param {string} input.bookId
+ * @param {object} [input.definition] 工作流定义（缺省＝craft.defaultWorkflow()）
+ */
+export async function runWorkflow({
+  root,
+  bookId,
+  input = {},
+  thresholds = {},
+  llm,
+  writers = {},
+  onStage = null,
+  isCancelled = null,
+  craft,
+  record: seed = null,
+  definition = null
+}) {
+  if (!craft) throw new Error('runWorkflow 需要 craft.workflow 句柄')
+  if (typeof llm !== 'function') throw new Error('runWorkflow 需要注入 llm')
+  const def = definition && Array.isArray(definition.stages) && definition.stages.length
+    ? definition
+    : (typeof craft.defaultWorkflow === 'function' ? craft.defaultWorkflow() : null)
+  if (!def) throw new Error('runWorkflow 需要工作流定义（definition 或 craft.defaultWorkflow）')
+
+  const t = craft.normalizeThresholds({ ...(def.thresholds || {}), ...thresholds })
+  const loaded = seed ?? (await readRecord(root, bookId)).record
+  const record = loaded && loaded.spec === WORKFLOW_SPEC
+    ? loaded
+    : {
+      spec: WORKFLOW_SPEC,
+      bookId,
+      runId: 'run-' + Date.now().toString(36),
+      input,
+      thresholds: t,
+      stages: [],
+      status: 'running',
+      events: []
+    }
+
+  record.definitionId = def.id
+  record.input = { ...(record.input || {}), ...input }
+  // 自修轮次只在「同一次起跑」里跨轮进行；换一次起跑就按已完成的还好，不反复重写正文。
+  record.attempt = (Number(record.attempt) || 0) + 1
+  record.thresholds = t
+  record.status = 'running'
+  record.leaseUntil = Date.now() + t.deadlineMs
+  pushEvent(record, 'start', 'run ' + record.runId + ' 开始 · 定义 ' + def.id)
+  await writeRecord(root, bookId, record)
+
+  const startedAt = Date.now()
+  let usedTokens = 0
+  const hashes = { ...(writers.hashes || {}) }
+  const stageIds = def.stages.map((stage) => stage.id)
+
+  const stageContext = () => {
+    const outputs = { input: record.input }
+    for (const stage of record.stages || []) {
+      if (stage?.output) outputs[stage.id] = stage.output
+    }
+    return outputs
+  }
+
+  const callStage = async (stage, hint, extra = '') => {
+    const ctx = [
+      '【作者输入】想法：' + String(record.input.idea || ''),
+      '人物名：' + (record.input.characters || []).join('、'),
+      '梗：' + (record.input.tropes || []).join('、'),
+      '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax),
+      '',
+      '【前序产物】',
+      JSON.stringify(record.stages.map((s) => ({ id: s.id, output: s.output })).slice(-3), null, 1).slice(0, 4000),
+      hint ? '\n【上一轮的问题，这次修掉】' + hint : '',
+      extra
+    ].join('\n')
+    // 带 reasoning 的模型会先把额度花在思考上：1800 只够 S0/S1 这种短产物，
+    // S2/S4 的列表型 JSON 与 S5 的正文都需要更高基线（2026-12-14 真跑实测）。
+    const maxTokens = stage.sections ? S5_SECTION_TOKENS : 4000
+    const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens)
+    usedTokens += Math.ceil(String(raw || '').length / 2)
+    return raw
+  }
+
+  /** 第 ② 层：写前取契约（内容锁＋文风限值）。取不到就如实记一句，不假装有。 */
+  const buildContract = async () => {
+    const beats = findBeats(record)
+    if (!beats.length) return { contract: null, note: '没有拍表可用：本次不施加内容锁' }
+    const resolved = await resolveCapability(root, 'prose.render', { min: 1 })
+    if (!resolved || !resolved.ok) return { contract: null, note: 'prose.render 不可用：本次不施加契约' }
+    const styleId = text(record.input.style).trim()
+    if (!styleId) return { contract: resolved.capability.buildRenderContract({ beats }), note: '' }
+    const textResolved = await resolveCapability(root, 'text.analyze', { min: 1 })
+    const limits = textResolved && textResolved.ok && typeof textResolved.capability.styleLimits === 'function'
+      ? textResolved.capability.styleLimits(styleId)
+      : null
+    if (!limits || !limits.ok) {
+      return { contract: resolved.capability.buildRenderContract({ beats }), note: '文风限值取不到（' + styleId + '）：只施加内容锁' }
+    }
+    return { contract: resolved.capability.buildRenderContract({ beats, style: { id: styleId, label: limits.label, limits: limits.limits } }), note: '' }
+  }
+
+  /** 写后复核：内容兑现率＋文风逐条。代理判定的性质由 checkRender 自己带回来。 */
+  const checkBody = async (contract, body) => {
+    if (!contract) return null
+    const resolved = await resolveCapability(root, 'prose.render', { min: 1 })
+    if (!resolved || !resolved.ok) return null
+    const textResolved = await resolveCapability(root, 'text.analyze', { min: 1 })
+    const measure = textResolved && textResolved.ok && typeof textResolved.capability.measure === 'function'
+      ? textResolved.capability.measure
+      : null
+    return resolved.capability.checkRender({ text: body, contract, measure })
+  }
+
+  const runPromptStage = async (stage, hint) => {
+    const extra = []
+    let contract = null
+    if (stage.contract) {
+      const built = await buildContract()
+      contract = built.contract
+      if (built.note) pushEvent(record, 'warn', stage.id + '：' + built.note)
+      if (contract?.prompt) extra.push(contract.prompt)
+    }
+    const extraText = extra.length ? '\n\n' + extra.join('\n\n') : ''
+
+    if (stage.sections) {
+      const chunks = []
+      const perSection = Math.max(400, Math.round((t.wordsMin + t.wordsMax) / 2 / stage.sections))
+      for (let part = 1; part <= stage.sections; part += 1) {
+        let written = false
+        // 单节也可能撞上 provider 的短任务上限（120s）：缩一半字数再要一次，
+        // 两次都拿不到就跳过这一节——死线不阻塞，正文能写多少是多少（ADR 0004）。
+        for (let attempt = 1; attempt <= 2 && !written; attempt += 1) {
+          if (isCancelled && isCancelled()) return { cancelled: true }
+          const stopPart = craft.budgetExceeded({ usedTokens, startedAt, now: Date.now(), thresholds: t })
+          if (stopPart) return { stopped: stopPart }
+          const target = attempt === 1 ? perSection : Math.max(300, Math.round(perSection * 0.6))
+          try {
+            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target) + extraText)
+            const body = String(rawPart || '').trim()
+            if (body) {
+              // 模型常自己带上小节号：剥掉再补，保证一节一个标记、不多不少。
+              const marker = part + '、'
+              const rest = body.startsWith(marker) ? body.slice(marker.length).replace(/^\s+/, '') : body
+              chunks.push(marker + '\n\n' + rest)
+              written = true
+            }
+          } catch (error) {
+            pushEvent(record, 'warn', stage.id + ' 第 ' + part + '/' + stage.sections + ' 节第 ' + attempt + ' 次失败：' + String(error && (error.code || error.message) || error).slice(0, 80))
+          }
+        }
+        if (!written) pushEvent(record, 'warn', stage.id + ' 第 ' + part + '/' + stage.sections + ' 节跳过（两次都超时/空）')
+      }
+      const outputs = { text: chunks.join('\n\n') }
+      outputs.metrics = craft.textMetrics(outputs.text)
+      if (contract) outputs.check = await checkBody(contract, outputs.text)
+      return { outputs }
+    }
+
+    if (stage.split) {
+      const merged = []
+      let innovation = ''
+      for (let part = 1; part <= stage.split; part += 1) {
+        if (isCancelled && isCancelled()) return { cancelled: true }
+        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split) + extraText)
+        const parsed = parseJsonLoose(rawPart)
+        if (!parsed || !Array.isArray(parsed.beats) || !parsed.beats.length) {
+          return { empty: true, note: '排拍第 ' + part + '/' + stage.split + ' 节没有可解析 JSON' }
+        }
+        for (const beat of parsed.beats) merged.push(beat)
+        if (parsed.innovation) innovation = parsed.innovation
+      }
+      return { outputs: { beats: merged, innovation } }
+    }
+
+    const raw = await callStage(stage, hint, extraText)
+    const parsed = parseJsonLoose(raw)
+    if (!parsed) return { empty: true, note: '模型没有返回可解析的 JSON' }
+    return { outputs: shapeOutputs(stage.id, parsed) }
+  }
+
+  const runStepStage = async (stage) => {
+    const ctx = {
+      root,
+      bookId,
+      input: record.input,
+      outputs: stageContext(),
+      llm,
+      parseJson: parseJsonLoose,
+      writers: {
+        writeChapter: async (body, meta) => (writers.writeChapter ? writers.writeChapter(body, meta) : null),
+        writeFactEntries: async (entries, into) => (writers.writeFactEntries ? writers.writeFactEntries(entries, into) : null)
+      }
+    }
+    const result = await runSteps(stage, ctx)
+    if (result.failed.length) {
+      pushEvent(record, 'warn', stage.id + ' 步骤未全成：' + result.failed.map((f) => `${f.use}（${f.error}）`).join('；').slice(0, 300))
+      if (stage.optional !== true && result.failed.some((f) => f.required)) {
+        return { empty: true, note: '必需步骤失败：' + result.failed.map((f) => f.use).join('、') }
+      }
+    }
+    return { outputs: result.outputs }
+  }
+
+  const scoreOf = (stage, outputs) => {
+    // 只有 S0–S6 有打分口径；自定义段的 id 不在内核词表里，强行打分只会造出 0 分假读数。
+    if (stage.score === 'craft' && craft.stageIds().includes(stage.id)) {
+      return craft.scoreStage(stage.id, outputs, t)
+    }
+    return { form: 0, craft: 0, total: 0, degraded: false, notes: [], scored: false }
+  }
+
+  const runOneStage = async (stage) => {
+    let best = null
+    for (let attempt = 1; attempt <= t.maxAttempts; attempt += 1) {
+      if (isCancelled && isCancelled()) return { cancelled: true }
+      const stop = craft.budgetExceeded({ usedTokens, startedAt, now: Date.now(), thresholds: t })
+      if (stop) return { stopped: stop }
+      const hint = best && best.score ? best.score.notes.join('；') : ''
+      const produced = isStepStage(stage) ? await runStepStage(stage) : await runPromptStage(stage, hint)
+      if (produced.cancelled) return { cancelled: true }
+      if (produced.stopped) return { stopped: produced.stopped }
+      if (produced.empty) {
+        if (attempt >= t.maxAttempts) return { empty: true, note: produced.note }
+        best = { score: { form: 0, craft: 0, total: 0, degraded: true, notes: [produced.note || '模型没有返回可解析的 JSON'] }, outputs: {} }
+        continue
+      }
+      const outputs = produced.outputs || {}
+      // 没有产物就没有下游可接：解析失败/空对象当硬失败，不许以 0 分「通过」溜到下一段。
+      const hasProduct = (outputs.text !== undefined && outputs.text !== null && String(outputs.text).trim() !== '')
+        || Object.keys(outputs).length > 0
+      if (!hasProduct) {
+        if (attempt >= t.maxAttempts) return { empty: true, note: '没有产出' }
+        continue
+      }
+      const score = scoreOf(stage, outputs)
+      best = { score, outputs }
+      if (score.scored === false || score.form >= t.formTarget) break
+    }
+    return best
+  }
+
+  for (let round = 1; round <= t.maxRounds; round += 1) {
+    for (const stage of def.stages) {
+      const stageId = stage.id
+      const done = (record.stages || []).find((s) => s.id === stageId)
+      const stale = done ? (done.artifacts || []).some((a) => craft.isStale(a, hashes[a.ref])) : true
+      // 跳过条件三条缺一不可：0 分（没有可解析产物）不算跑过；craft 未达标的段留给下一轮自修重跑。
+      const scored = !done || !done.score || done.score.scored !== false
+      const craftOk = !done || !scored || Number(done.score?.craft) >= t.craftTarget || Number(done.attempt) !== record.attempt
+      const passedAndFresh = done && done.status === 'passed' && !stale && done.score && (done.score.total > 0 || done.score.scored === false)
+      if (passedAndFresh && craftOk) continue
+
+      const result = await runOneStage(stage)
+      if (result && result.cancelled) { record.status = 'cancelled'; pushEvent(record, 'cancel', '作者取消'); await writeRecord(root, bookId, record); return { ok: true, record } }
+      if (result && result.stopped) { record.status = 'partial'; pushEvent(record, 'stop', result.stopped); await writeRecord(root, bookId, record); return { ok: true, record } }
+      if (!result || result.empty || !result.score) {
+        // onError:stop（默认）——上游缺产物就停，不拿空产物骗下游；
+        // onError:continue——记 failed 段继续跑，缺失由后续段自己判断（自定义长链常用）。
+        const row = {
+          id: stageId,
+          status: 'failed',
+          attempt: record.attempt,
+          score: { form: 0, craft: 0, total: 0, degraded: true, notes: [result?.note || '无产出'] },
+          artifacts: [],
+          at: nowIso()
+        }
+        record.stages = [...(record.stages || []).filter((s) => s.id !== stageId), row]
+          .sort((a, b) => stageIds.indexOf(a.id) - stageIds.indexOf(b.id))
+        pushEvent(record, 'error', stageId + ' 没有可解析产物：' + (result?.note || '无产出'))
+        if (def.onError !== 'continue') {
+          record.status = 'failed'
+          await writeRecord(root, bookId, record)
+          return { ok: false, code: 'WORKFLOW_STAGE_EMPTY', record }
+        }
+        await writeRecord(root, bookId, record)
+        continue
+      }
+
+      const artifacts = []
+      if (stageId === 'S5' && writers.writeChapter && result.outputs.text) {
+        try {
+          const saved = await writers.writeChapter(result.outputs.text, record.input)
+          if (saved && saved.ref) artifacts.push({ kind: 'prose', ref: saved.ref, hash: sha256(result.outputs.text), revision: 1 })
+        } catch (error) { pushEvent(record, 'error', 'S5 写正文失败：' + String(error && error.message || error)) }
+      }
+      if ((stageId === 'S3' || stageId === 'S4') && writers.writeFact) {
+        try {
+          const saved = await writers.writeFact(stageId, result.outputs)
+          if (saved && saved.ref) artifacts.push({ kind: 'fact', ref: saved.ref, hash: saved.hash || sha256(JSON.stringify(result.outputs)), revision: 1 })
+          // 静默失败比报错危险（OS-290 第二节）：写不进故事源必须留一句，不许当没发生。
+          else pushEvent(record, 'warn', stageId + ' 未落故事源（能力不可用或写协议拒绝）——下游读不到这一层')
+        } catch (error) { pushEvent(record, 'error', stageId + ' 写故事源失败：' + String(error && error.message || error)) }
+      }
+
+      const row = {
+        id: stageId,
+        status: 'passed',
+        attempt: record.attempt,
+        attempts: (done && done.attempts || 0) + 1,
+        score: result.score,
+        artifacts,
+        // OS-300：只留预览＋度量，正文全文不复制进编排态（ADR ⑤）。
+        output: slimOutput(result.outputs),
+        notes: result.score.notes,
+        at: nowIso()
+      }
+      record.stages = [...(record.stages || []).filter((s) => s.id !== stageId), row]
+        .sort((a, b) => stageIds.indexOf(a.id) - stageIds.indexOf(b.id))
+      pushEvent(record, result.score.degraded ? 'degrade' : 'stage', stageId + ' form=' + result.score.form + ' craft=' + result.score.craft + (result.score.degraded ? '（死线未达标，继续）' : ''))
+      await writeRecord(root, bookId, record)
+      if (onStage) onStage(stageId, result.score)
+    }
+    const summary = craft.summarizeRun(record, stageIds)
+    if (summary.done && summary.craft >= t.craftTarget) break
+  }
+
+  const summary = craft.summarizeRun(record, stageIds)
+  record.status = summary.done ? 'done' : 'partial'
+  record.summary = summary
+  record.leaseUntil = 0
+  pushEvent(record, 'done', 'passed ' + summary.passed + '/' + summary.total + ' · score ' + summary.score + (summary.qualified ? '' : '（未达标：craft/form 有项低于目标）'))
+  await writeRecord(root, bookId, record)
+  return { ok: true, record }
+}

@@ -5,8 +5,11 @@
 > - **缺口**＝能力没做、或做了没验证。产品**不得暗示它可用**。
 > - **缺陷**＝声称可用而实际不通，或记录与事实不符。**必须为 0**。
 >
-> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 0 张，历史全部在 `archive/`）。
+> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 5 张：OS-290／291／297／298／299，历史全部在 `archive/`）。
 > 新增缺口先登记本表，再谈排期；缺口修好后删行，并把结论写进对应验收记录。
+>
+> **2026-12-11 OS-290 已收口两条**（按口径删行）：G5 `agent-picks` 无 MCP 写入口 → 已加 `openstory_agent_picks_get/set`；
+> G6 注入只取 craft、review/transform 永不进 run → 已加 `phase:'review'` 注入并拆掉渲染器里的分类硬过滤。
 
 ## 一、能力缺口（功能没做）
 
@@ -16,6 +19,12 @@
 | G2 | knowledge-base | 正文资料抽屉的知识库卡片（本作引用结果就地可见） | 资料抽屉只有世界书卡片；知识库侧只有 composer 的 Agent 标注卡 | 抽屉内一行占位说明 | 依赖 G1 |
 | G3 | knowledge-base · knowledge-runtime | 真实 provider 下、**当前九题材货架**的语义质量复验（召回／来源正确率） | 设置页「本地 RAG」如实显示运行时缺项；脚本缺 provider 时 `exit 2` ＋ `SEMANTIC_QUALITY_BLOCKED` | 无（已如实报阻塞） | 待立单 |
 | G4 | imagegen | 没有独立工作台入口（只有设置区指路，实际能力经世界书/扮演调用） | 设置页一行「配置在 引擎与存储」，能力本身可用 | 无（设计如此，不算缺口） | 不立项 |
+| G7 | fact · enrich | `plot.rhythmSpec`／`plot.readerCognition` 有**生产者**了（`plot.plan@1` 纯函数＋`POST /api/fact/plan`＋`openstory_plot_plan`，79 工具），但 `plot.structureTemplates` 仍无生产者、`enrich` 仍不自动生成、分析页仍不展示这三项 | 分析页只出章节统计；enrich 只写章节级 `emotion`（8 枚举）＋`beats` | **已部分处置（2026-12-12）**：拍表可确定性产出过 `validateFactEntry` 的 plot 条目（`test/plotPlanEntries.test.mjs` 7/7）；剩余＝`structureTemplates` 无生产者、分析页无展示 | 待立单 |
+| G8 | analysis | 无**作品级**评估：只有章节级 `analysis_chapter`，没有 rubric、没有跨体裁可比的验收口径 | 分析页只有四模块（stats/rhythm/emotion/…），无「作品体检」入口 | 分析页一句「作品级评估未实现」 | 待立单 |
+| G9 | chapters | `novel_write_chapter` 只收 `text`，无 `fromPath`；整章必须由调用方回显 | 8 千字章实测 `out=13,070 tokens`；3 万字章预计撞输出上限 | 无（调用方成本，作者不可见） | 待立单 |
+| G10 | chapters · prose | **第 ② 层（文学渲染契约）无前端入口**：能力 `prose.render@1`／`POST /api/prose/render`／`openstory_prose_render` 都在，但正文工作台没有「拿契约」「复核」的按钮；要跑这条链只能走 MCP 或 HTTP | 正文页看不到「本轮按哪套文风限值写」；作者无法在界面里核内容兑现率 | **已部分收口（OS-299，2026-12-14）**：创作流水线的 S5 段现在**自动**写前取契约、写后跑 `checkRender`（`S5.contract:true`），读数进 `score.craft` 与 `output.check`，面板可见——「跑一遍看到内容兑现率」这条路通了。**正文页手动按钮仍没有**（作者写单章时依旧无法就地为某份稿子取契约/复核），故本行保留 | 待立单 |
+| G11 | prose · text | `checkRender` 的内容兑现是**锚点代理判定**（引号串／数字／n-gram）：能抓「物证整条没落地」，抓不到「落地了但位置/上下文不对」，也没有逐拍顺序校验 | `check.content.coverage` 只会给比例与漏拍编号；同一物证写在错拍里仍算命中。**OS-299 起 S5 的 craft 分直接吃这个读数**，所以判定的边界会直接影响分数 | **已补（OS-290 遗留项）**：`check.content.judgment="anchor-proxy"`＋`judgmentApplied`＋`judgmentNote` 随报告返回，`notes` 里也有同一句；OS-299 把该报告原样带进 `record.stages[].output.check`，不二次包装 | 待立单 |
+| G12 | prose · text | `text.analyze` 的 `dialogueRatio` 只认全角双引号 `“”` 内的字符占比（`/“([^”]*)”/g`），而女频语料的对话是**段落级**（段首为 `「`／`“` 计一段），作者 `pipeline` 用后者 | 2026-12-12 实测同一篇稿：语料口径「对话段占比 0.314（11/11 过）」、第②层口径「`dialogueRatio=16.9（22–38%）` 判失败，换引号前恒为 0」。`style-wangbuliao-baiyue` 的 22–38% 门槛因此对 `「」` 写法的稿子系统性误判 | 渲染复核报告同时报两个口径（段级／字符级） | 待立单 |
 
 ## 二、验证缺口（做了但没验到位，不许冒充通过）
 
@@ -25,6 +34,11 @@
 | V2 | analysis · storysource | 无专属测试（T 维度 ×） | `docs/ARCH-MAP.md` 缺口列 |
 | V3 | artifacts | 3 个独占端点仅 1 个被测试真实调用 | 同上（E 维度 ◐） |
 | V4 | roleplay · storysource | 前端只有「打开页签」冒烟，无交互 flow | 同上 |
+| V7 | workflow · craft | **自修环（低 craft 段下一轮重跑）只有单测覆盖**：跨轮重跑按 `record.attempt` 区分「同一次起跑」，真跑里没有被观察到（2026-12-14 那条 run 的 S5 行属于上一 attempt，新起跑按设计跳过） | 真跑已通（2026-12-14：S0–S6 共 7/7 段，总分 73.9，正文 11,109 汉字，`故事源/白月光搬家.json` 与 `正文/002-我.md` 均落盘）；缺的是「同一 attempt 内 round 2 重写」的实测证据，`test/workflowRunner.test.mjs` 只钉了跳过规则与 attempt 标记 |
+| V10 | agent-runtime · provider | 宿主 `runTextOnce` 用裸 `fetch`：**不读系统代理**（注册表 `ProxyServer`），只认进程内 `HTTPS_PROXY` 且要 Node 24 的 `NODE_USE_ENV_PROXY=1`。需要代理才能出网的机器上，模型调用直接 `ERR_PROVIDER_UPSTREAM fetch failed`（cause `UND_ERR_CONNECT_TIMEOUT`），而设置页仍显示「已配置」 | 2026-12-14 实测：同一条 `runTextOnce` 探针，无代理环境 6s 内 CONNECT_TIMEOUT；带 `HTTPS_PROXY=http://127.0.0.1:7890`＋`NODE_USE_ENV_PROXY=1` 后 19s 正常返回。本轮真跑因此需要手动带环境变量启动 daemon |
+| V9 | workflow · provider | 单发请求受 provider 短任务上限（120s）硬约束：正文写不完一发，所以 S5 固定分节、S4 分 2 节拼。**OS-297 起分节数与分节排拍数已进定义**（`S5.sections`／`S4.split`，可改），但**单节 token 预算仍写死**在 `src/host/workflowRunner.mjs`（`S5_SECTION_TOKENS=2200`），没有按 provider 速度自适应 | 2026-12-14 实测：1600 token 预算下该模型 17 字/秒、170 字就收笔，不带字数指令时每节只交 170 字；带「约 1000 字」后单节可过，但 8 节的 2400 token 预算会撞 120s 被 abort |
+| V6 | knowledge-base · test | `os264KnowledgeAsk` 的端到端用例（空命中回 `noEvidence`、任务球回 jobId 可查）在**全量并行**下偶发失败 | 2026-12-12 处置 OS-290 遗留项时，`number-anchors --check` 的内部全量跑出现 1 挂（632.8ms）；单跑 8/8 必绿，同一提交下 `npm test` 连跑两次 1441/1438/0 挂——判为测试时序抖动（与 V5 同类），非产品缺陷，未改该用例 |
+| V11 | workflow · 磁盘格式 | **OS-300 的编排态瘦身改了 `record.stages[].output` 的形状**：正文不再存 `output.text` 全文，改为 `output.textPreview`（前 200 字）＋`output.textChars`。历史 record 里仍有 `output.text`，读侧没有统一兼容口 | 已核：面板只读 `score`，MCP 不读 `output.text`，`summarizeRun` 只数阶段——当前**没有消费方**读全文，所以不构成缺陷；但任何「事后从编排态取正文」的脚本都会拿到 `undefined`。真要取正文请读 `正文/` | 待裁定（要么一次性兼容读 `output.text ?? output.textPreview`，要么就这样往前看） |
 
 ## 三、缺陷（必须为 0）
 
@@ -32,12 +46,14 @@
 |---|---|---|---|
 | D1 | `docs/knowledge-semantic-acceptance.json` 记 `pass:true`，但其语料 `shuihu-10ch` 已随 OS-281/282 从产品货架摘牌、provider 也不可复现 → **记录与事实不符**，且被 3 份文档当「通过记录」引用 | 文件 `measuredAt` 2026-11-28、engine `HyperGraphRAG@e01d2f2`；`knowledge-packs/` 已无该语料 | **已处置（2026-12-10）**：加 `passScope`/`supersededAt` 标明「历史测量、不适用于当前货架」；3 处引用同步改写；复验由 G3 承接 |
 
-**当前缺陷计数：0。**
+| D2 | `openstory_fact_write`（phase=preview）在抽取失败时仍返回 `{ok:true, jobId, card:null, async:true}`，调用方无从得知失败；且 MCP **没有 job 查询工具**（`/api/jobs` 只在 REST 层），拿到 jobId 也查不了 → **声称可用而实际不通** | `job-f80e192d`：`state=failed`，`error=抽取结果不是合法 JSON：Unexpected non-whitespace character after JSON at position 2`；实测被发起的 agent 转而去调 DSH 自己的 `job_output`／`job_list`，两次扑空 | **已处置（2026-12-12，OS-290 遗留项）**：①`GET /api/jobs?id=` 加单查口（id 不存在回 `NOT_FOUND`）；②新增 MCP 工具 `openstory_job_status`（77→78），拿 jobId 就能取 `state/error/progress/result`；③`openstory_fact_write` 的 preview 回包显式给出 `statusTool` 与一句指路；④抽取失败改为带错误码＋**模型原文片段**（≤120 字）。用例 `test/jobStatusMcp.test.mjs`：真 daemon＋真 stdio MCP 上验到 failed 状态与片段；工具描述已写明「preview 是异步任务，必须查」 |
+
+**当前缺陷计数：0**（D1 于 2026-12-10 处置；D2 于 2026-12-12 处置，台账口径要求缺陷恒为 0）。
 
 判定依据（2026-12-10 实跑，均在 `develop`）：
 
 - 代码级扫描：`src/**`＋`public/**` 零 `TODO`／`FIXME`／`占位实现`／`暂不支持`
-- `npm test`：1414 例 / 1411 过 / 0 挂 / 3 跳过
+- `npm test`：1441 例 / 1438 过 / 0 挂 / 3 跳过
 - `npm run plugin:test`：21 模块 × 18 标准全过
 - `node tools/acceptance/acceptance.mjs`：34 过 / 0 挂 / 0 警
 

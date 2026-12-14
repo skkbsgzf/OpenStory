@@ -33,6 +33,12 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
     // OS-266：factGraphGet 是共享 fact 读通道（因果图投影），归宿主白名单而不是某个工作台。
     // OS-268：deduceDraft 是推演事实域宿主端点（候选→成书草稿→Agent 待确认卡，跨 deduce 与 Agent 两域）。
     'factCurveGet', 'factEntriesGet', 'factBooksGet', 'factGraphGet', 'factEntriesImport',
+    // ADR 0004：创作 workflow 的编排端点（S0–S6 自产，产物写 brief/故事源/正文，故归宿主）。
+    // OS-297：workflowDefinitions 是定义装载读通道（内置＋库内/指定目录两路），
+    // 定义落点由宿主裁决（不许落代码根目录），不归任何工作台独占。
+    'workflowStart', 'workflowGet', 'workflowCancel', 'workflowDefinitions',
+    // OS-291/G7：factPlan 是拍表→plot 条目的纯投影读通道（不写盘，落库仍走 factEntriesImport）。
+    'factPlan',
     // OS-280：factDebtGet 是伏笔负债账本的共享只读通道（分析页与推演同源读，停用任一工作台都不该断）。
     'factDebtGet',
     'enrichRun', 'enrichStatus', 'enrichGraph', 'syncCheck', 'deduceDraft'

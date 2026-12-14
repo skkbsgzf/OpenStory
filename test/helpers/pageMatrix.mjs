@@ -68,6 +68,13 @@ const workbench = [
     assertions: ['世界书主区可见', '无横向溢出'],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
+  page('workflow', 'workflow', '创作流水线', {
+    entry: [click('#tabs .tab[data-view="workflow"]'), wait('#view .wf-panel, #view .empty, #view .loading')],
+    requiredApi: [...baseApi, api('GET', '/api/workflow')],
+    dom: ['#view', '.wf-panel, .empty, .loading'],
+    assertions: ['三输入（想法/人物名/梗）与七段进度同屏可见', '死线只计分：文案写明不阻塞', '无横向溢出'],
+    viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
+  }),
   page('knowledge-base', 'knowledge-base', '知识库', {
     entry: [click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000)],
     requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents')],

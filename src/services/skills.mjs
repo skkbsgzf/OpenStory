@@ -389,9 +389,35 @@ export function skillSummary(skill) {
  * review/transform/extract 不在此拼——它们是工具型配方，按需单次调用。
  */
 export function craftInstructionBlock(skills) {
-  const craft = (Array.isArray(skills) ? skills : []).filter((skill) => skill.category === 'craft' && skill.body.trim())
-  if (!craft.length) return ''
-  return craft.map((skill) => `【技法·${skill.name}】\n${skill.body.trim()}`).join('\n\n')
+  return skillInstructionBlock((Array.isArray(skills) ? skills : []).filter((skill) => skill.category === 'craft'))
+}
+
+/**
+ * 把任意分类的技能渲染成 prompt 段（每条带【中文分类·名字】）。
+ *
+ * 与 craftInstructionBlock 的区别只在「不挑分类」：审稿阶段的 review/transform 技能要靠它
+ * 才进得了上下文——旧版把 `category === 'craft'` 写死在渲染器里，于是即便选择器给了
+ * review/transform，渲染这一步也会把它们全部丢掉（这就是第 ③ 层结构不可达的最后一环）。
+ * 分类标签用中文，且 craft 必须仍是「技法」——线上提示词字节与既有测试都按它对齐。
+ */
+export const SKILL_CATEGORY_LABELS = Object.freeze({
+  craft: '技法',
+  review: '审稿',
+  transform: '改写',
+  extract: '抽取',
+  operate: '操作'
+})
+
+export function skillInstructionBlock(skills) {
+  const usable = (Array.isArray(skills) ? skills : []).filter((skill) => text(skill?.body).trim())
+  if (!usable.length) return ''
+  return usable
+    .map((skill) => {
+      const category = text(skill.category)
+      const label = SKILL_CATEGORY_LABELS[category] || category || '技艺'
+      return `【${label}·${skill.name}】\n${skill.body.trim()}`
+    })
+    .join('\n\n')
 }
 
 /* ---------- Agent 选择链（OS-70）：题材 → 风格词条 → 方法论 ---------- */
@@ -467,4 +493,31 @@ export function craftSkillsForPrompt(skills, genreId, picks) {
   }
   const matched = skillsForGenre(craft, text(genreId).trim())
   return matched.filter((skill) => !isStyleSkill(skill))
+}
+
+/**
+ * 审稿阶段的技能：review（连续性/事实一致性/爽文体检）＋ transform（去 AI 味/改写）。
+ *
+ * 为什么要单独一个函数（作者 2026-12-11 三层里的第 ③ 层）：
+ * 写稿阶段注入 craft 是对的口径，但 review/transform 类**永远进不了任何一段**，
+ * 于是「去 AI 味」这类最该在成稿后跑的东西，结构上不可达（`humanizer` 就是 transform 类）。
+ * 这里只解决**注入可达性**：审稿阶段把这两类交给模型，写稿阶段仍不注入——
+ * 不让去 AI 规则在起草时压过文学自由。
+ *
+ * 文风包（style-*）仍然剔除：它们属于写稿阶段的显式选择，不是审稿规则。
+ */
+export function reviewSkillsForPrompt(skills, picks) {
+  const list = Array.isArray(skills) ? skills : []
+  const pool = list.filter((skill) => skill.category === 'review' || skill.category === 'transform')
+  const picked = picks
+    ? (() => {
+      const wanted = new Set()
+      if (picks.style) wanted.add(picks.style)
+      for (const name of picks.methods) wanted.add(name)
+      const chosen = pool.filter((skill) => wanted.has(skill.name))
+      // 显式选择里没点审稿技能时退回全量：审稿是本轮目的，不该因为没勾选就没有规矩
+      return chosen.length ? chosen : pool
+    })()
+    : pool
+  return picked.filter((skill) => !isStyleSkill(skill))
 }

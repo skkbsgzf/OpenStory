@@ -152,6 +152,10 @@ const settingsAggregationReady = import('./views/settingsAggregation.mjs').then(
 let workbenchViews = null
 const workbenchViewsReady = import('./views/workbenchViews.mjs').then((mod) => { workbenchViews = mod; return mod })
   .catch((error) => { console.error('[views] 工作面视图模块加载失败', error); return null })
+/* OS-296：创作流水线面板（views/workflowViews.mjs）——纯 HTML 构造＋一次事件委托 */
+let workflowViews = null
+const workflowViewsReady = import('./views/workflowViews.mjs').then((mod) => { workflowViews = mod; return mod })
+  .catch((error) => { console.error('[views] 创作面板视图模块加载失败', error); return null })
 /* OS-163：剧本纯视图（views/scriptViews.mjs）——剧本页/人物卡/块转源码的设置项规范化住这里 */
 let scriptViews = null
 const scriptViewsReady = import('./views/scriptViews.mjs').then((mod) => { scriptViews = mod; return mod })
@@ -321,6 +325,8 @@ const state = {
   fsBrowse: null, fsLastPicked: '',
   settings: { userDir: '', section: 'plugins', suiteId: '', open: false, prevView: '', helpOpen: false },
   kbStatus: null,
+  // OS-296 创作流水线：编排态从 /api/workflow 读（record 只存阶段/分数/产物引用；产物在 brief/故事源/正文）
+  workflow: { loaded: false, loading: false, record: null, definitions: [], storage: null, error: '', busy: false },
   kbConfig: null,
   kbMsg: '', tabHidden: {},
   knowledgeBase: { loaded: false, loading: false, error: '', libraries: [], catalogLibraries: [], activeLibraryId: '', documents: [], category: '', documentQuery: '', activeRef: '', documentLibraryId: '', documentLibrary: null, document: null, documentHash: '', documentHashWarning: '', documentLoading: false, documentError: '', query: '', searchedQuery: '', hits: [], searching: false, searchError: '', searchOpen: false, askMode: false, asking: false, ask: null, askError: '', searchDiagnostics: [], scanErrors: [], scanWarnings: [], indexJobId: '', form: null, notice: '' },
@@ -553,7 +559,7 @@ function renderJobBall() {
 /* OS-143：视图渲染函数注册名映射（app.js 侧注册，注册表只存名字——registry 不 import app.js）。
    本体暂留本文件（G5 逐个迁出），此处是出走的唯一插座：迁出后从模块侧重新 register 即可。 */
 const VIEW_RENDERERS = {
-  libraryHtml, createHtml, importHtml, repairHtml, writeHtml, habitsViewHtml,
+  libraryHtml, createHtml, importHtml, repairHtml, writeHtml, habitsViewHtml, workflowHtml,
   referencePageHtml, deduceHtml, settingsHtml, artifactsHtml, dirViewHtml,
   knowledgeBaseHtml: () => knowledgeBaseController?.html() || '<div class="loading">知识库载入中…</div>',
   modulePageHtml: (view) => modulePageViews?.modulePageHtml(view, {
@@ -617,6 +623,27 @@ function render() {
     }
     else if (state.reference.activePath && state.reference.note) mountDetailGraph()
     else if (state.reference.activeEntry) mountEntryGraph()
+  }
+  else if (state.view === 'workflow') {
+    viewEl.innerHTML = viewHtml('workflow')
+    // 编排态只在进页面时读一次（record 在宿主侧落盘，跑完的状态由轮询带回来）
+    const root = state.current?.path || ''
+    if (root && !state.workflow.loaded && !state.workflow.loading) {
+      state.workflow.loading = true
+      const bookId = root.split(/[\\/]/).pop()
+      api('/api/workflow?root=' + encodeURIComponent(root) + '&bookId=' + encodeURIComponent(bookId))
+        .then((payload) => { state.workflow.record = payload?.record ?? null; state.workflow.error = '' })
+        .catch((error) => { state.workflow.error = error?.message || '编排态读取失败' })
+        // OS-297：定义列表与编排态一起读——面板的阶段表与下拉都跟着定义走，不写死七段。
+        .then(() => api('/api/workflow/definitions?root=' + encodeURIComponent(root)))
+        .then((payload) => { state.workflow.definitions = payload?.definitions ?? []; state.workflow.storage = payload?.storage ?? null })
+        .catch((error) => { state.workflow.error = error?.message || '工作流定义读不了' })
+        .finally(() => {
+          state.workflow.loading = false; state.workflow.loaded = true
+          if (state.view === 'workflow') render()
+          if (state.workflow.record?.status === 'running') scheduleWorkflowPoll()
+        })
+    }
   }
   else if (state.view === 'knowledge-base') viewEl.innerHTML = viewHtml('knowledge-base')
   else if (state.view === 'lib-create') viewEl.innerHTML = viewHtml('lib-create')
@@ -3807,6 +3834,39 @@ const HABIT_FIELDS = [
 ]
 
 /**
+ * 创作流水线页（OS-296）。作者只填「想法／人物名／梗」；进度与分数让面板自己说。
+ * 取数在 render() 的 workflow 分支，这里只把内存态交给纯函数视图。
+ */
+let workflowPollTimer = null
+/** running 期间 4s 回读一次编排态；离开页面或跑完就停（不留后台定时器）。 */
+function scheduleWorkflowPoll() {
+  if (workflowPollTimer) return
+  workflowPollTimer = setTimeout(() => {
+    workflowPollTimer = null
+    if (state.view !== 'workflow' || !state.current?.path) return
+    const root = state.current.path
+    const bookId = root.split(/[\\/]/).pop()
+    api('/api/workflow?root=' + encodeURIComponent(root) + '&bookId=' + encodeURIComponent(bookId))
+      .then((payload) => {
+        state.workflow.record = payload?.record ?? null
+        state.workflow.error = ''
+        if (state.view === 'workflow') render()
+      })
+      .catch(() => { /* 轮询失败不改状态，等下一跳 */ })
+      .finally(() => { if (state.workflow.record?.status === 'running') scheduleWorkflowPoll() })
+  }, 4000)
+}
+
+function workflowHtml() {
+  if (!workflowViews) return needLibraryHtml()
+  return workflowViews.workflowHtml({
+    root: state.current?.path ?? '', record: state.workflow.record,
+    definitions: state.workflow.definitions || [], storage: state.workflow.storage || null,
+    busy: state.workflow.busy === true, error: state.workflow.error || ''
+  })
+}
+
+/**
  * 习惯页（OS-92 重做）。
  * 作者口径：「面对长列表、多词条的情况，再用文字框就很拉胯。可以用 tag 的形式，
  * #标注一个条目，然后空格直接渲染成标签卡片。每个栏有增删按钮——
@@ -5674,6 +5734,7 @@ function dirViewHtml(dir) {
       </div>
     </div>
     ${flowError(work.error)}
+    ${dir === '正文' && !readonly && work.loaded ? `<div class="doc-note" id="doc-note-render">未取渲染契约：本页按默认自由写作（内容与文风由同一支笔决定）。要按契约写，先经 MCP <code>openstory_prose_render</code> 或 <code>POST /api/prose/render</code> 取内容锁与文风限值。</div>` : ''}
     <div class="toolbar">
       ${options ? `<select class="select" id="dirfile-select">${options}</select>` : ''}
       ${readonly ? '' : `<input class="file-input" id="dirfile-new-name" placeholder="新文件名.md" value=""><button class="btn-ghost" data-action="dirfile-new">新建</button>`}
@@ -6860,7 +6921,7 @@ function deduceAgentHtml() {
 /* ---------- 数据加载 ---------- */
 
 async function boot() {
-  await Promise.all([registryReady, runtimeShelfReady, suiteShelfViewsReady, workbenchViewsReady, scriptViewsReady, referenceViewsReady, knowledgeBaseViewsReady, knowledgeBaseControllerReady, storySourceViewsReady, storySourceControllerReady, causalGraphViewsReady, artifactsControllerReady, outlineControllerReady, deduceViewsReady, settingsAggregationReady, uiKitReady, settingsViewsReady, analysisViewsReady, railViewsReady, agentViewsReady, libraryFlowViewsReady, syncViewsReady, referencePageViewsReady, governanceViewsReady]) // OS-143/149/161/163/164/251/275/266：注册表、运行时货架、各工作面纯视图与右栏先就位（首帧起页签全部由注册表驱动）
+  await Promise.all([registryReady, runtimeShelfReady, suiteShelfViewsReady, workbenchViewsReady, workflowViewsReady, scriptViewsReady, referenceViewsReady, knowledgeBaseViewsReady, knowledgeBaseControllerReady, storySourceViewsReady, storySourceControllerReady, causalGraphViewsReady, artifactsControllerReady, outlineControllerReady, deduceViewsReady, settingsAggregationReady, uiKitReady, settingsViewsReady, analysisViewsReady, railViewsReady, agentViewsReady, libraryFlowViewsReady, syncViewsReady, referencePageViewsReady, governanceViewsReady]) // OS-143/149/161/163/164/251/275/266：注册表、运行时货架、各工作面纯视图与右栏先就位（首帧起页签全部由注册表驱动）
   applyTypography()   // OS-91：无库时也先套默认字号档，避免首帧跳变
   applyAgentCollapse() // OS-103
   // 运行时清单与 config 一起拉：chip 要能显示「DSH 原生」这类具体名字，不能等进设置页才加载
@@ -7020,6 +7081,25 @@ async function openLibrary(path) {
   // 默认会话：接着这个库上次那条聊（OS-39），不用手动去下拉里点
   await restoreAgentSession()
   renderAgent()
+  // OS-296：创作面板的事件委托只挂一次；写操作一律走宿主端点（面板自己不开写通道）
+  workflowViews?.bindWorkflow({
+    getRoot: () => state.current?.path || '',
+    request: async (path, { method = 'POST', body } = {}) => {
+      state.workflow.busy = true
+      state.workflow.error = ''
+      render()
+      try {
+        await api(path, { method, body: JSON.stringify(body ?? {}) })
+        state.workflow.loaded = false
+      } catch (error) {
+        state.workflow.error = error?.message || '请求失败'
+      } finally {
+        state.workflow.busy = false
+        if (state.view === 'workflow') render()
+        scheduleWorkflowPoll()
+      }
+    }
+  })
 }
 
 

@@ -371,9 +371,9 @@ test('OS-266 P2：条目超 5000 不再全局截断——排在后面的书不�
   }
 })
 
-test('OS-266 MCP：openstory_fact_graph 已注册（实测 73 工具）、只读语义、真调用返回 graph/validation/metrics', async () => {
+test('OS-266 MCP：openstory_fact_graph 已注册（实测 80 工具）、只读语义、真调用返回 graph/validation/metrics', async () => {
   const fixture = JSON.parse(await readFile(FIXTURE, 'utf-8'))
-  assert.equal(MCP_TOOL_NAMES.length, 74, '当前 MCP 工具面实测为 74（OS-282 装包工具入表）')
+  assert.equal(MCP_TOOL_NAMES.length, 80, '当前 MCP 工具面实测为 79（OS-2xx 渲染契约与选择工具 + D2 的 job_status + OS-296 workflow_status）')
   assert.ok(MCP_TOOL_NAMES.includes('openstory_fact_graph'))
   const semantics = toolSemanticsOf('openstory_fact_graph')
   assert.equal(semantics.effect, 'read')

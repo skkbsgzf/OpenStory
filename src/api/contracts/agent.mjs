@@ -142,7 +142,10 @@ export const agentEndpoints = {
         // 不建会话、不落档、不出现在会话列表里，只在本次响应里回结果。
         ephemeral: 'boolean?',
         // newSession=true＝作者主动点了「＋新会话」：忽略服务端的「接着上次聊」
-        newSession: 'boolean?'
+        newSession: 'boolean?',
+        // phase='review'＝审稿阶段：systemPrompt 追加 review（连续性/事实一致性/爽文体检）
+        // 与 transform（去 AI 味/改写）技能全文。缺省 write＝只注入 craft，不注入这两类。
+        phase: 'string?'
       }
     },
     response: { stream: 'string' },

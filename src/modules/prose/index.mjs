@@ -2,6 +2,7 @@ import * as chapters from './chapters.mjs'
 import * as chapterWrite from './chapterWrite.mjs'
 import * as composeKit from './compose.mjs'
 import * as guard from './factGuard.mjs'
+import * as render from './render.mjs'
 
 export const proseCapability = Object.freeze({
   'prose.write': Object.freeze({
@@ -50,6 +51,14 @@ export const proseCapability = Object.freeze({
     maskCodeLocal: composeKit.maskCodeLocal,
     extractInlineTagsLocal: composeKit.extractInlineTagsLocal,
     extractWikiLinksLocal: composeKit.extractWikiLinksLocal
+  }),
+  // OS-2xx：文学渲染契约（作者 2026-12-11 三层里的第 ② 层）——
+  // 把「情节」与「文学」切开：内容锁来自事实链，文风限值由调用方注入，渲染器只负责语言。
+  'prose.render': Object.freeze({
+    RENDER_VERSION: render.RENDER_VERSION,
+    RENDER_JUDGMENT: render.RENDER_JUDGMENT,
+    buildRenderContract: render.buildRenderContract,
+    checkRender: render.checkRender
   })
 })
 

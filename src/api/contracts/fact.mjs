@@ -27,6 +27,26 @@ export const factEndpoints = {
     errors: ['INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED']
   },
 
+  factPlan: {
+    method: 'POST',
+    path: '/api/fact/plan',
+    // G7：plot.readerCognition／plot.rhythmSpec 的**生产者**（纯投影，零写入）。
+    // 拍表 → 过 validateFactEntry 的 plot 条目；读者信息差按拍标记 firstMention／supplementNeeded。
+    // 落库仍走 factEntriesImport（整份替换＋备份＋日志），本端点绝不写盘。
+    request: {
+      body: {
+        root: 'string',
+        bookId: 'string',
+        book: 'string?',
+        domain: 'string?',
+        chapter: 'number?',
+        beats: 'array'
+      }
+    },
+    response: { ok: 'true', builder: 'string', entries: 'array', validation: 'array' },
+    errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'INVALID_ENTRY', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
+  },
+
   factEntriesImport: {
     method: 'POST',
     path: '/api/fact/entries/import',

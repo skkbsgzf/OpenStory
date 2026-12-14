@@ -94,7 +94,9 @@ export const systemEndpoints = {
     path: '/api/jobs',
     // 全局后台任务中心（OS-80）：所有插件的长任务都登记在这里，前端悬浮球轮询它。
     // 任务不跨 daemon 重启存活（重启即清空，不留幽灵进度）。
-    request: { query: { root: 'string?', kind: 'string?', state: 'string?', limit: 'string?' } },
+    // D2：加 id 单查——异步任务（fact_write preview / enrich_run）只回 jobId，
+    // 没有单查口时调用方拿到 id 也查不了，失败与成功无法区分。命中回单元素 jobs。
+    request: { query: { root: 'string?', kind: 'string?', state: 'string?', limit: 'string?', id: 'string?' } },
     response: { ok: 'true', jobs: 'array', active: 'number' },
     errors: []
   },

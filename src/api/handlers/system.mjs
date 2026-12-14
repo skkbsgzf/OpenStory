@@ -22,7 +22,7 @@ import { PROVIDER_PURPOSES, PROVIDER_SHORT_TASK_LIMIT_MS, publicProviderConfig, 
 import { runProviderTask, runTextOnce } from '../../host/providerTasks.mjs'
 import { authorizeRoot, RESERVED_LIB_DIRS } from '../../host/authorize.mjs'
 import { loadGenres, readBrief, writeBrief } from '../../services/genres.mjs'
-import { listJobs, submitJob, cancelJob, clearSettled, activeCount } from '../../host/jobCenter.mjs'
+import { listJobs, submitJob, cancelJob, clearSettled, activeCount, getJob } from '../../host/jobCenter.mjs'
 import { readBrowseMemory, writeBrowseMemory, defaultBrowseRoot } from '../../host/nativePicker.mjs'
 import {
   resolveAgentRuntimeCapability, resolveCapability, resolveMediaCapability, resolveStorageCapability
@@ -124,6 +124,13 @@ export async function configPut(ctx) {
 export async function jobsGet(ctx) {
   const { res, request } = ctx
   const root = text(request.root).trim()
+  // D2：单任务直查。此前只有列表口，MCP 拿了 jobId 也无处可查，异步失败只能靠猜。
+  const id = text(request.id).trim()
+  if (id) {
+    const job = getJob(id)
+    if (!job) return sendError(res, API_ERROR_CODES.NOT_FOUND, `没有这个任务：${id}（daemon 重启即清空，任务不跨重启存活）`)
+    return sendJson(res, 200, { ok: true, jobs: [job], active: activeCount({ root }) })
+  }
   const jobs = listJobs({
     root,
     kind: text(request.kind).trim(),

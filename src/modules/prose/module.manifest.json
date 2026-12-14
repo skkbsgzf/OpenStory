@@ -15,7 +15,8 @@
   ],
   "capabilities": [
     { "id": "prose.write", "version": 1, "golden": "chapter-write-v1" },
-    { "id": "prose.compose", "version": 1 }
+    { "id": "prose.compose", "version": 1 },
+    { "id": "prose.render", "version": 1 }
   ],
   "endpoints": []
 }

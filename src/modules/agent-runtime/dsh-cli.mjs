@@ -130,14 +130,19 @@ export async function runDshStdio({
   resumeSessionId = '',
   model = '',
   reasoningEffort = '',
-  timeoutMs = 600000,
+  timeoutMs = 1800000,
   inactivityMs = 90000,
+  stuckPolls = 3,
   signal = null,
   onText = null,
   onThinking = null,
   onToolCall = null,
   onToolResult = null,
-  onUsage = null
+  onUsage = null,
+  onStall = null,
+  // 作者口径（2026-12-10）：静默巡查只作提示，不杀任务。默认永不以 inactivity 取消。
+  // 需要恢复「连续 N 轮就杀」的老行为时，显式传 cancelOnStall: true。
+  cancelOnStall = false
 } = {}) {
   if (!text(prompt).trim()) return { ok: false, message: 'DSH 桥：对话内容为空' }
   const requestId = `os-${randomUUID()}`
@@ -156,6 +161,12 @@ export async function runDshStdio({
     let inactivityTimer = null
     let timer = null
     let cancelledBy = ''   // 'user' | 'timeout' | 'inactivity'
+    // 看门狗改成「轮询 + 确认」：inactivityMs 是每轮静默窗口，stuckPolls 是连续几轮才动手。
+    // 单次阈值会在模型长时间构思（子进程一个字不吐）时误杀，所以先巡、再确认、最后才杀。
+    const pollWindowMs = Number(inactivityMs) > 0 ? Number(inactivityMs) : 0
+    const requiredPolls = Math.max(1, Math.trunc(Number(stuckPolls) || 1))
+    let lastActivityAt = Date.now()
+    let silentPolls = 0
 
     const clearTimers = () => {
       if (timer) clearTimeout(timer)
@@ -188,19 +199,49 @@ export async function runDshStdio({
           message: reason === 'user'
             ? '已停止（DSH 侧会话已保存）'
             : reason === 'inactivity'
-              ? `DSH 超过 ${Math.round(Number(inactivityMs) / 1000)}s 没有任何输出，判定卡死并已取消`
+              ? `DSH 连续 ${requiredPolls} 轮（每轮 ${Math.round(pollWindowMs / 1000)}s）没有任何输出，判定卡死并已取消`
               : `DSH 超时（${Math.round(Number(timeoutMs) / 1000)}s）`
         })
       }, 2000)
     }
 
-    const bumpInactivity = () => {
-      if (!(Number(inactivityMs) > 0) || settled || cancelling) return
-      clearTimeout(inactivityTimer)
-      inactivityTimer = setTimeout(() => cancelRun('inactivity'), Number(inactivityMs))
+    const armWatch = () => {
+      if (!pollWindowMs || settled || cancelling) return
+      if (inactivityTimer) clearTimeout(inactivityTimer)
+      inactivityTimer = setTimeout(onWatchTick, pollWindowMs)
     }
 
-    timer = setTimeout(() => cancelRun('timeout'), Number(timeoutMs) > 0 ? Number(timeoutMs) : 600000)
+    // 每一轮巡一次：真静默才计一轮；连续 requiredPolls 轮都静默才判定卡死。
+    // 中途进程退出交给 exit 处理器，不在这里抢结论。
+    const onWatchTick = () => {
+      if (settled || cancelling) return
+      if (child && child.exitCode !== null) return
+      const silentFor = Date.now() - lastActivityAt
+      if (silentFor < pollWindowMs) { armWatch(); return }
+      silentPolls += 1
+      const willCancel = cancelOnStall === true && silentPolls >= requiredPolls
+      if (typeof onStall === 'function') {
+        try {
+          onStall({
+            silentMs: silentFor,
+            poll: silentPolls,
+            required: requiredPolls,
+            willCancel
+          })
+        } catch { /* 回调异常不影响协议 */ }
+      }
+      if (willCancel) { cancelRun('inactivity'); return }
+      armWatch()
+    }
+
+    // 有字节到达：重置静默窗口与轮次，并重新上弦。
+    const markActivity = () => {
+      lastActivityAt = Date.now()
+      silentPolls = 0
+      armWatch()
+    }
+
+    timer = setTimeout(() => cancelRun('timeout'), Number(timeoutMs) > 0 ? Number(timeoutMs) : 1800000)
 
     const onAbort = () => cancelRun('user')
     function detachSignal() {
@@ -221,12 +262,12 @@ export async function runDshStdio({
       finish({ ok: false, message: `dsh 起不来：${text(error?.message || error)}` })
       return
     }
-    bumpInactivity()
+    markActivity()
 
     let buffer = ''
     let stderr = ''
     child.stdout?.on('data', (chunk) => {
-      bumpInactivity()
+      markActivity()
       buffer += text(chunk)
       let index
       while ((index = buffer.indexOf('\n')) >= 0) {
@@ -310,8 +351,12 @@ export async function runDshStdio({
           if (cancelling || status === 'cancelled') {
             finish({
               ok: false,
-              code: 'DSH_CANCELLED',
-              message: cancelledBy === 'user' ? '已停止（DSH 侧会话已保存）' : 'DSH 已取消',
+              code: cancelledBy === 'user' ? 'DSH_CANCELLED' : 'DSH_TIMEOUT',
+              message: cancelledBy === 'user'
+                ? '已停止（DSH 侧会话已保存）'
+                : cancelledBy === 'inactivity'
+                  ? `DSH 连续 ${requiredPolls} 轮（每轮 ${Math.round(pollWindowMs / 1000)}s）没有任何输出，判定卡死并已取消——若模型确实在长思考（未流式输出），可直接重试`
+                  : `DSH 超时（${Math.round(Number(timeoutMs) / 1000)}s）`,
               resumeRejected
             })
             continue
@@ -345,7 +390,7 @@ export async function runDshStdio({
       }
     })
     child.stderr?.on('data', (chunk) => {
-      bumpInactivity()
+      markActivity()
       stderr += text(chunk)
     })
     child.on('error', (error) => finish({ ok: false, message: `dsh 起不来：${text(error?.message || error)}` }))
@@ -355,7 +400,11 @@ export async function runDshStdio({
         finish({
           ok: false,
           code: cancelledBy === 'user' ? 'DSH_CANCELLED' : 'DSH_TIMEOUT',
-          message: cancelledBy === 'user' ? '已停止（DSH 侧会话已保存）' : 'DSH 已取消'
+          message: cancelledBy === 'user'
+            ? '已停止（DSH 侧会话已保存）'
+            : cancelledBy === 'inactivity'
+              ? `DSH 连续 ${requiredPolls} 轮静默，判定卡死并已取消`
+              : `DSH 超时（${Math.round(Number(timeoutMs) / 1000)}s）`
         })
         return
       }

@@ -18,7 +18,7 @@ OS-127 进程治理：单实例锁＋stamp＋generation＋`/api/health`）
 **习惯**（写作规矩表）/ **故事源**（fact 链可视化）/ **扮演**（主持人＋多角色，默认）/ **确定性推演**（可选）/ **剧本** / **分析**（本地引擎）/ **知识库**（跨项目储备知识，独立于作品世界书）。
 全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，152 端点）分派；
 MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据操作走 daemon HTTP 薄适配）。
-计数以 `docs/number-anchors.json` 为准（152 端点／21 份 manifest／1414 例单测／34 项门禁）；
+计数以 `docs/number-anchors.json` 为准（153 端点／21 份 manifest／1441 例单测／35 项门禁）；
 `ARCHITECTURE.md` 的分层数字只在生成段里，不手填。
 分层见 [ARCHITECTURE.md](./ARCHITECTURE.md)：OS-173/C6 起不再用 L7–L2 旧层号；按
 前端 `public/` → 契约 `src/api/` → 底座 `src/host/` → 协议 `src/protocol/`＋能力句柄 →
@@ -245,7 +245,8 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    | 推演中未被采纳的拍/会话（引擎态） | `<库>/.openstory/deduce/<bookId>.json`（多局 `<bookId>@<sid>.json`） |
    | 扮演容器（会话／归档／导出／素材） | `<库>/扮演/<bookId>/session.json`（主线）＋`sessions/<sid>.json`（多局）＋`active.json`（激活指针）／`归档/第N章.md`／`导出/会话-<bookId>-<sid>-<ts>.md`／`素材/{角色,场景,bgm}/*` |
    | 导入与导出的落盘文件 | `<库>/导入导出/` |
-   | 界面状态（页签、模块开关、选中项） | `<库>/.openstory/ui-state.json` |
+   | 创作 workflow 编排态（阶段/分数/产物引用＋hash） | `<库>/.openstory/workflow/<bookId>.json`（`openstory.craft-workflow@1`；ADR 0004：死线只计分不拦路） |
+| 界面状态（页签、模块开关、选中项） | `<库>/.openstory/ui-state.json` |
    | 套件（业务插件）启停与设置值 | `<库>/.openstory/plugins/suite-state.json`（OS-160 起随库走；机器级同名文件降为「没开库时的缺省」，旧库不迁移） |
    | 每一版修改的 diff 与日志 | `<库>/.openstory/log/<模块>/<yyyy-mm>.jsonl` |
    | 模块能力迁移日志与数据版本 | `<库>/.openstory/migrations/<能力>/<from>-to-<to>.json`（`openstory-capability-migration@1`，成功写 `done`；旧供给者再接到请求回 `DATA_VERSION_AHEAD`） |
@@ -395,7 +396,7 @@ MCP 对外 74 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 ## 改完必跑（验收线，详见 `docs/ACCEPTANCE.md`）
 
 ```bash
-npm test                                    # ① 全量单测（1414 例）
+npm test                                    # ① 全量单测（1502 例）
 node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（35 检查，Rea 式证据；S0=布局宪法）
 node tools/arch-stats.mjs --check           # ③ 架构统计与生成段一致
 node tools/number-anchors.mjs --check       # ③' 数字锚（测试数/门单数/端点数/app.js 上限）

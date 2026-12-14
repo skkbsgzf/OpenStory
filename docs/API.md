@@ -5,9 +5,9 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-10T08:43:49.430Z
-- 规模：21 个模块（11 工作台 / 8 内核件 / 2 宿主组合面）· 152 个契约端点（模块独占 63 ＋ 宿主 89）
-- 测试覆盖：141/152 个端点的路径在 `test/**` 里被真实调用（11 个未见调用，见文末「未覆盖端点」）
+- 生成时间：2026-12-14T07:31:37.447Z
+- 规模：23 个模块（12 工作台 / 9 内核件 / 2 宿主组合面）· 158 个契约端点（模块独占 64 ＋ 宿主 94）
+- 测试覆盖：145/158 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
 
 ## 怎么用这份文档
@@ -62,7 +62,7 @@ _本模块没有独占端点。_
 - 角色：workbench
 - 页面：故事（`chapters`）
 - 放置位：tab/chapters（order 20）
-- 依赖：`prose.write@1`、`prose.compose@1`、`fact.store@3`
+- 依赖：`prose.write@1`、`prose.compose@1`、`prose.render@1`、`fact.store@3`
 - 设置：章节在「正文」页签里写，落盘与版本历史走同一条写协议；停用只收起工作面，不改动已有稿件。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
@@ -76,6 +76,7 @@ _本模块没有独占端点。_
 | `chaptersRename` | POST | `/api/chapters/rename` | ✓ | HTTP 400 `INVALID_ENTRY` |
 | `composeGet` | GET | `/api/compose` | ✓ | HTTP 400 `INVALID_ENTRY` |
 | `draftGet` | GET | `/api/draft` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `proseRender` | POST | `/api/prose/render` | ✓ | 未探测 |
 | `scriptFromFact` | POST | `/api/script/from-fact` | ✓ | HTTP 400 `INVALID_ENTRY` |
 | `scriptToFact` | POST | `/api/script/to-fact` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
@@ -219,6 +220,19 @@ _本模块没有独占端点。_
 
 _本模块没有独占端点。_
 
+## 工作台：创作流水线（`workflow`）
+
+创作流水线工作面（ADR 0004）：作者只填「想法／人物名／梗」，agent 在受控 loop 里自产 S0–S6；形式死线只计分（权重 0.1）永不阻塞。端点与编排归宿主（workflowStart/Get/Cancel，要写 brief/故事源/正文），本模块只提供面板与进度投影。
+
+- 角色：workbench
+- 页面：创作流水线（`workflow`）
+- 放置位：tab/workflow（order 75）
+- 依赖：`craft.workflow@1`
+- 设置：创作面板只收「故事想法／人物名／梗」；字数与标点是软指标（占 10%），不达标不会中断，只在报告里标 degraded。
+- 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
+
+_本模块没有独占端点。_
+
 ## 工作台：世界书（`worldbook`）
 
 世界书工作面：独占 referenceGet / referenceGraphGet / referenceNoteGet / referenceNotePut / referenceAssetGet / referenceAbsorb / referenceImageGenerate（条目写入与设定图端点，OS-195a 从生图模块收回，走端点分派；referenceNotePut 是 OS-211 起的专用写端点，复用 prose.writeChapterWithBackup）。fact 读端点为共享通道，如实登记但不随本模块启停。显示名、页签名、磁盘目录与日志模块名统一为世界书。
@@ -248,6 +262,16 @@ _本模块没有独占端点。_
 - 角色：kernel
 - 提供能力：`agent.runtime@1`
 - 依赖：`base.write@1`、`base.contract@1`
+- 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
+
+_内核件不提供端点——能力经 `context.resolve()` 句柄消费。_
+
+## 内核件：创作流水线内核（`craft`）
+
+内置内核件：创作 workflow 的阶段定义、形式/创作双维打分、自修判据与 stale 判定（纯函数零 I/O）。不占端点或页签；死线只计分不拦路（ADR 0004），由 workflow 工作台经 craft.workflow@1 消费。
+
+- 角色：kernel
+- 提供能力：`craft.workflow@1`
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
 _内核件不提供端点——能力经 `context.resolve()` 句柄消费。_
@@ -300,7 +324,7 @@ _内核件不提供端点——能力经 `context.resolve()` 句柄消费。_
 正文与剧本共用的章节命名、列举、保号改名、非破坏删除及带备份与修改痕迹的写协议。
 
 - 角色：kernel
-- 提供能力：`prose.write@1`、`prose.compose@1`
+- 提供能力：`prose.write@1`、`prose.compose@1`、`prose.render@1`
 - 依赖：`base.write@1`、`base.naming@1`、`fact.store@3`、`fact.pack@1`
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
@@ -411,6 +435,7 @@ _本模块没有独占端点。_
 | `request.body.ephemeral` | 布尔（可选） |
 | `request.body.model` | 字符串（可选） |
 | `request.body.newSession` | 布尔（可选） |
+| `request.body.phase` | 字符串（可选） |
 | `request.body.root` | 字符串 |
 | `request.body.sessionId` | 字符串（可选） |
 | `response.stream` | 字符串 |
@@ -1611,6 +1636,25 @@ _本模块没有独占端点。_
 
 错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`NOT_FOUND`、`PROVIDER_UNAVAILABLE`、`AGENT_UPSTREAM_ERROR`
 
+### `factPlan`
+
+`POST /api/fact/plan` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.beats` | 数组 |
+| `request.body.book` | 字符串（可选） |
+| `request.body.bookId` | 字符串 |
+| `request.body.chapter` | 数字（可选） |
+| `request.body.domain` | 字符串（可选） |
+| `request.body.root` | 字符串 |
+| `response.builder` | 字符串 |
+| `response.entries` | 数组 |
+| `response.ok` | 任意值 |
+| `response.validation` | 数组 |
+
+错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`INVALID_ENTRY`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
 ### `filesGet`
 
 `GET /api/files` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
@@ -1721,6 +1765,7 @@ _本模块没有独占端点。_
 
 | 字段 | 类型 |
 |---|---|
+| `request.query.id` | 字符串（可选） |
 | `request.query.kind` | 字符串（可选） |
 | `request.query.limit` | 字符串（可选） |
 | `request.query.root` | 字符串（可选） |
@@ -2381,6 +2426,25 @@ _本模块没有独占端点。_
 | `response.suites` | 数组（可选） |
 | `response.warnings` | 数组（可选） |
 
+### `proseRender`
+
+`POST /api/prose/render` · 归属：故事（`chapters`） · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.beats` | 数组（可选） |
+| `request.body.bookId` | 字符串（可选） |
+| `request.body.minPropCoverage` | 数字（可选） |
+| `request.body.root` | 字符串 |
+| `request.body.styleId` | 字符串（可选） |
+| `request.body.styleLimits` | 数组（可选） |
+| `request.body.text` | 字符串（可选） |
+| `response.check` | 对象（可选） |
+| `response.contract` | 对象 |
+| `response.ok` | 任意值 |
+
+错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`INVALID_ENTRY`、`NOT_FOUND`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
 ### `providerConfigGet`
 
 `GET /api/provider/config` · 归属：宿主 · 测试覆盖：— 未见调用 · 实测：HTTP 200（成功）
@@ -2781,6 +2845,77 @@ _本模块没有独占端点。_
 
 错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`INVALID_ENTRY`、`AGENT_UPSTREAM_ERROR`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
 
+### `workflowCancel`
+
+`POST /api/workflow/cancel` · 归属：宿主 · 测试覆盖：— 未见调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.bookId` | 字符串 |
+| `request.body.root` | 字符串 |
+| `response.ok` | 任意值 |
+| `response.status` | 字符串 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`NOT_FOUND`
+
+### `workflowDefinitions`
+
+`GET /api/workflow/definitions` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.query.root` | 字符串 |
+| `response.definitions` | 数组 |
+| `response.ok` | 任意值 |
+| `response.storage.base` | 字符串 |
+| `response.storage.definitions` | 字符串 |
+| `response.storage.runs` | 字符串 |
+| `response.storage.source` | library|env |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`
+
+### `workflowGet`
+
+`GET /api/workflow` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.query.bookId` | 字符串 |
+| `request.query.root` | 字符串 |
+| `response.interrupted` | 布尔（可选） |
+| `response.ok` | 任意值 |
+| `response.record` | 对象（可选） |
+| `response.recordPath` | 字符串 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`
+
+### `workflowStart`
+
+`POST /api/workflow/start` · 归属：宿主 · 测试覆盖：— 未见调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.bookId` | 字符串 |
+| `request.body.characters` | 数组（可选） |
+| `request.body.deadlineMs` | 数字（可选） |
+| `request.body.genre` | 字符串（可选） |
+| `request.body.idea` | 字符串 |
+| `request.body.maxAttempts` | 数字（可选） |
+| `request.body.maxRounds` | 数字（可选） |
+| `request.body.resume` | 布尔（可选） |
+| `request.body.root` | 字符串 |
+| `request.body.tokenBudget` | 数字（可选） |
+| `request.body.tropes` | 数组（可选） |
+| `request.body.wordsMax` | 数字（可选） |
+| `request.body.wordsMin` | 数字（可选） |
+| `response.jobId` | 字符串（可选） |
+| `response.ok` | 任意值 |
+| `response.recordPath` | 字符串 |
+| `response.runId` | 字符串 |
+| `response.status` | 字符串 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`WORKFLOW_RUNNING`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
 ## 运行时实测
 
 最近一次探测：2026-12-10T08:42:02.899Z　样本：临时库（test/helpers/tempDaemon.mjs 的 sample 副本），非作者真库
@@ -2799,7 +2934,7 @@ _本模块没有独占端点。_
 
 ## 未覆盖端点（测试里没有真实调用）
 
-共 11 个——这是**验证缺口**而不是功能缺口：端点已实现，但测试没有真实调用它。
+共 13 个——这是**验证缺口**而不是功能缺口：端点已实现，但测试没有真实调用它。
 
 | 端点 | 方法 | 路径 | 归属 |
 |---|---|---|---|
@@ -2814,6 +2949,8 @@ _本模块没有独占端点。_
 | `providerConfigGet` | GET | `/api/provider/config` | 宿主 |
 | `providerConfigPut` | PUT | `/api/provider/config` | 宿主 |
 | `providerProbe` | POST | `/api/provider/probe` | 宿主 |
+| `workflowCancel` | POST | `/api/workflow/cancel` | 宿主 |
+| `workflowStart` | POST | `/api/workflow/start` | 宿主 |
 
 ---
 

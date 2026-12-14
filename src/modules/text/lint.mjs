@@ -143,6 +143,30 @@ export function listFingerprintPacks() {
 }
 
 /**
+ * 文风的可计量限值：把 spec.language 的 desc（"句均 13–26"／"短句占比 ≥40%"／"段均 ≤28"）
+ * 解析成 { metric, min, max, desc } 的纯数据，供渲染契约使用（prose.render 不许 import text）。
+ *
+ * 口径：desc 是给人看的真源，`ok` 是判定真源；这里只解析数值**不改判定**。
+ * 解析不出区间的项 min/max 均为 null 并标 parsed:false——如实标注，不猜。
+ * 不导写 SPECS，避免调用方绕过判定自己拼阈值。
+ */
+export function styleLimits(packName) {
+  const spec = SPECS[packName]
+  if (!spec) return { ok: false, error: `没有这个包的指纹规格：${packName}（可选 ${listFingerprintPacks().join(', ')}）` }
+  const limits = spec.language.map((item) => {
+    const d = String(item.desc || '')
+    const range = d.match(/(-?\d+(?:\.\d+)?)\s*[–~—-]\s*(-?\d+(?:\.\d+)?)/u)
+    const ge = d.match(/≥\s*(-?\d+(?:\.\d+)?)/u)
+    const le = d.match(/≤\s*(-?\d+(?:\.\d+)?)/u)
+    if (range) return { metric: item.metric, min: Number(range[1]), max: Number(range[2]), desc: d, parsed: true }
+    if (ge) return { metric: item.metric, min: Number(ge[1]), max: null, desc: d, parsed: true }
+    if (le) return { metric: item.metric, min: null, max: Number(le[1]), desc: d, parsed: true }
+    return { metric: item.metric, min: null, max: null, desc: d, parsed: false }
+  })
+  return { ok: true, pack: packName, label: spec.label, limits }
+}
+
+/**
  * 指纹硬指标提示块：把规格里的数值带编译成给 LLM 的明确写作目标（散文→数字）。
  * 只读 SPECS，不改判定逻辑——评测增强臂与 daemon 注入共用。
  */

@@ -763,6 +763,9 @@ button.modlog-row:focus-visible { outline: 2px solid var(--accent); outline-offs
 .doc-head .kick { font-size: var(--ui-fs-sm); color: var(--meta); margin-bottom: var(--ui-gap-2xs); }
 .doc-head h1 { font-family: var(--serif); font-size: var(--ui-fs-2xl); font-weight: 700; margin: 0 0 10px; line-height: 1.2; }
 .doc-meta { display: flex; gap: var(--ui-gap-md); font-size: var(--ui-fs-sm); color: var(--muted); border-bottom: 1px solid var(--hair); padding-bottom: var(--ui-gap-lg); margin-bottom: var(--ui-gap-xl); flex-wrap: wrap; align-items: center; }
+/* 正文页写前状态（G10 最小档）：能力/端点/MCP 都在，界面暂无契约入口——所以如实说明，不冒充可用 */
+.doc-note { font-size: var(--ui-fs-xs); color: var(--meta); line-height: var(--ui-lh-normal); margin-bottom: var(--ui-gap-md); }
+.doc-note code { font-family: var(--mono); font-size: var(--ui-fs-2xs); }
 .doc-meta .b { border: 1px solid var(--line); border-radius: var(--pill); padding: calc(1px * var(--ui-scale)) var(--ui-gap-sm); }
 .prose { font-family: var(--serif); font-size: var(--ui-fs-lg); line-height: 1.9; max-width: 760px; color: var(--ink-2); }
 .prose p { margin: 0 0 1.2em; }
@@ -3511,6 +3514,26 @@ html:has(.doc-workspace-sticky.has-analyze) #job-ball-host { right: calc(var(--r
 .fw-warn-head { font-size: var(--ui-fs-2xs); color: var(--meta); margin-bottom: 3px; }
 .fw-warn { font-size: var(--ui-fs-2xs); color: var(--warn); line-height: 1.5; }
 .fw-ops { display: flex; justify-content: flex-end; gap: 5px; margin-top: 7px; }
+/* OS-296 创作流水线面板：作者只填三样，进度与分数只读。字号全走功能轨令牌。 */
+.wf-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(18px * var(--ui-scale)); align-items: start; max-width: calc(1100px * var(--ui-scale)); }
+.wf-form, .wf-progress { display: flex; flex-direction: column; gap: calc(10px * var(--ui-scale)); }
+.wf-form h3, .wf-progress h3 { margin: 0; font-size: var(--ui-fs-md); color: var(--ink); font-weight: 600; }
+.wf-field { display: flex; flex-direction: column; gap: var(--ui-gap-2xs); font-size: var(--ui-fs-sm); color: var(--ink-2); }
+.wf-field textarea, .wf-field input { font-size: var(--ui-fs-md); line-height: var(--ui-lh-normal); padding: var(--ui-row-py) var(--ui-ctl-px); border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); resize: vertical; }
+.wf-field textarea:focus, .wf-field input:focus { outline: none; border-color: var(--accent); }
+.wf-actions { display: flex; align-items: center; gap: calc(8px * var(--ui-scale)); }
+.wf-status { font-size: var(--ui-fs-xs); color: var(--meta); }
+.wf-error { font-size: var(--ui-fs-xs); color: var(--warn); line-height: var(--ui-lh-normal); }
+.wf-hint { margin: 0; font-size: var(--ui-fs-xs); color: var(--meta); line-height: var(--ui-lh-normal); }
+.wf-stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(4px * var(--ui-scale)); }
+.wf-stage { display: grid; grid-template-columns: calc(28px * var(--ui-scale)) minmax(0, 1fr) auto; gap: calc(8px * var(--ui-scale)); align-items: baseline; font-size: var(--ui-fs-sm); color: var(--meta); padding: calc(4px * var(--ui-scale)) calc(8px * var(--ui-scale)); border-radius: var(--radius-sm); }
+.wf-stage.wf-passed { color: var(--ink); background: var(--surface); }
+.wf-stage.wf-degraded { color: var(--ink-2); background: var(--surface); border-left: 2px solid var(--warn); }
+.wf-id { font-size: var(--ui-fs-2xs); color: var(--meta); }
+.wf-label { color: inherit; }
+.wf-score { font-size: var(--ui-fs-2xs); color: var(--meta); }
+.wf-summary { margin: 0; font-size: var(--ui-fs-xs); color: var(--ink-2); line-height: var(--ui-lh-normal); }
+.wf-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(2px * var(--ui-scale)); font-size: var(--ui-fs-2xs); color: var(--meta); }
 </style>
 </head>
 <body>

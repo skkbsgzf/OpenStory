@@ -10,6 +10,8 @@ import { enrichBook, enrichGraph } from './enrich/engine.mjs'
 import * as increment from './fact/increment.mjs'
 import { writeFactIncrement } from './fact/incrementWrite.mjs'
 import { plannedChapterOf, buildPlannedEntry, seedPlannedDebt, movePlannedDebt } from './fact/designBoardWrite.mjs'
+// G7：拍表 → plot 条目（纯函数）。只经 fact.domain 句柄转出——桶的导出面是金样冻结的，不许加名字。
+import { buildPlotPlanEntries } from './fact/planEntries.mjs'
 
 const incrementHandle = Object.freeze({
   ...increment,
@@ -20,6 +22,7 @@ const domainHandle = Object.freeze({
   ...domain,
   createAliasIndex,
   buildFactPack,
+  buildPlotPlanEntries,
   // 能力句柄只暴露函数；词表常量经取值函数转出，保证 resolve() 后仍可消费。
   factSchema: () => domain.FACT_SCHEMA,
   factSource: () => domain.FACT_SOURCE

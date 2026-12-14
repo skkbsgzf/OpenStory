@@ -1,16 +1,16 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-10T08:43:49.430Z",
+  "at": "2026-12-14T07:31:37.447Z",
   "stats": {
-    "modules": 21,
-    "workbench": 11,
-    "kernel": 8,
+    "modules": 23,
+    "workbench": 12,
+    "kernel": 9,
     "hostComposition": 2,
-    "endpoints": 152,
-    "moduleOwned": 63,
-    "hostOwned": 89,
-    "tested": 141,
-    "untested": 11,
+    "endpoints": 158,
+    "moduleOwned": 64,
+    "hostOwned": 94,
+    "tested": 145,
+    "untested": 13,
     "probed": 152,
     "probeRouted": 152
   },
@@ -109,6 +109,7 @@
       "requires": [
         "prose.write@1",
         "prose.compose@1",
+        "prose.render@1",
         "fact.store@3"
       ],
       "optionalRequires": [],
@@ -121,6 +122,7 @@
         "chaptersRename",
         "composeGet",
         "draftGet",
+        "proseRender",
         "scriptFromFact",
         "scriptToFact"
       ],
@@ -408,6 +410,37 @@
       "gapsDoc": "docs/KNOWN-GAPS.md"
     },
     {
+      "id": "workflow",
+      "name": "创作流水线",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "创作流水线工作面（ADR 0004）：作者只填「想法／人物名／梗」，agent 在受控 loop 里自产 S0–S6；形式死线只计分（权重 0.1）永不阻塞。端点与编排归宿主（workflowStart/Get/Cancel，要写 brief/故事源/正文），本模块只提供面板与进度投影。",
+      "pages": [
+        {
+          "id": "workflow",
+          "label": "创作流水线",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "workflow",
+          "order": 75
+        }
+      ],
+      "settings": [],
+      "settingsHint": "创作面板只收「故事想法／人物名／梗」；字数与标点是软指标（占 10%），不达标不会中断，只在报告里标 degraded。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "craft.workflow@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
       "id": "worldbook",
       "name": "世界书",
       "class": "workbench",
@@ -467,6 +500,25 @@
         "base.write@1",
         "base.contract@1"
       ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "craft",
+      "name": "创作流水线内核",
+      "class": "kernel",
+      "version": "0.1.0",
+      "description": "内置内核件：创作 workflow 的阶段定义、形式/创作双维打分、自修判据与 stale 判定（纯函数零 I/O）。不占端点或页签；死线只计分不拦路（ADR 0004），由 workflow 工作台经 craft.workflow@1 消费。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "craft.workflow@1"
+      ],
+      "requires": [],
       "optionalRequires": [],
       "endpoints": [],
       "gapsDoc": "docs/KNOWN-GAPS.md"
@@ -579,7 +631,8 @@
       "settingsJump": "",
       "capabilities": [
         "prose.write@1",
-        "prose.compose@1"
+        "prose.compose@1",
+        "prose.render@1"
       ],
       "requires": [
         "base.write@1",
@@ -797,7 +850,8 @@
           "content": "string",
           "model": "string?",
           "ephemeral": "boolean?",
-          "newSession": "boolean?"
+          "newSession": "boolean?",
+          "phase": "string?"
         }
       },
       "response": {
@@ -3138,6 +3192,38 @@
       ]
     },
     {
+      "id": "factPlan",
+      "method": "POST",
+      "path": "/api/fact/plan",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "book": "string?",
+          "domain": "string?",
+          "chapter": "number?",
+          "beats": "array"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "builder": "string",
+        "entries": "array",
+        "validation": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
       "id": "filesGet",
       "method": "GET",
       "path": "/api/files",
@@ -3372,7 +3458,8 @@
           "root": "string?",
           "kind": "string?",
           "state": "string?",
-          "limit": "string?"
+          "limit": "string?",
+          "id": "string?"
         }
       },
       "response": {
@@ -4672,6 +4759,39 @@
       "errors": []
     },
     {
+      "id": "proseRender",
+      "method": "POST",
+      "path": "/api/prose/render",
+      "owner": "chapters",
+      "ownerName": "故事",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "beats": "array?",
+          "bookId": "string?",
+          "styleId": "string?",
+          "styleLimits": "array?",
+          "text": "string?",
+          "minPropCoverage": "number?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "contract": "object",
+        "check": "object?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
       "id": "providerConfigGet",
       "method": "GET",
       "path": "/api/provider/config",
@@ -5487,6 +5607,123 @@
         "PATH_ESCAPE",
         "INVALID_ENTRY",
         "AGENT_UPSTREAM_ERROR",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "workflowCancel",
+      "method": "POST",
+      "path": "/api/workflow/cancel",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "status": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "workflowDefinitions",
+      "method": "GET",
+      "path": "/api/workflow/definitions",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "query": {
+          "root": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "definitions": "array",
+        "storage": {
+          "source": "library|env",
+          "base": "string",
+          "definitions": "string",
+          "runs": "string"
+        }
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "workflowGet",
+      "method": "GET",
+      "path": "/api/workflow",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "record": "object?",
+        "recordPath": "string",
+        "interrupted": "boolean?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "workflowStart",
+      "method": "POST",
+      "path": "/api/workflow/start",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": false,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "idea": "string",
+          "characters": "array?",
+          "tropes": "array?",
+          "genre": "string?",
+          "wordsMin": "number?",
+          "wordsMax": "number?",
+          "maxAttempts": "number?",
+          "maxRounds": "number?",
+          "tokenBudget": "number?",
+          "deadlineMs": "number?",
+          "resume": "boolean?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "runId": "string",
+        "jobId": "string?",
+        "status": "string",
+        "recordPath": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "WORKFLOW_RUNNING",
         "MODULE_DISABLED",
         "PLUGIN_DEGRADED"
       ]

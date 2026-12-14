@@ -1,6 +1,6 @@
 # OpenStory MCP 工具速查表（build-project）
 
-> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **74 个工具**；本表是 build-project 的**常用子集**（约 62 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 74 个。
+> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **80 个工具**；本表是 build-project 的**常用子集**（约 62 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 74 个。
 > 通用：业务错误 `isError:true`＋错误码文本；参数/schema 错误 JSON-RPC `-32602`；未知工具/方法 `-32601`。所有工具都接受 `confirm` 实参，写工具按注册表门槛强制校验；`confirm` 不转发给 daemon。
 
 ## 元信息（2）
@@ -55,6 +55,8 @@
 | `openstory_deduce_settle`, `openstory_deduce_draft` | `root,bookId,action` | 结算候选；`sessionId` 可选 | create |
 | `openstory_enrich_run` | `root,bookId` | 启动六窗语义富化，返回 jobId；需模型 | create |
 | `openstory_enrich_status` | `jobId` | 轮询富化任务 | read |
+| `openstory_job_status` | `jobId` | 查任一后台任务的状态与失败原因（异步工具必查） | read |
+| `openstory_plot_plan` | `root,bookId,beats` | 拍表→过校验的 plot 条目（rhythmSpec／readerCognition），纯投影不写盘 | read |
 | `openstory_enrich_graph` | `root,bookId` | 读因果图等派生结果 | read |
 | `openstory_fact_curve` | `root` | 章节事实曲线 | read |
 

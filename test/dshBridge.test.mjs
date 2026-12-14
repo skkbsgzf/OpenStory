@@ -499,3 +499,89 @@ test('setupDshStack：no-cli 拒绝并给命令；缺 tgz 如实报；ok 路径�
     await cleanup(base)
   }
 })
+
+test('runDshStdio：静默只提示、不取消（作者口径 2026-12-10）', async () => {
+  const { base } = await makeFakeDsh()
+  const silentShim = await writeNodeShim(base, 'silent-dsh', join(base, 'silent-dsh.mjs'))
+  await writeFile(join(base, 'silent-dsh.mjs'), `
+import { createInterface } from 'node:readline'
+const out = (frame) => process.stdout.write(JSON.stringify(frame) + '\\n')
+out({ v: 1, type: 'ready', runtime: 'openstory-silent', protocol_version: 1 })
+const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
+rl.on('line', (line) => {
+  if (!line.trim()) return
+  const command = JSON.parse(line)
+  if (command.type !== 'execute') return
+  // 只报会话，然后一直安静地「思考」——不出 result、不退出
+  out({ v: 1, type: 'session', request_id: command.request_id, session_id: 'sess-silent', resumed: false })
+})
+setInterval(() => {}, 1000)
+`, 'utf-8')
+
+  const stalls = []
+  try {
+    const result = await runDshStdio({
+      dshCmd: silentShim,
+      profile: 'openstory',
+      cwd: base,
+      prompt: '慢一点想',
+      // V5：等待型断言改成结构化断言后，再把「巡查窗口 / 总超时」的裕度拉开——
+      // 原来 2×150ms 要挤进 900ms，全量并行时事件循环一卡就判成「没巡查」。
+      timeoutMs: 1500,
+      inactivityMs: 100,
+      stuckPolls: 2,
+      onStall: (info) => stalls.push(info)
+    })
+    assert.equal(result.ok, false, '静默到超时仍应失败')
+    assert.ok(stalls.length >= 2, `应持续巡查并提示，实收 ${stalls.length} 次`)
+    assert.equal(stalls.every((s) => s.willCancel === false), true, '默认绝不因静默取消')
+    assert.match(result.message, /超时/u, `应死于总超时而非卡死：${result.message}`)
+    assert.ok(!/卡死/u.test(result.message), `不许再出现「卡死」结论：${result.message}`)
+    assert.equal(stalls.every((info) => info.required === 2), true, '巡查门槛必须按 stuckPolls 透传')
+    assert.equal(stalls[stalls.length - 1].silentMs >= 100, true, `最后一次巡查应已过一轮窗口：${stalls[stalls.length - 1].silentMs}ms`)
+  } finally {
+    await cleanup(base)
+  }
+})
+
+test('runDshStdio：显式 cancelOnStall:true 才恢复「连续 N 轮判卡死」（开关仍在）', async () => {
+  const { base } = await makeFakeDsh()
+  const silentShim = await writeNodeShim(base, 'silent-dsh2', join(base, 'silent-dsh2.mjs'))
+  await writeFile(join(base, 'silent-dsh2.mjs'), `
+import { createInterface } from 'node:readline'
+const out = (frame) => process.stdout.write(JSON.stringify(frame) + '\\n')
+out({ v: 1, type: 'ready', runtime: 'openstory-silent2', protocol_version: 1 })
+const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
+rl.on('line', (line) => {
+  if (!line.trim()) return
+  const command = JSON.parse(line)
+  if (command.type !== 'execute') return
+  out({ v: 1, type: 'session', request_id: command.request_id, session_id: 'sess-silent2', resumed: false })
+})
+setInterval(() => {}, 1000)
+`, 'utf-8')
+
+  const stalls = []
+  try {
+    const result = await runDshStdio({
+      dshCmd: silentShim,
+      profile: 'openstory',
+      cwd: base,
+      prompt: '慢一点想',
+      // V5：总超时给足裕度（20s），让「判卡死」只能由巡查链达成——
+      // 否则并行卡顿时两条独立计时器会抢结论，断言随之抖动。
+      timeoutMs: 20000,
+      inactivityMs: 120,
+      stuckPolls: 2,
+      cancelOnStall: true,
+      onStall: (info) => stalls.push(info)
+    })
+    assert.equal(result.ok, false)
+    // 结构化证据先钉：必须真有一次「确认要取消」的巡查，且发生在第 2 轮
+    assert.equal(stalls.some((info) => info.willCancel === true), true, `必须有一次 willCancel 巡查：${JSON.stringify(stalls)}`)
+    assert.equal(stalls.some((info) => info.willCancel && info.poll >= 2), true, '确认取消应发生在连续第 2 轮')
+    assert.match(result.message, /卡死/u, `显式开关下仍应判卡死：${result.message}`)
+  } finally {
+    await cleanup(base)
+  }
+})

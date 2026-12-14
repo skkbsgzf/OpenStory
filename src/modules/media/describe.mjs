@@ -45,6 +45,8 @@ export async function describeImage({ imagePath, root = '', vision, target = 'ch
     prompt: visionPrompt({ imagePath, target, focus, habitContext }),
     ...(modelSelection ? { model: modelSelection } : {}),
     inactivityMs: 180_000,
+    // 识图描述是内部短任务：单轮静默即判，不做多轮确认。
+    stuckPolls: 1,
     timeoutMs: 600_000,
     onText: (piece) => { collected += piece }
   })

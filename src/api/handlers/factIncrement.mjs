@@ -35,9 +35,20 @@ function parseExtraction(raw) {
   const clean = String(raw || '').replace(/^\s*```(?:json)?\s*/u, '').replace(/\s*```\s*$/u, '').trim()
   const start = clean.search(/[{[]/u)
   const end = Math.max(clean.lastIndexOf('}'), clean.lastIndexOf(']'))
-  if (start < 0 || end <= start) throw Object.assign(new Error('模型没有返回 JSON'), { code: 'AGENT_UPSTREAM_ERROR' })
+  // D2：失败必须可诊断——带错误码与**模型原文片段**，否则调用方只看到一句「不是合法 JSON」，
+  // 不知道该重试、该改 prompt，还是该怀疑 provider。片段只取 120 字，避免把整段正文写进 job 记录。
+  const snippet = (value, limit = 120) => {
+    const flat = String(value ?? '').replace(/\s+/gu, ' ').trim()
+    return flat.length > limit ? `${flat.slice(0, limit)}…` : flat
+  }
+  if (start < 0 || end <= start) {
+    throw Object.assign(new Error(`模型没有返回 JSON（原文片段：${snippet(clean) || '（空）'}）`), { code: 'AGENT_UPSTREAM_ERROR' })
+  }
   try { return JSON.parse(clean.slice(start, end + 1)) } catch (error) {
-    throw Object.assign(new Error(`抽取结果不是合法 JSON：${error.message}`), { code: 'AGENT_UPSTREAM_ERROR' })
+    throw Object.assign(
+      new Error(`抽取结果不是合法 JSON：${error.message}（原文片段：${snippet(clean.slice(start, end + 1))}）`),
+      { code: 'AGENT_UPSTREAM_ERROR' }
+    )
   }
 }
 

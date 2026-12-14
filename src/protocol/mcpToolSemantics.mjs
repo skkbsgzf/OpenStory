@@ -39,18 +39,27 @@ const write = (extra) => Object.freeze({ effect: 'write', requiredConfirm: 'crea
 const erase = (extra) => Object.freeze({ effect: 'delete', requiredConfirm: 'restore', ...extra })
 
 /**
- * 74 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
+ * 80 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
  * 后续工单新增工具必须同步这里，否则 mcp.mjs 启动即 fail-closed）。
  */
 export const MCP_TOOL_SEMANTICS = Object.freeze({
   /* ===== meta ===== */
   openstory_libraries: read,
   openstory_files: read,
+  // D2：后台任务状态只读——异步工具的成败靠它确认，不给写口。
+  openstory_job_status: read,
+  // OS-296 创作流水线：只读编排态（阶段／分数／产物引用／事件）。起跑与停止在面板上，MCP 不给写口。
+  openstory_workflow_status: read,
 
   /* ===== novel ===== */
   openstory_novel_list_chapters: read,
   // OS-265 备课包：纯投影只读（不写 drafts、不写缓存），超预算只记 clipped[]。
   openstory_compose: read,
+  // 文学转换器：只出契约与校验结果，不写盘（第 ② 层的唯一入口）。
+  openstory_prose_render: read,
+  // 文风与会话选择：读免费；写要显式（单选文风、不许混入 style-*）。
+  openstory_agent_picks_get: read,
+  openstory_agent_picks_set: write(),
   openstory_novel_read_chapter: read,
   openstory_novel_write_chapter: write(),
   openstory_novel_new_chapter: create(),
@@ -110,6 +119,8 @@ export const MCP_TOOL_SEMANTICS = Object.freeze({
 
   /* ===== OS-213 fact 原语 ===== */
   openstory_fact_books: read,
+  // G7：拍表→plot 条目是纯投影（不写盘），读写语义按 read 登记。
+  openstory_plot_plan: read,
   openstory_fact_entries: read,
   // 整份替换事实链条目：有备份，但语义是覆盖写。
   openstory_fact_entries_import: write(),
@@ -302,7 +313,7 @@ export const TOOL_GUIDE_CONTRACTS = Object.freeze({
   // 四格必须逐格登记：OS-265 三格 → OS-270 知识格曾漏回写描述，只靠文档扫尾兜不住。
   openstory_compose: Object.freeze({ descriptionMustInclude: Object.freeze(['大纲格', '世界书格', '前情格', '知识格', '写章前先调它', '不要拿整库上下文自己拼', 'plannedDebts[]']) }),
   openstory_ask: Object.freeze({ descriptionMustInclude: Object.freeze(['检索为空时明说没有依据', '不凭模型记忆作答']) }),
-  openstory_fact_write: Object.freeze({ descriptionMustInclude: Object.freeze(['preview', 'adopt', '没有一步直写参数', 'openstory_deduce_settle', 'openstory_fact_entries']) }),
+  openstory_fact_write: Object.freeze({ descriptionMustInclude: Object.freeze(['preview', 'adopt', '没有一步直写参数', 'openstory_deduce_settle', 'openstory_fact_entries', 'openstory_job_status']) }),
   openstory_fact_entries: Object.freeze({ descriptionMustInclude: Object.freeze(['写正文前后用它核对事实链']) }),
   openstory_fact_entries_import: Object.freeze({ descriptionMustInclude: Object.freeze(['整份替换', '会覆盖主档', 'openstory_fact_write']) }),
   openstory_deduce_settle: Object.freeze({ descriptionMustInclude: Object.freeze(['不自动写库', 'openstory_fact_write']) }),

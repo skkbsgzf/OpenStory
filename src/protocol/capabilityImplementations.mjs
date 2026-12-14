@@ -6,6 +6,7 @@ import { agentRuntimeCapability } from '../modules/agent-runtime/index.mjs'
 import { mediaCapability } from '../modules/media/index.mjs'
 import { deduceCapabilities } from '../modules/deduce/deduceCapability.mjs'
 import { knowledgeRuntimeCapability } from '../modules/knowledge-runtime/index.mjs'
+import { craftCapability } from '../modules/craft/index.mjs'
 
 export const MODULE_IMPLEMENTATIONS = Object.freeze({
   fact: factCapability,
@@ -15,7 +16,8 @@ export const MODULE_IMPLEMENTATIONS = Object.freeze({
   'agent-runtime': agentRuntimeCapability,
   media: mediaCapability,
   deduce: deduceCapabilities,
-  'knowledge-runtime': knowledgeRuntimeCapability
+  'knowledge-runtime': knowledgeRuntimeCapability,
+  craft: craftCapability
 })
 
 /**
@@ -36,6 +38,7 @@ export const KERNEL_CAPABILITIES = Object.freeze({
   factDomain: factCapability['fact.domain'],
   proseWrite: proseCapability['prose.write'],
   proseCompose: proseCapability['prose.compose'],
+  proseRender: proseCapability['prose.render'],
   storageRoots: storageCapability['storage.roots'],
   storageScaffold: storageCapability['storage.scaffold'],
   storageInventory: storageCapability['storage.inventory'],
@@ -45,5 +48,7 @@ export const KERNEL_CAPABILITIES = Object.freeze({
   mediaGenerate: mediaCapability['media.generate'],
   mediaDescribe: mediaCapability['media.describe'],
   deduceEngine: deduceCapabilities['deduce.engine'],
+  // ADR 0004：创作 workflow 的阶段/打分/自修判据（纯函数）。
+  craftWorkflow: craftCapability['craft.workflow'],
   knowledgeRetrieval: knowledgeRuntimeCapability['knowledge.retrieval']
 })

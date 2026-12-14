@@ -24,6 +24,7 @@ import { referenceEndpoints } from './contracts/reference.mjs'
 import { agentEndpoints } from './contracts/agent.mjs'
 import { pluginsEndpoints } from './contracts/plugins.mjs'
 import { systemEndpoints } from './contracts/system.mjs'
+import { workflowEndpoints } from './contracts/workflow.mjs'
 import { exchangeEndpoints } from './contracts/exchange.mjs'
 import { scriptEndpoints } from './contracts/script.mjs'
 import { knowledgeBaseEndpoints } from './contracts/knowledgeBase.mjs'
@@ -104,6 +105,7 @@ export const ENDPOINTS = Object.freeze({
   ...agentEndpoints,
   ...pluginsEndpoints,
   ...systemEndpoints,
+  ...workflowEndpoints,
   ...exchangeEndpoints,
   ...scriptEndpoints,
   ...knowledgeBaseEndpoints

@@ -1,0 +1,32 @@
+{
+  "spec": "openstory-module@2",
+  "id": "workflow",
+  "name": "创作流水线",
+  "version": "0.1.0",
+  "builtin": true,
+  "description": "创作流水线工作面（ADR 0004）：作者只填「想法／人物名／梗」，agent 在受控 loop 里自产 S0–S6；形式死线只计分（权重 0.1）永不阻塞。端点与编排归宿主（workflowStart/Get/Cancel，要写 brief/故事源/正文），本模块只提供面板与进度投影。",
+  "endpoints": [],
+  "pages": [
+    {
+      "id": "workflow",
+      "label": "创作流水线"
+    }
+  ],
+  "settings": [],
+  "class": "workbench",
+  "entry": "index.mjs",
+  "requires": [
+    {
+      "id": "craft.workflow",
+      "min": 1
+    }
+  ],
+  "slots": [
+    {
+      "slot": "tab",
+      "page": "workflow",
+      "order": 75
+    }
+  ],
+  "settingsHint": "创作面板只收「故事想法／人物名／梗」；字数与标点是软指标（占 10%），不达标不会中断，只在报告里标 degraded。"
+}

@@ -125,6 +125,28 @@ export const chaptersEndpoints = {
     errors: ['NO_LIBRARY', 'NOT_FOUND', 'INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED']
   },
 
+  proseRender: {
+    method: 'POST',
+    path: '/api/prose/render',
+    // 文学渲染契约（prose.render@1 的 HTTP 薄适配）：第 ② 层，把「情节」与「文学」切开。
+    // beats 缺省时从故事源 plot 事件兜底（多本事实书必须显式给 bookId，不静默挑一本）。
+    // styleId 指定文风包时，限值来自 text 的文风指纹（text 是软依赖：未启用时须直接给 styleLimits，
+    // 不静默降级成无限值）。给了 text 就顺带校验（写后）；只给 beats 只出契约（写前）。
+    request: {
+      body: {
+        root: 'string',
+        beats: 'array?',
+        bookId: 'string?',
+        styleId: 'string?',
+        styleLimits: 'array?',
+        text: 'string?',
+        minPropCoverage: 'number?'
+      }
+    },
+    response: { ok: 'true', contract: 'object', check: 'object?' },
+    errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'INVALID_ENTRY', 'NOT_FOUND', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
+  },
+
   draftGet: {
     method: 'GET',
     path: '/api/draft',

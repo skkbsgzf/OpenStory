@@ -67,7 +67,7 @@ test('机器锚与静态实测、当前文档互相一致', () => {
   // provider）→ 10022（OS-251 右栏：容器投影/吸顶/头部/收起整段搬进 views/workbenchRail.mjs，
   // 壳只留接线与开合判据；净减 38 行）。
   assert.ok(actual.appJs.lines <= 10022, `app.js ${actual.appJs.lines} 行超过冻结基线 10022`)
-  assert.deepEqual(actual.modules, { total: 21, workbench: 11, kernel: 8, hostComposition: 2 })
+  assert.deepEqual(actual.modules, { total: 23, workbench: 12, kernel: 9, hostComposition: 2 })
   assert.deepEqual(actual.endpoints, {
     // OS-265：composeGet 让端点 142 → 143（模块独占 62）。
     // OS-266：factGraphGet 让端点 143 → 144（宿主共享读，模块独占仍 62）。
@@ -76,7 +76,12 @@ test('机器锚与静态实测、当前文档互相一致', () => {
     // OS-272：factDesignWrite 让端点 149 → 150（宿主写路径白名单新增，模块独占仍 62）。
     // OS-280：factDebtGet 让端点 150 → 151（伏笔负债账本共享只读通道，模块独占仍 62）。
     // OS-282：knowledgePackInstall 让端点 151 → 152（知识库模块第 14 个独占端点：按题材装产品知识包）。
-    total: 152, moduleOwned: 63, hostOwned: 89, hostDomain: 0, hostDomainIds: []
+    // OS-2xx：proseRender 让端点 152 → 153（chapters 第 11 个独占端点：文学渲染契约，第 ② 层）。
+    // OS-291/G7：factPlan 让端点 153 → 154（宿主共享读白名单新增：拍表→plot 条目的纯投影，模块独占仍 64）。
+    // OS-292/ADR 0004：workflow 三端点（start/get/cancel）归宿主白名单 → 157（宿主 93）。
+    // OS-297：workflowDefinitions 让端点 157 → 158（定义装载读通道归宿主白名单，宿主 94；
+    //          模块独占仍 64——定义落点由宿主裁决，不归任何工作台）。
+    total: 158, moduleOwned: 64, hostOwned: 94, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

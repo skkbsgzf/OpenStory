@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-10T08:53:15.180Z",
+  "at": "2026-12-14T07:31:22.225Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -596,6 +596,11 @@
           "method": "GET"
         },
         {
+          "id": "proseRender",
+          "path": "/api/prose/render",
+          "method": "POST"
+        },
+        {
           "id": "draftGet",
           "path": "/api/draft",
           "method": "GET"
@@ -615,6 +620,7 @@
       "requires": [
         "prose.write",
         "prose.compose",
+        "prose.render",
         "fact.store"
       ],
       "tests": [
@@ -631,6 +637,8 @@
         "test/os272PlannedDebt.test.mjs",
         "test/pageApiSmoke.test.mjs",
         "test/pageNecessaryApi.test.mjs",
+        "test/proseRender.test.mjs",
+        "test/proseRenderEndpoint.test.mjs",
         "test/script-fact.test.mjs",
         "test/suites.test.mjs",
         "test/workbenchViews.test.mjs",
@@ -674,13 +682,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 7a1e24c77688…"
+          "detail": "sha256 efab14d33efb…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "10 端点 / 0 能力"
+          "detail": "11 端点 / 0 能力"
         },
         {
           "id": "D5",
@@ -692,13 +700,13 @@
           "id": "D6",
           "ok": true,
           "title": "依赖闭包可解析",
-          "detail": "3 项硬依赖可解析"
+          "detail": "4 项硬依赖可解析"
         },
         {
           "id": "B1",
           "ok": true,
           "title": "激活成功",
-          "detail": "activated · 6 项依赖已解析"
+          "detail": "activated · 9 项依赖已解析"
         },
         {
           "id": "B2",
@@ -710,7 +718,7 @@
           "id": "B3",
           "ok": true,
           "title": "端点 handler 齐备",
-          "detail": "10 个 handler 就绪"
+          "detail": "11 个 handler 就绪"
         },
         {
           "id": "F1",
@@ -740,7 +748,126 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "17 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
+          "detail": "19 个专属测试：chapters.test.mjs、e2eFactFirst.test.mjs、historyRetention.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "craft",
+      "name": "创作流水线内核",
+      "version": "0.1.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "内置内核件：创作 workflow 的阶段定义、形式/创作双维打分、自修判据与 stale 判定（纯函数零 I/O）",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "craft.workflow"
+      ],
+      "requires": [],
+      "tests": [
+        "test/craftWorkflow.test.mjs",
+        "test/workflowDefinitions.test.mjs",
+        "test/workflowRunner.test.mjs",
+        "test/workflowSpec.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": null,
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 754b2be7f882…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 1 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "0 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 0 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "4 个专属测试：craftWorkflow.test.mjs、workflowDefinitions.test.mjs、workflowRunner.test.mjs"
         }
       ]
     },
@@ -1085,6 +1212,7 @@
         "test/os276EmptyFields.test.mjs",
         "test/os277ShuihuResample.test.mjs",
         "test/os279ForeshadowDebt.test.mjs",
+        "test/plotPlanEntries.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
         "test/script-fact.test.mjs",
         "test/testAffected.test.mjs",
@@ -1192,7 +1320,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "35 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+          "detail": "36 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
         }
       ]
     },
@@ -2247,7 +2375,8 @@
       "endpoints": [],
       "capabilities": [
         "prose.write",
-        "prose.compose"
+        "prose.compose",
+        "prose.render"
       ],
       "requires": [
         "base.write",
@@ -2260,7 +2389,8 @@
         "test/factGuard.test.mjs",
         "test/historyRetention.test.mjs",
         "test/os265Compose.test.mjs",
-        "test/os272PlannedDebt.test.mjs"
+        "test/os272PlannedDebt.test.mjs",
+        "test/proseRender.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -2298,13 +2428,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 294cc31f1e11…"
+          "detail": "sha256 c25edcfdb189…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "0 端点 / 2 能力"
+          "detail": "0 端点 / 3 能力"
         },
         {
           "id": "D5",
@@ -2364,7 +2494,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "5 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
+          "detail": "7 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
         }
       ]
     },
@@ -3000,6 +3130,127 @@
           "ok": true,
           "title": "专属测试存在",
           "detail": "4 个专属测试：analysis.test.mjs、kb-router.test.mjs、kernelTransfer.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "workflow",
+      "name": "创作流水线",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "创作流水线工作面（ADR 0004）：作者只填「想法／人物名／梗」，agent 在受控 loop 里自产 S0–S6；形式死线只计分（权重 0.1）永不阻塞",
+      "pages": [
+        "workflow"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [],
+      "capabilities": [],
+      "requires": [
+        "craft.workflow"
+      ],
+      "tests": [],
+      "ui": "仅冒烟",
+      "lastCheck": null,
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 1,
+        "E": null,
+        "U": 0.5,
+        "T": 0
+      },
+      "total": 70,
+      "gaps": [
+        "前端仅冒烟，无交互 flow",
+        "无专属测试"
+      ],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 8925669bdf72…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 1 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "1 个页签视图可解析"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": true,
+          "title": "令牌纪律",
+          "detail": "1 个视图文件零裸值"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "6 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowRunner.test.mjs"
         }
       ]
     },

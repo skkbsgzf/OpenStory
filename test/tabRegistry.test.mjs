@@ -38,9 +38,9 @@ const canon = (defs) => defs.map((def) => ({
 
 test('投影快照：八个工作台页签顺序与显示名只来自 manifest，设置固定在后', () => {
   const slots = slotsFor()
-  assert.deepEqual(viewsOf(slots), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:故事源', 'habits', 'roleplay'])
+  assert.deepEqual(viewsOf(slots), ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:故事源', 'habits', 'workflow', 'roleplay'])
   assert.deepEqual(projectedTabDefs({ slots, ctx: ctx() }).map((def) => def.label),
-    ['产物', '故事', '知识库', '世界书', '故事源', '习惯', '扮演'])
+    ['产物', '故事', '知识库', '世界书', '故事源', '习惯', '创作流水线', '扮演'])
   // 设置是宿主自有页签，打开才出现、永远排在模块页签之后
   const open = projectedTabDefs({ slots, ctx: ctx({ settingsOpen: true }) })
   assert.equal(open.at(-1).view, 'settings')
@@ -54,7 +54,7 @@ test('停用工作台：投影里该页签消失，其余不动；重新启用�
   const enabled = slotsFor({ habits: false })
   const views = viewsOf(enabled)
   assert.ok(!views.includes('habits'))
-  assert.deepEqual(views, ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:故事源', 'roleplay'])
+  assert.deepEqual(views, ['artifacts', 'chapters', 'knowledge-base', 'worldbook', 'dir:故事源', 'workflow', 'roleplay'])
   assert.ok(viewsOf(slotsFor()).includes('habits'))
 })
 
@@ -154,7 +154,7 @@ test('隐藏过滤与「＋」面板：勾选项只在投影内', () => {
   const slots = slotsFor()
   const defs = projectedTabDefs({ slots, ctx: ctx() })
   assert.deepEqual(visibleTabDefs(defs, new Set(['chapters', 'settings'])).map((def) => def.view),
-    ['artifacts', 'knowledge-base', 'worldbook', 'dir:故事源', 'habits', 'roleplay'])
+    ['artifacts', 'knowledge-base', 'worldbook', 'dir:故事源', 'habits', 'workflow', 'roleplay'])
   const panel = projectedPanelTabs(slots, TAB_REGISTRY, ctx())
   assert.ok(panel.some((item) => item.view === 'chapters' && item.label === '故事'))
   assert.ok(panel.every((item) => item.view !== 'settings'))

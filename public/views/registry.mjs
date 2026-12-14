@@ -75,6 +75,9 @@ export const NAMING_TABLE = Object.freeze([
   { id: 'imagegen', contract: 'reference', mcpPrefix: 'openstory_image_generate', note: '生图与识图：生图落条目 assets/（/api/reference/image），识图 /api/vision/describe；vision 概念并入本节' },
   { id: 'knowledge', contract: 'system', note: '知识库连接（/api/kb/*；端点与 MCP 名不动）' },
   { id: 'knowledge-base', contract: 'knowledgeBase', note: '全局参考文档库与 RAG 搜索；不是 Wiki，不属于作品世界书' },
+  // OS-296：创作流水线面板（ADR 0004）。端点与编排归宿主，本行只登记页面与契约域。
+  { id: 'workflow', contract: 'workflow', mcpPrefix: null,
+    note: '创作流水线面板：只收「想法/人物名/梗」，死线只计分不阻塞；S0–S6 产物落 brief/故事源/正文' },
   { id: 'shelf', contract: 'plugins', mcpPrefix: 'openstory_skills_', note: '风格/技能/体裁/套件货架' },
   { id: 'agent', contract: 'agent', note: 'Agent 对话与待确认卡；MCP 不开 agent 对话（硬约束 5）' }
 ].map(namingRow))
@@ -221,6 +224,8 @@ export const TAB_REGISTRY = Object.freeze([
   behavior({ id: 'imagegen', view: 'imagegen', slotOnly: 'settings' }),
   behavior({ id: 'knowledge', view: 'knowledge', slotOnly: 'settings' }),
   behavior({ id: 'knowledge-base', view: 'knowledge-base', render: 'knowledgeBaseHtml', icon: '知', closable: true, scope: 'library', panel: true }),
+  // OS-296：创作流水线（ADR 0004）。端点与编排归宿主，这一行只登记页面与渲染名。
+  behavior({ id: 'workflow', view: 'workflow', render: 'workflowHtml', icon: '创', closable: true, scope: 'library', panel: true }),
   behavior({ id: 'exchange', view: 'exchange', slotOnly: 'host-actions' }),
   // 宿主路由（不进页签栏，只服务 go() 的作用域校验与 render() 分派）。
   behavior({ id: 'libraries', view: 'libraries', render: 'libraryHtml', routeOnly: true, scope: 'global' }),

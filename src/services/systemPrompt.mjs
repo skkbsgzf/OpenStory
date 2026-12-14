@@ -16,7 +16,7 @@ import { rootKey, text } from '../host/authorize.mjs'
 // OS-195a：习惯/知识/世界书都经宿主贡献表取钩子，服务本体不持有任何模块实现引用。
 import { habitsForPrompt, knowledgeBaseReferences, worldbookPromptSection } from '../host/moduleHooks.mjs'
 import { loadGenres, readBrief, briefPromptSection } from './genres.mjs'
-import { loadSkills, craftSkillsForPrompt, craftInstructionBlock, readAgentPicks, suiteSkillDirs } from './skills.mjs'
+import { loadSkills, craftSkillsForPrompt, reviewSkillsForPrompt, craftInstructionBlock, skillInstructionBlock, readAgentPicks, suiteSkillDirs } from './skills.mjs'
 
 /** 知识库参考行：来源与 revision 必须可见，调用方不得另抄一套格式化。 */
 export function knowledgeReferenceLine(hit = {}) {
@@ -33,7 +33,7 @@ export function effectiveSkillsDirs({ skillsDirs, suitesDirs, suiteStatePath, en
  * fact/prose 能力由调用方在请求入口 `resolveFactCapability(root, 'fact.store')` /
  * `resolveProseCapability(root)` 取句柄后显式传入；测试钩子由 host 入口注入同一份句柄。
  */
-export async function systemPromptFor(root, libraries, genresDirs, skillsDirs, { canReadFiles = false, chineseReasoning = false, suitesDirs = null, suiteStatePath = '', env = process.env, factStore, prose } = {}) {
+export async function systemPromptFor(root, libraries, genresDirs, skillsDirs, { canReadFiles = false, chineseReasoning = false, suitesDirs = null, suiteStatePath = '', env = process.env, factStore, prose, phase = 'write' } = {}) {
   const key = rootKey(root)
   const record = (Array.isArray(libraries) ? libraries : []).find((library) => rootKey(library.path) === key)
   const name = record?.name || basename(root) || '未命名库'
@@ -88,6 +88,20 @@ export async function systemPromptFor(root, libraries, genresDirs, skillsDirs, {
       const matched = craftSkillsForPrompt(loadedSkills.skills, loaded.brief.genre, picks)
       const craft = craftInstructionBlock(matched)
       if (craft) lines.push('', craft)
+      // 第 ③ 层：审稿阶段把 review（连续性/事实一致性/爽文体检）与 transform（去 AI 味/改写）
+      // 注入进来。写稿阶段不注入——去 AI 规则不该在起草时压过文学自由。
+      if (text(phase) === 'review') {
+        const reviewSkills = reviewSkillsForPrompt(loadedSkills.skills, picks)
+        const reviewBlock = skillInstructionBlock(reviewSkills)
+        if (reviewBlock) {
+          lines.push('', '【本轮是审稿阶段：先按下面这些规矩检查，再改】', reviewBlock)
+          applied.reviewSkills = reviewSkills.map((skill) => ({
+            name: text(skill.name),
+            description: text(skill.description),
+            category: text(skill.category)
+          })).filter((skill) => skill.name)
+        }
+      }
       // 生效清单（OS-43）：把「这轮用到了哪些技能」回报给界面，让作者知道 AI 手里有什么
       applied.craftSkills = matched.map((skill) => ({
         name: text(skill.name),

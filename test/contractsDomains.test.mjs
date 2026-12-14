@@ -13,6 +13,7 @@ import { referenceEndpoints } from '../src/api/contracts/reference.mjs'
 import { agentEndpoints } from '../src/api/contracts/agent.mjs'
 import { pluginsEndpoints } from '../src/api/contracts/plugins.mjs'
 import { systemEndpoints } from '../src/api/contracts/system.mjs'
+import { workflowEndpoints } from '../src/api/contracts/workflow.mjs'
 import { exchangeEndpoints } from '../src/api/contracts/exchange.mjs'
 import { scriptEndpoints } from '../src/api/contracts/script.mjs'
 import { knowledgeBaseEndpoints } from '../src/api/contracts/knowledgeBase.mjs'
@@ -25,6 +26,7 @@ const DOMAINS = [
   ['agent', agentEndpoints],
   ['plugins', pluginsEndpoints],
   ['system', systemEndpoints],
+  ['workflow', workflowEndpoints],
   ['exchange', exchangeEndpoints],
   ['script', scriptEndpoints],
   ['knowledgeBase', knowledgeBaseEndpoints]

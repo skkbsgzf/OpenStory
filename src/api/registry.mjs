@@ -17,6 +17,7 @@ import { handlers as referenceHandlers } from './handlers/reference.mjs'
 import { handlers as agentHandlers } from './handlers/agent.mjs'
 import { handlers as pluginsHandlers } from './handlers/plugins.mjs'
 import { handlers as systemHandlers } from './handlers/system.mjs'
+import { handlers as workflowHandlers } from './handlers/workflow.mjs'
 import { MODULE_ENDPOINT_OWNERS, MODULE_MANIFESTS } from '../protocol/modules.mjs'
 
 /** endpointId → 宿主 handler（统一签名 `async handler(ctx)`，冻结表）。 */
@@ -28,7 +29,8 @@ export const HOST_HANDLERS = Object.freeze({
   ...referenceHandlers,
   ...agentHandlers,
   ...pluginsHandlers,
-  ...systemHandlers
+  ...systemHandlers,
+  ...workflowHandlers
 })
 
 /**

@@ -1,5 +1,5 @@
 import { analyzeChapter, splitSentences } from './analysis.mjs'
-import { measure, listFingerprintPacks, fingerprintHint, runStyleCheck } from './lint.mjs'
+import { measure, listFingerprintPacks, fingerprintHint, runStyleCheck, styleLimits } from './lint.mjs'
 
 export { analyzeChapter, splitSentences }
 
@@ -8,7 +8,9 @@ export const textCapability = Object.freeze({
   'text.analyze': Object.freeze({
     analyzeChapter, splitSentences,
     // OS-193：style-check 归位，指纹 lint 并入 text.analyze（实现不换）。
-    measure, listFingerprintPacks, fingerprintHint, runStyleCheck
+    measure, listFingerprintPacks, fingerprintHint, runStyleCheck,
+    // OS-2xx：文风限值的纯数据投影（给 prose.render 的渲染契约用，不导写 SPECS）。
+    styleLimits
   })
 })
 

@@ -1,0 +1,31 @@
+import * as workflow from './workflow.mjs'
+import * as defaults from './defaultWorkflow.mjs'
+
+/** craft.workflow@1：纯函数能力面（阶段/打分/自修判据/stale）。零 I/O、零模块依赖。 */
+export const craftCapability = Object.freeze({
+  'craft.workflow': Object.freeze({
+    // 词表常量必须经取值函数转出：能力解析只会把 function 成员搬进句柄，裸常量会被静默丢掉。
+    workflowVersion: () => workflow.WORKFLOW_VERSION,
+    stages: () => workflow.STAGES,
+    stageIds: () => workflow.STAGE_IDS,
+    defaultThresholds: () => workflow.DEFAULT_THRESHOLDS,
+    normalizeThresholds: workflow.normalizeThresholds,
+    textMetrics: workflow.textMetrics,
+    formScore: workflow.formScore,
+    craftScore: workflow.craftScore,
+    totalScore: workflow.totalScore,
+    scoreStage: workflow.scoreStage,
+    isStale: workflow.isStale,
+    nextStage: workflow.nextStage,
+    summarizeRun: workflow.summarizeRun,
+    budgetExceeded: workflow.budgetExceeded,
+    // 内置工作流定义（数据）：编排器只认定义，不认写死的阶段表（OS-297）。
+    defaultWorkflow: () => defaults.DEFAULT_WORKFLOW,
+    builtinWorkflows: () => defaults.BUILTIN_WORKFLOWS,
+    defaultWorkflowId: () => defaults.DEFAULT_WORKFLOW_ID
+  })
+})
+
+export async function activate() {
+  return { capabilities: craftCapability }
+}

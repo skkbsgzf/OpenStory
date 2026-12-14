@@ -14,7 +14,7 @@ import { listDrafts, loadDraft } from '../../protocol/libState.mjs'
 // 2026-12-02：剧本↔fact 互转并入本模块（剧本不再是独立 carrier，写进 正文/ 由内容识别）
 import { factToScript, scriptToFact } from './scriptFact.mjs'
 
-export function createHandlers({ host, prose, compose, factStore }) {
+export function createHandlers({ host, prose, compose, render, text: textCap, factStore }) {
   const { apiErrors, sendError, sendJson, text, authorizeRoot, suiteValue, validateResponse } = host
 
   /** 写边界拦下＝INVALID_ENTRY（400），details 带允许的载体目录清单。 */
@@ -117,6 +117,74 @@ export function createHandlers({ host, prose, compose, factStore }) {
     return sendJson(res, 200, result)
   }
 
+  /**
+   * 文学渲染契约（prose.render@1 的 HTTP 薄适配）。作者 2026-12-11 三层里的第 ② 层：
+   * 把「情节」与「文学」切开——内容锁来自事实链拍表，文风限值来自 text 的文风指纹，
+   * 本 handler 只做授权、取现成限值、拼错误信封，不自己算阈值。
+   * 给了 text 就顺带校验（写后）；只给 beats 就只出契约（写前）。
+   */
+  async function proseRender(ctx) {
+    const { res, request, allowlist } = ctx
+    const authorized = authorizeRoot(allowlist, request.root)
+    if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+
+    let beats = Array.isArray(request.beats) ? request.beats : null
+    // 没直接给拍表时，从故事源 plot 事件兜底（与备课包同源：只经 fact.store 句柄读，不另开读取口）
+    if (!beats) {
+      const store = factStore.createFactFileStore({ root: authorized.root })
+      const listed = await store.list({})
+      if (!listed?.ok && listed?.ok !== undefined) {
+        return sendError(res, apiErrors.INVALID_ENTRY, listed?.error?.message ?? '故事源数据读不了', listed?.error?.details)
+      }
+      const entries = Array.isArray(listed?.entries) ? listed.entries : []
+      beats = entries
+        .filter((entry) => text(entry?.type).trim() === 'plot')
+        .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0))
+        .map((entry, index) => ({
+          i: index + 1,
+          function: text(entry?.title) || text(entry?.name),
+          prop: text(entry?.summary) || text(entry?.desc),
+          cost: entry?.cost ?? null
+        }))
+      if (!beats.length) {
+        return sendError(res, apiErrors.INVALID_ENTRY, '故事源里没有 plot 类事件可渲染；请直接传 beats')
+      }
+    }
+
+    // 文风限值：优先按 styleId 从 text 的文风指纹取（软依赖，可能没启用）；
+    // 拿不到 text 时要求调用方直接给 styleLimits——不静默降级成「无限值」。
+    let style = null
+    const styleId = text(request.styleId).trim()
+    const givenLimits = Array.isArray(request.styleLimits) ? request.styleLimits : null
+    if (styleId) {
+      if (!textCap) return sendError(res, apiErrors.INVALID_ENTRY, '文风指纹能力未启用（text 模块被停用）：请直接传 styleLimits，或先启用该模块')
+      const limits = textCap.styleLimits(styleId)
+      if (!limits.ok) return sendError(res, apiErrors.INVALID_ENTRY, limits.error)
+      style = { id: styleId, label: limits.label, limits: limits.limits }
+    } else if (givenLimits) {
+      style = { id: 'caller', label: '调用方给定限值', limits: givenLimits }
+    }
+
+    const contract = render.buildRenderContract({
+      beats,
+      style,
+      minPropCoverage: Number.isFinite(Number(request.minPropCoverage)) ? Number(request.minPropCoverage) : undefined
+    })
+
+    // 写后校验：给了正文才算；没有度量函数时只验内容兑现并如实说明（不假装验过文风）
+    let check = null
+    const body = text(request.text)
+    if (body.trim()) {
+      check = render.checkRender({
+        text: body,
+        contract,
+        measure: textCap ? textCap.measure : null
+      })
+    }
+
+    return sendJson(res, 200, { ok: true, contract, check })
+  }
+
   async function draftGet(ctx) {
     const { res, request, allowlist } = ctx
     const authorized = authorizeRoot(allowlist, request.root)
@@ -206,5 +274,5 @@ export function createHandlers({ host, prose, compose, factStore }) {
     return sendJson(res, 200, payload)
   }
 
-  return { chapterGet, chapterPut, chaptersGet, chaptersCreate, chaptersRename, chapterDelete, composeGet, draftGet, scriptToFact: scriptToFactHandler, scriptFromFact: scriptFromFactHandler }
+  return { chapterGet, chapterPut, chaptersGet, chaptersCreate, chaptersRename, chapterDelete, composeGet, proseRender, draftGet, scriptToFact: scriptToFactHandler, scriptFromFact: scriptFromFactHandler }
 }

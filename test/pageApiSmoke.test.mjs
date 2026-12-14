@@ -14,8 +14,10 @@ for (const page of PAGE_MATRIX) {
   for (const item of page.requiredApi) unique.set(`${item.method} ${item.path}`, item)
 }
 
-function queryFor(endpoint, root, knowledgeIds) {
+function queryFor(endpoint, root, knowledgeIds, path = '') {
   const out = { root }
+  // 创作流水线读侧按 (root, bookId) 定位；bookId 只给它，别的域同名参数另有语义。
+  if (path === '/api/workflow' && endpoint.request?.query?.bookId !== undefined) out.bookId = 'page-fixture'
   const shape = endpoint.request?.query ?? {}
   if (shape.dir !== undefined) out.dir = '正文'
   if (shape.documentRef !== undefined) out.documentRef = 'docs/技法.md'
@@ -33,7 +35,7 @@ async function requestApi(fx, method, path, knowledgeIds) {
   const endpoint = Object.values(ENDPOINTS).find((item) => item.method === method && item.path === path)
   assert.ok(endpoint, `契约里没有 ${method} ${path}`)
   const endpointId = Object.entries(ENDPOINTS).find(([, item]) => item === endpoint)?.[0]
-  const query = queryFor(endpoint, fx.root, knowledgeIds)
+  const query = queryFor(endpoint, fx.root, knowledgeIds, path)
   const url = new URL(`http://127.0.0.1:${fx.daemon.port}${path}`)
   for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, String(value))
   const options = { method }

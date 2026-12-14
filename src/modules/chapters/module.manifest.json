@@ -13,6 +13,7 @@
     "chaptersRename",
     "chapterDelete",
     "composeGet",
+    "proseRender",
     "draftGet",
     "scriptToFact",
     "scriptFromFact"
@@ -33,6 +34,10 @@
     },
     {
       "id": "prose.compose",
+      "min": 1
+    },
+    {
+      "id": "prose.render",
       "min": 1
     },
     {

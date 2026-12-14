@@ -21,6 +21,7 @@ import {
 } from '../src/protocol/capabilityImplementations.mjs'
 import { factCapability } from '../src/modules/fact/index.mjs'
 import { proseCapability } from '../src/modules/prose/index.mjs'
+import { craftCapability } from '../src/modules/craft/index.mjs'
 import { storageCapability, projectMeta } from '../src/modules/storage/index.mjs'
 import { textCapability } from '../src/modules/text/index.mjs'
 import { agentRuntimeCapability } from '../src/modules/agent-runtime/index.mjs'
@@ -36,15 +37,15 @@ test('host-api@2 第二套入口已退役（协议层只留能力面，不再有
 
 /** 登记表键清单快照（逐字对齐 capabilityImplementations.mjs 的 KERNEL_CAPABILITIES）。 */
 const SNAPSHOT = [
-  'agentRuntime', 'deduceEngine', 'factBooks', 'factDomain', 'factEngine', 'factEnrich',
+  'agentRuntime', 'craftWorkflow', 'deduceEngine', 'factBooks', 'factDomain', 'factEngine', 'factEnrich',
   'factPack', 'factStore', 'factWrite', 'knowledgeRetrieval', 'mediaDescribe', 'mediaGenerate', 'projectMeta',
-  'proseCompose', 'proseWrite', 'storageInventory', 'storageRoots', 'storageScaffold', 'textAnalyze'
+  'proseCompose', 'proseRender', 'proseWrite', 'storageInventory', 'storageRoots', 'storageScaffold', 'textAnalyze'
 ]
 
 test('登记表键清单快照（增删句柄必须改本快照＝显式确认）', () => {
   assert.deepEqual(Object.keys(K).sort(), SNAPSHOT)
   assert.deepEqual(Object.keys(MODULE_IMPLEMENTATIONS).sort(),
-    ['agent-runtime', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
+    ['agent-runtime', 'craft', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
   assert.equal(Object.isFrozen(K), true)
   assert.equal(Object.isFrozen(MODULE_IMPLEMENTATIONS), true)
 })
@@ -61,6 +62,10 @@ const IMPLEMENTATION_BINDINGS = Object.freeze({
   proseWrite: proseCapability['prose.write'],
   // OS-265：备课包能力面（与 prose.write 同一个 prose 内核面，不另立第二份实现）。
   proseCompose: proseCapability['prose.compose'],
+  // 文学渲染契约：第 ② 层（把情节与文学切开），同为 prose 内核面。
+  proseRender: proseCapability['prose.render'],
+  // ADR 0004：创作 workflow 内核面（纯函数），与模块能力面同一对象。
+  craftWorkflow: craftCapability['craft.workflow'],
   storageRoots: storageCapability['storage.roots'],
   storageScaffold: storageCapability['storage.scaffold'],
   storageInventory: storageCapability['storage.inventory'],

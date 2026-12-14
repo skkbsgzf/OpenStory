@@ -179,6 +179,8 @@ export async function chatCompleteViaUpstream({ upstream, toolId = '', params = 
         prompt: emulatedPrompt,
         ...(reasoningEffort ? { reasoningEffort } : {}),
         inactivityMs: 180_000,
+        // 内部非流式短任务：单轮静默即判，不做多轮确认（保持原有手感）。
+        stuckPolls: 1,
         timeoutMs: 600_000,
         onText: (piece) => { collected += piece }
       })

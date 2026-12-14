@@ -44,7 +44,9 @@ test('activate：只解析 base.naming，返回冻结的 textCapability', async 
   assert.ok(Object.isFrozen(textCapability['text.analyze']))
   // OS-193：文风指纹 lint 归位后并入 text.analyze，原两成员顺序与身份不变。
   assert.deepEqual(Object.keys(textCapability['text.analyze']), [
-    'analyzeChapter', 'splitSentences', 'measure', 'listFingerprintPacks', 'fingerprintHint', 'runStyleCheck'
+    'analyzeChapter', 'splitSentences', 'measure', 'listFingerprintPacks', 'fingerprintHint', 'runStyleCheck',
+    // OS-2xx：文风限值的纯数据投影（给 prose.render 的渲染契约用）。
+    'styleLimits'
   ])
 })
 

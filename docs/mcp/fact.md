@@ -10,6 +10,7 @@
 | `openstory_fact_entries` | `root` | 读条目；`bookId/layer/q/offset/limit` 可选，返回 revision、total、entries、layers | read |
 | `openstory_fact_graph` | `root` | 读因果图投影；`bookId` 可选（多书必填）。返回 `graph`（四类节点/五类边/stats/warnings）、`validation`（无环/种收对账/必然回放）、`metrics`（当前恒 null，指标位待后续）、`bookId`。`bookId` 对不上任何文件与条目别名 → `NOT_FOUND` | read |
 | `openstory_fact_entries_import` | `root,bookId,entries` | 用完整条目数组整份替换事实书；`title/wiki/operationId` 可选 | create |
+| `openstory_plot_plan` | `root,bookId,beats` | 拍表→**过校验的** plot 条目：每拍带 `rhythmSpec`（累进窗口＋新意标签）与 `readerCognition`（首现／需补）。G7 的生产者，**纯投影零写入**；落库仍走上面那条 | read |
 
 ## 因果图（`openstory_fact_graph`，只读）
 

@@ -211,6 +211,70 @@ const tools = [
     }
   },
   {
+    name: 'openstory_prose_render',
+    title: '渲染契约（文学转换器）',
+    description: '把「情节」与「文学」切开的一层：给定拍表（或从故事源 plot 事件兜底）和文风包，产出**渲染契约**——内容锁（每拍的事件/物证/代价，写手不许增删）＋文风限值（句均、短句占比、对话占比等，来自 text 的文风指纹）＋提示词（明写「你只负责语言，不负责情节」）。纯投影不写盘。传了 text 就顺带校验并返回 check（内容兑现率＋文风逐条判定）；没传 text 只出契约，不会假装验过。**写正文前先调它拿契约，写完再传 text 复核**，不要自己拼写作要求。内容兑现是**代理判定**：`check.content.judgment="anchor-proxy"`、`judgmentApplied`、`judgmentNote` 会随报告返回——只核物证有没有落到正文，不校验位置、上下文与逐拍顺序，别当文学质量结论。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string', description: '库根目录绝对路径' },
+        beats: { type: 'array', description: '拍表 [{i, function, prop, cost?, witness?}]；不传则从故事源 plot 事件兜底', items: { type: 'object' } },
+        bookId: { type: 'string', description: '事实书 id（库内多本且不传 beats 时必须指定）' },
+        styleId: { type: 'string', description: '文风包 id（如 style-wangbuliao-baiyue）；不给则只做内容锁' },
+        text: { type: 'string', description: '已写好的正文；给了就校验内容兑现与文风是否符合' },
+        minPropCoverage: { type: 'number', description: '内容兑现的最低比例，缺省 0.6' }
+      },
+      required: ['root'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      const body = { root }
+      if (Array.isArray(args.beats)) body.beats = args.beats
+      if (args.bookId) body.bookId = args.bookId
+      if (args.styleId) body.styleId = args.styleId
+      if (typeof args.text === 'string') body.text = args.text
+      if (Number.isFinite(Number(args.minPropCoverage))) body.minPropCoverage = Number(args.minPropCoverage)
+      return await daemon('/api/prose/render', { method: 'POST', body })
+    }
+  },
+  {
+    name: 'openstory_agent_picks_get',
+    title: '读技能/文风选择',
+    description: '读本库的显式技能与文风选择（agent-picks）：picks 为 null 表示没做过显式选择（注入走体裁缺省裁剪）。文风包必须显式选定才会进上下文——11 个 style-* 默认全部剔除，不允许一起灌进去互相打架。选之前先 openstory_skills_list 看有哪些包。',
+    inputSchema: {
+      type: 'object',
+      properties: { root: { type: 'string', description: '库根目录绝对路径' } },
+      required: ['root'],
+      additionalProperties: false
+    },
+    async run(args) {
+      return await daemon('/api/agent-picks', { query: { root: requireRoot(args) } })
+    }
+  },
+  {
+    name: 'openstory_agent_picks_set',
+    title: '设技能/文风选择',
+    description: '写本库的显式技能与文风选择（agent-picks）。skills 与 style 都是包 id 数组：style 只允许一个（文风单选，多选会被拒），skills 可多选但不能混入 style-* 包。**会覆盖原有选择**，写前先 openstory_agent_picks_get 确认。选完注入规则立刻按新选择生效（体裁缺省裁剪不再适用）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string', description: '库根目录绝对路径' },
+        skills: { type: 'array', items: { type: 'string' }, description: '方法论技能包 id 数组（不含 style-*）' },
+        style: { type: 'array', items: { type: 'string' }, description: '文风包 id 数组，最多一个' }
+      },
+      required: ['root'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      const body = { root }
+      if (Array.isArray(args.skills)) body.skills = args.skills
+      if (Array.isArray(args.style)) body.style = args.style
+      return await daemon('/api/agent-picks', { method: 'PUT', body })
+    }
+  },
+  {
     name: 'openstory_novel_write_chapter',
     title: '写章节正文',
     description: '整章覆盖写入。**会先把原稿备份进 .history（可逆）**；写入后返回事实链健康度（factStale=true 说明正文比故事源事实新，建议跑 enrich 同步）。慎用：外部 agent 没有人工确认环节，写前先 read 确认目标章。',
@@ -540,6 +604,44 @@ const tools = [
     async run(args) {
       if (!args.jobId) throw invalidArgs('jobId')
       return await daemon('/api/enrich/status', { query: { jobId: args.jobId } })
+    }
+  },
+  {
+    name: 'openstory_job_status',
+    title: '查后台任务状态',
+    description: '查一个后台任务的**真实状态**：state（running／done／failed／cancelled）＋progress＋error＋result。**异步工具必须用它确认结果**：openstory_fact_write 的 preview、openstory_enrich_run 这类提交后立刻返回 jobId，成败在任务里而不在响应里——此前没有这个工具，抽取失败时调用方只拿到一个 jobId，只能去猜，是「声称可用而实际不通」（D2）。失败时 error 带错误码与模型原文片段，足够判断该重试、改 prompt 还是怀疑 provider。任务不跨 daemon 重启存活，重启后查不到会明确回 NOT_FOUND。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        jobId: { type: 'string', description: '任务 id（形如 job-f80e192d），来自异步工具的返回值' },
+        root: { type: 'string', description: '可选：库根（只影响 active 计数）' }
+      },
+      required: ['jobId'],
+      additionalProperties: false
+    },
+    async run(args) {
+      if (!args.jobId) throw invalidArgs('jobId')
+      const payload = await daemon('/api/jobs', { query: { id: args.jobId, root: args.root } })
+      return { job: payload.jobs?.[0] ?? null, active: payload.active ?? 0 }
+    }
+  },
+  {
+    name: 'openstory_workflow_status',
+    title: '创作流水线进度',
+    description: '读一条创作 workflow 的编排态：status（idle／running／done／degraded／cancelled）＋逐段分数（form／craft／total）＋产物引用（brief／故事源／正文，带 hash 与 revision）＋最近事件。**只读**：起跑与停止只在创作面板（/api/workflow/start 与 /cancel），MCP 不给写口——它会让 agent 在受控 loop 里连调模型，不开套娃通道。形式死线只计分（权重 0.1），不达标只标 degraded，不阻塞流程（ADR 0004）。没有跑过时 record 为 null，不报错。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string', description: '库根（授权白名单内）' },
+        bookId: { type: 'string', description: '作品 id（缺省＝库目录名）' }
+      },
+      required: ['root'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      const bookId = text(args.bookId).trim() || root.split(/[\\/]/).pop()
+      return await daemon('/api/workflow', { query: { root, bookId } })
     }
   },
   {
@@ -965,7 +1067,7 @@ const tools = [
   {
     name: 'openstory_fact_write',
     title: '事实增量回写（两步）',
-    description: '事实增量回写：phase=preview 只抽取并落待确认卡（零写入 fact）；phase=adopt 必须带 preview 返回的 cardId 才算写。没有一步直写参数。推演 openstory_deduce_settle 的产出条目要落事实链，走这里 preview→adopt；写前后用 openstory_fact_entries 核对事实链。整份替换请用 openstory_fact_entries_import，本章增量严禁借它覆盖主档。',
+    description: '事实增量回写：phase=preview 只抽取并落待确认卡（零写入 fact）；phase=adopt 必须带 preview 返回的 cardId 才算写。没有一步直写参数。推演 openstory_deduce_settle 的产出条目要落事实链，走这里 preview→adopt；写前后用 openstory_fact_entries 核对事实链。整份替换请用 openstory_fact_entries_import，本章增量严禁借它覆盖主档。**preview 是异步任务**：返回 jobId 后必须用 openstory_job_status 确认结果——抽取失败时 job 会是 failed 并带回错误码与模型原文片段，成功时 card 才可用，不要假设提交即成功。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -990,7 +1092,15 @@ const tools = [
           method: 'POST',
           body: cleanBody({ root, bookId: args.bookId, file: args.file, chapter: args.chapter, extraction: args.extraction })
         })
-        return { ok: true, jobId: payload.jobId || '', card: payload.card || null, async: payload.async === true }
+        // 异步任务：成败在 job 里。同步把查询工具交出去，免得调用方拿着 jobId 无处可查（D2）。
+        return {
+          ok: true,
+          jobId: payload.jobId || '',
+          card: payload.card || null,
+          async: payload.async === true,
+          statusTool: payload.async === true ? 'openstory_job_status' : '',
+          hint: payload.async === true ? '抽取是否成功看 openstory_job_status；失败会带错误码与模型原文片段' : ''
+        }
       }
       if (phase === 'adopt') {
         if (!args.cardId) throw invalidArgs('cardId')
@@ -1005,6 +1115,36 @@ const tools = [
   },
 
 
+  {
+    name: 'openstory_plot_plan',
+    title: '拍表 → plot 条目（G7 生产者）',
+    description: '把拍表变成**过 schema 校验的** plot 条目：每拍一条，带 rhythmSpec（累进字数窗口＋新意标签）与 readerCognition（firstMention／supplementNeeded）。这两个字段在 fact schema 里有一等位置却长期**没有生产者**（台账 G7），作者流程 v4 的 S3.5 信息差账本与 S4 十二拍只能停在文档里、进不了库。**纯投影零写入**：要落库再调 openstory_fact_entries_import（整份替换＋备份＋日志）。注意 functionType 只能取 推进／转折／揭示／压制／缓冲／铺垫／人物（校验器钉死），人类可读的拍名放 function，物证放 prop。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string', description: '库根目录绝对路径' },
+        bookId: { type: 'string', description: '事实书 id（与 故事源/<bookId>.json 同源）' },
+        book: { type: 'string', description: '书名（写进 provenance.book，缺省同 bookId）' },
+        domain: { type: 'string', description: '领域名（缺省同书名）' },
+        chapter: { type: 'number', description: '章号（缺省 1）' },
+        beats: {
+          type: 'array',
+          description: '拍表 [{ i?, function, functionType?, prop?, who?, chars?, noveltyTags?, firstMention?, supplementNeeded? }]',
+          items: { type: 'object' }
+        }
+      },
+      required: ['root', 'bookId', 'beats'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      if (!Array.isArray(args.beats) || !args.beats.length) throw invalidArgs('beats（至少一拍）')
+      return await daemon('/api/fact/plan', {
+        method: 'POST',
+        body: cleanBody({ root, bookId: args.bookId, book: args.book, domain: args.domain, chapter: args.chapter, beats: args.beats })
+      })
+    }
+  },
   {
     name: 'openstory_fact_books',
     title: '列事实书',

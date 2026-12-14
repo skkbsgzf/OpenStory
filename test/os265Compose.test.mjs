@@ -505,10 +505,10 @@ test('OS-265 契约：composeGet 请求/响应形状可校验，GET /api/compose
   assert.equal(bad.ok, false, '缺 clipped 必须拒绝')
 })
 
-test('OS-265 MCP：tools/list 共 72 个（OS-266 扩面），openstory_compose 只读语义与 bookId 入参在位', async () => {
+test('OS-265 MCP：tools/list 共 80 个（OS-266 扩面＋D2 job_status＋OS-291 plot_plan＋OS-296 workflow_status），openstory_compose 只读语义与 bookId 入参在位', async () => {
   // OS-266：工具面 70 → 72（+openstory_fact_graph）；计数断言随工单口径更新，不是放宽——
   // 同时新增逐名断言，工具表少一个/多一个都仍然红。
-  assert.equal(MCP_TOOL_NAMES.length, 74, 'OS-282 后 MCP 工具面应为 74（+openstory_knowledge_pack_install）')
+  assert.equal(MCP_TOOL_NAMES.length, 80, 'OS-2xx 后 MCP 工具面应为 79（+prose_render / picks_get / picks_set / job_status / workflow_status）')
   assert.ok(MCP_TOOL_NAMES.includes('openstory_compose'))
   assert.ok(MCP_TOOL_NAMES.includes('openstory_fact_graph'))
   const { toolSemanticsOf } = await import('../src/protocol/mcpToolSemantics.mjs')
