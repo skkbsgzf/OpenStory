@@ -7091,10 +7091,14 @@ async function openLibrary(path) {
       state.workflow.error = ''
       render()
       try {
-        await api(path, { method, body: JSON.stringify(body ?? {}) })
+        const out = await api(path, { method, body: JSON.stringify(body ?? {}) })
         state.workflow.loaded = false
+        return out
       } catch (error) {
         state.workflow.error = error?.message || '请求失败'
+        // OS-302：错误要能被调用方看见——编辑器必须把「保存失败」的原文回显，
+        // 而不是只在面板顶部留一句、让作者以为存进去了。
+        throw error
       } finally {
         state.workflow.busy = false
         if (state.view === 'workflow') render()

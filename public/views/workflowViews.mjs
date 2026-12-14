@@ -17,6 +17,11 @@ const FALLBACK_STAGE_IDS = ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 
 
 /** 编辑器展开状态：重渲染（每次轮询）不许把作者正在改的 JSON 面板关掉。 */
 let editorOpen = false
+/** 未保存的草稿：重渲染时靠它把文本框写回，否则作者一按保存（哪怕失败）改动就没了。 */
+let draftJson = ''
+/** 编辑器的两行回显也要活过重渲染：数据取回来还会有一次异步 render，直接写 DOM 会被冲掉。 */
+let editorStatus = ''
+let editorError = ''
 
 export function workflowHtml({ root = '', record = null, definitions = [], storage = null, busy = false, error = '' } = {}) {
   const stages = record && Array.isArray(record.stages) ? record.stages : []
@@ -53,12 +58,12 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     + '<button class="btn-ghost" data-wf="load"' + (busy || !definitions.length ? ' disabled' : '') + '>载入</button>'
     + '<button class="btn-ghost" data-wf="template"' + (busy || !definitions.length ? ' disabled' : '') + '>拷一份内置当模板</button>'
     + '</div>'
-    + '<textarea id="wf-json" rows="16" spellcheck="false" placeholder="点「载入」把当前定义取出来改；改完点「保存定义」。"></textarea>'
+    + '<textarea id="wf-json" rows="16" spellcheck="false" placeholder="点「载入」把当前定义取出来改；改完点「保存定义」。">' + esc(draftJson) + '</textarea>'
     + '<div class="wf-actions">'
     + '<button class="btn-primary" data-wf="save"' + (busy ? ' disabled' : '') + '>保存定义</button>'
-    + '<span class="wf-status" id="wf-json-status">' + (editing && editing.builtin ? '当前是内置定义：保存会失败，请先拷一份' : '') + '</span>'
+    + '<span class="wf-status" id="wf-json-status">' + esc(editorStatus || (editing && editing.builtin ? '当前是内置定义：保存会失败，请先拷一份' : '')) + '</span>'
     + '</div>'
-    + '<div class="wf-error" id="wf-json-error"></div>'
+    + '<div class="wf-error" id="wf-json-error">' + esc(editorError) + '</div>'
     + '<p class="wf-hint">保存前先校验形状：坏定义不落盘，错误逐条回在这里。内置定义不可覆盖（换了 id 另存），覆盖库内定义会先留 .history 备份。</p>'
     + '</details>'
   return [
@@ -97,6 +102,8 @@ function say(id, text, isError = false) {
   if (!el) return
   el.textContent = String(text ?? '')
   el.className = id === 'wf-json-error' ? 'wf-error' : (isError ? 'wf-error' : 'wf-status')
+  if (id === 'wf-json-error') editorError = String(text ?? '')
+  else editorStatus = String(text ?? '')
 }
 
 /** 事件委托只挂一次；轮询只在 running 时开。 */
@@ -133,7 +140,8 @@ export function bindWorkflow({ getRoot, request, read } = {}) {
           definition.id = (id + '-copy').slice(0, 40)
           definition.name = String(definition.name || id) + '（副本）'
         }
-        if (json()) json().value = JSON.stringify(definition, null, 2)
+        draftJson = JSON.stringify(definition, null, 2)
+        if (json()) json().value = draftJson
         say('wf-json-status', templateBtn ? '已拷一份：id 改成 ' + definition.id + '，改完点保存' : '已载入 ' + id + '（' + (payload.source === 'builtin' ? '内置，只读' : '库内') + '）')
         say('wf-json-error', '')
       } catch (error) {
@@ -149,11 +157,15 @@ export function bindWorkflow({ getRoot, request, read } = {}) {
       if (!idea.trim()) return
       // workflowId 跟着下拉走：作者在库内/指定目录放了自己的定义，就该能直接跑它。
       const workflowId = String((document.getElementById('wf-definition') || {}).value || '').trim()
-      await request('/api/workflow/start', { method: 'POST', body: { root, bookId: root.split(/[\\/]/).pop(), idea, characters, tropes, workflowId } })
+      try {
+        await request('/api/workflow/start', { method: 'POST', body: { root, bookId: root.split(/[\\/]/).pop(), idea, characters, tropes, workflowId } })
+      } catch { /* 错误已由 request 落到面板顶部那行 wf-error，这里不再重复 */ }
       return
     }
     if (cancelBtn) {
-      await request('/api/workflow/cancel', { method: 'POST', body: { root, bookId: root.split(/[\\/]/).pop() } })
+      try {
+        await request('/api/workflow/cancel', { method: 'POST', body: { root, bookId: root.split(/[\\/]/).pop() } })
+      } catch { /* 同上 */ }
       return
     }
 
@@ -170,19 +182,35 @@ export function bindWorkflow({ getRoot, request, read } = {}) {
     const id = String(definition?.id || picked() || '').trim()
     if (!id) return say('wf-json-status', '定义里要有 id（它同时是文件名）', true)
     say('wf-json-status', '保存中…')
-    // 保存成功后宿主会重渲染（定义列表要刷新），所以先记住 id，重渲染后再把落盘内容读回来。
+    // 保存成功后宿主会重渲染（定义列表要刷新），所以先把草稿留在模块变量里：
+    // 渲染要靠它把文本框原样写回，否则成功失败都会把作者刚改的 JSON 冲掉。
+    draftJson = raw
     try {
       await request('/api/workflow/definitions', { method: 'POST', body: { root, id, definition } })
-      if (typeof read === 'function') {
-        const back = await read('/api/workflow/definition?root=' + encodeURIComponent(root) + '&id=' + encodeURIComponent(id))
-        if (json() && back?.definition) json().value = JSON.stringify(back.definition, null, 2)
-        say('wf-json-status', '已保存 ' + id + (back?.source === 'library' ? '（库内）' : ''))
-      } else {
-        say('wf-json-status', '已保存 ' + id)
-      }
     } catch (error) {
+      // 服务端原文回显（「stages[0]：…必须给一个」这种），不翻译成「保存失败」了事。
       say('wf-json-error', String(error?.message || error))
-      say('wf-json-status', '保存失败')
+      say('wf-json-status', '没有存进去：' + id)
+      return
+    }
+    try {
+      const back = typeof read === 'function'
+        ? await read('/api/workflow/definition?root=' + encodeURIComponent(root) + '&id=' + encodeURIComponent(id))
+        : null
+      if (back?.definition) {
+        draftJson = JSON.stringify(back.definition, null, 2)
+        if (json()) json().value = draftJson
+      }
+      say('wf-json-error', '')
+      say('wf-json-status', '已保存 ' + id + (back?.source === 'library' ? '（库内）' : ''))
+    } catch (error) {
+      // 存进去了但读不回来：如实说存进去了，别让作者重复保存。
+      say('wf-json-status', '已保存 ' + id + '（回读失败：' + String(error?.message || error) + '）')
     }
   })
+
+  // 打字就更新草稿：面板每轮轮询都会重渲染，靠这个变量把未保存的编辑带过去。
+  document.addEventListener('input', (event) => {
+    if (event.target && event.target.id === 'wf-json') draftJson = String(event.target.value ?? '')
+  }, true)
 }

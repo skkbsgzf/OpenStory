@@ -90,7 +90,7 @@ record 按 ADR ⑤ 只留 `textPreview`（前 200 字）＋`textChars`，而可�
 |---|---|
 | `npm test` | **1520 例 / 1517 过 / 3 跳过 / 0 挂** |
 | `acceptance` | **35 过 / 0 挂 / 0 警** |
-| `number-anchors --check` | ✓ 1520 例 / 35 门禁 / **160 端点** / `app.js` 9,236≤10,500 |
+| `number-anchors --check` | ✓ 1520 例 / 35 门禁 / **160 端点** / `app.js` 9,240≤10,500 |
 | `arch:check` ✓ · `api:doc:check` ✓（160 端点 / 23 模块，测试覆盖 147/160）· `arch:map:check` ✓ · `branch:check` ✓ |
 
 数字（与本批 OS-302 合并计）：测试 1502→**1520**（+18）· 测试文件 191→**192** ·
