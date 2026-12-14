@@ -80,16 +80,36 @@ export function parseJsonLoose(raw) {
 }
 
 // 单发请求受 provider 短任务上限（120s）约束：正文写不完一发，S5 分节连写。
-const S5_SECTION_TOKENS = 2200
+// OS-303 真跑实测（2026-12-14，带 reasoning 的模型）：一节 2200 额度会被思考整段吃掉
+// （`reasoning_tokens` 等于额度、content 为空），每节都要先白跑一次再翻倍重试；
+// 4400 才是一节真正能出活的基线（同一批真跑里成功的都落在这一档）。
+const S5_SECTION_TOKENS = 4400
+/**
+ * 分节排拍（S4 这类 `split` 段）的单发额度。
+ *
+ * 为什么不是 4000（OS-303 真跑实测，2026-12-14）：带 reasoning 的模型会把额度先花在思考上——
+ * S4 每拍多了 `flashback`／`payoff` 两组字段后，4000 额度实测 `reasoning_tokens: 4000`、
+ * `content` 为空、`finish_reason: length`，模型一个字正文都没交；给到 8000 时同一条提示词
+ * 81s 交回 1780 字可解析 JSON（reasoning 3713）。这不是「模型不会写」，是额度不够。
+ */
+const SPLIT_STAGE_TOKENS = 8000
 
 /**
  * 第 part/parts 节的写作指令：只写自己那几拍、给自己那一份字数，不替别人收尾。
  * 实测（2026-12-14）这条模型不写长度目标就只交 170 字，所以字数必须写进指令。
+ *
+ * OS-303：拍数**不再写死 12**。S5 的 `sections` 提到 18 之后，写死 12 会让第 1 节算出
+ * 「只写第 1–0 拍」——区间必须按真实拍表算，且 sections > beats 时至少落一拍（区间不倒退）。
  */
-function sectionBrief(part, parts, targetChars) {
-  const beats = 12
-  const from = Math.floor(((part - 1) * beats) / parts) + 1
-  const to = Math.floor((part * beats) / parts)
+function beatRangeOf(part, parts, beats) {
+  const total = Math.max(1, Math.trunc(Number(beats)) || 12)
+  const from = Math.floor(((part - 1) * total) / parts) + 1
+  const rawTo = Math.floor((part * total) / parts)
+  return { from, to: Math.max(from, rawTo), total }
+}
+
+function sectionBrief(part, parts, targetChars, beats = 12) {
+  const { from, to } = beatRangeOf(part, parts, beats)
   return '【分节写作 ' + part + '/' + parts + '】只写第 ' + from + '–' + to + ' 拍，约 ' + targetChars + ' 字，'
     + '承接前文语气与物证，不重复前文、不做全篇总结。'
     + '**这一节的第一行只写小节号「' + part + '、」（阿拉伯数字加顿号），换行再写正文。**'
@@ -97,10 +117,8 @@ function sectionBrief(part, parts, targetChars) {
 }
 
 /** 第 part/parts 节的排拍指令：只给这几拍，整份 12 拍的 JSON 一发跑不进 120s。 */
-function beatRangeBrief(part, parts) {
-  const beats = 12
-  const from = Math.floor(((part - 1) * beats) / parts) + 1
-  const to = Math.floor((part * beats) / parts)
+function beatRangeBrief(part, parts, beats = 12) {
+  const { from, to } = beatRangeOf(part, parts, beats)
   return '【分节排拍 ' + part + '/' + parts + '】只给第 ' + from + '–' + to + ' 拍，'
     + 'i 用 ' + from + '..' + to + ' 的真实拍号，别的拍一个都别写。'
 }
@@ -134,13 +152,15 @@ function shapeOutputs(stageId, parsed) {
   if (stageId === 'S1') return { concern: parsed }
   if (stageId === 'S2') return { lifeDetails: parsed.lifeDetails || [], works: parsed.works || [] }
   if (stageId === 'S3') return { cast: parsed.cast || [], antagonist: parsed.antagonist || {}, relations: parsed.relations || [] }
-  // v4 视角与信息差：主视角＋称呼映射＋账本＋诡计（OS-300）
+  // v4 视角与信息差：主视角＋称呼映射＋账本＋诡计（OS-300）；
+  // OS-303 的 planSteps（主角提前做完的事）也挂在这一段——它是「编剧交代过什么」的一部分。
   if (stageId === 'S3.5') {
     return {
       pov: parsed.pov || {},
       addressMap: parsed.addressMap || {},
       infoGap: parsed.infoGap || [],
-      tricks: parsed.tricks || []
+      tricks: parsed.tricks || [],
+      planSteps: Array.isArray(parsed.planSteps) ? parsed.planSteps : []
     }
   }
   if (stageId === 'S4') return { beats: parsed.beats || [], innovation: parsed.innovation || '' }
@@ -229,7 +249,7 @@ export async function runWorkflow({
     ].join('\n')
     // 带 reasoning 的模型会先把额度花在思考上：1800 只够 S0/S1 这种短产物，
     // S2/S4 的列表型 JSON 与 S5 的正文都需要更高基线（2026-12-14 真跑实测）。
-    const maxTokens = stage.sections ? S5_SECTION_TOKENS : 4000
+    const maxTokens = stage.sections ? S5_SECTION_TOKENS : (stage.split ? SPLIT_STAGE_TOKENS : 4000)
     const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens)
     usedTokens += Math.ceil(String(raw || '').length / 2)
     return raw
@@ -267,6 +287,10 @@ export async function runWorkflow({
 
   const runPromptStage = async (stage, hint) => {
     const extra = []
+    // OS-303：分节区间按**真实拍表**算（S4 已跑完，rawOutputs 里有；续跑退到 record）。
+    const beatsCount = (Array.isArray(rawOutputs.S4?.beats) && rawOutputs.S4.beats.length)
+      ? rawOutputs.S4.beats.length
+      : (findBeats(record).length || 12)
     let contract = null
     if (stage.contract) {
       const built = await buildContract()
@@ -289,7 +313,7 @@ export async function runWorkflow({
           if (stopPart) return { stopped: stopPart }
           const target = attempt === 1 ? perSection : Math.max(300, Math.round(perSection * 0.6))
           try {
-            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target) + extraText)
+            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target, beatsCount) + extraText)
             const body = String(rawPart || '').trim()
             if (body) {
               // 模型常自己带上小节号：剥掉再补，保证一节一个标记、不多不少。
@@ -315,7 +339,7 @@ export async function runWorkflow({
       let innovation = ''
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
-        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split) + extraText)
+        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split, beatsCount) + extraText)
         const parsed = parseJsonLoose(rawPart)
         if (!parsed || !Array.isArray(parsed.beats) || !parsed.beats.length) {
           return { empty: true, note: '排拍第 ' + part + '/' + stage.split + ' 节没有可解析 JSON' }
@@ -358,29 +382,56 @@ export async function runWorkflow({
   /** 闸段：不问模型，跑 craft 的确定性规则（v4 的「闸可复跑」）。 */
   const runGateStage = async (stage) => {
     const gate = stage.gate
-    const fn = gate === 'readability' ? craft.readabilityCheck : (gate === 'firstMention' ? craft.firstMentionReport : null)
-    if (typeof fn !== 'function') {
-      return { skipped: true, outputs: {}, note: `闸 ${gate} 的能力不可用（craft 句柄缺成员）——不假装跑过` }
-    }
     const cast = []
     for (const row of [...(record.stages || []), { id: 'S3', output: rawOutputs.S3 }]) {
       if (row?.id !== 'S3') continue
       for (const person of row.output?.cast || []) if (person?.name) cast.push(String(person.name))
     }
 
+    const missing = (member) => ({ skipped: true, outputs: {}, note: `闸 ${gate} 的能力不可用（craft 句柄缺 ${member}）——不假装跑过` })
+    const beats = (Array.isArray(rawOutputs.S4?.beats) && rawOutputs.S4.beats.length) ? rawOutputs.S4.beats : findBeats(record)
+    // 正文只能从本次运行内存里取：record 里的 textPreview 只有 200 字，拿去判可读性是骗人。
+    const bodyText = async () => String((rawOutputs.S5?.text || (writers.readChapter ? await writers.readChapter() : '')) ?? '').trim()
+    const stageOutput = (id, key) => rawOutputs[id]?.[key] || record.stages?.find((s) => s.id === id)?.output?.[key]
+
     if (gate === 'readability') {
-      // 正文只能从本次运行内存里取：record 里的 textPreview 只有 200 字，拿去判可读性是骗人。
-      const text = rawOutputs.S5?.text || (writers.readChapter ? await writers.readChapter() : '')
-      if (!String(text ?? '').trim()) {
-        return { skipped: true, outputs: {}, note: 'S5 正文不在本次运行里（续跑）：可读性闸未跑' }
-      }
+      if (typeof craft.readabilityCheck !== 'function') return missing('readabilityCheck')
+      const text = await bodyText()
+      if (!text) return { skipped: true, outputs: {}, note: 'S5 正文不在本次运行里（续跑）：可读性闸未跑' }
       return { outputs: { readability: craft.readabilityCheck(text, { cast }) } }
     }
 
-    const beats = (Array.isArray(rawOutputs.S4?.beats) && rawOutputs.S4.beats.length) ? rawOutputs.S4.beats : findBeats(record)
-    if (!beats.length) return { skipped: true, outputs: {}, note: '没有拍表：首现闸未跑' }
-    const addressMap = rawOutputs['S3.5']?.addressMap || record.stages?.find((s) => s.id === 'S3.5')?.output?.addressMap || {}
-    return { outputs: { firstMention: craft.firstMentionReport({ beats, addressMap, cast }) } }
+    if (gate === 'firstMention') {
+      if (typeof craft.firstMentionReport !== 'function') return missing('firstMentionReport')
+      if (!beats.length) return { skipped: true, outputs: {}, note: '没有拍表：首现闸未跑' }
+      const addressMap = stageOutput('S3.5', 'addressMap') || {}
+      return { outputs: { firstMention: craft.firstMentionReport({ beats, addressMap, cast }) } }
+    }
+
+    // OS-303 三道内容闸：管「情节有没有兑现」。产物键与 craft.GATE_REPORT_KEYS 必须一致。
+    if (gate === 'flashbackPaired') {
+      if (typeof craft.flashbackPairs !== 'function') return missing('flashbackPairs')
+      if (!beats.length) return { skipped: true, outputs: {}, note: '没有拍表：插叙配对闸未跑' }
+      return { outputs: { flashback: craft.flashbackPairs({ beats }) } }
+    }
+
+    if (gate === 'planLanded') {
+      if (typeof craft.planLanding !== 'function') return missing('planLanding')
+      const text = await bodyText()
+      if (!text) return { skipped: true, outputs: {}, note: 'S5 正文不在本次运行里（续跑）：计划兑现闸未跑' }
+      // 没有计划表**不跳过**：那是真红（编剧没交代主角在筹划），不是「闸没跑」。
+      const planSteps = stageOutput('S3.5', 'planSteps') || []
+      return { outputs: { plan: craft.planLanding(planSteps, text) } }
+    }
+
+    if (gate === 'payoffLanded') {
+      if (typeof craft.payoffLanded !== 'function') return missing('payoffLanded')
+      if (!beats.length) return { skipped: true, outputs: {}, note: '没有拍表：爽点兑现闸未跑' }
+      const brief = stageOutput('S0', 'brief') || {}
+      return { outputs: { payoff: craft.payoffLanded({ beats, brief }) } }
+    }
+
+    return { skipped: true, outputs: {}, note: `闸 ${gate} 没有实现——不假装跑过` }
   }
 
   const scoreOf = (stage, outputs) => {
@@ -421,6 +472,8 @@ export async function runWorkflow({
       }
       const score = scoreOf(stage, outputs)
       best = { score, outputs }
+      // 闸是纯函数：同一份输入跑两遍读数一样，重试只会白耗一轮预算（OS-303）。
+      if (isGateStage(stage)) break
       if (score.scored === false || score.form >= t.formTarget) break
     }
     return best
@@ -488,6 +541,19 @@ export async function runWorkflow({
       // 本次运行内存留全量产物：闸段要读 S5 正文全文，而下面 row.output 只留 200 字预览。
       rawOutputs[stageId] = result.outputs
 
+      // 闸段只产一个键（firstMention／readability／flashback／plan／payoff）：第一个值就是报告。
+      // 面板要显示「通过／N 条问题」，索性在这里摊平成一行——前端不必再维护一张闸名→键的表
+      // （那张表已有三处，第四处必然漂）。
+      // 条数取 `issues ?? failures`：v4gates 那两道只说 failures，三道内容闸两样都有，
+      // 一律读 issues 会让 S4.5／S5.5 显示成「未通过 · 0 条问题」。
+      const gateReport = isGateStage(stage) ? Object.values(result.outputs || {})[0] : null
+      const gateIssues = gateReport && typeof gateReport === 'object'
+        ? (Array.isArray(gateReport.issues) ? gateReport.issues : (Array.isArray(gateReport.failures) ? gateReport.failures : [])).length
+        : 0
+      const gate = gateReport && typeof gateReport === 'object'
+        ? { id: stage.gate, ok: gateReport.ok === true, issues: gateIssues }
+        : null
+
       const row = {
         id: stageId,
         status: 'passed',
@@ -498,6 +564,7 @@ export async function runWorkflow({
         // OS-300：只留预览＋度量，正文全文不复制进编排态（ADR ⑤）。
         output: slimOutput(result.outputs),
         notes: result.score.notes,
+        ...(gate ? { gate } : {}),
         at: nowIso()
       }
       record.stages = [...(record.stages || []).filter((s) => s.id !== stageId), row]

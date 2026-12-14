@@ -146,6 +146,24 @@ async function nextChapterFile(root, title) {
 }
 
 /**
+ * 读回最近一章正文（闸续跑用）。
+ *
+ * 为什么需要：闸要的是**正文全文**，而编排态按 ADR ⑤ 只留 200 字预览。同一进程里 S5 刚跑完
+ * 时全文还在 `rawOutputs` 里，续跑就不在了——那时若不从盘上读，五道闸只能记「闸未跑」。
+ * 「可复跑」是闸的立身之本，所以这里给编排器补一条只读通道（写入仍只走既有协议）。
+ */
+async function latestChapterBody(root) {
+  try {
+    const dir = join(root, '正文')
+    const files = (await readdir(dir)).filter((name) => name.endsWith('.md'))
+    if (!files.length) return ''
+    const withNo = files.map((name) => ({ name, no: Number(String(name).match(/^(\d{3,})-/u)?.[1] || 0) }))
+    withNo.sort((a, b) => b.no - a.no)
+    return await readFile(join(dir, withNo[0].name), 'utf-8')
+  } catch { return '' }
+}
+
+/**
  * 把条目按稳定 id 并进故事源（同 id 覆盖，作者手写条目一条不动）。
  * S4 的拍表与自定义定义的 `fact.write` 步骤共用这一条写路径——不许各写一套。
  */
@@ -243,6 +261,8 @@ async function workflowStart(ctx) {
       }
       const writers = {
         hashes: {},
+        // 闸段要正文全文：同一进程内 S5 刚跑完时编排器手里有；续跑时只能从盘上读回来。
+        readChapter: async () => await latestChapterBody(root),
         writeChapter: async (prose, meta) => {
           // 同一库可以跑多次：章号接在既有正文之后，绝不覆盖上一轮产物（覆盖只发生在同名重跑）。
           const title = (meta.characters && meta.characters[0]) || '未命名'
@@ -256,7 +276,12 @@ async function workflowStart(ctx) {
           if (stageId !== 'S4' || !Array.isArray(outputs.beats) || !outputs.beats.length) return null
           const domainResolved = await resolveCapability(root, 'fact.domain', { min: 1 })
           if (!domainResolved.ok) return null
-          const built = domainResolved.capability.buildPlotPlanEntries({ bookId, book: bookId, chapter: 1, beats: outputs.beats })
+          // OS-303：计划表是 S3.5 的产物，S4 写库时顺手带上——不带的话「主角提前做完的事」
+          // 只活在编排态里，正文写完就查不到了（分层白做）。读 record 而不是读闭包变量：
+          // 续跑时 S3.5 可能在上一轮，闭包里没有。
+          const current = await readRecord(root, bookId)
+          const planSteps = current.record?.stages?.find((row) => row.id === 'S3.5')?.output?.planSteps || []
+          const built = domainResolved.capability.buildPlotPlanEntries({ bookId, book: bookId, chapter: 1, beats: outputs.beats, planSteps })
           if (!built.ok) return null
           // 只按稳定 id 覆盖本轮产出的拍条目；作者手写的 plot 条目不删（旧口径「先清空全部 plot 再写」会吃掉手写拍）。
           return await writeEntries(root, bookId, built.entries, 'workflow-' + bookId + '-S4')

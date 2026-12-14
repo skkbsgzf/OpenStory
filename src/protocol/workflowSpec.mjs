@@ -58,10 +58,20 @@ const ON_ERROR = Object.freeze(['stop', 'continue'])
  * 闸段不问模型：跑的是 `src/modules/craft/v4gates.mjs` 里的纯函数，
  * 所以同一份稿子跑两遍结果一样。改这里必须同时改那边（判据：`test/workflowSpec.test.mjs`）。
  */
-export const GATES = Object.freeze(['firstMention', 'readability'])
+export const GATES = Object.freeze([
+  'firstMention',
+  'readability',
+  // OS-303 三道内容闸：管「情节有没有兑现」，与上面两道「写得好不好读」分工不同。
+  'flashbackPaired',
+  'planLanded',
+  'payoffLanded'
+])
 export const GATE_NOTES = Object.freeze({
   firstMention: '首现校验：每个实体在拍表里第一次出现时，读者能不能认出（先代词后名字要报）',
-  readability: '可读性闸：直陈句／因果句／比喻密度／段首主语／人物开口，五条逐项判'
+  readability: '可读性闸：直陈句／因果句／比喻密度／段首主语／人物开口，五条逐项判',
+  flashbackPaired: '插叙配对：每条旧账都要有金额与物证，且它之后必须有一次回击',
+  planLanded: '计划兑现：主角提前做完的事每件都要在正文露面，至少三件在高潮那节摊开',
+  payoffLanded: '爽点兑现：高潮那拍必须写清对手失去什么、主角怎么全身而退'
 })
 
 function text(value) {

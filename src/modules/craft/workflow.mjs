@@ -28,8 +28,13 @@ export const STAGES = Object.freeze([
   Object.freeze({ id: 'S3.5', label: '视角与信息差（称呼映射＋账本）', produces: 'fact' }),
   Object.freeze({ id: 'S4', label: '拍表（12 拍＋代价＋创新）', produces: 'fact' }),
   Object.freeze({ id: 'S4.5', label: '首现校验（闸）', produces: 'check' }),
+  // OS-303：三道内容闸，管「情节有没有兑现」，与 S4.5／S5.5 那两道「写得好不好读」分工不同。
+  Object.freeze({ id: 'S4.6', label: '插叙配对（闸）', produces: 'check' }),
   Object.freeze({ id: 'S5', label: '成稿（分块写）', produces: 'prose' }),
+  // 计划兑现要读正文（「每件计划在正文露面」），所以它必须排在成稿之后，不是 S4.7。
+  Object.freeze({ id: 'S5.4', label: '计划兑现（闸）', produces: 'check' }),
   Object.freeze({ id: 'S5.5', label: '可读性闸（五条）', produces: 'check' }),
+  Object.freeze({ id: 'S5.6', label: '爽点兑现（闸）', produces: 'check' }),
   Object.freeze({ id: 'S6', label: '归档记分', produces: 'record' })
 ])
 
@@ -119,6 +124,17 @@ function scoreRange(value, min, max) {
 
 function has(text) {
   return String(text ?? '').trim().length > 0
+}
+
+/**
+ * 三个内容闸的产物键（OS-303）：闸名 → `outputs` 里的键。
+ * 与 `workflowRunner.runGateStage` 写回时用同一张表，两处不一致就会「闸跑了但打 0 分」。
+ */
+export const GATE_REPORT_KEYS = Object.freeze({ 'S4.6': 'flashback', 'S5.4': 'plan', 'S5.6': 'payoff' })
+
+function gateReportOf(stageId, outputs = {}) {
+  const key = GATE_REPORT_KEYS[stageId]
+  return key ? (outputs?.[key] ?? null) : null
 }
 
 /** 形式分（0–100）：只用于计分与报告，不参与是否前进的判定。 */
@@ -219,6 +235,14 @@ export function formScore(stageId, outputs = {}, thresholds = DEFAULT_THRESHOLDS
       ratio = (Number(report.passed) || 0) / total
       for (const failure of report.failures || []) notes.push(failure)
     }
+  } else if (stageId === 'S4.6' || stageId === 'S5.4' || stageId === 'S5.6') {
+    // 内容闸的形式分只回答「闸有没有跑起来并带回报告」：闸未跑一律 0，
+    // 不产「看起来通过」的假读数；闸的严格程度由 craftScore 按问题条数算（OS-303 批注 B）。
+    const report = gateReportOf(stageId, outputs)
+    ratio = report ? 1 : 0
+    // 问题条目由 craftScore 逐条带回（`scoreStage` 会把两份 notes 合起来）：
+    // 这里再 push 一遍，同一句话会在报告里出现两次。
+    if (!report) notes.push('闸没有带回报告：不产假分数')
   } else if (stageId === 'S6') {
     // 定位是「归档有没有交代」：模型给的是 `{archive:"一句话"}`，编排器也可能给 `{ref}`，
     // 两种都算有。旧版只认 ref，于是默认流程的 S6 form 恒为 0（永远 degraded）——那是量错了对象。
@@ -314,6 +338,17 @@ export function craftScore(stageId, outputs = {}) {
         else if (rules[key] && Number.isFinite(Number(rules[key].value))) notes.push(`${key} 不达标：${rules[key].value}（${rules[key].desc}）`)
       }
     }
+  } else if (stageId === 'S4.6' || stageId === 'S5.4' || stageId === 'S5.6') {
+    // 通过＝100，每条问题扣 20。闸不阻塞流程，但这个分进均值——
+    // 「红着继续跑」必须在报告里看得见，否则等于没有闸。
+    const report = gateReportOf(stageId, outputs)
+    if (!report) {
+      notes.push('没有内容闸报告（闸没跑）')
+    } else {
+      const issues = Array.isArray(report.issues) ? report.issues.length : 0
+      score = Math.max(0, 100 - issues * 20)
+      for (const issue of (report.issues || [])) notes.push(issue)
+    }
   } else if (stageId === 'S6') {
     const parts = ['archive', 'score', 'events'].filter((k) => outputs[k]).length
     score = (parts / 3) * 100
@@ -379,7 +414,9 @@ export function nextStage(record, hashes = {}) {
 export function summarizeRun(record, stageIds = STAGE_IDS) {
   const ids = Array.isArray(stageIds) && stageIds.length ? stageIds : STAGE_IDS
   const stages = Array.isArray(record?.stages) ? record.stages : []
-  const passed = stages.filter((s) => s?.status === 'passed')
+  // 只数**本条定义**的段：续跑换一条定义时，旧 record 里残留的别条段的 passed 行
+  // 会把 `passed.length === ids.length` 凑成 done（闸其实一次没跑，界面却写「已完成」）。
+  const passed = stages.filter((s) => ids.includes(s?.id) && s.status === 'passed')
   // OS-297：没有打分的段只算跑过，不进均值。
   const scored = passed.filter((s) => !s?.score || s.score.scored !== false)
   const degraded = passed.filter((s) => s?.score?.degraded)

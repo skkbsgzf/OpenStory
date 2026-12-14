@@ -21,12 +21,15 @@ export const DEFAULT_WORKFLOW = Object.freeze({
   version: 1,
   id: DEFAULT_WORKFLOW_ID,
   name: '创作流水线（默认）',
-  description: '作者只给想法／人物名／梗，十段自产：读者体验 → 一件具体的事 → 研究 → 人物 → 视角与信息差 → 拍表 → 首现校验 → 成稿 → 可读性闸 → 归档。形式死线只计分，两道闸可复跑，都不阻塞。',
+  description: '作者只给想法／人物名／梗，十三段自产：读者体验 → 一件具体的事 → 研究 → 人物 → 视角与信息差 → 拍表 → 首现校验 → 插叙配对 → 成稿 → 计划兑现 → 可读性闸 → 爽点兑现 → 归档。形式死线只计分，五道闸可复跑，都不阻塞。',
   builtin: true,
   onError: 'stop',
   thresholds: Object.freeze({
     wordsMin: 10000,
     wordsMax: 20000,
+    // OS-303：S5 分 18 节连写，小节数上限必须跟上，否则 form 分把满分稿判成 degraded。
+    sectionsMin: 14,
+    sectionsMax: 20,
     maxAttempts: 2,
     maxRounds: 2
   }),
@@ -74,15 +77,26 @@ export const DEFAULT_WORKFLOW = Object.freeze({
         + '{"pov":{"who":"主视角是谁","position":"他/她站在什么位置","blindSpot":"他/她看不见什么"},'
         + '"addressMap":{"姓名":["正文里读者看到的称呼1","称呼2"]},'
         + '"infoGap":[{"beat":1,"who":"谁","what":"这一拍他/她还不知道什么（≥12 字）"}],'
-        + '"tricks":[{"name":"诡计","setupBeat":1,"payBeat":9}]}'
+        + '"tricks":[{"name":"诡计","setupBeat":1,"payBeat":9}],'
+        // OS-303：主角「提前做完的事」必须是表——理智隐忍不是人设，是一堆已经做完的动作。
+        + '"planSteps":[{"when":"什么时候做的（小时候／三年前／上周）","what":"提前做完了哪一件事",'
+        + '"evidence":"能证明这件事的东西（单据／记录／物证）","landedAt":"正文里打算在哪一节摊开"}]}'
     }),
     Object.freeze({
       id: 'S4',
       label: '拍表（12 拍＋代价＋创新）',
       score: 'craft',
-      split: 2,
-      prompt: '排十二拍：每拍必须发生什么、物证、代价。至少一处不可逆代价。再指认创新落点。只输出 JSON：'
-        + '{"beats":[{"i":1,"function":"这一拍必须发生什么","prop":"物证","cost":{"level":0,"event":""}}],"innovation":"本品类少见的一拍是什么"}'
+      // OS-303：每拍多了 flashback／payoff 两组字段，单发输出几乎翻倍——分 2 节时实测撞 provider
+      // 的 120s 短任务上限（`PROVIDER_SHORT_TASK_LIMIT_MS`，aborted）。分 3 节＝每发只排 4 拍。
+      split: 3,
+      prompt: '排十二拍：每拍必须发生什么、物证、代价。至少一处不可逆代价。再指认创新落点。'
+        // OS-303：三条内容口径——旧账要成对、计划要落地、爽点要付账。
+        + '旧账（插叙）要带金额与物证，且每一次旧账在它之后都必须有一次回击；'
+        + '至少三拍写清对手失去了什么、主角怎么全身而退。只输出 JSON：'
+        + '{"beats":[{"i":1,"function":"这一拍必须发生什么","prop":"物证","cost":{"level":0,"event":""},'
+        + '"flashback":{"debt":"旧账是什么","amount":"金额或数量","prop":"能拿出来的物证"},'
+        + '"payoff":{"kind":"回击方式","loss":"对手失去什么","exit":"主角怎么全身而退"}}],'
+        + '"innovation":"本品类少见的一拍是什么"}'
     }),
     Object.freeze({
       id: 'S4.5',
@@ -93,18 +107,33 @@ export const DEFAULT_WORKFLOW = Object.freeze({
       gate: 'firstMention'
     }),
     Object.freeze({
+      id: 'S4.6',
+      label: '插叙配对（闸）',
+      score: 'craft',
+      // 闸段：不问模型。每条旧账都要有金额与物证，且它之后必须有一次回击（v4「铺垫不能白铺垫」）。
+      gate: 'flashbackPaired'
+    }),
+    Object.freeze({
       id: 'S5',
       label: '成稿（分块写）',
       score: 'craft',
-      sections: 10,
+      sections: 18,
       // 第 ② 层：写前取渲染契约（内容锁＋文风限值进提示词），写后跑复核。
       // 这一位是本文件存在的直接理由——旧编排器没有它，S5 的 craft 恒为 0。
       contract: true,
+      // 提示词只给「写什么／多长／结构顺序」，**不给质量判据**（直陈句、比喻密度、段首主语归 S5.5 闸）。
+      // 理由：规则写进创作指令＝让写手边写边自审，交出的是应试作文，不是文学。
       prompt: '按拍表写正文：第一人称，具体物证，克制解释。只输出正文本身（小节标记按分节指令给），不要额外说明。'
-        // S5.5 的规则要写进写的时候就守：读者不是福尔摩斯——关键信息直陈，不靠细节让人悟。
-        + '硬约束：每一节都要有一句把人物+动作+结果直说出来的句子（≥10 字，不用比喻）；'
-        + '每一节都要有一句因果或转折（因为/所以/可是/后来/原来/其实）；'
-        + '每一节都要有人物把情绪说出口的台词；比喻每千字不超过 6 个；段落开头写具体人物，少用"他/她"起段。'
+        + '双线交替：每次插叙不超过 400 字，插完必须立刻回到当下这一拍；旧账的金额与物证要写具体。'
+        + '正文段落要短，一段最多两句；长句拆开。'
+    }),
+    Object.freeze({
+      id: 'S5.4',
+      label: '计划兑现（闸）',
+      score: 'craft',
+      // 闸段：主角提前做完的事必须都在正文露面，至少三件在高潮那节摊开。
+      // 只能排在成稿之后——它读的是正文，不是拍表。
+      gate: 'planLanded'
     }),
     Object.freeze({
       id: 'S5.5',
@@ -112,6 +141,13 @@ export const DEFAULT_WORKFLOW = Object.freeze({
       score: 'craft',
       // 闸段：对 S5 正文跑 v4gates.readabilityCheck 五条规则（直陈／因果／比喻密度／段首主语／人物开口）。
       gate: 'readability'
+    }),
+    Object.freeze({
+      id: 'S5.6',
+      label: '爽点兑现（闸）',
+      score: 'craft',
+      // 闸段：高潮那拍必须写清对手失去什么（loss）与主角怎么全身而退（exit）。
+      gate: 'payoffLanded'
     }),
     Object.freeze({
       id: 'S6',

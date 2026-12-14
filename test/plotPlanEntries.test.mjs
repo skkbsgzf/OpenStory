@@ -6,7 +6,9 @@
  *   ③ plot.function 是枚举（推进|转折|揭示|压制|缓冲|铺垫|人物），非法值回落到「推进」而不是写脏数据；
  *   ④ rhythmSpec.windowChars 严格递增，noveltyTags 非空（校验器 RHYTHM_WINDOW_ORDER／RHYTHM_NOVELTY）；
  *   ⑤ readerCognition 只落布尔；缺省不带这个键；
- *   ⑥ 真 daemon 上 POST /api/fact/plan 全链路（含拍表不成形时的 INVALID_ENTRY）、零写入。
+ *   ⑥ 真 daemon 上 POST /api/fact/plan 全链路（含拍表不成形时的 INVALID_ENTRY）、零写入；
+ *   ⑦ OS-303：flashback／payoff 结构化进条目（缺省不带键，不编假数据），计划表只挂第一拍
+ *      `rhythmSpec.planSteps`、别处不复制（复制就会漂）。
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -71,6 +73,60 @@ test('G7 建造器：拍名唯一（同拍同描述自动补序号，不静默�
   const names = built.entries.map((e) => e.name)
   assert.equal(new Set(names).size, 2, names.join('|'))
   assert.equal(new Set(built.entries.map((e) => e.id)).size, 2, 'id 不能撞')
+})
+
+/** OS-303：旧账／回击是结构，计划表是全篇的清单——三样都得进条目，正文才拿得到核对依据。 */
+const OS303_BEATS = [
+  {
+    i: 1, function: '表弟又上门借钱', functionType: '压制', prop: '茶几上的红壳账本', chars: 700,
+    flashback: { debt: '表弟上学交的择校费', amount: '五万', prop: '学校收据' },
+    payoff: { kind: '当众念账本', loss: '表弟被追问择校费来源', exit: '她提前叫好了车' }
+  },
+  { i: 2, function: '邻居上门说情', functionType: '铺垫', prop: '楼道的蜂窝煤', chars: 650 },
+  {
+    i: 3, function: '饭桌上翻旧账', functionType: '揭示', chars: 600,
+    flashback: { debt: '父亲住院那年的住院费', amount: '三万八', prop: '住院收费单' },
+    payoff: { kind: '把过户回执推过去', loss: '亲戚当众下不来台', exit: '她收拾碗筷先走' }
+  }
+]
+
+const OS303_PLAN_STEPS = [
+  { when: '三年前', what: '把妈的房子过户到自己名下', evidence: '不动产登记回执', landedAt: '第 16 节' },
+  { when: '小时候', what: '把每一笔家用记在硬皮账本上', evidence: '一本硬皮账本', landedAt: '第 18 节' }
+]
+
+test('OS-303 建造器：旧账／回击进条目，且仍逐条过校验', () => {
+  const built = buildPlotPlanEntries({
+    bookId: 'b1', book: '书', beats: OS303_BEATS, planSteps: OS303_PLAN_STEPS, plannedAt: '2026-12-14T00:00:00.000Z'
+  })
+  assert.equal(built.ok, true, JSON.stringify(built.errors))
+  const [first, plain, third] = built.entries
+  assert.deepEqual(first.flashback, { debt: '表弟上学交的择校费', amount: '五万', prop: '学校收据' })
+  assert.deepEqual(first.payoff, { kind: '当众念账本', loss: '表弟被追问择校费来源', exit: '她提前叫好了车' })
+  assert.equal(plain.flashback, undefined, '没写旧账的拍不许编一份')
+  assert.equal(plain.payoff, undefined)
+  assert.deepEqual(third.flashback, { debt: '父亲住院那年的住院费', amount: '三万八', prop: '住院收费单' })
+  // fact 行是给人看的一句话：旧账带金额、回击带代价，检索与对账能一眼看到。
+  assert.match(first.fact, /旧账：表弟上学交的择校费（五万）/u)
+  assert.match(first.fact, /回击：当众念账本，对手失去表弟被追问择校费来源/u)
+  for (const entry of built.entries) {
+    assert.equal(validateFactEntry(entry).ok, true, `${entry.name} 未过校验`)
+  }
+})
+
+test('OS-303 建造器：计划表只挂第一拍 rhythmSpec，别处不复制', () => {
+  const built = buildPlotPlanEntries({
+    bookId: 'b1', book: '书', beats: OS303_BEATS, planSteps: OS303_PLAN_STEPS, plannedAt: '2026-12-14T00:00:00.000Z'
+  })
+  assert.equal(built.planSteps.length, 2)
+  assert.deepEqual(built.entries[0].rhythmSpec.planSteps, OS303_PLAN_STEPS)
+  assert.equal(built.entries[1].rhythmSpec.planSteps, undefined, '复制就会漂：改了一份忘了另一份')
+  assert.equal(built.entries[2].rhythmSpec.planSteps, undefined)
+  assert.ok(Array.isArray(built.entries[0].rhythmSpec.windowChars), '挂计划表不许挤掉原有节奏字段')
+
+  const noPlan = buildPlotPlanEntries({ bookId: 'b1', beats: OS303_BEATS, plannedAt: '2026-12-14T00:00:00.000Z' })
+  assert.equal(noPlan.ok, true)
+  assert.equal(noPlan.entries[0].rhythmSpec.planSteps, undefined, '没给计划表就不带这个键')
 })
 
 test('G7 建造器：缺 bookId／缺拍必须拒，不产出半份', () => {

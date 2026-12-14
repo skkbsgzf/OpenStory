@@ -6,11 +6,11 @@ import { KERNEL_CAPABILITIES } from '../src/protocol/capabilityImplementations.m
 
 const C = craftCapability['craft.workflow']
 
-test('craft：能力已登记进静态入口，阶段表十段（v4 口径含两道闸）', () => {
+test('craft：能力已登记进静态入口，阶段表十三段（v4 十段＋OS-303 三道内容闸）', () => {
   assert.equal(typeof C.scoreStage, 'function')
   assert.equal(KERNEL_CAPABILITIES.craftWorkflow, C)
-  assert.equal(C.stageIds().length, 10)
-  assert.deepEqual([...C.stageIds()], ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6'])
+  assert.equal(C.stageIds().length, 13)
+  assert.deepEqual([...C.stageIds()], ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6'])
   // 能力解析只搬 function 成员：常量必须以取值函数转出，否则运行时静默丢失（2026-12-14 真跑抓到）。
   assert.equal(typeof C.stages, 'function')
   assert.equal(typeof C.defaultThresholds, 'function')

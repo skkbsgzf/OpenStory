@@ -26,6 +26,7 @@ import {
 import { STEP_ADAPTER_NAMES } from '../src/host/workflowSteps.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 import * as v4gates from '../src/modules/craft/v4gates.mjs'
+import * as plotGates from '../src/modules/craft/plotGates.mjs'
 
 const C = craftCapability['craft.workflow']
 
@@ -41,7 +42,14 @@ test('workflowSpec：白名单与适配器逐条同源（登记了没实现＝�
 
 test('workflowSpec：闸白名单与 v4gates 实现逐条同源（闸可复跑，不问模型）', () => {
   // 闸登记了名字却没有确定性实现＝能存不能跑，跟步骤白名单同一个坑。
-  const impls = { firstMention: v4gates.firstMentionReport, readability: v4gates.readabilityCheck }
+  const impls = {
+    firstMention: v4gates.firstMentionReport,
+    readability: v4gates.readabilityCheck,
+    // OS-303：三道内容闸的实现住在 plotGates，白名单与实现同样逐条对表。
+    flashbackPaired: plotGates.flashbackPairs,
+    planLanded: plotGates.planLanding,
+    payoffLanded: plotGates.payoffLanded
+  }
   assert.deepEqual([...GATES].sort(), Object.keys(impls).sort(),
     'GATES 与 craft/v4gates.mjs 的导出必须一一对应，改一边就要改另一边')
   for (const gate of GATES) {
@@ -54,22 +62,27 @@ test('workflowSpec：闸白名单与 v4gates 实现逐条同源（闸可复跑�
   assert.equal(isGateStage({ id: 'X', prompt: 'p' }), false)
 })
 
-test('workflowSpec：内置定义过校验，十段且阶段 id 就是 S0–S6（含 S3.5／S4.5／S5.5）', () => {
+test('workflowSpec：内置定义过校验，十三段且五道闸都是闸段', () => {
   const raw = C.defaultWorkflow()
   const checked = validateWorkflowDefinition(raw)
   assert.equal(checked.ok, true, checked.errors.join('；'))
   assert.equal(checked.definition.spec, WORKFLOW_DEF_SPEC)
   assert.equal(checked.definition.id, C.defaultWorkflowId())
-  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6'])
+  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6'])
   // S5 必须挂渲染契约：不挂＝第 ② 层被绕过，craft 恒 0（OS-290 的教训）
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.equal(s5.contract, true, 'S5 必须 contract:true，否则它不读 prose.render')
-  assert.equal(s5.sections, 10)
+  assert.equal(s5.sections, 18, 'OS-303：双线交替要更多小节，18 节')
   const s4 = checked.definition.stages.find((stage) => stage.id === 'S4')
-  assert.equal(s4.split, 2)
+  // OS-303：每拍多了 flashback／payoff，分 2 节时真跑撞 provider 120s 上限 → 分 3 节（每发 4 拍）
+  assert.equal(s4.split, 3)
   // 两道闸必须是闸段，不能退化成提示词段（让模型自查＝没有闸）
   assert.equal(checked.definition.stages.find((stage) => stage.id === 'S4.5').gate, 'firstMention')
   assert.equal(checked.definition.stages.find((stage) => stage.id === 'S5.5').gate, 'readability')
+  // OS-303 三道内容闸：同样必须是闸段，不许退化成「让模型自评情节兑现了没有」
+  assert.equal(checked.definition.stages.find((stage) => stage.id === 'S4.6').gate, 'flashbackPaired')
+  assert.equal(checked.definition.stages.find((stage) => stage.id === 'S5.4').gate, 'planLanded')
+  assert.equal(checked.definition.stages.find((stage) => stage.id === 'S5.6').gate, 'payoffLanded')
 })
 
 test('workflowSpec：定义 id 与落点环境变量口径固定', () => {

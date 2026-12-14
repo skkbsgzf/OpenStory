@@ -14,7 +14,8 @@ const BUILTIN = Object.freeze({
   name: '创作流水线（默认）',
   builtin: true,
   source: 'builtin',
-  stageIds: ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6']
+  // OS-303：v4 十段＋三道内容闸（S4.6 插叙配对／S5.4 计划兑现／S5.6 爽点兑现）。
+  stageIds: ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6']
 })
 
 const CUSTOM = Object.freeze({
@@ -25,9 +26,11 @@ const CUSTOM = Object.freeze({
   stageIds: ['P1', 'P2']
 })
 
-test('workflowViews：没有定义可读时退回内置十段（v4 口径），仍能起跑', () => {
+const ALL_IDS = ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6']
+
+test('workflowViews：没有定义可读时退回内置十三段（v4＋三道内容闸），仍能起跑', () => {
   const html = workflowHtml({ root: '/lib/a', definitions: [], record: null })
-  for (const id of ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6']) assert.ok(html.includes('>' + id + '<'), id + ' 段没画出来')
+  for (const id of ALL_IDS) assert.ok(html.includes('>' + id + '<'), id + ' 段没画出来')
   assert.ok(html.includes('读不到定义'), '定义为空要说清楚，不许假装有')
   assert.ok(html.includes('data-wf="start"'))
 })
@@ -91,4 +94,25 @@ test('workflowViews：编辑器在，内置定义要先「拷一份」才不会�
 test('workflowViews：选中库内定义时不提示「内置只读」（提示要跟着当前定义走）', () => {
   const html = workflowHtml({ root: '/lib/a', definitions: [BUILTIN, CUSTOM], record: { definitionId: 'combo-1', stages: [] } })
   assert.equal(html.includes('请先拷一份'), false)
+})
+
+// ── OS-303：闸段的读数不是 form/craft，而是「通过没有、抓到几条」────────────────
+
+test('workflowViews：闸段显示「闸：通过／未通过 · N 条问题」，不显示 form/craft', () => {
+  const html = workflowHtml({
+    root: '/lib/a',
+    definitions: [BUILTIN],
+    record: {
+      definitionId: 'craft-default',
+      status: 'done',
+      stages: [
+        { id: 'S4.6', score: { form: 100, craft: 60, degraded: false }, gate: { id: 'flashbackPaired', ok: false, issues: 2 }, notes: ['第 2 拍的插叙没写金额或数量（flashback.amount）'] },
+        { id: 'S5.6', score: { form: 100, craft: 100, degraded: false }, gate: { id: 'payoffLanded', ok: true, issues: 0 }, notes: [] }
+      ]
+    }
+  })
+  assert.ok(html.includes('闸：未通过 · 2 条问题'), '未通过的闸要把问题条数说清')
+  assert.ok(html.includes('闸：通过 · 0 条问题'), '通过的闸也要有读数')
+  assert.ok(html.includes('第 2 拍的插叙没写金额'), '摘要要带一句原因，不能只给数字')
+  assert.equal(html.includes('form 100 · craft 60'), false, '闸不是靠打磨分数过关的，别混成 form/craft')
 })

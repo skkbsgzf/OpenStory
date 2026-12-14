@@ -12,8 +12,24 @@ function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 }
 
-const STAGE_LABEL = { S0: '读者体验', S1: '一件具体的事', S2: '研究', S3: '人物', 'S3.5': '视角与信息差', S4: '拍表', 'S4.5': '首现校验（闸）', S5: '成稿', 'S5.5': '可读性闸', S6: '归档' }
-const FALLBACK_STAGE_IDS = ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6']
+// OS-303：十三段（v4 十段＋三道内容闸）。这里只是没有定义可读时的兜底与标签，
+// 真源仍是工作流定义；写死段表的唯一理由是「定义读不到时面板也不能空着」。
+const STAGE_LABEL = {
+  S0: '读者体验',
+  S1: '一件具体的事',
+  S2: '研究',
+  S3: '人物',
+  'S3.5': '视角与信息差',
+  S4: '拍表',
+  'S4.5': '首现校验（闸）',
+  'S4.6': '插叙配对（闸）',
+  S5: '成稿',
+  'S5.4': '计划兑现（闸）',
+  'S5.5': '可读性闸',
+  'S5.6': '爽点兑现（闸）',
+  S6: '归档'
+}
+const FALLBACK_STAGE_IDS = ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6']
 
 /** 编辑器展开状态：重渲染（每次轮询）不许把作者正在改的 JSON 面板关掉。 */
 let editorOpen = false
@@ -34,9 +50,14 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     const stage = stages.find((s) => s.id === id)
     const score = stage && stage.score ? stage.score : null
     const cls = !stage ? 'wf-stage' : (score && score.degraded ? 'wf-stage wf-degraded' : 'wf-stage wf-passed')
+    // 闸段的读数不是「写得多好」而是「通过没有、抓到几条」：显示成 form/craft 会让作者以为
+    // 闸也能靠打磨分数过关，而它只有通过与不通过。
+    const gate = stage && stage.gate ? stage.gate : null
+    const note = stage && Array.isArray(stage.notes) && stage.notes.length ? String(stage.notes[0]).slice(0, 40) : ''
     const detail = !score ? '未跑'
       : (score.scored === false ? '已跑（此段无打分口径）'
-        : 'form ' + score.form + ' · craft ' + score.craft + (score.degraded ? ' · 死线未达标（不阻塞）' : ''))
+        : gate ? '闸：' + (gate.ok ? '通过' : '未通过') + ' · ' + gate.issues + ' 条问题' + (note ? ' · ' + note : '')
+          : 'form ' + score.form + ' · craft ' + score.craft + (score.degraded ? ' · 死线未达标（不阻塞）' : ''))
     return '<li class="' + cls + '"><span class="wf-id">' + esc(id) + '</span><span class="wf-label">' + esc((stage && stage.label) || STAGE_LABEL[id] || id) + '</span><span class="wf-score">' + esc(detail) + '</span></li>'
   }
   const status = record ? record.status : 'idle'

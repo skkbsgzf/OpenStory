@@ -42,7 +42,9 @@ function uniqueName(base, index, seen) {
  * @param {string} [input.book]     书名（写进 provenance.book）
  * @param {string} [input.domain]   领域名（缺省同 book）
  * @param {number} [input.chapter]  章号（缺省 1）
- * @param {Array}  input.beats      拍表：[{ i?, function, prop?, who?, cost?, chars?, noveltyTags?, firstMention?, supplementNeeded? }]
+ * @param {Array}  input.beats      拍表：[{ i?, function, prop?, who?, cost?, chars?, noveltyTags?, firstMention?, supplementNeeded?,
+ *                                  flashback?:{debt,amount,prop}, payoff?:{kind,loss,exit} }]
+ * @param {Array}  [input.planSteps] 主角提前做完的事（OS-303）：[{when,what,evidence,landedAt}]
  * @param {string} [input.plannedAt] 生成时间（缺省 new Date().toISOString()，便于测试固定）
  * @returns {{ ok:boolean, builder:string, entries:Array, validation:Array, errors:Array }}
  */
@@ -52,6 +54,7 @@ export function buildPlotPlanEntries({
   domain = '',
   chapter = 1,
   beats = [],
+  planSteps = [],
   plannedAt = new Date().toISOString()
 } = {}) {
   const id = text(bookId)
@@ -84,6 +87,22 @@ export function buildPlotPlanEntries({
     if (beat?.firstMention !== undefined) cognition.firstMention = beat.firstMention === true
     if (beat?.supplementNeeded !== undefined) cognition.supplementNeeded = beat.supplementNeeded === true
 
+    // OS-303：旧账与回击是**结构**，不是文案——进条目，正文才能拿它当核对清单。
+    const flash = beat?.flashback && typeof beat.flashback === 'object' && !Array.isArray(beat.flashback)
+      ? {
+        debt: text(beat.flashback.debt),
+        amount: text(beat.flashback.amount),
+        prop: text(beat.flashback.prop)
+      }
+      : null
+    const pay = beat?.payoff && typeof beat.payoff === 'object' && !Array.isArray(beat.payoff)
+      ? {
+        kind: text(beat.payoff.kind),
+        loss: text(beat.payoff.loss),
+        exit: text(beat.payoff.exit)
+      }
+      : null
+
     const entry = {
       schema: 'fact.data/v3',
       id: sha1Hex(['plot', domainName, '', name].join('|')).slice(0, 12),
@@ -104,7 +123,15 @@ export function buildPlotPlanEntries({
       index,
       chapter: chapterNo,
       ...(text(beat?.who) ? { who: text(beat.who) } : {}),
-      fact: [fn, text(beat?.prop) ? `物证：${text(beat.prop)}` : ''].filter(Boolean).join('；'),
+      // fact 行是给人看的一句话：物证、旧账、回击都摊在同一行，检索与对账都能一眼看到。
+      fact: [
+        fn,
+        text(beat?.prop) ? `物证：${text(beat.prop)}` : '',
+        flash && flash.debt ? `旧账：${flash.debt}${flash.amount ? `（${flash.amount}）` : ''}` : '',
+        pay && pay.kind ? `回击：${pay.kind}${pay.loss ? `，对手失去${pay.loss}` : ''}` : ''
+      ].filter(Boolean).join('；'),
+      ...(flash ? { flashback: flash } : {}),
+      ...(pay ? { payoff: pay } : {}),
       rhythmSpec: { windowChars: [window], noveltyTags: tags.length ? tags : [fnType] },
       ...(Object.keys(cognition).length ? { readerCognition: cognition } : {}),
       planned: true,
@@ -118,10 +145,24 @@ export function buildPlotPlanEntries({
     entries.push(entry)
   })
 
+  // 计划表是全篇的东西，不属于某一拍：挂在**第一拍**的 rhythmSpec 上，别处不复制
+  //（复制就会漂：改了 A 忘了 B，闸读到哪份全看运气）。
+  const steps = (Array.isArray(planSteps) ? planSteps : [])
+    .filter((step) => step && typeof step === 'object')
+    .map((step) => ({
+      when: text(step.when),
+      what: text(step.what),
+      evidence: text(step.evidence),
+      landedAt: text(step.landedAt)
+    }))
+  if (entries.length && steps.length) {
+    entries[0].rhythmSpec = { ...entries[0].rhythmSpec, planSteps: steps }
+  }
+
   const validation = entries.map((entry) => {
     const check = validateFactEntry(entry)
     return { name: entry.name, ok: check?.ok === true, errors: check?.errors ?? [], warnings: check?.warnings ?? [] }
   })
 
-  return { ok: errors.length === 0 && entries.length === list.length, builder: PLOT_PLAN_BUILDER, entries, validation, errors }
+  return { ok: errors.length === 0 && entries.length === list.length, builder: PLOT_PLAN_BUILDER, entries, validation, errors, planSteps: steps }
 }

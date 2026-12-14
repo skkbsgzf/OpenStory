@@ -9,21 +9,92 @@ import { craftCapability } from '../src/modules/craft/index.mjs'
 
 const craft = craftCapability['craft.workflow']
 
+/** 主角「提前做完的事」：OS-303 的口径是表，不是人设形容词。 */
+const PLAN_STEPS = [
+  { when: '三年前', what: '把妈的房子过户到自己名下', evidence: '不动产登记回执', landedAt: '第 18 节' },
+  { when: '小时候', what: '把每一笔家用记在账本上', evidence: '一本硬皮账本', landedAt: '第 18 节' },
+  { when: '上周', what: '把妈的病历复印了三份', evidence: '三份病历复印件', landedAt: '第 18 节' },
+  { when: '去年', what: '把家族群里的语音全部存档', evidence: '存了二百多条语音的文件夹', landedAt: '第 18 节' },
+  { when: '半年前', what: '请律师写了一份说明', evidence: '律师函草稿', landedAt: '第 18 节' }
+]
+
+const FLASHBACKS = {
+  2: { debt: '三舅借走的装修款', amount: '八万六', prop: '一张手写借条' },
+  5: { debt: '妈住院时垫的押金', amount: '两万', prop: '住院押金单' },
+  8: { debt: '表弟上学交的择校费', amount: '五万', prop: '学校收据' }
+}
+
+const PAYOFFS = {
+  4: { kind: '在群里贴借条', loss: '三舅在亲戚面前失了面子', exit: '她一句不解释就退了群' },
+  9: { kind: '把押金单拍在桌上', loss: '二姨再也不敢提「你不管妈」', exit: '她端着茶坐在门口' },
+  11: { kind: '当众念账本', loss: '表弟的择校费被亲戚追问来源', exit: '她提前叫好了车' },
+  12: { kind: '把律师函发进群里', loss: '三舅的房子被冻结过户', exit: '她当天搬去了另一个城市' }
+}
+
+function beatsOf({ flashes = FLASHBACKS, payoffMap = PAYOFFS } = {}) {
+  return Array.from({ length: 12 }, (_, k) => {
+    const i = k + 1
+    const beat = {
+      i,
+      function: i === 1 ? '沈青桐把钥匙放在桌上，退租手续办完' : '第' + i + '拍',
+      prop: '物证' + i,
+      cost: i === 1 ? { level: 2, event: '退租' } : null
+    }
+    if (flashes[i]) beat.flashback = flashes[i]
+    if (payoffMap[i]) beat.payoff = payoffMap[i]
+    return beat
+  })
+}
+
+/**
+ * 正文桩：小节号由编排器自己贴（S5 分 18 节连写），所以桩只看「这是第几节」。
+ *
+ * 五件计划的物证**只放进第 18 节**：S5.4 的判据本来就是「准备工作压到高潮那节一起甩出来」，
+ * 散在每一节里等于没有高潮——桩要是每节都写，闸就永远看不出这件事。
+ */
+const S5_BASE = ['“你拿着。”他说。', '她把钥匙放在桌上，桌面留着四个杯印。', '天亮了。']
+const S5_CLIMAX = [
+  '那本硬皮账本她一直收在柜子最下面。',
+  '不动产登记回执夹在账本最后一页。',
+  '搬走那天她把三份病历复印件放进包里。',
+  '手机里那个存了二百多条语音的文件夹，她没删。',
+  '律师函草稿还在邮箱里，日期是半年前。'
+]
+
+function s5Body(prompt = '') {
+  return (/18\/18/u.test(String(prompt)) ? S5_CLIMAX : S5_BASE).join('\n\n')
+}
+
+/** 三节正文：最后一节把五件准备工作一起摊开（S5.4 正例的最小样本）。 */
+const BODY_WITH_PLAN = ['1、', '“你拿着。”他说。', '2、', '她把钥匙放在桌上。', '3、', ...S5_CLIMAX].join('\n\n')
+
 const STAGE_JSON = {
   S0: { reader: '三十岁上下的女性读者', situation: '刚搬出共同租的房子', wantsToSee: '想看她怎么把账算清', pov: '我', readerPosition: '当事人', cost: '体面', resonance: ['搬家'], thrill: ['对账'], tears: ['照片'], laugh: [], thrillScore: 2, viable: '成立', diagnosis: '撤离式清算' },
   S1: { why: '我一直在想退租那天，租客把屋子擦得比住进来还干净，地脚线、门后胶印、灶台油泥，三处别人不会看的地方她都擦了。', confusion: '为什么一个人要走，反而更怕被说一句你走得多难看？', wantsToUnderstand: ['通知几天'], provenance: 'user-input' },
   S2: { lifeDetails: Array.from({ length: 8 }, (_, i) => ({ detail: '第' + (i + 1) + '条具体生活细节，够长够具体', where: '出处' + i, kind: i % 2 ? 'process' : 'life' })), works: [{ title: 'A', good: '好', bad: '缺' }, { title: 'B', good: '好', bad: '缺' }, { title: 'C', good: '好', bad: '缺' }] },
   S3: { cast: [{ name: '沈青桐', selfLie: '只要账算清这五年就不算白过' }], antagonist: { name: '周砚', hisLogic: '他认定把话咽下去才不伤人，做了就不必说' }, relations: [{ from: '沈青桐', to: '周砚', type: '前伴侣' }] },
-  'S3.5': { pov: { who: '沈青桐', position: '站在退租后的空屋里', blindSpot: '看不见周砚为什么把话咽下去' }, addressMap: { 沈青桐: ['沈青桐', '她'], 周砚: ['周砚', '他'] }, infoGap: [{ beat: 1, who: '沈青桐', what: '她还不知道那笔押金早被抵掉了' }, { beat: 4, who: '周砚', what: '他不知道她已经把照片收起来了' }], tricks: [{ name: '旧照片', setupBeat: 2, payBeat: 9 }] },
-  S4: { beats: Array.from({ length: 12 }, (_, i) => ({ i: i + 1, function: i === 0 ? '沈青桐把钥匙放在桌上，退租手续办完' : '第' + (i + 1) + '拍', prop: '物证' + (i + 1), cost: i === 0 ? { level: 2, event: '退租' } : null })), innovation: '把白月光改成她自己的旧照片，撤离写成要注销的手续' },
+  'S3.5': { pov: { who: '沈青桐', position: '站在退租后的空屋里', blindSpot: '看不见周砚为什么把话咽下去' }, addressMap: { 沈青桐: ['沈青桐', '她'], 周砚: ['周砚', '他'] }, infoGap: [{ beat: 1, who: '沈青桐', what: '她还不知道那笔押金早被抵掉了' }, { beat: 4, who: '周砚', what: '他不知道她已经把照片收起来了' }], tricks: [{ name: '旧照片', setupBeat: 2, payBeat: 9 }], planSteps: PLAN_STEPS },
+  S4: { beats: beatsOf(), innovation: '把白月光改成她自己的旧照片，撤离写成要注销的手续' },
   S6: { archive: '归档：第一章', craft: ['品类'], design: ['设计'], novelty: ['新意'] }
 }
 
-function stubLlm({ s5 = '一、\n\n“你拿着。”他说。\n\n她走了……\n\n二、\n\n天亮了。', throwAt = '' } = {}) {
+function stubLlm({ s5 = s5Body, throwAt = '', patch = {} } = {}) {
+  const data = { ...STAGE_JSON, ...patch }
   return async (prompt, stageId) => {
     if (throwAt && stageId === throwAt) throw new Error('AGENT_NOT_CONFIGURED')
-    if (stageId === 'S5') return s5
-    return JSON.stringify(STAGE_JSON[stageId])
+    if (stageId === 'S5') return typeof s5 === 'function' ? s5(prompt) : s5
+    const row = data[stageId]
+    // S4 分两节排拍：桩要像真模型那样只交自己那一段的拍，否则合并后拍号会重复
+    //（闸按拍号配「旧账→回击」，重复拍号会让同一件事被数两遍）。
+    if (stageId === 'S4' && row && Array.isArray(row.beats)) {
+      const range = /只给第 (\d+)–(\d+) 拍/u.exec(String(prompt))
+      if (range) {
+        const from = Number(range[1])
+        const to = Number(range[2])
+        return JSON.stringify({ ...row, beats: row.beats.filter((beat) => beat.i >= from && beat.i <= to) })
+      }
+    }
+    return JSON.stringify(row)
   }
 }
 
@@ -32,13 +103,13 @@ async function withRoot(run) {
   try { return await run(root) } finally { await rm(root, { recursive: true, force: true }) }
 }
 
-test('workflow：十段全过（含两道闸），产物写进 record，status=done', async () => {
+test('workflow：十三段全过（含五道闸），产物写进 record，status=done', async () => {
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 'b1', input: { idea: '撤离', characters: ['沈青桐'], tropes: ['白月光'] }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     assert.equal(out.ok, true)
     assert.equal(out.record.status, 'done', JSON.stringify(out.record.events.slice(-3)))
-    assert.equal(out.record.stages.length, 10)
-    assert.equal(out.record.summary.passed, 10)
+    assert.equal(out.record.stages.length, 13)
+    assert.equal(out.record.summary.passed, 13)
     const disk = JSON.parse(await readFile(recordPath(root, 'b1'), 'utf-8'))
     assert.equal(disk.spec, 'openstory.craft-workflow@1')
     assert.equal(disk.status, 'done')
@@ -150,6 +221,133 @@ test('OS-300 S6：归档交代了就计满形式分，不再恒 degraded', async
     assert.equal(s6.score.form, 100)
     assert.equal(s6.score.degraded, false)
     assert.ok(!out.record.summary.degradedStages.includes('S6'))
+  })
+})
+
+// ── OS-303：三道内容闸（插叙配对／计划兑现／爽点兑现）真跑 ─────────────────────
+
+test('OS-303 三闸：都带回报告且判「通过」，报告带 judgment 与 note（不冒充精确判定）', async () => {
+  await withRoot(async (root) => {
+    const out = await runWorkflow({ root, bookId: 'gates-ok', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
+    const row = (id) => out.record.stages.find((s) => s.id === id)
+    const flash = row('S4.6')
+    const plan = row('S5.4')
+    const pay = row('S5.6')
+    for (const [id, stage] of [['S4.6', flash], ['S5.4', plan], ['S5.6', pay]]) {
+      assert.ok(stage, id + ' 没跑：闸段被跳过了')
+      assert.equal(stage.status, 'passed', id + ' 应当照跑（闸不阻塞流程）')
+      const report = Object.values(stage.output || {})[0]
+      assert.equal(report.judgment, 'heuristic', id + ' 报告必须自报判定性质')
+      assert.ok(report.note, id + ' 报告要带一句「抓到什么、抓不到什么」')
+      assert.equal(report.ok, true, id + ' 正例应当通过：' + JSON.stringify(report.issues))
+      assert.equal(stage.gate.ok, true, id + ' 面板读数也要是「通过」')
+      assert.equal(stage.gate.issues, 0)
+      assert.equal(stage.score.craft, 100, id + ' 通过就是 100，别在闸上「打折」')
+    }
+    assert.equal(flash.gate.id, 'flashbackPaired')
+    assert.equal(plan.gate.id, 'planLanded')
+    assert.equal(pay.gate.id, 'payoffLanded')
+  })
+})
+
+test('OS-303 S4.6：旧账没金额／没回击 → 记问题但照跑，同一句话只出现一次', async () => {
+  const flashes = {
+    2: { debt: '三舅借走的装修款', amount: '八万六', prop: '一张手写借条' },
+    // 第 7 拍：没金额、没物证，且它之后没有任何回击拍 → 三条问题
+    7: { debt: '妈住院的陪护费' }
+  }
+  const patch = { S4: { ...STAGE_JSON.S4, beats: beatsOf({ flashes, payoffMap: { 4: PAYOFFS[4] } }) } }
+  await withRoot(async (root) => {
+    const out = await runWorkflow({ root, bookId: 'gates-flash', input: { idea: '撤离' }, llm: stubLlm({ patch }), craft, thresholds: { maxRounds: 1 } })
+    const stage = out.record.stages.find((s) => s.id === 'S4.6')
+    const report = stage.output.flashback
+    assert.equal(report.ok, false)
+    assert.ok(report.issues.some((line) => line.includes('第 7 拍') && line.includes('金额')))
+    assert.ok(report.issues.some((line) => line.includes('第 7 拍') && line.includes('回击')), '旧账之后没有回击必须点名')
+    assert.deepEqual(report.measured.unpaired, [7])
+    // 红着继续跑：段还是 passed，流程没被闸卡住（ADR 0004 不阻塞）
+    assert.equal(stage.status, 'passed')
+    assert.equal(out.record.status, 'done', '闸红了不许把整条流水线判失败')
+    // 同一句问题在 notes 里出现两次＝form 与 craft 各 push 了一遍（报告自相矛盾的老毛病）
+    assert.equal(stage.score.notes.filter((line) => line.includes('第 7 拍')).length, new Set(report.issues.filter((line) => line.includes('第 7 拍'))).size)
+  })
+})
+
+test('OS-303 S5.4：计划表里的事正文一次没提 → 点名缺哪件（不是「闸没跑」）', async () => {
+  await withRoot(async (root) => {
+    // 正文里一个物证都不给：五件计划全部落不了地
+    const out = await runWorkflow({ root, bookId: 'gates-plan', input: { idea: '撤离' }, llm: stubLlm({ s5: '一、\n\n天亮了。' }), craft, thresholds: { maxRounds: 1 } })
+    const stage = out.record.stages.find((s) => s.id === 'S5.4')
+    assert.ok(stage, 'S5.4 被跳过＝正文没喂进闸')
+    const report = stage.output.plan
+    assert.equal(report.ok, false)
+    assert.equal(report.measured.steps, PLAN_STEPS.length)
+    assert.equal(report.measured.landed, 0)
+    assert.ok(report.issues.some((line) => line.includes('正文里一次没露面')))
+    assert.equal(stage.status, 'passed', '闸报红不等于段失败')
+  })
+})
+
+test('OS-303 S5.4：没有计划表也报红（编剧没交代主角在筹划，不是「闸未跑」）', async () => {
+  const patch = { 'S3.5': { ...STAGE_JSON['S3.5'], planSteps: [] } }
+  await withRoot(async (root) => {
+    const out = await runWorkflow({ root, bookId: 'gates-noplan', input: { idea: '撤离' }, llm: stubLlm({ patch }), craft, thresholds: { maxRounds: 1 } })
+    const stage = out.record.stages.find((s) => s.id === 'S5.4')
+    assert.ok(stage, '没计划表时闸也要跑，不许静默跳过')
+    assert.equal(stage.output.plan.ok, false)
+    assert.ok(stage.output.plan.issues.some((line) => line.includes('没有计划表')))
+  })
+})
+
+test('OS-303 闸不进自修重试：纯函数重跑读数一样，只跑一次', async () => {
+  await withRoot(async (root) => {
+    const out = await runWorkflow({ root, bookId: 'gates-attempts', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
+    for (const id of ['S4.6', 'S5.4', 'S5.6']) {
+      const stage = out.record.stages.find((s) => s.id === id)
+      assert.equal(stage.attempts, 1, id + ' 重试只会白耗一轮预算')
+    }
+  })
+})
+
+// ── OS-303 续跑：闸要的是正文全文，编排态只留 200 字预览（ADR ⑤）──────────────
+
+const GATE_ONLY = Object.freeze({
+  spec: 'openstory.workflow-def@1',
+  id: 'gate-only',
+  name: '只跑一道闸',
+  onError: 'stop',
+  stages: [{ id: 'G1', label: '计划兑现', score: 'craft', gate: 'planLanded' }]
+})
+
+/** 续跑态：没有本次运行的 rawOutputs，只有盘上已有的前序产物。 */
+function seededRecord() {
+  return {
+    spec: 'openstory.craft-workflow@1',
+    bookId: 'seed',
+    runId: 'run-seed',
+    input: { idea: '撤离' },
+    stages: [{ id: 'S3.5', status: 'passed', attempt: 1, attempts: 1, score: { form: 100, craft: 100, total: 100, degraded: false, notes: [] }, artifacts: [], output: { planSteps: PLAN_STEPS }, notes: [] }],
+    events: []
+  }
+}
+
+test('OS-303 续跑：没有正文读通道就不假装跑过（记 warn，不落 passed 读数）', async () => {
+  await withRoot(async (root) => {
+    const out = await runWorkflow({ root, bookId: 'gate-resume-a', input: { idea: '撤离' }, llm: stubLlm(), craft, definition: GATE_ONLY, record: seededRecord(), thresholds: { maxRounds: 1 } })
+    assert.equal(out.record.stages.find((s) => s.id === 'G1'), undefined, '读不到正文时不许写一行「通过」')
+    assert.ok(out.record.events.some((e) => e.kind === 'warn' && e.detail.includes('正文不在本次运行里')), JSON.stringify(out.record.events))
+    assert.equal(out.record.status, 'partial', '闸未跑≠通过，run 不许记成 done')
+  })
+})
+
+test('OS-303 续跑：给了 readChapter 就从盘上读回正文照跑（「可复跑」是闸的立身之本）', async () => {
+  await withRoot(async (root) => {
+    const writers = { readChapter: async () => BODY_WITH_PLAN }
+    const out = await runWorkflow({ root, bookId: 'gate-resume-b', input: { idea: '撤离' }, llm: stubLlm(), craft, definition: GATE_ONLY, record: seededRecord(), writers, thresholds: { maxRounds: 1 } })
+    const stage = out.record.stages.find((s) => s.id === 'G1')
+    assert.ok(stage, '给了正文还不跑＝续跑等于白判')
+    assert.equal(stage.output.plan.ok, true, JSON.stringify(stage.output.plan.issues))
+    assert.equal(stage.output.plan.measured.landed, PLAN_STEPS.length)
   })
 })
 

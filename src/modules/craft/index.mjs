@@ -1,6 +1,7 @@
 import * as workflow from './workflow.mjs'
 import * as defaults from './defaultWorkflow.mjs'
 import * as v4gates from './v4gates.mjs'
+import * as plotGates from './plotGates.mjs'
 
 /** craft.workflow@1：纯函数能力面（阶段/打分/自修判据/stale）。零 I/O、零模块依赖。 */
 export const craftCapability = Object.freeze({
@@ -27,6 +28,10 @@ export const craftCapability = Object.freeze({
     // v4 的两道确定性闸（OS-300）：不交给模型自检，规则可复跑。
     readabilityCheck: v4gates.readabilityCheck,
     firstMentionReport: v4gates.firstMentionReport,
+    // OS-303：三道内容闸（插叙配对／计划兑现／爽点兑现）。同样取函数值——裸常量会被解析层丢掉。
+    flashbackPairs: plotGates.flashbackPairs,
+    planLanding: plotGates.planLanding,
+    payoffLanded: plotGates.payoffLanded,
     v4Judgment: () => v4gates.V4_JUDGMENT
   })
 })
