@@ -14,7 +14,7 @@ const BUILTIN = Object.freeze({
   name: '创作流水线（默认）',
   builtin: true,
   source: 'builtin',
-  stageIds: ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6']
+  stageIds: ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6']
 })
 
 const CUSTOM = Object.freeze({
@@ -25,9 +25,9 @@ const CUSTOM = Object.freeze({
   stageIds: ['P1', 'P2']
 })
 
-test('workflowViews：没有定义可读时退回内置七段，仍能起跑', () => {
+test('workflowViews：没有定义可读时退回内置十段（v4 口径），仍能起跑', () => {
   const html = workflowHtml({ root: '/lib/a', definitions: [], record: null })
-  for (const id of ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6']) assert.ok(html.includes('>' + id + '<'), id + ' 段没画出来')
+  for (const id of ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6']) assert.ok(html.includes('>' + id + '<'), id + ' 段没画出来')
   assert.ok(html.includes('读不到定义'), '定义为空要说清楚，不许假装有')
   assert.ok(html.includes('data-wf="start"'))
 })
@@ -73,4 +73,22 @@ test('workflowViews：跑动中禁用起跑按钮，degraded 照实说但不拦�
   assert.ok(html.includes('data-wf="start" disabled'))
   assert.ok(html.includes('wf-degraded'))
   assert.ok(html.includes('死线未达标（不阻塞）'))
+})
+
+// ── OS-301：定义编辑器（界面上改 JSON，不再只能手放文件）──────────────────────
+
+test('workflowViews：编辑器在，内置定义要先「拷一份」才不会白改', () => {
+  const html = workflowHtml({ root: '/lib/a', definitions: [BUILTIN, CUSTOM], record: { definitionId: 'craft-default', stages: [] } })
+  assert.ok(html.includes('data-wf-editor'), '编辑器块要在')
+  assert.ok(html.includes('id="wf-json"'), 'JSON 文本框要在')
+  assert.ok(html.includes('data-wf="load"') && html.includes('data-wf="save"') && html.includes('data-wf="template"'))
+  assert.ok(html.includes('当前是内置定义：保存会失败，请先拷一份'), '内置只读必须提前说，不许等保存失败才说')
+  assert.ok(html.includes('id="wf-json-error"'), '错误回显位置要留好')
+  // 编辑器自己也有一个来源下拉，不能和「跑哪条」那个混成一个
+  assert.ok(html.includes('id="wf-edit-source"') && html.includes('id="wf-definition"'))
+})
+
+test('workflowViews：选中库内定义时不提示「内置只读」（提示要跟着当前定义走）', () => {
+  const html = workflowHtml({ root: '/lib/a', definitions: [BUILTIN, CUSTOM], record: { definitionId: 'combo-1', stages: [] } })
+  assert.equal(html.includes('请先拷一份'), false)
 })

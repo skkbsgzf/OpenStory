@@ -11,14 +11,25 @@
 
 export const WORKFLOW_VERSION = 1
 
-/** 阶段顺序（S6 是归档记分，不是写作段）。 */
+/**
+ * 阶段顺序（S6 是归档记分，不是写作段）。
+ *
+ * v4（OS-300，2026-12-14）补进三段——出处 `tmp/nvpin/创作流程v4-选题体验与可读性.md`：
+ *   · S3.5 视角与信息差：主视角设定＋称呼映射表＋信息差账本（上帝知道≠读者知道）；
+ *   · S4.5 首现校验：读者第一次遇到每个实体能否认出（确定性闸，`v4gates.firstMentionReport`）；
+ *   · S5.5 可读性闸：直陈／因果／比喻密度／段首主语／人物开口（`v4gates.readabilityCheck`）。
+ * 后两段是**闸不是写作**：它们不问模型，只跑规则，所以「可复跑」。
+ */
 export const STAGES = Object.freeze([
   Object.freeze({ id: 'S0', label: '读者体验', produces: 'brief' }),
   Object.freeze({ id: 'S1', label: '一件具体的事', produces: 'brief' }),
   Object.freeze({ id: 'S2', label: '研究（细节＋同类）', produces: 'brief' }),
   Object.freeze({ id: 'S3', label: '人物（selfLie／hisLogic）', produces: 'fact' }),
+  Object.freeze({ id: 'S3.5', label: '视角与信息差（称呼映射＋账本）', produces: 'fact' }),
   Object.freeze({ id: 'S4', label: '拍表（12 拍＋代价＋创新）', produces: 'fact' }),
+  Object.freeze({ id: 'S4.5', label: '首现校验（闸）', produces: 'check' }),
   Object.freeze({ id: 'S5', label: '成稿（分块写）', produces: 'prose' }),
+  Object.freeze({ id: 'S5.5', label: '可读性闸（五条）', produces: 'check' }),
   Object.freeze({ id: 'S6', label: '归档记分', produces: 'record' })
 ])
 
@@ -149,6 +160,21 @@ export function formScore(stageId, outputs = {}, thresholds = DEFAULT_THRESHOLDS
     ratio = (hasLie ? 0.5 : 0) + (hasLogic ? 0.5 : 0)
     if (!hasLie) notes.push('主角没有 selfLie')
     if (!hasLogic) notes.push('对手没有站得住的逻辑')
+  } else if (stageId === 'S3.5') {
+    // 视角与信息差：判「有没有把上帝知道的东西翻译成读者能知道的」。
+    // 上帝知道≠读者知道，所以称呼映射表与信息差账本都要有；缺一样就点名缺哪样。
+    const pov = outputs.pov ?? {}
+    const map = outputs.addressMap && typeof outputs.addressMap === 'object' ? outputs.addressMap : {}
+    const gap = Array.isArray(outputs.infoGap) ? outputs.infoGap : []
+    const tricks = Array.isArray(outputs.tricks) ? outputs.tricks : []
+    const povSaid = has(pov.who) || has(pov.position)
+    const named = Object.keys(map).filter((key) => Array.isArray(map[key]) ? map[key].length : has(map[key]))
+    const filled = [povSaid, named.length > 0, gap.length > 0, tricks.length > 0].filter(Boolean).length
+    ratio = filled / 4
+    if (!povSaid) notes.push('没有主视角设定（who／position）')
+    if (!named.length) notes.push('称呼映射表是空的：上帝名没翻译成读者能懂的说法')
+    if (!gap.length) notes.push('没有信息差账本（谁在第几拍还不知道什么）')
+    if (!tricks.length) notes.push('没有诡计伏笔清单')
   } else if (stageId === 'S4') {
     const beats = Array.isArray(outputs.beats) ? outputs.beats : []
     const irreversible = beats.filter((b) => b?.cost?.level === 2 && has(b?.cost?.event)).length
@@ -159,6 +185,16 @@ export function formScore(stageId, outputs = {}, thresholds = DEFAULT_THRESHOLDS
     if (beats.length < t.beatsMin) notes.push(`拍表 ${beats.length} 拍（目标 ≥${t.beatsMin}）`)
     if (!irreversible) notes.push('没有锁死不可逆代价')
     if (!innovation) notes.push('没有指认创新落点')
+  } else if (stageId === 'S4.5') {
+    // 首现闸：报告由 v4gates.firstMentionReport 出，这里只读覆盖率，不重算。
+    const report = outputs.firstMention
+    if (!report) {
+      notes.push('没有首现报告（闸没跑）')
+    } else {
+      const total = Number(report.total) || 0
+      ratio = total ? (Number(report.covered) || 0) / total : 0
+      for (const failure of report.failures || []) notes.push(failure)
+    }
   } else if (stageId === 'S5') {
     const m = outputs.metrics ?? textMetrics(outputs.text)
     const words = scoreRange(m.cjk, t.wordsMin, t.wordsMax)
@@ -173,6 +209,16 @@ export function formScore(stageId, outputs = {}, thresholds = DEFAULT_THRESHOLDS
     if (secs < 1) notes.push(`小节数 ${m.sections}（目标 ${t.sectionsMin}–${t.sectionsMax}）`)
     if (para < 1) notes.push(`段均 ${m.avgPara}（目标 ${t.avgParaMin}–${t.avgParaMax}）`)
     if (sent < 1) notes.push(`句均 ${m.avgSentence}（目标 ${t.avgSentenceMin}–${t.avgSentenceMax}）`)
+  } else if (stageId === 'S5.5') {
+    // 可读性闸：五条规则过几条就是几分之几。报告由 v4gates.readabilityCheck 出，这里不重算。
+    const report = outputs.readability
+    if (!report) {
+      notes.push('没有可读性报告（闸没跑）')
+    } else {
+      const total = Number(report.total) || 5
+      ratio = (Number(report.passed) || 0) / total
+      for (const failure of report.failures || []) notes.push(failure)
+    }
   } else if (stageId === 'S6') {
     // 定位是「归档有没有交代」：模型给的是 `{archive:"一句话"}`，编排器也可能给 `{ref}`，
     // 两种都算有。旧版只认 ref，于是默认流程的 S6 form 恒为 0（永远 degraded）——那是量错了对象。
@@ -217,6 +263,22 @@ export function craftScore(stageId, outputs = {}) {
     const logic = String(outputs.antagonist?.hisLogic ?? '').length
     const relations = Array.isArray(outputs.relations) ? outputs.relations.length : 0
     score = Math.min(1, lie / 40) * 40 + Math.min(1, logic / 60) * 40 + (relations ? 20 : 0)
+  } else if (stageId === 'S3.5') {
+    // 深度看三件事：称呼给得够不够（读者能不能对上号）、账本条目能不能落地到拍、诡计有没有兑现拍。
+    const map = outputs.addressMap && typeof outputs.addressMap === 'object' ? outputs.addressMap : {}
+    const gap = Array.isArray(outputs.infoGap) ? outputs.infoGap : []
+    const tricks = Array.isArray(outputs.tricks) ? outputs.tricks : []
+    const names = Object.keys(map)
+    const aliases = names.map((key) => (Array.isArray(map[key]) ? map[key].length : (has(map[key]) ? 1 : 0)))
+    const mapDepth = names.length ? aliases.reduce((sum, n) => sum + n, 0) / names.length : 0
+    const landed = gap.filter((row) => Number.isFinite(Number(row?.beat)) && String(row?.what ?? row?.note ?? '').length >= 12).length
+    const paid = tricks.filter((row) => Number.isFinite(Number(row?.payBeat)) || has(row?.pay)).length
+    score = Math.min(1, mapDepth / 2) * 40
+      + (gap.length ? Math.min(1, landed / gap.length) * 40 : 0)
+      + (tricks.length ? Math.min(1, paid / tricks.length) * 20 : 0)
+    if (names.length && mapDepth < 2) notes.push('称呼平均不到 2 个：读者可能对不上号')
+    if (gap.length && landed < gap.length) notes.push(`${gap.length - landed} 条信息差没落到具体拍`)
+    if (tricks.length && paid < tricks.length) notes.push(`${tricks.length - paid} 个诡计没写兑现拍`)
   } else if (stageId === 'S4') {
     const beats = Array.isArray(outputs.beats) ? outputs.beats : []
     const withProp = beats.filter((b) => has(b?.prop)).length
@@ -224,12 +286,34 @@ export function craftScore(stageId, outputs = {}) {
     const innovation = String(outputs.innovation ?? '').length
     score = Math.min(1, withProp / Math.max(1, beats.length)) * 40 + Math.min(1, irreversible / 2) * 30 + Math.min(1, innovation / 60) * 30
     if (!withProp) notes.push('拍表没有物证')
+  } else if (stageId === 'S4.5') {
+    const report = outputs.firstMention
+    if (report) {
+      const total = Number(report.total) || 0
+      const covered = Number(report.covered) || 0
+      const firsts = (report.entities || []).map((row) => Number(row?.firstBeat)).filter((n) => Number.isFinite(n))
+      const earliest = firsts.length ? Math.min(...firsts) : null
+      // 首现要早：v4 的痛点就是「第 10 字是『她』、第 129 字才给名字」。
+      const early = earliest !== null && earliest <= 3 ? 1 : 0
+      score = (total ? covered / total : 0) * 70 + early * 30
+      if (earliest !== null && !early) notes.push(`主角首现在第 ${earliest} 拍：开头三拍内认不出是谁`)
+    }
   } else if (stageId === 'S5') {
     const coverage = Number(outputs.check?.content?.coverage)
     const styleRows = Array.isArray(outputs.check?.style) ? outputs.check.style : []
     const styleOk = styleRows.length ? styleRows.filter((r) => r.ok !== false).length / styleRows.length : 0
     score = (Number.isFinite(coverage) ? Math.min(1, coverage) : 0) * 60 + styleOk * 40
     if (!Number.isFinite(coverage)) notes.push('没有内容兑现读数（代理判定）')
+  } else if (stageId === 'S5.5') {
+    // 五条规则不等重：读者读不下去，多半是「全靠暗示」「逻辑跟不上」「没人说话」这三条。
+    const rules = outputs.readability?.rules
+    if (rules) {
+      const weights = { r1: 25, r2: 25, r5: 20, r3: 15, r4a: 8, r4b: 7 }
+      for (const [key, weight] of Object.entries(weights)) {
+        if (rules[key]?.pass) score += weight
+        else if (rules[key] && Number.isFinite(Number(rules[key].value))) notes.push(`${key} 不达标：${rules[key].value}（${rules[key].desc}）`)
+      }
+    }
   } else if (stageId === 'S6') {
     const parts = ['archive', 'score', 'events'].filter((k) => outputs[k]).length
     score = (parts / 3) * 100

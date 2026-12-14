@@ -15,7 +15,7 @@ import { resolveCapability } from '../../host/capabilityBindings.mjs'
 import { runTextOnce } from '../../host/providerTasks.mjs'
 import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
 import { runWorkflow, readRecord, writeRecord, recordPath, sha256 } from '../../host/workflowRunner.mjs'
-import { listWorkflowDefinitions, readWorkflowDefinition } from '../../host/workflowDefinitions.mjs'
+import { listWorkflowDefinitions, readWorkflowDefinition, writeWorkflowDefinition } from '../../host/workflowDefinitions.mjs'
 import { workflowStorage } from '../../host/workflowStorage.mjs'
 
 /** 代码仓根：用来拦「工作流数据落进代码目录」（OS-298）。 */
@@ -362,4 +362,50 @@ async function workflowCancel(ctx) {
   return sendJson(res, 200, { ok: true, status: 'cancelled' })
 }
 
-export const handlers = { workflowStart, workflowGet, workflowCancel, workflowDefinitions }
+/**
+ * 读一份定义的全文（OS-301）：界面编辑器要先看到 JSON 才能改，内置定义也照读
+ * （作者想改内置就「拷一份当模板」，读得到才拷得出）。
+ */
+async function workflowDefinition(ctx) {
+  const { res, request, allowlist, context } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const id = text(request.id).trim()
+  if (!id) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'id 必填')
+  const craftResolved = await resolveCapability(authorized.root, 'craft.workflow', { min: 1 })
+  const craft = craftResolved && craftResolved.ok ? craftResolved.capability : null
+  const env = context && context.env ? context.env : process.env
+  const loaded = await readWorkflowDefinition({ root: authorized.root, id, craft, codeRoot: CODE_ROOT, env })
+  if (!loaded.ok) return sendError(res, loaded.code || API_ERROR_CODES.INVALID_ENTRY, loaded.message)
+  return sendJson(res, 200, {
+    ok: true,
+    id: loaded.definition.id,
+    source: loaded.source,
+    definition: loaded.definition,
+    ...(loaded.path ? { path: loaded.path } : {})
+  })
+}
+
+/**
+ * 存一份库内定义（OS-301）：形状先过校验，内置 id 直接拒，覆盖前留 .history。
+ * 写的是**库内/指定目录**那一层，内置定义永远由代码提供。
+ */
+async function workflowDefinitionSave(ctx) {
+  const { res, request, allowlist, context } = ctx
+  const authorized = authorizeRoot(allowlist, request.root)
+  if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
+  const id = text(request.id).trim()
+  if (!id) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'id 必填（定义 id 也是文件名）')
+  const raw = request.definition
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'definition 必须是 JSON 对象')
+  }
+  const craftResolved = await resolveCapability(authorized.root, 'craft.workflow', { min: 1 })
+  const craft = craftResolved && craftResolved.ok ? craftResolved.capability : null
+  const env = context && context.env ? context.env : process.env
+  const saved = await writeWorkflowDefinition({ root: authorized.root, id, definition: raw, craft, codeRoot: CODE_ROOT, env })
+  if (!saved.ok) return sendError(res, saved.code || API_ERROR_CODES.INVALID_ENTRY, saved.message, saved.errors)
+  return sendJson(res, 200, { ok: true, id: saved.id, path: saved.path, replaced: saved.replaced, source: saved.source })
+}
+
+export const handlers = { workflowStart, workflowGet, workflowCancel, workflowDefinitions, workflowDefinition, workflowDefinitionSave }

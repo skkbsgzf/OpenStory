@@ -24,7 +24,7 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isStepStage } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage } from '../protocol/workflowSpec.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
 
@@ -134,6 +134,15 @@ function shapeOutputs(stageId, parsed) {
   if (stageId === 'S1') return { concern: parsed }
   if (stageId === 'S2') return { lifeDetails: parsed.lifeDetails || [], works: parsed.works || [] }
   if (stageId === 'S3') return { cast: parsed.cast || [], antagonist: parsed.antagonist || {}, relations: parsed.relations || [] }
+  // v4 视角与信息差：主视角＋称呼映射＋账本＋诡计（OS-300）
+  if (stageId === 'S3.5') {
+    return {
+      pov: parsed.pov || {},
+      addressMap: parsed.addressMap || {},
+      infoGap: parsed.infoGap || [],
+      tricks: parsed.tricks || []
+    }
+  }
   if (stageId === 'S4') return { beats: parsed.beats || [], innovation: parsed.innovation || '' }
   return { archive: parsed }
 }
@@ -194,6 +203,9 @@ export async function runWorkflow({
   let usedTokens = 0
   const hashes = { ...(writers.hashes || {}) }
   const stageIds = def.stages.map((stage) => stage.id)
+  // 本次运行内存里的全量产物（含正文全文）。闸段要读正文，而 record 只留 200 字预览，
+  // 所以闸只能读这里；续跑时读不到就如实说「闸未跑」，绝不拿预览去判可读性。
+  const rawOutputs = {}
 
   const stageContext = () => {
     const outputs = { input: record.input }
@@ -343,8 +355,36 @@ export async function runWorkflow({
     return { outputs: result.outputs }
   }
 
+  /** 闸段：不问模型，跑 craft 的确定性规则（v4 的「闸可复跑」）。 */
+  const runGateStage = async (stage) => {
+    const gate = stage.gate
+    const fn = gate === 'readability' ? craft.readabilityCheck : (gate === 'firstMention' ? craft.firstMentionReport : null)
+    if (typeof fn !== 'function') {
+      return { skipped: true, outputs: {}, note: `闸 ${gate} 的能力不可用（craft 句柄缺成员）——不假装跑过` }
+    }
+    const cast = []
+    for (const row of [...(record.stages || []), { id: 'S3', output: rawOutputs.S3 }]) {
+      if (row?.id !== 'S3') continue
+      for (const person of row.output?.cast || []) if (person?.name) cast.push(String(person.name))
+    }
+
+    if (gate === 'readability') {
+      // 正文只能从本次运行内存里取：record 里的 textPreview 只有 200 字，拿去判可读性是骗人。
+      const text = rawOutputs.S5?.text || (writers.readChapter ? await writers.readChapter() : '')
+      if (!String(text ?? '').trim()) {
+        return { skipped: true, outputs: {}, note: 'S5 正文不在本次运行里（续跑）：可读性闸未跑' }
+      }
+      return { outputs: { readability: craft.readabilityCheck(text, { cast }) } }
+    }
+
+    const beats = (Array.isArray(rawOutputs.S4?.beats) && rawOutputs.S4.beats.length) ? rawOutputs.S4.beats : findBeats(record)
+    if (!beats.length) return { skipped: true, outputs: {}, note: '没有拍表：首现闸未跑' }
+    const addressMap = rawOutputs['S3.5']?.addressMap || record.stages?.find((s) => s.id === 'S3.5')?.output?.addressMap || {}
+    return { outputs: { firstMention: craft.firstMentionReport({ beats, addressMap, cast }) } }
+  }
+
   const scoreOf = (stage, outputs) => {
-    // 只有 S0–S6 有打分口径；自定义段的 id 不在内核词表里，强行打分只会造出 0 分假读数。
+    // 只有内核词表里的段（v4 十段）有打分口径；自定义段的 id 不在里面，强行打分只会造出 0 分假读数。
     if (stage.score === 'craft' && craft.stageIds().includes(stage.id)) {
       return craft.scoreStage(stage.id, outputs, t)
     }
@@ -358,9 +398,14 @@ export async function runWorkflow({
       const stop = craft.budgetExceeded({ usedTokens, startedAt, now: Date.now(), thresholds: t })
       if (stop) return { stopped: stop }
       const hint = best && best.score ? best.score.notes.join('；') : ''
-      const produced = isStepStage(stage) ? await runStepStage(stage) : await runPromptStage(stage, hint)
+      // 三形态分派：闸段不问模型（跑确定性规则），步骤段按能力组合跑，提示词段问模型。
+      const produced = isGateStage(stage)
+        ? await runGateStage(stage)
+        : isStepStage(stage) ? await runStepStage(stage) : await runPromptStage(stage, hint)
       if (produced.cancelled) return { cancelled: true }
       if (produced.stopped) return { stopped: produced.stopped }
+      // 闸跑不起来（续跑时正文不在本次运行里／能力不可用）＝闸未跑，不是段失败，也不许重试。
+      if (produced.skipped) return { skipped: true, note: produced.note }
       if (produced.empty) {
         if (attempt >= t.maxAttempts) return { empty: true, note: produced.note }
         best = { score: { form: 0, craft: 0, total: 0, degraded: true, notes: [produced.note || '模型没有返回可解析的 JSON'] }, outputs: {} }
@@ -395,6 +440,12 @@ export async function runWorkflow({
       const result = await runOneStage(stage)
       if (result && result.cancelled) { record.status = 'cancelled'; pushEvent(record, 'cancel', '作者取消'); await writeRecord(root, bookId, record); return { ok: true, record } }
       if (result && result.stopped) { record.status = 'partial'; pushEvent(record, 'stop', result.stopped); await writeRecord(root, bookId, record); return { ok: true, record } }
+      // 闸未跑 ≠ 闸通过，也 ≠ 段失败：记一条 warn 就走，不给假的 pass 读数（OS-299 第三条）。
+      if (result && result.skipped) {
+        pushEvent(record, 'warn', stageId + ' ' + (result.note || '闸未跑'))
+        await writeRecord(root, bookId, record)
+        continue
+      }
       if (!result || result.empty || !result.score) {
         // onError:stop（默认）——上游缺产物就停，不拿空产物骗下游；
         // onError:continue——记 failed 段继续跑，缺失由后续段自己判断（自定义长链常用）。
@@ -433,6 +484,9 @@ export async function runWorkflow({
           else pushEvent(record, 'warn', stageId + ' 未落故事源（能力不可用或写协议拒绝）——下游读不到这一层')
         } catch (error) { pushEvent(record, 'error', stageId + ' 写故事源失败：' + String(error && error.message || error)) }
       }
+
+      // 本次运行内存留全量产物：闸段要读 S5 正文全文，而下面 row.output 只留 200 字预览。
+      rawOutputs[stageId] = result.outputs
 
       const row = {
         id: stageId,

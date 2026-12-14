@@ -1,10 +1,14 @@
 /**
- * 内置工作流定义：创作流水线（`craft-default`）。
+ * 内置工作流定义：创作流水线（`craft-default`）——v4 十段。
  *
- * 这七段就是 ADR 0004 的 S0–S6，但**以数据形式存在**——编排器只认定义，
- * 不再把阶段与提示词写死在 `src/host/workflowRunner.mjs` 里。
+ * 这十段是 v4 流程（`tmp/nvpin/创作流程v4-选题体验与可读性.md`），**以数据形式存在**：
+ * 编排器只认定义，不把阶段与提示词写死在 `src/host/workflowRunner.mjs` 里。
  * 这样作者/agent 想换一条流水线（研究型、润色型、纯能力组合型），只要放一份 JSON，
  * 不必改代码；也修掉了「能力建好了、编排绕过它」的老毛病（S5 的 contract 位）。
+ *
+ * OS-300 补进 v4 的三段，它们形态不一样，别混：
+ *   · S3.5 提示词段——主视角＋称呼映射＋信息差账本（上帝知道≠读者知道）；
+ *   · S4.5／S5.5 **闸段**（`gate`）——不问模型，跑 `v4gates` 的确定性规则，所以「可复跑」。
  *
  * 纯数据零 I/O：本文件不读盘、不 import 任何模块实现。
  * 形状真源是 `src/protocol/workflowSpec.mjs`（spec／白名单／校验都在那边）。
@@ -17,7 +21,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
   version: 1,
   id: DEFAULT_WORKFLOW_ID,
   name: '创作流水线（默认）',
-  description: '作者只给想法／人物名／梗，七段自产：读者体验 → 一件具体的事 → 研究 → 人物 → 拍表 → 成稿 → 归档。形式死线只计分，不阻塞。',
+  description: '作者只给想法／人物名／梗，十段自产：读者体验 → 一件具体的事 → 研究 → 人物 → 视角与信息差 → 拍表 → 首现校验 → 成稿 → 可读性闸 → 归档。形式死线只计分，两道闸可复跑，都不阻塞。',
   builtin: true,
   onError: 'stop',
   thresholds: Object.freeze({
@@ -61,12 +65,32 @@ export const DEFAULT_WORKFLOW = Object.freeze({
         + '"relations":[{"from":"谁","to":"谁","type":"关系"}]}'
     }),
     Object.freeze({
+      id: 'S3.5',
+      label: '视角与信息差（称呼映射＋账本）',
+      score: 'craft',
+      prompt: '把"上帝知道的事"翻译成"读者能知道的事"。三件东西缺一不可：'
+        + '① 主视角是谁、他/她的位置与盲区；② 称呼映射表——每个人物在正文里第一次出现时读者看到的叫法；'
+        + '③ 信息差账本——哪一拍谁还不知道什么。诡计要写清埋在哪一拍、兑现在哪一拍。只输出 JSON：'
+        + '{"pov":{"who":"主视角是谁","position":"他/她站在什么位置","blindSpot":"他/她看不见什么"},'
+        + '"addressMap":{"姓名":["正文里读者看到的称呼1","称呼2"]},'
+        + '"infoGap":[{"beat":1,"who":"谁","what":"这一拍他/她还不知道什么（≥12 字）"}],'
+        + '"tricks":[{"name":"诡计","setupBeat":1,"payBeat":9}]}'
+    }),
+    Object.freeze({
       id: 'S4',
       label: '拍表（12 拍＋代价＋创新）',
       score: 'craft',
       split: 2,
       prompt: '排十二拍：每拍必须发生什么、物证、代价。至少一处不可逆代价。再指认创新落点。只输出 JSON：'
         + '{"beats":[{"i":1,"function":"这一拍必须发生什么","prop":"物证","cost":{"level":0,"event":""}}],"innovation":"本品类少见的一拍是什么"}'
+    }),
+    Object.freeze({
+      id: 'S4.5',
+      label: '首现校验（闸）',
+      score: 'craft',
+      // 闸段：不问模型。跑 v4gates.firstMentionReport——读者第一次遇到每个实体能不能认出。
+      // 交给模型自检等于没有闸，它永远说读者能看懂。
+      gate: 'firstMention'
     }),
     Object.freeze({
       id: 'S5',
@@ -77,6 +101,17 @@ export const DEFAULT_WORKFLOW = Object.freeze({
       // 这一位是本文件存在的直接理由——旧编排器没有它，S5 的 craft 恒为 0。
       contract: true,
       prompt: '按拍表写正文：第一人称，具体物证，克制解释。只输出正文本身（小节标记按分节指令给），不要额外说明。'
+        // S5.5 的规则要写进写的时候就守：读者不是福尔摩斯——关键信息直陈，不靠细节让人悟。
+        + '硬约束：每一节都要有一句把人物+动作+结果直说出来的句子（≥10 字，不用比喻）；'
+        + '每一节都要有一句因果或转折（因为/所以/可是/后来/原来/其实）；'
+        + '每一节都要有人物把情绪说出口的台词；比喻每千字不超过 6 个；段落开头写具体人物，少用"他/她"起段。'
+    }),
+    Object.freeze({
+      id: 'S5.5',
+      label: '可读性闸（五条）',
+      score: 'craft',
+      // 闸段：对 S5 正文跑 v4gates.readabilityCheck 五条规则（直陈／因果／比喻密度／段首主语／人物开口）。
+      gate: 'readability'
     }),
     Object.freeze({
       id: 'S6',

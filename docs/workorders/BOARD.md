@@ -5,17 +5,17 @@
 > 体系说明见 [`docs/plan/workorder-system-20261124.md`](../plan/workorder-system-20261124.md)。
 > 状态取值：待派 / 施工中 / 门禁中 / 待验收 / 已验收 / 返工 / 停线 / 挂账 / 作者动作。
 
-## 当前快照（2026-12-14，`develop@v0.4.0`）
+## 当前快照（2026-12-14 晚，`develop@v0.4.0`）
 
 | 项 | 实况 |
 |---|---|
-| 数字锚（`docs/number-anchors.json`） | 测试 **1502** 例（1499 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **158** · MCP 79 工具 · `app.js` **9,234** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **191** · 内置技能 36 |
+| 数字锚（`docs/number-anchors.json`） | 测试 **1520** 例（1517 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **160** · MCP 79 工具 · `app.js` **9,236** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **192** · 内置技能 36 |
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `efb18cc` 分支模型（main 只放功能／develop 管工单）· `63039e5` OS-248 形态路由 · `5bee2bb` OS-283 P3 否决存档 · `d012114` OS-283 P2 看板回写 · `caf09d8` OS-283 P2 传参全链 · `f0d6e40` OS-283 P1 套件声明层 · `f2ad7e2` OS-283 P0 创作工具参数面 · `95df212` OS-281/282 知识包货架 · `12e5d98` OS-279 伏笔负债闭环 |
 | 已验收 | OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施（2026-12-07 收尾，证据见各单「状态」行） |
-| 排在前面 | **在役 5 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)**。297–299 三张是作者 2026-12-14 三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地，门禁全绿，未合 `main` |
+| 排在前面 | **在役 7 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–302 是作者 2026-12-14 晚「全部做」批掉的两条待裁定。门禁全绿，未合 `main` |
 | 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4／G7~G11 能力缺口、V1~V5 验证缺口。缺口修好即删行，不排单到看板 |
-| 已知未闭环 | **在役 5 张**（见「排在前面」，均为待验收）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 158／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
+| 已知未闭环 | **在役 7 张**（见「排在前面」，均为待验收）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
 
 ## OS-297～299 · 创作 workflow：定义驱动、落点可配、全链独立运行（2026-12-14）
 
@@ -37,6 +37,20 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 **未入档指认**：OS-292（workflow 三端点归宿主白名单）／OS-296（S3 人物→故事源容器）
 在 git 历史、`test/workflowContainers.test.mjs` 与 `test/numberAnchors.test.mjs` 的注释里都有痕迹，
 但**没有单独工单文件**；本批不代写，只在此指认，归档由作者决定时一并补。
+
+## OS-301～302 · 作者「全部做」：v4 十段＋两道闸、定义界面编辑器（2026-12-14 晚）
+
+> 作者原话：「全部做，做完后给我一些截屏」——把 OS-297 末尾那两条待裁定一次批掉。
+
+| 工单 | 内容 | 对应裁定 | 风险 | 状态 |
+|---|---|---|---|---|
+| [OS-301](OS-301-v4-ten-stages.md) | 阶段表 7 → **10 段**（补 S3.5 视角与信息差／S4.5 首现闸／S5.5 可读性闸）＋`v4gates.mjs` 约 250 行纯函数＋闸段进定义格式（三形态互斥）＋编排器 `runGateStage` 与 `rawOutputs` | v4 十段要不要进 | 中 | **待验收**（`v4gates` 7 例＋闸白名单对表 1 例＋十段全跑 1 例） |
+| [OS-302](OS-302-workflow-definition-editor.md) | `GET /api/workflow/definition` 读全文＋`POST /api/workflow/definitions` 存定义（四条硬规则）＋面板 JSON 编辑器＋`definitionPath` 口径修正 | 定义要不要界面编辑 | 中 | **待验收**（写通道 6 例＋端点 2 例＋视图 2 例） |
+
+**这一批最要紧的一条**：闸是**确定性规则**，不问模型。让模型自检等于没有闸——它永远说自己写得动情。
+所以 S4.5／S5.5 在定义里是 `gate: 'firstMention' | 'readability'` 的**闸段**，跑 `craft/v4gates.mjs`
+的纯函数；报告必带 `judgment:'heuristic'`，不许把近似说成精确判定。
+闸跑不起来（续跑时拿不到正文）时**如实说「闸未跑」**，绝不拿 record 里那 200 字预览去判可读性。
 
 ## 已验收（第二批开工前）
 

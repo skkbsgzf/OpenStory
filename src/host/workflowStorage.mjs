@@ -67,7 +67,14 @@ export function workflowStorage({ root, codeRoot = '', env = process.env } = {})
   return { ok: true, source: 'library', base, definitions: join(base, 'workflows'), runs: join(base, 'workflow') }
 }
 
-/** 定义文件路径（按 id）。调用方负责先过 workflowStorage。 */
-export function definitionPath(base, id) {
-  return join(base, 'definitions', `${text(id).trim()}.json`)
+/**
+ * 定义文件路径（按 id）：第一参可以是 `workflowStorage()` 的返回值，也可以直接是定义目录。
+ * 早先写成「base ＋ definitions/」是错的：库内分支的定义目录叫 `workflows/`，
+ * 两处各算一遍路径迟早对不上（判据：`test/workflowStorage.test.mjs`）。
+ */
+export function definitionPath(storageOrDir, id) {
+  const dir = storageOrDir && typeof storageOrDir === 'object'
+    ? text(storageOrDir.definitions).trim()
+    : text(storageOrDir).trim()
+  return join(dir, `${text(id).trim()}.json`)
 }

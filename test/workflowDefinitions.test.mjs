@@ -10,7 +10,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listWorkflowDefinitions, readWorkflowDefinition } from '../src/host/workflowDefinitions.mjs'
+import { listWorkflowDefinitions, readWorkflowDefinition, writeWorkflowDefinition } from '../src/host/workflowDefinitions.mjs'
 import { handlers as workflowHandlers } from '../src/api/handlers/workflow.mjs'
 import { ENDPOINTS } from '../src/api/contracts.mjs'
 import { WORKFLOW_DIR_ENV } from '../src/protocol/workflowSpec.mjs'
@@ -51,7 +51,7 @@ test('workflowDefinitions：空库也能列出内置定义，且标 builtin', as
     assert.equal(builtin.length, 1)
     assert.equal(builtin[0].id, craft.defaultWorkflowId())
     assert.equal(builtin[0].source, 'builtin')
-    assert.deepEqual(builtin[0].stageIds, ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'])
+    assert.deepEqual(builtin[0].stageIds, ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6'], '内置定义是 v4 十段，含两道闸')
     assert.equal(listed.definitions.length, 1, '目录还不存在＝没放过自定义定义，不是错误')
   })
 })
@@ -216,5 +216,130 @@ test('workflowDefinitions 端点：落点指进代码仓 → 4xx＋INVALID_ENTRY
     assert.equal(res.statusCode >= 400, true, '不许 200：' + JSON.stringify(res.body).slice(0, 120))
     assert.equal(res.body.error.code, 'INVALID_ENTRY')
     assert.match(res.body.error.message, /代码根目录/)
+  })
+})
+
+// ── OS-301：定义能在界面上编辑——写通道的四条硬规则 ─────────────────────────
+
+test('workflowDefinitionSave：首次保存能落盘，再列能读到（不再只能手放 JSON）', async () => {
+  await withLib(async (root) => {
+    const wrote = await writeWorkflowDefinition({ root, id: 'short-1', definition: CUSTOM, craft, codeRoot: CODE, env: {} })
+    assert.equal(wrote.ok, true, wrote.message)
+    assert.equal(wrote.replaced, false, '首次写入不该说覆盖')
+    assert.equal(wrote.path, join(root, '.openstory', 'workflows', 'short-1.json'))
+    const listed = await listWorkflowDefinitions({ root, craft, codeRoot: CODE, env: {} })
+    assert.ok(listed.definitions.some((row) => row.id === 'short-1' && !row.error), '写进去的定义要能被列出来')
+    const read = await readWorkflowDefinition({ root, id: 'short-1', craft, codeRoot: CODE, env: {} })
+    assert.equal(read.ok, true, read.message)
+    assert.deepEqual(read.definition.stages.map((stage) => stage.id), ['P1', 'P2'])
+  })
+})
+
+test('workflowDefinitionSave：覆盖库内定义要留 .history 备份（手写稿不可逆）', async () => {
+  await withLib(async (root) => {
+    await writeWorkflowDefinition({ root, id: 'short-1', definition: CUSTOM, craft, codeRoot: CODE, env: {} })
+    const again = await writeWorkflowDefinition({
+      root, id: 'short-1', definition: { ...CUSTOM, name: '改过的' }, craft, codeRoot: CODE, env: {}
+    })
+    assert.equal(again.ok, true, again.message)
+    assert.equal(again.replaced, true)
+    const { readdir } = await import('node:fs/promises')
+    const backups = await readdir(join(root, '.openstory', 'workflows', '.history'))
+    assert.ok(backups.some((name) => name.startsWith('short-1.json.bak-')), '覆盖前必须留备份：' + backups.join(','))
+    const read = await readWorkflowDefinition({ root, id: 'short-1', craft, codeRoot: CODE, env: {} })
+    assert.equal(read.definition.name, '改过的')
+  })
+})
+
+test('workflowDefinitionSave：内置 id 一律拒（默认不许被悄悄换掉）', async () => {
+  await withLib(async (root) => {
+    const id = craft.defaultWorkflowId()
+    const got = await writeWorkflowDefinition({ root, id, definition: { ...CUSTOM, id }, craft, codeRoot: CODE, env: {} })
+    assert.equal(got.ok, false)
+    assert.equal(got.code, 'OVERRIDE_REJECTED')
+    assert.match(got.message, /不许覆盖/)
+    // 拒了就不许落盘
+    const read = await readWorkflowDefinition({ root, id, craft, codeRoot: CODE, env: {} })
+    assert.equal(read.source, 'builtin')
+  })
+})
+
+test('workflowDefinitionSave：坏定义不落盘，错误逐条带回', async () => {
+  await withLib(async (root) => {
+    const bad = { id: 'bad-1', name: '缺阶段', stages: [] }
+    const got = await writeWorkflowDefinition({ root, id: 'bad-1', definition: bad, craft, codeRoot: CODE, env: {} })
+    assert.equal(got.ok, false)
+    assert.equal(got.code, 'INVALID_ENTRY')
+    assert.match(got.message, /stages 至少要有一段/)
+    assert.ok(Array.isArray(got.errors) && got.errors.length, '错误要能逐条回给编辑器')
+    const listed = await listWorkflowDefinitions({ root, craft, codeRoot: CODE, env: {} })
+    assert.equal(listed.definitions.some((row) => row.id === 'bad-1'), false, '坏定义不许留痕在磁盘上')
+  })
+})
+
+test('workflowDefinitionSave：id 与请求里的不一致拒收；id 不合法先拒', async () => {
+  await withLib(async (root) => {
+    const mismatch = await writeWorkflowDefinition({ root, id: 'other-1', definition: CUSTOM, craft, codeRoot: CODE, env: {} })
+    assert.equal(mismatch.ok, false)
+    assert.match(mismatch.message, /id 与文件名必须一致/)
+    for (const bad of ['', '../etc/passwd', 'A-B']) {
+      const got = await writeWorkflowDefinition({ root, id: bad, definition: { ...CUSTOM, id: bad }, craft, codeRoot: CODE, env: {} })
+      assert.equal(got.ok, false, '本该拒：' + bad)
+      assert.equal(got.code, 'INVALID_ENTRY')
+    }
+  })
+})
+
+test('workflowDefinitionSave：落点指进代码仓 → 拒写，一个字节都不落', async () => {
+  await withLib(async (root) => {
+    const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
+    const got = await writeWorkflowDefinition({
+      root, id: 'short-1', definition: CUSTOM, craft, codeRoot: repoRoot, env: { [WORKFLOW_DIR_ENV]: join(repoRoot, 'wf-data') }
+    })
+    assert.equal(got.ok, false)
+    assert.equal(got.code, 'INVALID_ENTRY')
+    assert.match(got.message, /代码根目录/)
+  })
+})
+
+const callHandler = async (name, { request = {}, root = '', env = {} } = {}) => {
+  const res = makeRes()
+  await workflowHandlers[name]({
+    res,
+    request,
+    context: { env },
+    allowlist: { allows: () => true, resolve: () => root }
+  })
+  return res
+}
+
+test('workflowDefinition 端点：读全文，内置也读得到（编辑器要能拷模板）', async () => {
+  await withLib(async (root) => {
+    assert.equal(ENDPOINTS.workflowDefinition.method, 'GET')
+    assert.equal(ENDPOINTS.workflowDefinition.path, '/api/workflow/definition')
+    const res = await callHandler('workflowDefinition', { request: { root, id: craft.defaultWorkflowId() }, root })
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body))
+    assert.equal(res.body.source, 'builtin')
+    assert.equal(res.body.definition.stages.length, 10, '内置定义是十段')
+    const missing = await callHandler('workflowDefinition', { request: { root, id: 'nope-1' }, root })
+    assert.equal(missing.statusCode >= 400, true)
+    assert.equal(missing.body.error.code, 'NOT_FOUND')
+  })
+})
+
+test('workflowDefinitionSave 端点：200 并回 replaced，内置 id 回 OVERRIDE_REJECTED', async () => {
+  await withLib(async (root) => {
+    assert.equal(ENDPOINTS.workflowDefinitionSave.method, 'POST')
+    assert.equal(ENDPOINTS.workflowDefinitionSave.path, '/api/workflow/definitions')
+    const ok = await callHandler('workflowDefinitionSave', { request: { root, id: 'short-1', definition: CUSTOM }, root })
+    assert.equal(ok.statusCode, 200, JSON.stringify(ok.body))
+    assert.equal(ok.body.replaced, false)
+    assert.equal(ok.body.id, 'short-1')
+    const dup = await callHandler('workflowDefinitionSave', { request: { root, id: craft.defaultWorkflowId(), definition: craft.defaultWorkflow() }, root })
+    assert.equal(dup.statusCode >= 400, true)
+    assert.equal(dup.body.error.code, 'OVERRIDE_REJECTED')
+    const noBody = await callHandler('workflowDefinitionSave', { request: { root, id: 'short-2' }, root })
+    assert.equal(noBody.statusCode >= 400, true)
+    assert.equal(noBody.body.error.code, 'INVALID_ENTRY')
   })
 })

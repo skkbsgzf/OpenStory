@@ -71,6 +71,11 @@ test('workflowStorage：isInside 含相等、拒父级、拒相对', () => {
   assert.equal(isInside('', CODE), false)
 })
 
-test('workflowStorage：定义文件路径按 id 落 definitions/<id>.json', () => {
-  assert.equal(definitionPath('/srv/wf', 'craft-default'), join('/srv/wf', 'definitions', 'craft-default.json'))
+test('workflowStorage：定义文件路径跟落点裁决走，两种分支都不现算目录名', () => {
+  const lib = workflowStorage({ root: LIB, codeRoot: CODE, env: {} })
+  assert.equal(definitionPath(lib, 'craft-default'), join(LIB, '.openstory', 'workflows', 'craft-default.json'))
+  const env = workflowStorage({ root: LIB, codeRoot: CODE, env: { [WORKFLOW_DIR_ENV]: resolve('/srv/wf-data') } })
+  assert.equal(definitionPath(env, 'craft-default'), join(resolve('/srv/wf-data'), 'definitions', 'craft-default.json'))
+  // 直接给目录也认（测试与排错时不必造一个 storage 对象）
+  assert.equal(definitionPath('/srv/wf/definitions', 'x1'), join('/srv/wf/definitions', 'x1.json'))
 })

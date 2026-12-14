@@ -5,9 +5,9 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-14T07:31:37.447Z
-- 规模：23 个模块（12 工作台 / 9 内核件 / 2 宿主组合面）· 158 个契约端点（模块独占 64 ＋ 宿主 94）
-- 测试覆盖：145/158 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
+- 生成时间：2026-12-14T08:07:25.585Z
+- 规模：23 个模块（12 工作台 / 9 内核件 / 2 宿主组合面）· 160 个契约端点（模块独占 64 ＋ 宿主 96）
+- 测试覆盖：147/160 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
 
 ## 怎么用这份文档
@@ -2857,6 +2857,39 @@ _本模块没有独占端点。_
 | `response.status` | 字符串 |
 
 错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`NOT_FOUND`
+
+### `workflowDefinition`
+
+`GET /api/workflow/definition` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.query.id` | 字符串 |
+| `request.query.root` | 字符串 |
+| `response.definition` | 对象 |
+| `response.id` | 字符串 |
+| `response.ok` | 任意值 |
+| `response.path` | 字符串（可选） |
+| `response.source` | builtin|library |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`NOT_FOUND`
+
+### `workflowDefinitionSave`
+
+`POST /api/workflow/definitions` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.definition` | 对象 |
+| `request.body.id` | 字符串 |
+| `request.body.root` | 字符串 |
+| `response.id` | 字符串 |
+| `response.ok` | 任意值 |
+| `response.path` | 字符串 |
+| `response.replaced` | 布尔 |
+| `response.source` | 字符串 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`OVERRIDE_REJECTED`
 
 ### `workflowDefinitions`
 

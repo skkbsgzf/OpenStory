@@ -37,6 +37,8 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
     // OS-297：workflowDefinitions 是定义装载读通道（内置＋库内/指定目录两路），
     // 定义落点由宿主裁决（不许落代码根目录），不归任何工作台独占。
     'workflowStart', 'workflowGet', 'workflowCancel', 'workflowDefinitions',
+    // OS-301：读全文＋存定义（编辑器入口）。定义落在库内/指定目录，写通道归宿主，不归任何工作台。
+    'workflowDefinition', 'workflowDefinitionSave',
     // OS-291/G7：factPlan 是拍表→plot 条目的纯投影读通道（不写盘，落库仍走 factEntriesImport）。
     'factPlan',
     // OS-280：factDebtGet 是伏笔负债账本的共享只读通道（分析页与推演同源读，停用任一工作台都不该断）。

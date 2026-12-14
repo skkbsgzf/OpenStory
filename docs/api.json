@@ -1,15 +1,15 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-14T07:31:37.447Z",
+  "at": "2026-12-14T08:07:25.585Z",
   "stats": {
     "modules": 23,
     "workbench": 12,
     "kernel": 9,
     "hostComposition": 2,
-    "endpoints": 158,
+    "endpoints": 160,
     "moduleOwned": 64,
-    "hostOwned": 94,
-    "tested": 145,
+    "hostOwned": 96,
+    "tested": 147,
     "untested": 13,
     "probed": 152,
     "probeRouted": 152
@@ -5633,6 +5633,61 @@
         "NO_LIBRARY",
         "INVALID_ENTRY",
         "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "workflowDefinition",
+      "method": "GET",
+      "path": "/api/workflow/definition",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "query": {
+          "root": "string",
+          "id": "string"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "id": "string",
+        "source": "builtin|library",
+        "definition": "object",
+        "path": "string?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND"
+      ]
+    },
+    {
+      "id": "workflowDefinitionSave",
+      "method": "POST",
+      "path": "/api/workflow/definitions",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "id": "string",
+          "definition": "object"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "id": "string",
+        "path": "string",
+        "replaced": "boolean",
+        "source": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "OVERRIDE_REJECTED"
       ]
     },
     {

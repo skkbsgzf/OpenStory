@@ -7084,6 +7084,8 @@ async function openLibrary(path) {
   // OS-296：创作面板的事件委托只挂一次；写操作一律走宿主端点（面板自己不开写通道）
   workflowViews?.bindWorkflow({
     getRoot: () => state.current?.path || '',
+    // 编辑器读通道：只读请求不动 busy、不重渲染——否则作者正在改的 JSON 会被冲掉。
+    read: async (path) => await api(path),
     request: async (path, { method = 'POST', body } = {}) => {
       state.workflow.busy = true
       state.workflow.error = ''

@@ -59,5 +59,26 @@ export const workflowEndpoints = {
       storage: { source: 'library|env', base: 'string', definitions: 'string', runs: 'string' }
     },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY']
+  },
+
+  workflowDefinition: {
+    method: 'GET',
+    path: '/api/workflow/definition',
+    // OS-301：读一份定义的全文（内置也照读）。界面编辑器靠它取「当前长什么样」，
+    // 「拷一份内置当模板」也靠它——读得到才拷得出。
+    request: { query: { root: 'string', id: 'string' } },
+    response: { ok: 'true', id: 'string', source: 'builtin|library', definition: 'object', path: 'string?' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND']
+  },
+
+  workflowDefinitionSave: {
+    method: 'POST',
+    path: '/api/workflow/definitions',
+    // OS-301：定义要能在界面上编辑，不再只能手放 JSON。
+    // 四条规则：形状先校验（坏定义不落盘）／内置 id 一律拒（防默认被悄悄换掉）／
+    // 文件名与 id 必须一致／覆盖前留 .history 备份。
+    request: { body: { root: 'string', id: 'string', definition: 'object' } },
+    response: { ok: 'true', id: 'string', path: 'string', replaced: 'boolean', source: 'string' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'OVERRIDE_REJECTED']
   }
 };

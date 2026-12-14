@@ -14,7 +14,8 @@ const STAGE_JSON = {
   S1: { why: '我一直在想退租那天，租客把屋子擦得比住进来还干净，地脚线、门后胶印、灶台油泥，三处别人不会看的地方她都擦了。', confusion: '为什么一个人要走，反而更怕被说一句你走得多难看？', wantsToUnderstand: ['通知几天'], provenance: 'user-input' },
   S2: { lifeDetails: Array.from({ length: 8 }, (_, i) => ({ detail: '第' + (i + 1) + '条具体生活细节，够长够具体', where: '出处' + i, kind: i % 2 ? 'process' : 'life' })), works: [{ title: 'A', good: '好', bad: '缺' }, { title: 'B', good: '好', bad: '缺' }, { title: 'C', good: '好', bad: '缺' }] },
   S3: { cast: [{ name: '沈青桐', selfLie: '只要账算清这五年就不算白过' }], antagonist: { name: '周砚', hisLogic: '他认定把话咽下去才不伤人，做了就不必说' }, relations: [{ from: '沈青桐', to: '周砚', type: '前伴侣' }] },
-  S4: { beats: Array.from({ length: 12 }, (_, i) => ({ i: i + 1, function: '第' + (i + 1) + '拍', prop: '物证' + (i + 1), cost: i === 0 ? { level: 2, event: '退租' } : null })), innovation: '把白月光改成她自己的旧照片，撤离写成要注销的手续' },
+  'S3.5': { pov: { who: '沈青桐', position: '站在退租后的空屋里', blindSpot: '看不见周砚为什么把话咽下去' }, addressMap: { 沈青桐: ['沈青桐', '她'], 周砚: ['周砚', '他'] }, infoGap: [{ beat: 1, who: '沈青桐', what: '她还不知道那笔押金早被抵掉了' }, { beat: 4, who: '周砚', what: '他不知道她已经把照片收起来了' }], tricks: [{ name: '旧照片', setupBeat: 2, payBeat: 9 }] },
+  S4: { beats: Array.from({ length: 12 }, (_, i) => ({ i: i + 1, function: i === 0 ? '沈青桐把钥匙放在桌上，退租手续办完' : '第' + (i + 1) + '拍', prop: '物证' + (i + 1), cost: i === 0 ? { level: 2, event: '退租' } : null })), innovation: '把白月光改成她自己的旧照片，撤离写成要注销的手续' },
   S6: { archive: '归档：第一章', craft: ['品类'], design: ['设计'], novelty: ['新意'] }
 }
 
@@ -31,13 +32,13 @@ async function withRoot(run) {
   try { return await run(root) } finally { await rm(root, { recursive: true, force: true }) }
 }
 
-test('workflow：七段全过，产物写进 record，status=done', async () => {
+test('workflow：十段全过（含两道闸），产物写进 record，status=done', async () => {
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 'b1', input: { idea: '撤离', characters: ['沈青桐'], tropes: ['白月光'] }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     assert.equal(out.ok, true)
     assert.equal(out.record.status, 'done', JSON.stringify(out.record.events.slice(-3)))
-    assert.equal(out.record.stages.length, 7)
-    assert.equal(out.record.summary.passed, 7)
+    assert.equal(out.record.stages.length, 10)
+    assert.equal(out.record.summary.passed, 10)
     const disk = JSON.parse(await readFile(recordPath(root, 'b1'), 'utf-8'))
     assert.equal(disk.spec, 'openstory.craft-workflow@1')
     assert.equal(disk.status, 'done')

@@ -79,9 +79,10 @@ test('机器锚与静态实测、当前文档互相一致', () => {
     // OS-2xx：proseRender 让端点 152 → 153（chapters 第 11 个独占端点：文学渲染契约，第 ② 层）。
     // OS-291/G7：factPlan 让端点 153 → 154（宿主共享读白名单新增：拍表→plot 条目的纯投影，模块独占仍 64）。
     // OS-292/ADR 0004：workflow 三端点（start/get/cancel）归宿主白名单 → 157（宿主 93）。
+    // OS-301：workflowDefinition（读全文）＋workflowDefinitionSave（存定义）让 158 → 160（宿主 96）。
     // OS-297：workflowDefinitions 让端点 157 → 158（定义装载读通道归宿主白名单，宿主 94；
     //          模块独占仍 64——定义落点由宿主裁决，不归任何工作台）。
-    total: 158, moduleOwned: 64, hostOwned: 94, hostDomain: 0, hostDomainIds: []
+    total: 160, moduleOwned: 64, hostOwned: 96, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

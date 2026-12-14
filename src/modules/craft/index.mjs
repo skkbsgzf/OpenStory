@@ -1,5 +1,6 @@
 import * as workflow from './workflow.mjs'
 import * as defaults from './defaultWorkflow.mjs'
+import * as v4gates from './v4gates.mjs'
 
 /** craft.workflow@1：纯函数能力面（阶段/打分/自修判据/stale）。零 I/O、零模块依赖。 */
 export const craftCapability = Object.freeze({
@@ -22,7 +23,11 @@ export const craftCapability = Object.freeze({
     // 内置工作流定义（数据）：编排器只认定义，不认写死的阶段表（OS-297）。
     defaultWorkflow: () => defaults.DEFAULT_WORKFLOW,
     builtinWorkflows: () => defaults.BUILTIN_WORKFLOWS,
-    defaultWorkflowId: () => defaults.DEFAULT_WORKFLOW_ID
+    defaultWorkflowId: () => defaults.DEFAULT_WORKFLOW_ID,
+    // v4 的两道确定性闸（OS-300）：不交给模型自检，规则可复跑。
+    readabilityCheck: v4gates.readabilityCheck,
+    firstMentionReport: v4gates.firstMentionReport,
+    v4Judgment: () => v4gates.V4_JUDGMENT
   })
 })
 

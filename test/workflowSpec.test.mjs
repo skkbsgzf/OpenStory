@@ -18,10 +18,14 @@ import {
   validWorkflowId,
   stageIdsOf,
   isStepStage,
+  isGateStage,
+  GATES,
+  GATE_NOTES,
   resolveRef
 } from '../src/protocol/workflowSpec.mjs'
 import { STEP_ADAPTER_NAMES } from '../src/host/workflowSteps.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
+import * as v4gates from '../src/modules/craft/v4gates.mjs'
 
 const C = craftCapability['craft.workflow']
 
@@ -35,19 +39,37 @@ test('workflowSpec：白名单与适配器逐条同源（登记了没实现＝�
   }
 })
 
-test('workflowSpec：内置定义过校验，七段且阶段 id 就是 S0–S6', () => {
+test('workflowSpec：闸白名单与 v4gates 实现逐条同源（闸可复跑，不问模型）', () => {
+  // 闸登记了名字却没有确定性实现＝能存不能跑，跟步骤白名单同一个坑。
+  const impls = { firstMention: v4gates.firstMentionReport, readability: v4gates.readabilityCheck }
+  assert.deepEqual([...GATES].sort(), Object.keys(impls).sort(),
+    'GATES 与 craft/v4gates.mjs 的导出必须一一对应，改一边就要改另一边')
+  for (const gate of GATES) {
+    assert.equal(typeof impls[gate], 'function', gate + ' 没有实现')
+    assert.equal(typeof GATE_NOTES[gate], 'string', gate + ' 缺说明')
+    assert.ok(GATE_NOTES[gate].length > 8, gate + ' 的说明太短，等于没写')
+  }
+  // 闸段判定只看 gate 字段：退化成提示词段就等于让模型自查（没有闸）
+  assert.equal(isGateStage({ id: 'X', gate: 'readability' }), true)
+  assert.equal(isGateStage({ id: 'X', prompt: 'p' }), false)
+})
+
+test('workflowSpec：内置定义过校验，十段且阶段 id 就是 S0–S6（含 S3.5／S4.5／S5.5）', () => {
   const raw = C.defaultWorkflow()
   const checked = validateWorkflowDefinition(raw)
   assert.equal(checked.ok, true, checked.errors.join('；'))
   assert.equal(checked.definition.spec, WORKFLOW_DEF_SPEC)
   assert.equal(checked.definition.id, C.defaultWorkflowId())
-  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6'])
+  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S5', 'S5.5', 'S6'])
   // S5 必须挂渲染契约：不挂＝第 ② 层被绕过，craft 恒 0（OS-290 的教训）
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.equal(s5.contract, true, 'S5 必须 contract:true，否则它不读 prose.render')
   assert.equal(s5.sections, 10)
   const s4 = checked.definition.stages.find((stage) => stage.id === 'S4')
   assert.equal(s4.split, 2)
+  // 两道闸必须是闸段，不能退化成提示词段（让模型自查＝没有闸）
+  assert.equal(checked.definition.stages.find((stage) => stage.id === 'S4.5').gate, 'firstMention')
+  assert.equal(checked.definition.stages.find((stage) => stage.id === 'S5.5').gate, 'readability')
 })
 
 test('workflowSpec：定义 id 与落点环境变量口径固定', () => {
@@ -67,8 +89,10 @@ test('workflowSpec：坏定义必须报清楚哪一段哪一条', () => {
     [{ id: 'x1', name: '', stages: [{ id: 'S0', prompt: 'p' }] }, /name 必填/],
     [{ id: 'x1', name: 'n', stages: [] }, /stages 至少要有一段/],
     [{ id: 'x1', name: 'n', stages: [{ id: 'S0', prompt: 'p' }, { id: 'S0', prompt: 'q' }] }, /id 重复/],
-    [{ id: 'x1', name: 'n', stages: [{ id: 'S0' }] }, /要么给 prompt/],
+    [{ id: 'x1', name: 'n', stages: [{ id: 'S0' }] }, /必须给一个/],
     [{ id: 'x1', name: 'n', stages: [{ id: 'S0', prompt: 'p', steps: [{ use: 'llm' }] }] }, /只能给一个/],
+    [{ id: 'x1', name: 'n', stages: [{ id: 'S0', prompt: 'p', gate: 'readability' }] }, /只能给一个/],
+    [{ id: 'x1', name: 'n', stages: [{ id: 'S0', gate: 'vibes' }] }, /不在白名单/],
     [{ id: 'x1', name: 'n', stages: [{ id: 'S0', steps: [{ use: 'shell.exec' }] }] }, /不在白名单/],
     [{ id: 'x1', name: 'n', stages: [{ id: 'S0', prompt: 'p', score: 'vibes' }] }, /score 只能是/],
     [{ id: 'x1', name: 'n', onError: 'retry', stages: [{ id: 'S0', prompt: 'p' }] }, /onError 只能是/]

@@ -53,6 +53,17 @@ export const STEP_USE_NOTES = Object.freeze({
 const SCORE_MODES = Object.freeze(['craft', 'none'])
 const ON_ERROR = Object.freeze(['stop', 'continue'])
 
+/**
+ * 闸段可用的确定性规则（v4 的「五道闸，全部可复跑」）。
+ * 闸段不问模型：跑的是 `src/modules/craft/v4gates.mjs` 里的纯函数，
+ * 所以同一份稿子跑两遍结果一样。改这里必须同时改那边（判据：`test/workflowSpec.test.mjs`）。
+ */
+export const GATES = Object.freeze(['firstMention', 'readability'])
+export const GATE_NOTES = Object.freeze({
+  firstMention: '首现校验：每个实体在拍表里第一次出现时，读者能不能认出（先代词后名字要报）',
+  readability: '可读性闸：直陈句／因果句／比喻密度／段首主语／人物开口，五条逐项判'
+})
+
 function text(value) {
   return value === null || value === undefined ? '' : String(value)
 }
@@ -128,12 +139,20 @@ export function validateWorkflowDefinition(raw) {
     const out = { id: stageId, label: text(stage.label).trim() || stageId }
     const stepsRaw = Array.isArray(stage.steps) ? stage.steps : null
     const prompt = text(stage.prompt).trim()
-    if (stepsRaw && stepsRaw.length && prompt) {
-      // 静默取其一会让作者以为另一半生效了——直接拒，比事后查账便宜。
-      errors.push(`${where}：prompt 与 steps 只能给一个（既写了提示词又写了步骤）`)
+    const gate = text(stage.gate).trim()
+    // 三种形态互斥，给两种就直接拒：静默取其一会让作者以为另一半生效了。
+    const forms = [stepsRaw && stepsRaw.length ? 'steps' : '', prompt ? 'prompt' : '', gate ? 'gate' : ''].filter(Boolean)
+    if (forms.length > 1) {
+      errors.push(`${where}：prompt／steps／gate 只能给一个（读到 ${forms.join('＋')}）`)
       return
     }
-    if (stepsRaw && stepsRaw.length) {
+    if (gate) {
+      if (!GATES.includes(gate)) {
+        errors.push(`${where}：gate="${gate}" 不在白名单（可选：${GATES.join('／')}）`)
+        return
+      }
+      out.gate = gate
+    } else if (stepsRaw && stepsRaw.length) {
       const steps = stepsRaw.map((s, i) => normalizeStep(s, `${where}.steps[${i}]`, errors)).filter(Boolean)
       if (!steps.length) errors.push(`${where}：steps 全都没通过校验`)
       out.steps = steps
@@ -144,7 +163,7 @@ export function validateWorkflowDefinition(raw) {
       if (Number(stage.split) > 1) out.split = Math.min(6, Math.trunc(Number(stage.split)))
       if (stage.contract === true) out.contract = true
     } else {
-      errors.push(`${where}：要么给 prompt（提示词段），要么给 steps（能力段）`)
+      errors.push(`${where}：prompt（提示词段）／steps（能力段）／gate（闸段）必须给一个`)
       return
     }
 
@@ -189,9 +208,14 @@ export function stageIdsOf(definition) {
   return (Array.isArray(definition?.stages) ? definition.stages : []).map((stage) => stage.id)
 }
 
-/** 步骤段判定：有 steps 就是步骤段（prompt 与 steps 互斥，校验阶段已拒）。 */
+/** 步骤段判定：有 steps 就是步骤段（三种形态互斥，校验阶段已拒）。 */
 export function isStepStage(stage) {
   return Array.isArray(stage?.steps) && stage.steps.length > 0
+}
+
+/** 闸段判定：只跑确定性规则，不问模型（v4 的「闸可复跑」就靠这条）。 */
+export function isGateStage(stage) {
+  return text(stage?.gate).trim().length > 0
 }
 
 /**

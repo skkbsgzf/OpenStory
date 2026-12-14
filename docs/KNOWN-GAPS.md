@@ -39,6 +39,7 @@
 | V9 | workflow · provider | 单发请求受 provider 短任务上限（120s）硬约束：正文写不完一发，所以 S5 固定分节、S4 分 2 节拼。**OS-297 起分节数与分节排拍数已进定义**（`S5.sections`／`S4.split`，可改），但**单节 token 预算仍写死**在 `src/host/workflowRunner.mjs`（`S5_SECTION_TOKENS=2200`），没有按 provider 速度自适应 | 2026-12-14 实测：1600 token 预算下该模型 17 字/秒、170 字就收笔，不带字数指令时每节只交 170 字；带「约 1000 字」后单节可过，但 8 节的 2400 token 预算会撞 120s 被 abort |
 | V6 | knowledge-base · test | `os264KnowledgeAsk` 的端到端用例（空命中回 `noEvidence`、任务球回 jobId 可查）在**全量并行**下偶发失败 | 2026-12-12 处置 OS-290 遗留项时，`number-anchors --check` 的内部全量跑出现 1 挂（632.8ms）；单跑 8/8 必绿，同一提交下 `npm test` 连跑两次 1441/1438/0 挂——判为测试时序抖动（与 V5 同类），非产品缺陷，未改该用例 |
 | V11 | workflow · 磁盘格式 | **OS-300 的编排态瘦身改了 `record.stages[].output` 的形状**：正文不再存 `output.text` 全文，改为 `output.textPreview`（前 200 字）＋`output.textChars`。历史 record 里仍有 `output.text`，读侧没有统一兼容口 | 已核：面板只读 `score`，MCP 不读 `output.text`，`summarizeRun` 只数阶段——当前**没有消费方**读全文，所以不构成缺陷；但任何「事后从编排态取正文」的脚本都会拿到 `undefined`。真要取正文请读 `正文/` | 待裁定（要么一次性兼容读 `output.text ?? output.textPreview`，要么就这样往前看） |
+| V12 | workflow · craft | **闸段只看本次运行内存**：S5.5 可读性闸要正文全文，而编排态按 ADR ⑤ 只留 200 字预览，所以闸读的是本次 `runWorkflow` 内存里的 `rawOutputs.S5.text`。续跑（正文不在本次内存）时闸会如实回「闸未跑」并记 warn，**不会拿预览去判** | 后果是续跑一次就丢掉这一轮的闸读数：`S5.5` 的分数留在上一轮 record 里（若上一轮跑过则仍在），本轮不刷新。要重跑闸只能重新起一轮或传 `resume:false` | 待裁定（要「续跑也能复跑闸」，得让 record 存正文引用并允许闸按 ref 读盘——那是 ADR ⑤ 的例外，需作者点头） |
 
 ## 三、缺陷（必须为 0）
 

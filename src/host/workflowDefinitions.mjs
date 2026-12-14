@@ -10,11 +10,12 @@
  * 读失败一律**如实报**，不静默回退到内置：作者以为跑的是自己的定义、实际跑的是默认，
  * 这类「静默降级」比直接报错危险得多（OS-290 的教训）。
  */
-import { readFile, readdir } from 'node:fs/promises'
+import { readFile, readdir, mkdir, copyFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { text } from '../protocol/rootPath.mjs'
 import { validateWorkflowDefinition, validWorkflowId } from '../protocol/workflowSpec.mjs'
-import { workflowStorage } from './workflowStorage.mjs'
+import { atomicWriteFile } from '../protocol/hostWrite.mjs'
+import { workflowStorage, definitionPath } from './workflowStorage.mjs'
 
 function builtinList(craft) {
   if (!craft) return []
@@ -108,4 +109,53 @@ export async function readWorkflowDefinition({ root, id, craft = null, codeRoot 
     return { ok: false, code: 'INVALID_ENTRY', message: `文件 ${wanted}.json 里的 id 是 ${checked.definition.id}——文件名与 id 必须一致` }
   }
   return { ok: true, definition: checked.definition, source: 'library', path: file }
+}
+
+/**
+ * 写一份库内定义（OS-301：定义要能在界面上编辑，不再只能手放 JSON）。
+ *
+ * 四条硬规则：
+ *   ① **不许覆盖内置**：同 id 的内置定义存在即拒——「默认」被悄悄换掉比报错危险；
+ *      UI 的「拷一份内置当模板」走的是新 id，不碰这条；
+ *   ② **文件名与 id 必须一致**：否则列表显示一个名字、跑起来另一个；
+ *   ③ **形状先过 `validateWorkflowDefinition`**：坏定义不落盘，错误逐条带回；
+ *   ④ **写前留 .history 备份**：覆盖作者手写定义不可逆，与既有写协议同语义。
+ *
+ * @returns {{ok:boolean, code?:string, id?:string, path?:string, replaced?:boolean, message?:string, errors?:string[]}}
+ */
+export async function writeWorkflowDefinition({ root, id, definition, craft = null, codeRoot = '', env = process.env } = {}) {
+  const wanted = text(id ?? definition?.id).trim()
+  if (!validWorkflowId(wanted)) {
+    return { ok: false, code: 'INVALID_ENTRY', message: 'workflowId 不合法（只许小写字母/数字/短横线，2–40 位）：' + (wanted || '空') }
+  }
+  const builtin = builtinList(craft).find((row) => row.id === wanted)
+  if (builtin) {
+    return { ok: false, code: 'OVERRIDE_REJECTED', message: `内置定义 ${wanted} 不许覆盖：要改就换个 id 另存一份（内置定义随代码走，改它会静默改掉所有人的默认）` }
+  }
+
+  const checked = validateWorkflowDefinition(definition)
+  if (!checked.ok) {
+    return { ok: false, code: 'INVALID_ENTRY', message: `定义不合法：${checked.errors.join('；')}`, errors: checked.errors }
+  }
+  if (checked.definition.id !== wanted) {
+    return { ok: false, code: 'INVALID_ENTRY', message: `id 与文件名必须一致：URL 给的是 ${wanted}，定义里写的是 ${checked.definition.id}` }
+  }
+
+  const storage = workflowStorage({ root, codeRoot, env })
+  if (!storage.ok) return { ok: false, code: storage.code, message: storage.message }
+
+  const file = definitionPath(storage, wanted)
+  await mkdir(storage.definitions, { recursive: true })
+  let replaced = false
+  try {
+    // 覆盖作者手写定义不可逆：先确认旧文件读得到，再建 .history 并留一份再写。
+    await readFile(file)
+    const historyDir = join(storage.definitions, '.history')
+    await mkdir(historyDir, { recursive: true })
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    await copyFile(file, join(historyDir, `${wanted}.json.bak-${stamp}`))
+    replaced = true
+  } catch { /* 首次写入没有备份可留 */ }
+  await atomicWriteFile(file, JSON.stringify(checked.definition, null, 2) + '\n')
+  return { ok: true, id: wanted, path: file, replaced, source: 'library' }
 }

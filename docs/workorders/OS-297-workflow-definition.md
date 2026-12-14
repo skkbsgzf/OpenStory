@@ -17,7 +17,7 @@
 | # | 交付物 | 位置 | 说明 |
 |---|---|---|---|
 | 1 | 定义形状与能力白名单（纯函数零 I/O） | `src/protocol/workflowSpec.mjs` | `WORKFLOW_DEF_SPEC='openstory.workflow-def@1'`；`STEP_USES` 八项；`validateWorkflowDefinition`／`stageIdsOf`／`isStepStage`／`resolveRef` |
-| 2 | 内置定义（内容从代码搬成数据） | `src/modules/craft/defaultWorkflow.mjs` | `craft-default` 七段；提示词从旧 `STAGE_PROMPTS` **逐字**搬来（不改文案）；`S5.contract:true`、`S5.sections:10`、`S4.split:2` |
+| 2 | 内置定义（内容从代码搬成数据） | `src/modules/craft/defaultWorkflow.mjs` | `craft-default` 十段（OS-301 由 7 段扩到 10 段）；提示词从旧 `STAGE_PROMPTS` **逐字**搬来（不改文案）；`S5.contract:true`、`S5.sections:10`、`S4.split:2` |
 | 3 | 步骤执行器（能力组合的落地层） | `src/host/workflowSteps.mjs` | 八个适配器：`llm`／`text.analyze`／`prose.render`／`prose.check`／`fact.read`／`fact.plan`／`fact.write`／`chapter.write`；`runSteps` 回 `{outputs, notes, failed}` |
 | 4 | 编排器改为「按定义跑」 | `src/host/workflowRunner.mjs`（整文件重写，297→约 480 行） | 删掉 `STAGES`／`STAGE_PROMPTS`；两种段：提示词段（prompt／sections／split／contract）与步骤段（steps）；`record.definitionId` 落盘 |
 | 5 | 句柄扩面 | `src/modules/craft/index.mjs` | `defaultWorkflow()`／`builtinWorkflows()`／`defaultWorkflowId()` 三个取值函数（裸常量会被能力解析层静默丢掉） |
@@ -43,7 +43,7 @@
 | # | 验收点 | 结论 | 证据 |
 |---|---|---|---|
 | A1 | 白名单与适配器一一对应（两方向） | 通过 | `workflowSpec.test.mjs` 第 1 例 |
-| A2 | 内置定义过校验，阶段 id 就是 S0–S6 | 通过 | 第 2 例；`S5.contract===true`、`sections===10`、`S4.split===2` |
+| A2 | 内置定义过校验，阶段 id 就是 v4 十段（OS-301 后） | 通过 | 第 2 例；`S5.contract===true`、`sections===10`、`S4.split===2`、两道 `gate` 段 |
 | A3 | 十类坏定义逐条点名（spec／id／name／空段／重复段／两不像／双给／越白名单／score／onError） | 通过 | 第 4 例，10 个夹具逐个断言错误文案 |
 | A4 | 步骤段能装四步组合，`from`／`required`／`into` 原样保留 | 通过 | 第 5 例 |
 | A5 | `sections`／`split` 上限夹紧（999→24、99→6） | 通过 | 第 6 例 |
@@ -54,8 +54,10 @@
 
 ## 未做（不许当已完成）
 
-- **编辑器没有**：定义只能手写 JSON 放目录里，界面只能选不能编辑；
-- `v4` 的 11 段（S3.5 信息差账本／S4.5／S5.5）仍未进阶段表——这是产品口径问题，等作者裁定（见下）；
+- ~~**编辑器没有**~~ → **已由 [OS-302](OS-302-workflow-definition-editor.md) 补上**（读全文＋存定义，
+  面板里直接改 JSON；内置只能拷一份改）；
+- ~~`v4` 的 11 段（S3.5 信息差账本／S4.5／S5.5）仍未进阶段表~~ → **已由
+  [OS-301](OS-301-v4-ten-stages.md) 补上**（十段，其中 S4.5／S5.5 是确定性闸段）；
 - 步骤段目前只有「串行」：没有条件、没有循环、没有并行；
 - 前端未做 `workflowId` 之外的定义详情页（点开看每段提示词）。
 
@@ -80,8 +82,12 @@
 2. **新协议文件必须登记进 `src/protocol/README.md`**，否则 `capabilityBoundaries` 门禁红
    （「本目录多一个没登记的文件就红」）。
 
-## 待作者裁定
+## 待作者裁定（**已裁定 2026-12-14**）
 
-1. **v4 的 11 段要不要进阶段表**？现在是 7 段（S3.5／S4.5／S5.5 不在）。要进的话本轮定义格式已支持，
-   只差把三段的提示词搬进来——但这会改变打分口径（多三段进均值）。
-2. 定义要不要给界面编辑（JSON 编辑器 / 表单）？现在只能手写文件。
+1. **v4 的 11 段要不要进阶段表**？→ **要**。作者回「全部做」，落地为
+   [OS-301](OS-301-v4-ten-stages.md)：十段（S0/S1/S2/S3/S3.5/S4/S4.5/S5/S5.5/S6），
+   其中 S4.5／S5.5 是确定性闸段（不问模型），S3.5 是提示词段（称呼映射＋信息差账本）。
+   打分口径随之从 7 段进均值变成 10 段，新增三段各有自己的 form／craft 算法（见 OS-301 表）。
+2. 定义要不要给界面编辑（JSON 编辑器 / 表单）？→ **要 JSON 编辑器**。落地为
+   [OS-302](OS-302-workflow-definition-editor.md)：`GET /api/workflow/definition` 读全文、
+   `POST /api/workflow/definitions` 存定义；表单化编辑仍未做（OS-302「未做」第一条）。

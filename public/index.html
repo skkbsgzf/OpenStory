@@ -3534,6 +3534,13 @@ html:has(.doc-workspace-sticky.has-analyze) #job-ball-host { right: calc(var(--r
 .wf-score { font-size: var(--ui-fs-2xs); color: var(--meta); }
 .wf-summary { margin: 0; font-size: var(--ui-fs-xs); color: var(--ink-2); line-height: var(--ui-lh-normal); }
 .wf-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(2px * var(--ui-scale)); font-size: var(--ui-fs-2xs); color: var(--meta); }
+/* OS-301：定义编辑器——跨两列，JSON 用等宽字，回显分「状态／错误」两处，不靠弹窗 */
+.wf-editor { grid-column: 1 / -1; display: flex; flex-direction: column; gap: calc(8px * var(--ui-scale)); padding: calc(10px * var(--ui-scale)) calc(12px * var(--ui-scale)); border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--surface-card); }
+.wf-editor > summary { cursor: pointer; font-size: var(--ui-fs-sm); color: var(--ink-2); font-weight: 600; }
+.wf-editor textarea, .wf-editor select { font-size: var(--ui-fs-sm); line-height: var(--ui-lh-normal); padding: var(--ui-row-py) var(--ui-ctl-px); border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); }
+.wf-editor textarea { width: 100%; font-family: var(--mono); font-size: var(--ui-fs-xs); resize: vertical; tab-size: 2; }
+.wf-editor textarea:focus, .wf-editor select:focus { outline: none; border-color: var(--accent); }
+.wf-editor .wf-error:empty { display: none; }
 </style>
 </head>
 <body>
