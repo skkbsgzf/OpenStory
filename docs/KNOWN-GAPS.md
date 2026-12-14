@@ -5,11 +5,16 @@
 > - **缺口**＝能力没做、或做了没验证。产品**不得暗示它可用**。
 > - **缺陷**＝声称可用而实际不通，或记录与事实不符。**必须为 0**。
 >
-> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 5 张：OS-290／291／297／298／299，历史全部在 `archive/`）。
+> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 8 张：OS-290／291／297／298／299／301／302／303，历史全部在 `archive/`）。
 > 新增缺口先登记本表，再谈排期；缺口修好后删行，并把结论写进对应验收记录。
 >
 > **2026-12-11 OS-290 已收口两条**（按口径删行）：G5 `agent-picks` 无 MCP 写入口 → 已加 `openstory_agent_picks_get/set`；
 > G6 注入只取 craft、review/transform 永不进 run → 已加 `phase:'review'` 注入并拆掉渲染器里的分类硬过滤。
+>
+> **2026-12-14 OS-303 已收口一条**（按口径删行）：V12「闸段只看本次运行内存、续跑拿不到正文」→
+> 编排器新增只读正文通道 `writers.readChapter`（读 `正文/` 最新章），续跑时三道内容闸可按盘上正文复跑；
+> 读不到只记 `warn` 并判 `partial`，**不写假 `passed`**。反证：另起进程从盘上读回 10,328 字复判，
+> 读数与跑时逐字一致。详见 `workorders/OS-303-craft-dual-timeline.md` 验收记录③④。
 
 ## 一、能力缺口（功能没做）
 
@@ -19,12 +24,13 @@
 | G2 | knowledge-base | 正文资料抽屉的知识库卡片（本作引用结果就地可见） | 资料抽屉只有世界书卡片；知识库侧只有 composer 的 Agent 标注卡 | 抽屉内一行占位说明 | 依赖 G1 |
 | G3 | knowledge-base · knowledge-runtime | 真实 provider 下、**当前九题材货架**的语义质量复验（召回／来源正确率） | 设置页「本地 RAG」如实显示运行时缺项；脚本缺 provider 时 `exit 2` ＋ `SEMANTIC_QUALITY_BLOCKED` | 无（已如实报阻塞） | 待立单 |
 | G4 | imagegen | 没有独立工作台入口（只有设置区指路，实际能力经世界书/扮演调用） | 设置页一行「配置在 引擎与存储」，能力本身可用 | 无（设计如此，不算缺口） | 不立项 |
-| G7 | fact · enrich | `plot.rhythmSpec`／`plot.readerCognition` 有**生产者**了（`plot.plan@1` 纯函数＋`POST /api/fact/plan`＋`openstory_plot_plan`，79 工具），但 `plot.structureTemplates` 仍无生产者、`enrich` 仍不自动生成、分析页仍不展示这三项 | 分析页只出章节统计；enrich 只写章节级 `emotion`（8 枚举）＋`beats` | **已部分处置（2026-12-12）**：拍表可确定性产出过 `validateFactEntry` 的 plot 条目（`test/plotPlanEntries.test.mjs` 7/7）；剩余＝`structureTemplates` 无生产者、分析页无展示 | 待立单 |
+| G7 | fact · enrich | `plot.rhythmSpec`／`plot.readerCognition` 有**生产者**了（`plot.plan@1` 纯函数＋`POST /api/fact/plan`＋`openstory_plot_plan`，80 工具），但 `plot.structureTemplates` 仍无生产者、`enrich` 仍不自动生成、分析页仍不展示这三项 | 分析页只出章节统计；enrich 只写章节级 `emotion`（8 枚举）＋`beats` | **已部分处置（2026-12-12）**：拍表可确定性产出过 `validateFactEntry` 的 plot 条目（`test/plotPlanEntries.test.mjs` 7/7）；剩余＝`structureTemplates` 无生产者、分析页无展示 | 待立单 |
 | G8 | analysis | 无**作品级**评估：只有章节级 `analysis_chapter`，没有 rubric、没有跨体裁可比的验收口径 | 分析页只有四模块（stats/rhythm/emotion/…），无「作品体检」入口 | 分析页一句「作品级评估未实现」 | 待立单 |
 | G9 | chapters | `novel_write_chapter` 只收 `text`，无 `fromPath`；整章必须由调用方回显 | 8 千字章实测 `out=13,070 tokens`；3 万字章预计撞输出上限 | 无（调用方成本，作者不可见） | 待立单 |
 | G10 | chapters · prose | **第 ② 层（文学渲染契约）无前端入口**：能力 `prose.render@1`／`POST /api/prose/render`／`openstory_prose_render` 都在，但正文工作台没有「拿契约」「复核」的按钮；要跑这条链只能走 MCP 或 HTTP | 正文页看不到「本轮按哪套文风限值写」；作者无法在界面里核内容兑现率 | **已部分收口（OS-299，2026-12-14）**：创作流水线的 S5 段现在**自动**写前取契约、写后跑 `checkRender`（`S5.contract:true`），读数进 `score.craft` 与 `output.check`，面板可见——「跑一遍看到内容兑现率」这条路通了。**正文页手动按钮仍没有**（作者写单章时依旧无法就地为某份稿子取契约/复核），故本行保留 | 待立单 |
 | G11 | prose · text | `checkRender` 的内容兑现是**锚点代理判定**（引号串／数字／n-gram）：能抓「物证整条没落地」，抓不到「落地了但位置/上下文不对」，也没有逐拍顺序校验 | `check.content.coverage` 只会给比例与漏拍编号；同一物证写在错拍里仍算命中。**OS-299 起 S5 的 craft 分直接吃这个读数**，所以判定的边界会直接影响分数 | **已补（OS-290 遗留项）**：`check.content.judgment="anchor-proxy"`＋`judgmentApplied`＋`judgmentNote` 随报告返回，`notes` 里也有同一句；OS-299 把该报告原样带进 `record.stages[].output.check`，不二次包装 | 待立单 |
 | G12 | prose · text | `text.analyze` 的 `dialogueRatio` 只认全角双引号 `“”` 内的字符占比（`/“([^”]*)”/g`），而女频语料的对话是**段落级**（段首为 `「`／`“` 计一段），作者 `pipeline` 用后者 | 2026-12-12 实测同一篇稿：语料口径「对话段占比 0.314（11/11 过）」、第②层口径「`dialogueRatio=16.9（22–38%）` 判失败，换引号前恒为 0」。`style-wangbuliao-baiyue` 的 22–38% 门槛因此对 `「」` 写法的稿子系统性误判 | 渲染复核报告同时报两个口径（段级／字符级） | 待立单 |
+| G13 | craft · workflow | **S5 写前契约没把 `planSteps` 塞进分节指令**：OS-303 给了计划表（S3.5 产出、真进故事源）与兑现闸（S5.4），但 S5 的分节提示词只说「18 节、插叙≤400 字」，没把「哪几件准备工作必须在第 N 节摊开」告诉写作段 | **OS-303 真跑 2026-12-14**：7 件计划、正文落地 6 件、**高潮那节摊开 0 件**，S5.4 闸如实判 `ok:false`（2 条问题）。闸把缺口抓出来了，但流水线自己不改正——闸按要求只计分不阻塞 | 无（闸报告＋面板「闸：未通过 · N 条问题」即是感知） | 待立单 |
 
 ## 二、验证缺口（做了但没验到位，不许冒充通过）
 
@@ -38,8 +44,7 @@
 | V10 | agent-runtime · provider | 宿主 `runTextOnce` 用裸 `fetch`：**不读系统代理**（注册表 `ProxyServer`），只认进程内 `HTTPS_PROXY` 且要 Node 24 的 `NODE_USE_ENV_PROXY=1`。需要代理才能出网的机器上，模型调用直接 `ERR_PROVIDER_UPSTREAM fetch failed`（cause `UND_ERR_CONNECT_TIMEOUT`），而设置页仍显示「已配置」 | 2026-12-14 实测：同一条 `runTextOnce` 探针，无代理环境 6s 内 CONNECT_TIMEOUT；带 `HTTPS_PROXY=http://127.0.0.1:7890`＋`NODE_USE_ENV_PROXY=1` 后 19s 正常返回。本轮真跑因此需要手动带环境变量启动 daemon |
 | V9 | workflow · provider | 单发请求受 provider 短任务上限（120s）硬约束：正文写不完一发，所以 S5 固定分节、S4 分 2 节拼。**OS-297 起分节数与分节排拍数已进定义**（`S5.sections`／`S4.split`，可改），但**单节 token 预算仍写死**在 `src/host/workflowRunner.mjs`（`S5_SECTION_TOKENS=2200`），没有按 provider 速度自适应 | 2026-12-14 实测：1600 token 预算下该模型 17 字/秒、170 字就收笔，不带字数指令时每节只交 170 字；带「约 1000 字」后单节可过，但 8 节的 2400 token 预算会撞 120s 被 abort |
 | V6 | knowledge-base · test | `os264KnowledgeAsk` 的端到端用例（空命中回 `noEvidence`、任务球回 jobId 可查）在**全量并行**下偶发失败 | 2026-12-12 处置 OS-290 遗留项时，`number-anchors --check` 的内部全量跑出现 1 挂（632.8ms）；单跑 8/8 必绿，同一提交下 `npm test` 连跑两次 1441/1438/0 挂——判为测试时序抖动（与 V5 同类），非产品缺陷，未改该用例 |
-| V11 | workflow · 磁盘格式 | **OS-300 的编排态瘦身改了 `record.stages[].output` 的形状**：正文不再存 `output.text` 全文，改为 `output.textPreview`（前 200 字）＋`output.textChars`。历史 record 里仍有 `output.text`，读侧没有统一兼容口 | 已核：面板只读 `score`，MCP 不读 `output.text`，`summarizeRun` 只数阶段——当前**没有消费方**读全文，所以不构成缺陷；但任何「事后从编排态取正文」的脚本都会拿到 `undefined`。真要取正文请读 `正文/` | 待裁定（要么一次性兼容读 `output.text ?? output.textPreview`，要么就这样往前看） |
-| V12 | workflow · craft | **闸段只看本次运行内存**：S5.5 可读性闸要正文全文，而编排态按 ADR ⑤ 只留 200 字预览，所以闸读的是本次 `runWorkflow` 内存里的 `rawOutputs.S5.text`。续跑（正文不在本次内存）时闸会如实回「闸未跑」并记 warn，**不会拿预览去判** | 后果是续跑一次就丢掉这一轮的闸读数：`S5.5` 的分数留在上一轮 record 里（若上一轮跑过则仍在），本轮不刷新。要重跑闸只能重新起一轮或传 `resume:false` | 待裁定（要「续跑也能复跑闸」，得让 record 存正文引用并允许闸按 ref 读盘——那是 ADR ⑤ 的例外，需作者点头） |
+| V11 | workflow · 磁盘格式 | **OS-300 的编排态瘦身改了 `record.stages[].output` 的形状**：正文不再存 `output.text` 全文，改为 `output.textPreview`（前 200 字）＋`output.textChars`。历史 record 里仍有 `output.text`，读侧没有统一兼容口 | 已核：面板只读 `score`，MCP 不读 `output.text`，`summarizeRun` 只数阶段——当前**没有消费方**读全文，所以不构成缺陷；但任何「事后从编排态取正文」的脚本都会拿到 `undefined`。真要取正文请读 `正文/` | 待裁定（要么一次性兼容读 `output.text ?? output.textPreview`，要么就这样往前看）。OS-303 复核：新加的闸读正文走的是 `writers.readChapter` 读盘，**没有**去翻 `output.text`，该兼容口仍无消费方 |
 
 ## 三、缺陷（必须为 0）
 
