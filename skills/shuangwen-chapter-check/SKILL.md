@@ -6,6 +6,7 @@ vendor: DeepWrite 爽文写作技能
 category: review
 genres: ["long-serial"]
 stage: revise
+route-genres: [爽文, 打脸, 升级流, 长篇连载]
 ---
 
 # 爽文章节自检清单（写完一章后逐项过）

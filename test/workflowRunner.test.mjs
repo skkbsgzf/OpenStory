@@ -5,7 +5,7 @@ import { mkdtemp, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  runWorkflow, readRecord, recordPath
+  runWorkflow, readRecord, recordPath, parseReviewNotes
 } from '../src/host/workflowRunner.mjs'
 import {
   readabilityLint, textureProbes, rubricCheck, exemplarSectionOf, runAgentSession
@@ -1097,5 +1097,215 @@ test('OS-309 收敛：默认链在阈值虚高（craftTarget/formTarget=100）�
     assert.equal(counts.S6, 1)
     assert.equal(out.record.summary.qualified, false)
     for (const stage of out.record.stages) assert.equal(stage.attempts, 1, stage.id + ' 不自动打回重做')
+  })
+})
+
+/* ── OS-310 AQL Phase 2：主编读稿回批＋技能路由 ─────────────────────────── */
+
+test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条定点批注，写手同会话只按批注定点改一次', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'aql-review',
+      name: 'AQL 主编读稿回批',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], review: { annotations: 2, effort: 'high' }, prompt: '写' }
+      ]
+    }
+    const reviewCalls = []
+    const fixCalls = []
+    const counts = { s5: 0, review: 0, fix: 0 }
+    const agentComplete = async ({ stageId, messages, thinkingEffort }) => {
+      if (stageId === 'S4.8') {
+        return {
+          content: JSON.stringify({
+            arc: '先压后松', voice: '第一人称克制',
+            rubric: ['账本每翻一页有人脸色变', '每次劝和都配一个手上动作', '结尾把借条收回抽屉'],
+            motifs: [{ item: '红壳账本', turn: '先压在茶几上，最后并排压住收据' }],
+            beats: [{ i: 1, treatment: '陈述', feel: '被当众催着借钱的憋屈', purpose: '立住她的克制', note: '写手上的账本', context: '接家宴开场' }]
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S5') {
+        counts.s5 += 1
+        const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+        if (!toolsUsed.includes('read_editor_order')) {
+          return { content: '', toolCalls: [
+            { id: 'r1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'r2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
+          ] }
+        }
+        return { content: '1、\n\n她把碗放下。', toolCalls: [] }
+      }
+      if (stageId === 'S5.review') {
+        counts.review += 1
+        reviewCalls.push({ messages: structuredClone(messages), thinkingEffort })
+        return { content: JSON.stringify({ notes: [{ where: '她把碗放下', issue: '太像交代，没有声音', fix: '加一个擦碗沿的动作' }] }), toolCalls: [] }
+      }
+      if (stageId === 'S5.fix') {
+        counts.fix += 1
+        fixCalls.push({ messages: structuredClone(messages), thinkingEffort })
+        return { content: '1、\n\n她把碗落下，指腹在碗沿蹭了一圈。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'aql-review', input: { idea: '家宴对账', style: 'style-wangbuliao-baiyue' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    assert.equal(counts.s5, 2, '写手草稿：取上下文＋交稿 2 次')
+    assert.equal(counts.review, 1, '主编读稿回批恰好 1 次')
+    assert.equal(counts.fix, 1, '有批注才定点修改，且只改一次')
+    const reviewBrief = reviewCalls[0].messages.filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
+    assert.match(reviewBrief, /【主编读稿回批 · 第 1\/1 节】/u)
+    assert.match(reviewBrief, /只挑\*\*最影响阅读体验的至多 2 处\*\*/u)
+    assert.match(reviewBrief, /被当众催着借钱的憋屈/u, '回批要带主编 feel')
+    assert.match(reviewBrief, /账本每翻一页有人脸色变/u, '回批要带本文 rubric')
+    assert.match(reviewBrief, /她把碗放下/u, '回批要读完整节终稿')
+    assert.equal(reviewCalls[0].thinkingEffort, 'high', '读稿回批用 high 思考档')
+    const fixBrief = fixCalls[0].messages.filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
+    assert.match(fixBrief, /【主编读稿回批 · 第 1\/1 节（定点修改，只改下面这几处）】/u)
+    assert.match(fixBrief, /位置：她把碗放下/u)
+    assert.match(fixBrief, /改法：加一个擦碗沿的动作/u)
+    assert.match(fixBrief, /不动事实、不加情节、不换人称/u)
+    assert.ok(fixCalls[0].messages.some((m) => m.role === 'assistant' && String(m.content).includes('她把碗放下')), '定点修改沿用写手同一会话历史')
+    const section = out.record.transparency.writer.sections[0]
+    assert.equal(out.record.transparency.version, 3)
+    assert.equal(section.editorReview.enabled, true)
+    assert.equal(section.editorReview.notes.length, 1)
+    assert.equal(section.editorReview.applied, true)
+    assert.equal(section.editorReview.notes[0].where, '她把碗放下')
+    const proc = out.record.process
+    assert.equal(proc.agents.blueprint.writerEditorReviewSections, 1)
+    assert.equal(proc.agents.blueprint.writerEditorReviewNotes, 1)
+    assert.equal(proc.agents.blueprint.writerEditorReviewFixes, 1)
+    assert.deepEqual(proc.policy.writer.review, { annotations: 2, effort: 'high' })
+    assert.equal(proc.art.editorReview.enabled, true)
+    assert.equal(proc.art.editorReview.notes, 1)
+    assert.equal(proc.art.editorReview.sectionsFixed, 1)
+    assert.match(transparent[0].md, /主编读稿回批（OS-310）：至多 2 条 · 实际 1 条 · \*\*已按批注定点修改\*\*/u)
+    assert.match(transparent[0].md, /位置：她把碗放下｜问题：太像交代，没有声音｜改法：加一个擦碗沿的动作/u)
+    const s5 = out.record.stages.find((s) => s.id === 'S5')
+    assert.match(s5.output.textPreview, /指腹在碗沿蹭了一圈/u, '终稿应是定点修改后的文本')
+    assert.ok((out.record.events || []).some((e) => e.kind === 'audit' && /主编回批 1 条\/改 1 节/u.test(e.detail)))
+  })
+})
+
+test('OS-310 主编读稿回批：无批注时不触发定点修改（不为了改而改）', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'aql-review-empty',
+      name: 'AQL 回批无意见',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], review: true, prompt: '写' }
+      ]
+    }
+    let fixCalls = 0
+    const agentComplete = async ({ stageId, messages }) => {
+      if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '松到紧', voice: '克制', rubric: ['一'], beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写动作', context: '接开场' }] }), toolCalls: [] }
+      if (stageId === 'S5') {
+        const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+        if (!toolsUsed.includes('read_editor_order')) return { content: '', toolCalls: [{ id: 'e1', name: 'read_editor_order', arguments: '{}' }] }
+        return { content: '1、\n\n她把碗放下。', toolCalls: [] }
+      }
+      if (stageId === 'S5.review') return { content: JSON.stringify({ notes: [] }), toolCalls: [] }
+      if (stageId === 'S5.fix') { fixCalls += 1; return { content: '1、\n\n不该被调用。', toolCalls: [] } }
+      return { content: '{}', toolCalls: [] }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'aql-review-empty', input: { idea: '测试' },
+      llm: async () => '{}', agentComplete, craft, definition,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 50, wordsMax: 200 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    assert.equal(fixCalls, 0, '无批注不得触发定点修改')
+    const section = out.record.transparency.writer.sections[0]
+    assert.equal(section.editorReview.enabled, true)
+    assert.equal(section.editorReview.notes.length, 0)
+    assert.equal(section.editorReview.applied, false)
+    assert.equal(section.editorReview.annotations, 3, 'review:true 默认至多 3 条')
+    assert.match(out.record.stages.find((s) => s.id === 'S5').output.textPreview, /她把碗放下/u)
+  })
+})
+
+test('OS-310 主编回批容错解析：JSON 值里夹原始换行、末尾被截断也能救回完整批注，空 notes 不误报', () => {
+  const withNewline = '{"notes":[{"where":"拍2「她应了一声」","issue":"太像交代，\n没有声音","fix":"加一个擦碗沿的动作"}]}'
+  const parsed = parseReviewNotes(withNewline, 3)
+  assert.equal(parsed.length, 1, '原始换行导致严格 JSON 失败时仍要解析出批注')
+  assert.equal(parsed[0].where, '拍2「她应了一声」')
+  assert.equal(parsed[0].issue, '太像交代， 没有声音')
+  assert.equal(parsed[0].fix, '加一个擦碗沿的动作')
+
+  const truncated = '{"notes":[{"where":"拍3「五千、五万」","issue":"五千没交代","fix":"删掉五千"},{"where":"拍4","issue":"后面这条被截' 
+  const saved = parseReviewNotes(truncated, 3)
+  assert.equal(saved.length, 1, '截断 JSON 救回前面完整的一条')
+  assert.match(saved[0].issue, /五千没交代/u)
+
+  assert.deepEqual(parseReviewNotes('{"notes":[]}', 3), [], '明确空批注就是空，不误报')
+  assert.deepEqual(parseReviewNotes('完全不是 JSON', 3), [])
+  assert.equal(parseReviewNotes(withNewline, 0).length, 0, 'limit=0 不解析')
+})
+
+test('OS-310 节失败告警：AbortError（DOMException code 20）说明为模型调用超时/被中止，不再只打印「20」', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'abort-warn',
+      name: '中止告警文案',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+      ]
+    }
+    let draftCalls = 0
+    const agentComplete = async ({ stageId, messages }) => {
+      if (stageId === 'S4.8') {
+        return {
+          content: JSON.stringify({
+            arc: '先压后松', voice: '第一人称克制', rubric: ['a物证', 'b动作', 'c收尾'],
+            motifs: [{ item: '账本', turn: '压桌到摊开' }],
+            beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '推进', note: '写动作', context: '承接' }]
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S5') {
+        draftCalls += 1
+        if (draftCalls === 1) throw new DOMException('This operation was aborted', 'AbortError')
+        const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+        if (!toolsUsed.includes('read_editor_order')) {
+          return { content: '', toolCalls: [
+            { id: 'a1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'a2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
+          ] }
+        }
+        return { content: '1、\n\n她把碗放下。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
+    const out = await runWorkflow({
+      root, bookId: 'abort-warn', input: { idea: '家宴对账' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    const warn = (out.record.events || []).find((e) => e.kind === 'warn' && /次失败/u.test(e.detail))
+    assert.ok(warn, '首次中止要留下失败告警')
+    assert.match(warn.detail, /模型调用超时\/被中止（AbortError）/u)
+    assert.ok(!/：20$/u.test(warn.detail), '不许只打印裸数字错误码 20')
+    assert.equal(draftCalls, 3, '第一次中止后按 ADR 0004 缩目标重试成功（工具 1 次＋交稿 1 次）')
   })
 })

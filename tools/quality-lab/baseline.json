@@ -1,0 +1,18 @@
+{
+  "note": "OS-310 回归门基线（离线裁判 MiniMax M4，reasoning_effort=low）。只登记已实测案例；未登记案例由 gate.mjs 只查绝对底线并标注。新基线应来自一次通过的 eval-<tag>.json 人工确认后回写，不在改提示词的同一提交里自己给自己发通行证。",
+  "rules": {
+    "minAverage": 7.5,
+    "minOverall": 75,
+    "maxAverageDrop": 0.5,
+    "maxOverallDrop": 5,
+    "forbidNewFlags": ["slop", "purple", "overwrought"]
+  },
+  "cases": {
+    "jia-yan": {
+      "average": 8.5,
+      "overall": 85,
+      "flags": ["confusion"],
+      "source": "OS-309 AQL 终稿（家宴对账，2026-12-15，1969 字；分维 voice 8.6/emotion 8.5/imagery 9/prose 8.7/craft 7.7）"
+    }
+  }
+}

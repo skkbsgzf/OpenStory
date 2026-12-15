@@ -562,7 +562,7 @@ export function buildTransparencyMarkdown({
   lines.push('## 三、写手 Agent 实际收到的指令与工具')
   lines.push('')
   if (writer) {
-    lines.push(`写手是主编派出的 subagent：每节一个独立会话（共 ${writer.sectionCount || 0} 节），共 ${writer.totalTurns ?? 0} 轮模型调用、${writer.totalToolCalls ?? 0} 次工具调用。被允许调用的工具：${(writer.toolManifest || []).join('、') || '无'}。`)
+    lines.push(`写手是主编派出的 subagent：每节一个独立会话（共 ${writer.sectionCount || 0} 节），共 ${writer.totalTurns ?? 0} 轮模型调用、${writer.totalToolCalls ?? 0} 次工具调用。被允许调用的工具：${(writer.toolManifest || []).join('、') || '无'}。${writer.routedSkills?.length ? `按体裁/阶段路由的可读技法：${writer.routedSkills.join('、')}。` : ''}`)
     lines.push('')
     lines.push('写手系统人设（截取）：')
     lines.push('')
@@ -589,6 +589,16 @@ export function buildTransparencyMarkdown({
         const rv = section.review
         if (rv.texture) lines.push(`草稿质感读数（只作观察，不是硬门槛）：${textureSummary(rv.texture)}${rv.texture.observations?.length ? '；观察：' + rv.texture.observations.join('；') : ''}`)
         if (rv.rubric?.items?.length) lines.push(`本文 rubric 粗覆盖（关键词读数，仅供参考）：${rv.rubric.items.map((item, index) => `${index + 1}) ${Math.round((item.coverage || 0) * 100)}%`).join(' ')}`)
+      }
+      if (section.editorReview?.enabled) {
+        const er = section.editorReview
+        const state = er.error && !er.applied
+          ? `未完成（${er.error}）`
+          : er.applied ? '**已按批注定点修改**' : (er.notes?.length ? '未修改（保留原稿）' : '无批注（已达到 feel 与 rubric）')
+        lines.push(`主编读稿回批（OS-310）：至多 ${er.annotations} 条 · 实际 ${er.notes?.length || 0} 条 · ${state}${er.turns ? `；读稿 ${er.turns} 轮` : ''}${er.fixTurns ? `，定点修改 ${er.fixTurns} 轮` : ''}。`)
+        for (const note of er.notes || []) {
+          lines.push(`- 位置：${String(note.where || '—').replace(/\n/g, ' ')}｜问题：${String(note.issue || '—').replace(/\n/g, ' ')}｜改法：${String(note.fix || '—').replace(/\n/g, ' ')}`)
+        }
       }
       if (section.lint) {
         lines.push(section.lint.ok

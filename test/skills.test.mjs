@@ -18,6 +18,7 @@ import {
   loadSkills,
   parseSkillMarkdown,
   readAgentPicks,
+  routeSkills,
   skillSummary,
   skillsForGenre,
   SKILL_CATEGORIES,
@@ -611,4 +612,26 @@ test('注入裁剪：缺省剔 style 包；显式 picks 只注入所选', () => 
   const picks = { style: 'style-chixie-rusong', methods: ['de-ai-writing', 'info-reveal-budget'] }
   const explicit = craftSkillsForPrompt(skills, 'long-serial', picks)
   assert.deepEqual(explicit.map((skill) => skill.name).sort(), ['de-ai-writing', 'info-reveal-budget', 'style-chixie-rusong'])
+})
+
+test('OS-310 技能路由器：按阶段＋体裁/题材装配可读技法，专精题材不硬塞', () => {
+  const catalog = [
+    { name: 'craft-tool-tuning', category: 'craft', genres: ['*'], stage: 'draft', routeGenres: [] },
+    { name: 'rule-horror-cold-prose', category: 'craft', genres: ['long-serial', 'short-story'], stage: 'draft', routeGenres: ['恐怖', '悬疑'] },
+    { name: 'prose-continuity-rules', category: 'craft', genres: ['long-serial'], stage: 'draft', routeGenres: ['长篇'] },
+    { name: 'shuangwen-chapter-check', category: 'review', genres: ['long-serial'], stage: 'revise', routeGenres: ['爽文'] },
+    { name: 'artistic-revision', category: 'craft', genres: ['*'], stage: 'revise', routeGenres: [] },
+    { name: 'style-wangbuliao-baiyue', category: 'craft', genres: ['short-story'], stage: 'writing', routeGenres: [] }
+  ]
+  const family = routeSkills({ catalog, stageKinds: ['draft', 'revise'], genreTags: [], formatGenres: ['short-story'], pinned: ['artistic-revision', 'story-master-writer'], max: 3 })
+  assert.ok(family.skills.includes('craft-tool-tuning'), '通用阶段技法可路由')
+  assert.equal(family.skills.includes('rule-horror-cold-prose'), false, '家庭伦理短篇不硬塞恐怖冷感专精')
+  const horror = routeSkills({ catalog, stageKinds: ['draft'], genreTags: ['恐怖'], formatGenres: ['short-story'], pinned: ['story-master-writer'] })
+  assert.equal(horror.skills[0], 'rule-horror-cold-prose', '题材标签命中才路由恐怖专精')
+  assert.match(horror.reasons['rule-horror-cold-prose'], /题材命中/u)
+  const longSerial = routeSkills({ catalog, stageKinds: ['draft'], genreTags: ['长篇'], formatGenres: ['long-serial'], pinned: [] })
+  assert.ok(longSerial.skills.includes('prose-continuity-rules'))
+  const shuang = routeSkills({ catalog, stageKinds: ['revise'], genreTags: ['爽文'], formatGenres: ['long-serial'], pinned: [] })
+  assert.ok(shuang.skills.includes('shuangwen-chapter-check'), 'review 类审阅清单也可被路由为可读技法')
+  assert.equal(routeSkills({ catalog, stageKinds: ['draft'], genreTags: ['恐怖'], formatGenres: ['short-story'], pinned: [] }).skills.includes('style-wangbuliao-baiyue'), false, '风格包不参与路由')
 })

@@ -6,6 +6,7 @@ vendor: DeepWrite 爽文写作技能（蒸馏自方法论）
 category: craft
 genres: ["long-serial", "short-story"]
 stage: draft
+route-genres: [恐怖, 惊悚, 悬疑, 无限流, 密室解谜, 规则怪谈]
 ---
 
 # 冷感短句文风（规则恐怖 / 密室解谜 / 无限流）

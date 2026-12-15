@@ -30,7 +30,7 @@ import {
   textureProbes, compactTexture, textureSummary, rubricCheck, exemplarSectionOf,
   buildTransparencyMarkdown
 } from './workflowAgents.mjs'
-import { builtinSkillsDir, loadSkills } from '../services/skills.mjs'
+import { builtinSkillsDir, loadSkills, routeSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
 
@@ -118,6 +118,63 @@ export function parseJsonLoose(raw) {
   const end = Math.max(body.lastIndexOf('}'), body.lastIndexOf(']'))
   if (start < 0 || end <= start) return null
   try { return JSON.parse(body.slice(start, end + 1)) } catch { return null }
+}
+
+/**
+ * OS-310：主编读稿回批的 notes 容错解析。
+ *
+ * 真跑踩到的坑（2026-12-15 家宴对账 aql2）：主编回批其实给出了两条很准的批注
+ * （同一根鱼刺被处理两遍、凭空多出的「五千」），但 JSON 字符串值里夹了原始换行，
+ * `JSON.parse` 严格失败 → notes 被当成空 → 写手没收到回批、透明包还写「无批注」，
+ * 等于把主编最值钱的判断静默丢了。这里层层兜底：严格 JSON → 去控制字符重试 → 逐条抠
+ * where/issue/fix（末尾被截断也能救回完整条目）。
+ */
+export function parseReviewNotes(raw, limit = 3) {
+  const max = Math.max(0, Math.trunc(Number(limit)) || 0)
+  if (!max) return []
+  const clean = String(raw ?? '').split(FENCE).join('')
+  const normalize = (value) => String(value ?? '')
+    .replace(/\\"/gu, '"')
+    .replace(/\\n/gu, ' ')
+    .replace(/\\t/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+  const toList = (value) => {
+    const list = Array.isArray(value) ? value : (value && Array.isArray(value.notes) ? value.notes : [])
+    return list
+      .map((item) => (typeof item === 'string'
+        ? { where: '', issue: normalize(item), fix: '' }
+        : { where: normalize(item?.where), issue: normalize(item?.issue), fix: normalize(item?.fix) }))
+      .filter((item) => item.issue || item.fix)
+      .slice(0, max)
+  }
+  const parsed = parseJsonLoose(clean)
+  const direct = toList(parsed)
+  if (direct.length) return direct
+  const start = clean.search(/[{[]/u)
+  const end = Math.max(clean.lastIndexOf('}'), clean.lastIndexOf(']'))
+  if (start >= 0 && end > start) {
+    const sanitized = clean.slice(start, end + 1).replace(/[\u0000-\u001F]+/gu, ' ')
+    try {
+      const list = toList(JSON.parse(sanitized))
+      if (list.length) return list
+    } catch { /* 继续走逐条抠 */ }
+  }
+  const spots = []
+  const whereRe = /"where"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/gu
+  let match
+  while ((match = whereRe.exec(clean))) spots.push({ where: normalize(match[1]), end: whereRe.lastIndex, index: match.index })
+  const out = []
+  for (let i = 0; i < spots.length && out.length < max; i += 1) {
+    const chunk = clean.slice(spots[i].end, i + 1 < spots.length ? spots[i + 1].index : clean.length)
+    const grab = (key) => {
+      const found = new RegExp('"' + key + '"\\s*:\\s*"((?:[^"\\\\]|\\\\[\\s\\S])*)"').exec(chunk)
+      return found ? normalize(found[1]) : ''
+    }
+    const note = { where: spots[i].where, issue: grab('issue'), fix: grab('fix') }
+    if (note.issue || note.fix) out.push(note)
+  }
+  return out.slice(0, max)
 }
 
 // 单发请求受 provider 短任务上限（120s）约束：正文写不完一发，S5 分节连写。
@@ -234,6 +291,7 @@ export async function runWorkflow({
   definition = null,
   pauseGate = null,
   skills = null,
+  skillCatalog = null,
   agentComplete = null
 }) {
   if (!craft) throw new Error('runWorkflow 需要 craft.workflow 句柄')
@@ -385,6 +443,18 @@ export async function runWorkflow({
   const editorSkillNames = [...new Set(editorStageDefs.flatMap((stage) => Array.isArray(stage.skills) ? stage.skills : []))]
   const styleId = text(record.input.style).trim()
   const styleBody = styleId ? skillBodyOf(styleId, skills) : ''
+  // OS-310（AQL Phase 2）：技能路由器——按体裁/阶段/题材装配「可读技法」，不再永远只给固定 6 份摘录。
+  // 元数据由宿主从技能货架投影后传入；没有元数据（自定义定义/单测）时不额外路由，不影响旧行为。
+  const skillMeta = Array.isArray(skillCatalog) ? skillCatalog : []
+  const splitTokens = (value) => text(value).split(/[\s,，、/／;；|]+/u).map((item) => item.trim()).filter(Boolean)
+  const routeFormatGenres = [...new Set([
+    ...(skillMeta.find((item) => item && item.name === styleId)?.genres || []),
+    ...splitTokens(record.input.genre)
+  ])].filter((item) => item && item !== '*')
+  const routeGenreTags = [...new Set([...splitTokens(record.input.genre), ...(Array.isArray(record.input.tropes) ? record.input.tropes.map((item) => text(item).trim()) : [])])].filter(Boolean)
+  const routeFor = (stageKinds, pinned, max = 3) => (skillMeta.length
+    ? routeSkills({ catalog: skillMeta, stageKinds, genreTags: routeGenreTags, formatGenres: routeFormatGenres, pinned, max })
+    : { skills: [], reasons: {} })
   let editor = null
   if (editorEnabled) {
     const systemParts = [
@@ -409,6 +479,7 @@ export async function runWorkflow({
     } else if (styleId) {
       pushEvent(record, 'warn', '主编文风包技能取不到：' + styleId + '（本次不带文风参考）')
     }
+    const editorRouted = routeFor(['outline'], editorSkillNames)
     editor = {
       system: systemParts.join('\n\n'),
       history: [],
@@ -416,6 +487,8 @@ export async function runWorkflow({
       turns: 0,
       toolCallCount: 0,
       skills: editorSkillNames,
+      routedSkills: editorRouted.skills,
+      routedReasons: editorRouted.reasons,
       styleId: styleId || '',
       toolManifest: ['read_story_state', 'read_skill']
     }
@@ -481,6 +554,21 @@ export async function runWorkflow({
     return null
   }
 
+  /** 主编读稿回批配置（OS-310）：true → 至多 3 条；对象 → {annotations:1–3, effort}。 */
+  const reviewOf = (stage) => {
+    const cfg = stage?.review
+    if (!cfg) return null
+    if (cfg === true) return { annotations: 3, effort: '' }
+    if (typeof cfg === 'object') {
+      const annotations = Number(cfg.annotations)
+      return {
+        annotations: Number.isInteger(annotations) ? Math.min(3, Math.max(1, annotations)) : 3,
+        effort: text(cfg.effort).trim()
+      }
+    }
+    return null
+  }
+
   const getWriterSession = (stage) => {
     if (writerSession) return writerSession
     const parts = [
@@ -493,9 +581,11 @@ export async function runWorkflow({
       '1. 落笔前用工具读取素材：read_editor_order（主编单：逐拍 treatment/feel/purpose/note/context + 全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
       '2. 写完草稿后调用 check_draft 自检；check 与 lint 有问题（尤其人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用）就自己改稿，再重新 check，通过后才交。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数与可读性 lint）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；**不动事实、不加情节、不换人称**。读数只是观察不是必须凑的指标；若已无可改，原样交回即可。',
-      '4. 只交正文本身：第一行只写小节号「k、」，换行写正文；不写解释、不写大纲、不加代码围栏。',
-      '5. 不新造素材里没有的金额、人物关系或事件结果；体裁审美听主编单，不自行改戏。'
+      '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节），整节正文照旧交回；没有批注就无需再动。',
+      '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
+      '6. 不新造素材里没有的金额、人物关系或事件结果；体裁审美听主编单，不自行改戏。'
     ].join('\n'))
+    const writerRouted = routeFor(['draft', 'revise'], Array.isArray(stage.skills) ? stage.skills : [])
     writerSession = {
       stageId: stage.id,
       system: parts.join('\n\n'),
@@ -503,6 +593,8 @@ export async function runWorkflow({
       sections: [],
       totalTurns: 0,
       totalToolCalls: 0,
+      routedSkills: writerRouted.skills,
+      routedReasons: writerRouted.reasons,
       toolManifest: WRITER_TOOL_NAMES
     }
     return writerSession
@@ -530,7 +622,10 @@ export async function runWorkflow({
       ? stageOutputOf('S4').beats
       : findBeats(record)
     // OS-309：闲置技能第一次真正进生产链路——artistic-revision（改稿方法论）、humanizer（人味六症状）。
-    const craftNames = ['artistic-revision', 'humanizer', 'de-ai-writing', 'storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules']
+    // OS-310：基础 6 份之外，按体裁/阶段路由来的技法技能（如长篇连载→prose-continuity-rules、
+    // 爽文→shuangwen-chapter-check、恐怖题材→rule-horror-cold-prose）也可读。
+    const baseCraftNames = ['artistic-revision', 'humanizer', 'de-ai-writing', 'storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules']
+    const craftNames = [...new Set([...baseCraftNames, ...(writerSession?.routedSkills || [])])]
     const reviewSample = () => {
       const order = orderState() || {}
       return {
@@ -610,7 +705,7 @@ export async function runWorkflow({
       },
       {
         name: 'read_craft_notes',
-        description: '读取可用的写作技法/改稿方法论/去 AI 味/人味/节拍/读者需求技能摘录，用来提升当前段落的写法。',
+        description: '读取可用的写作技法/改稿方法论/去 AI 味/人味/节拍/读者需求技能摘录（按体裁/阶段路由追加相关技法），用来提升当前段落的写法；题材不合用的参考可不采用。',
         parameters: { type: 'object', properties: {} },
         run: async () => {
           const notes = {}
@@ -618,7 +713,8 @@ export async function runWorkflow({
             const body = skillBodyOf(name, skills)
             if (body.trim()) notes[name] = body.trim().slice(0, 6000)
           }
-          return { notes }
+          const routed = (writerSession?.routedSkills || []).filter((name) => notes[name])
+          return { notes, routedSkills: routed }
         }
       },
       {
@@ -802,18 +898,110 @@ export async function runWorkflow({
         }
         reviseInfo.revised = finalContent.replace(/\s/gu, '') !== draftContent.replace(/\s/gu, '')
       }
-      const allToolEvents = [...draftToolEvents, ...reviseToolEvents]
+
+      // 主编读稿回批（OS-310 · AQL「评判→迭代」闭环）：写手自改后主编读整节，只挑至多 N 条
+      // 可定位的定点意见；写手只按批注改那几处（最多一次，失败保留原稿）。无意见就不动，绝不打回重来。
+      const reviewCfg = typeof agentComplete === 'function' ? reviewOf(stage) : null
+      const editorReview = {
+        enabled: Boolean(reviewCfg && editor),
+        annotations: reviewCfg?.annotations || 0,
+        notes: [],
+        applied: false,
+        turns: 0,
+        fixTurns: 0,
+        error: ''
+      }
+      let reviewFixToolEvents = []
+      if (reviewCfg && editor && finalContent) {
+        const feels = (Array.isArray(order.beats) ? order.beats : [])
+          .filter((beat) => Number(beat?.i) >= Number(range.from) && Number(beat?.i) <= Number(range.to))
+          .map((beat) => `拍${beat.i}·${text(beat.treatment)}：${text(beat.feel) || '（未写 feel）'}`)
+        const rubricLines = rubricList.length
+          ? rubricList.map((item, index) => `${index + 1}. ${item}`).join('\n')
+          : '（未给 rubric）'
+        const reviewBrief = [
+          `【主编读稿回批 · 第 ${part}/${total} 节】这是写手交上来的第 ${part} 节终稿（${finalContent.length} 字）。你是主编：读完这一节，只挑**最影响阅读体验的至多 ${reviewCfg.annotations} 处**，每条必须能定位（引用原句或点明段/拍）并给出具体改法。`,
+          '只批注、不重写全文；不要夸、不要泛泛说「可以更细」；不要改事实、不要要求加情节；如果这一节已达到 feel 与本文 rubric，就返回空 notes。',
+          '本节情绪落点（feel）：\n' + (feels.join('\n') || '（无）'),
+          '本文专属好看标准（rubric）：\n' + rubricLines,
+          '交稿正文（原文如下）：\n' + finalContent,
+          '只输出 JSON：{"notes":[{"where":"具体位置（引用原句或段号）","issue":"问题是什么","fix":"怎么改"}]}'
+        ].join('\n')
+        const reviewRes = await runAgentSession({
+          complete: agentModel,
+          stageId: stage.id + '.review',
+          system: editor.system,
+          history: editor.history,
+          user: reviewBrief,
+          tools: editorTools(),
+          maxTokens: 2400,
+          thinkingEffort: reviewCfg.effort || 'high',
+          maxTurns: 4,
+          ensureTools: []
+        })
+        editorReview.turns = reviewRes.turns || 0
+        editor.turns += reviewRes.turns || 0
+        const reviewToolEvents = reviewRes.trace.filter((t) => t.kind === 'tool_result')
+        editor.toolCallCount += reviewToolEvents.length
+        editor.traces.push({
+          stageId: stage.id + '.review#' + part,
+          turns: reviewRes.turns || 0,
+          toolNames: [...new Set(reviewToolEvents.map((t) => t.tool))],
+          outputPreview: String(reviewRes.content || '').trim().slice(0, 160)
+        })
+        const notes = reviewRes.ok ? parseReviewNotes(reviewRes.content, reviewCfg.annotations) : []
+        editorReview.notes = notes
+        if (!reviewRes.ok) editorReview.error = reviewRes.note || '主编读稿未交回'
+        if (notes.length) {
+          const fixes = notes.map((item, index) => [
+            `${index + 1}. 位置：${item.where || '（未指明）'}`,
+            `   问题：${item.issue || '（未说明）'}`,
+            `   改法：${item.fix || '（自行判断最小改动）'}`
+          ].join('\n')).join('\n')
+          const fixBrief = [
+            `【主编读稿回批 · 第 ${part}/${total} 节（定点修改，只改下面这几处）】`,
+            fixes,
+            '只按批注改这几处，其余原样保留；不动事实、不加情节、不换人称、不改对白信息；某条若无法不改事实地落实，就保留原样。',
+            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么。`
+          ].join('\n')
+          const fixRes = await runAgentSession({
+            complete: agentModel,
+            stageId: stage.id + '.fix',
+            system: session.system,
+            history,
+            user: fixBrief,
+            tools: toolsFor(),
+            maxTokens: S5_SECTION_TOKENS,
+            thinkingEffort: reviewCfg.effort || 'high',
+            maxTurns: 8,
+            ensureTools: []
+          })
+          editorReview.fixTurns = fixRes.turns || 0
+          reviewFixToolEvents = fixRes.trace.filter((t) => t.kind === 'tool_result')
+          const fixedText = String(fixRes.content || '').trim()
+          if (fixRes.ok && fixedText) {
+            finalContent = fixedText
+            editorReview.applied = true
+            reviewNow = makeReview(finalContent)
+          } else {
+            editorReview.error = fixRes.note || '定点修改未交稿'
+            pushEvent(record, 'warn', stage.id + ' 第 ' + part + '/' + total + ' 节主编回批定点修改未交稿，保留原稿：' + editorReview.error.slice(0, 80))
+          }
+        }
+      }
+      const allToolEvents = [...draftToolEvents, ...reviseToolEvents, ...reviewFixToolEvents]
+      const sectionTurns = draftRes.turns + reviseInfo.turns + editorReview.turns + editorReview.fixTurns
       session.sections.push({
         part,
         total,
         from: range.from,
         to: range.to,
         delegation,
-        turns: draftRes.turns + reviseInfo.turns,
+        turns: sectionTurns,
         toolCalls: allToolEvents.map((t) => ({ name: t.tool, argsPreview: t.argsPreview, resultPreview: t.resultPreview })),
         checks: allToolEvents.filter((t) => t.tool === 'check_draft').length,
         revisedAfterCheck: reviseCfg
-          ? reviseInfo.revised
+          ? (reviseInfo.revised || (editorReview.enabled && editorReview.applied))
           : (checkedDrafts.length > 0
             && checkedDrafts.some((draft) => draft.replace(/\s/gu, '') !== finalContent.replace(/\s/gu, ''))),
         usedTools: [...new Set([...(draftRes.usedTools || []), ...allToolEvents.map((t) => t.tool)])],
@@ -827,9 +1015,10 @@ export async function runWorkflow({
           texture: compactTexture(draftReview.texture),
           rubric: draftReview.rubric
         },
-        revise: reviseInfo
+        revise: reviseInfo,
+        editorReview
       })
-      session.totalTurns += draftRes.turns + reviseInfo.turns
+      session.totalTurns += sectionTurns
       session.totalToolCalls += allToolEvents.length
       return finalContent
     }
@@ -958,7 +1147,11 @@ export async function runWorkflow({
               written = true
             }
           } catch (error) {
-            pushEvent(record, 'warn', stage.id + ' 第 ' + part + '/' + stage.sections + ' 节第 ' + attempt + ' 次失败：' + String(error && (error.code || error.message) || error).slice(0, 80))
+            // OS-310：AbortError 的 DOMException 数字码是 20，直接打印只会看到「失败：20」，说清是模型调用超时/被中止。
+            const reason = (error && error.name === 'AbortError') || error?.code === 20
+              ? '模型调用超时/被中止（AbortError）'
+              : String(error && (error.code || error.message) || error)
+            pushEvent(record, 'warn', stage.id + ' 第 ' + part + '/' + stage.sections + ' 节第 ' + attempt + ' 次失败：' + reason.slice(0, 80))
           }
         }
         if (!written) pushEvent(record, 'warn', stage.id + ' 第 ' + part + '/' + stage.sections + ' 节跳过（两次都超时/空）')
@@ -1325,6 +1518,11 @@ export async function runWorkflow({
     })
     const draftCharsTotal = writerSections.reduce((sum, section) => sum + (Number(section.draftChars) || 0), 0)
     const finalCharsTotal = writerSections.reduce((sum, section) => sum + (Number(section.finalChars) || 0), 0)
+    const reviewSectionsTotal = writerSections.filter((section) => section.editorReview?.enabled).length
+    const reviewNotesTotal = writerSections.reduce((sum, section) => sum + (section.editorReview?.notes?.length || 0), 0)
+    const reviewFixesTotal = writerSections.filter((section) => section.editorReview?.applied).length
+    const reviewTurnsTotal = writerSections.reduce((sum, section) => sum + (Number(section.editorReview?.turns) || 0), 0)
+    const reviewFixTurnsTotal = writerSections.reduce((sum, section) => sum + (Number(section.editorReview?.fixTurns) || 0), 0)
     const art = {
       judgment: 'diagnostic',
       note: '艺术质量诊断（OS-309 AQL）：feel/rubric/motifs/质感读数只读不拦、不触发重写；硬闸只留流程遵循度。',
@@ -1340,6 +1538,14 @@ export async function runWorkflow({
         rounds: reviseRoundsTotal,
         draftChars: draftCharsTotal,
         finalChars: finalCharsTotal
+      },
+      editorReview: {
+        enabled: reviewSectionsTotal > 0,
+        sections: reviewSectionsTotal,
+        notes: reviewNotesTotal,
+        sectionsFixed: reviewFixesTotal,
+        turns: reviewTurnsTotal,
+        fixTurns: reviewFixTurnsTotal
       }
     }
     const agents = {
@@ -1354,7 +1560,10 @@ export async function runWorkflow({
         writerSectionsRevisedAfterCheck: revisions,
         writerReviseRounds: reviseRoundsTotal,
         writerSectionsRevisedInRevise: revisedInRevise,
-        writerExemplarCalls: writerToolEvents.filter((call) => call.name === 'read_exemplars').length
+        writerExemplarCalls: writerToolEvents.filter((call) => call.name === 'read_exemplars').length,
+        writerEditorReviewSections: reviewSectionsTotal,
+        writerEditorReviewNotes: reviewNotesTotal,
+        writerEditorReviewFixes: reviewFixesTotal
       },
       editor: editor ? {
         session: 'persistent',
@@ -1362,6 +1571,7 @@ export async function runWorkflow({
         turns: editor.turns,
         toolCalls: editor.toolCallCount,
         skills: editor.skills,
+        routedSkills: editor.routedSkills || [],
         styleId: editor.styleId,
         toolManifest: editor.toolManifest
       } : null,
@@ -1371,6 +1581,7 @@ export async function runWorkflow({
         totalTurns: writerSession.totalTurns,
         totalToolCalls: writerSession.totalToolCalls,
         toolManifest: writerSession.toolManifest,
+        routedSkills: writerSession.routedSkills || [],
         contextToolCalls: ctxTools,
         selfChecks,
         revisionsAfterCheck: revisions,
@@ -1385,13 +1596,16 @@ export async function runWorkflow({
           stageId: editorStage.id,
           thinkingEffort: text(editorStage.thinkingEffort).trim(),
           skills: Array.isArray(editorStage.skills) ? editorStage.skills : [],
+          routedSkills: editor?.routedSkills || [],
           session: 'persistent'
         } : null,
         writer: writerStage ? {
           stageId: writerStage.id,
           skills: Array.isArray(writerStage.skills) ? writerStage.skills : [],
+          routedSkills: writerSession?.routedSkills || [],
           session: 'subagent',
-          revise: writerStage.revise ?? null
+          revise: writerStage.revise ?? null,
+          review: writerStage.review ?? null
         } : null,
         singleBrief: Boolean(editorStage && writerStage)
       },
@@ -1404,6 +1618,7 @@ export async function runWorkflow({
       + '：主编 purpose ' + pct(audit.director.fields.purpose) + '／feel ' + pct(audit.director.fields.feel) + '／context ' + pct(audit.director.fields.context)
       + ' · 写手物证兑现 ' + pct(audit.writer.orderAnchored)
       + ' · 改稿 ' + revisedInRevise + '/' + writerSections.length
+      + ' · 主编回批 ' + reviewNotesTotal + ' 条/改 ' + reviewFixesTotal + ' 节'
       + ' · 问题 ' + audit.findings.length + ' 条（归主编维度复核）')
 
     // 透明交付包：随正文一起交给作者（主编怎么想 + 写手实际指令/工具/落笔形态）。
@@ -1412,6 +1627,7 @@ export async function runWorkflow({
       turns: editor.turns,
       toolCalls: editor.toolCallCount,
       skills: editor.skills,
+      routedSkills: editor.routedSkills || [],
       styleId: editor.styleId,
       toolManifest: editor.toolManifest,
       stageTraces: editor.traces,
@@ -1422,6 +1638,7 @@ export async function runWorkflow({
       totalTurns: writerSession.totalTurns,
       totalToolCalls: writerSession.totalToolCalls,
       toolManifest: writerSession.toolManifest,
+      routedSkills: writerSession.routedSkills || [],
       systemPrompt: writerSession.system,
       sections: writerSections
     } : null
@@ -1440,22 +1657,25 @@ export async function runWorkflow({
       process: record.process
     })
     record.transparency = {
-      version: 2,
+      version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-309 AQL）：主编持久会话轨迹、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执、落笔段落与质感读数；随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；随正文另存透明交付.md。艺术读数只读不拦。',
       editor: editorSummary ? {
         session: 'persistent', stages: editorSummary.stageCount, turns: editorSummary.turns,
-        toolCalls: editorSummary.toolCalls, skills: editorSummary.skills, styleId: editorSummary.styleId,
+        toolCalls: editorSummary.toolCalls, skills: editorSummary.skills,
+        routedSkills: editorSummary.routedSkills, styleId: editorSummary.styleId,
         toolManifest: editorSummary.toolManifest, stageTraces: editorSummary.stageTraces
       } : null,
       writer: writerSummary ? {
         session: 'subagent', sections: writerSummary.sectionCount, totalTurns: writerSummary.totalTurns,
         totalToolCalls: writerSummary.totalToolCalls, toolManifest: writerSummary.toolManifest,
+        routedSkills: writerSummary.routedSkills,
         sections: writerSummary.sections.map((section) => ({
           part: section.part, total: section.total, from: section.from, to: section.to,
           delegation: section.delegation, turns: section.turns, checks: section.checks,
           revisedAfterCheck: section.revisedAfterCheck, stats: section.stats,
           draftStats: section.draftStats, review: section.review, revise: section.revise,
+          editorReview: section.editorReview,
           toolCalls: section.toolCalls
         }))
       } : null,

@@ -251,8 +251,18 @@ async function workflowStart(ctx) {
   const skillsLoaded = loadSkills(skillDirs)
   const skillBodies = {}
   for (const skill of skillsLoaded.skills || []) {
-    if (skill.category === 'craft') skillBodies[skill.name] = skill.body
+    // OS-310：craft（技法）与 review（审阅清单，如爽文 10 项自检）都可作写手按需摘录；
+    // 其它类别不自动进写作上下文。技能路由器另收元数据投影（不含正文）。
+    if (skill.category === 'craft' || skill.category === 'review') skillBodies[skill.name] = skill.body
   }
+  const skillCatalog = (skillsLoaded.skills || []).map((skill) => ({
+    name: skill.name,
+    category: skill.category,
+    genres: Array.isArray(skill.genres) ? skill.genres : [],
+    stage: skill.stage || '',
+    routeGenres: Array.isArray(skill.routeGenres) ? skill.routeGenres : [],
+    domain: skill.domain || ''
+  }))
 
   const job = submitJob({
     kind: 'workflow:craft',
@@ -381,6 +391,7 @@ async function workflowStart(ctx) {
           record: request.resume === true ? existing.record : null,
           pauseGate,
           skills: skillBodies,
+          skillCatalog,
           isCancelled: () => Boolean(signal && signal.aborted)
         })
         update(out && out.record ? '结束：' + out.record.status : '结束')

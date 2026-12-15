@@ -411,6 +411,24 @@ export function validateWorkflowDefinition(raw) {
         }
       }
       if (out.revise && out.role !== 'writer') errors.push(`${where}：revise 只适用于 role:'writer' 的段（改稿轮只在写手 subagent 内进行）`)
+      // OS-310（AQL Phase 2）：主编读稿回批（可选）——写手交稿后主编读整节，挑至多 1–3 条定点意见，
+      // 写手只按批注改那几处。只在 role:'writer' 的段生效，绝不因批注反复打回（最多一次定点修改）。
+      if (stage.review !== undefined && stage.review !== null && stage.review !== false) {
+        if (stage.review === true) out.review = { annotations: 3, effort: '' }
+        else if (isObject(stage.review)) {
+          for (const key of Object.keys(stage.review)) {
+            if (!['annotations', 'effort'].includes(key)) errors.push(`${where}：review 只认 annotations／effort（读到 ${key}）`)
+          }
+          const annotations = stage.review.annotations === undefined ? 3 : Number(stage.review.annotations)
+          if (!Number.isInteger(annotations) || annotations < 1 || annotations > 3) errors.push(`${where}：review.annotations 只能是 1–3 的整数（读到 ${stage.review.annotations}）`)
+          const effort = text(stage.review.effort).trim()
+          if (effort && !THINKING_EFFORTS.includes(effort)) errors.push(`${where}：review.effort 只能是 ${THINKING_EFFORTS.join('／')}（读到 ${effort}）`)
+          out.review = { annotations: Number.isInteger(annotations) ? Math.min(3, Math.max(1, annotations)) : 3, effort: THINKING_EFFORTS.includes(effort) ? effort : '' }
+        } else {
+          errors.push(`${where}：review 只能是 true 或 {annotations?:1–3, effort?:low|medium|high}`)
+        }
+      }
+      if (out.review && out.role !== 'writer') errors.push(`${where}：review 只适用于 role:'writer' 的段（主编读稿回批针对写手交稿）`)
       // 口径守门：主编角色必须高思考档时由定义自己声明；写手角色必须给主编单引用（order）。
       if (out.role === 'writer' && !out.order) errors.push(`${where}：role:'writer' 必须给 order（主编单引用，如 S4.8.rhythm）`)
       if (out.role === 'editor' && !['high'].includes(out.thinkingEffort || '')) errors.push(`${where}：role:'editor' 必须声明 thinkingEffort:'high'（文艺审美在主编段一次完成）`)

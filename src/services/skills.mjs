@@ -250,6 +250,11 @@ export function parseSkillMarkdown(raw, { source, dir, appVersion } = {}) {
       description,
       category,
       genres,
+      // OS-310：可选题材路由标签（route-genres: [恐怖, 悬疑]）——技能路由器按作者题材决定是否推荐，
+      // 不参与合法性校验；缺省空数组＝没有题材专精声明。
+      routeGenres: Array.isArray(meta['route-genres'])
+        ? meta['route-genres'].map((item) => text(item).trim()).filter(Boolean)
+        : (text(meta['route-genres']).trim() ? text(meta['route-genres']).trim().split(/[,，]/u).map((item) => item.trim()).filter(Boolean) : []),
       version,
       vendor: text(meta.vendor).trim(),
       stage: text(meta.stage).trim(),
@@ -360,6 +365,119 @@ export function skillsForGenre(skills, genreId) {
   const wanted = text(genreId).trim()
   if (!wanted) return skills
   return skills.filter((skill) => skill.genres.includes('*') || skill.genres.includes(wanted))
+}
+
+/**
+ * 技能路由器（OS-310 · AQL Phase 2）——按体裁/阶段装配可读技法，而不是把 39 个技能
+ * 全身塞进上下文，也不是永远只给固定 6 份摘录。
+ *
+ * 纯函数零 I/O：catalog 由宿主从 `loadSkills` 的元数据投影而来
+ * （`name / category / genres / stage / routeGenres / domain`）。
+ * 路由只决定「此刻该读哪些技法」，不碰技能合法性校验，也不写提示词正文。
+ *
+ * 匹配口径（从窄到宽）：
+ *   1. `routeGenres`（题材标签：恐怖/悬疑/爽文/长篇……）命中作者给的 genre / tropes 才路由——
+ *      题材专精技能不会被硬塞给家庭伦理题；
+ *   2. 否则看定义里的 `stage`（outline/draft/revise/writing）与体裁格式 `genres`
+ *      （short-story/long-serial/...）；`*` 只表示风格格式无关；
+ *   3. 风格包（style-*）与已显式 pin 的技能不重复路由。
+ */
+export function normalizeRouteTokens(values) {
+  const out = new Set()
+  for (const value of Array.isArray(values) ? values : [values]) {
+    const raw = String(value ?? '').trim().toLowerCase()
+    if (!raw || raw === '*') continue
+    for (const token of raw.split(/[\s,，、/／;；|]+/u)) {
+      const clean = token.trim()
+      if (clean && clean !== '*') out.add(clean)
+    }
+  }
+  return [...out]
+}
+
+function skillStages(skill) {
+  return normalizeRouteTokens(skill?.stage ?? skill?.stages ?? [])
+}
+
+function skillGenres(skill) {
+  const genres = Array.isArray(skill?.genres) ? skill.genres : []
+  const out = normalizeRouteTokens(genres)
+  return out.length ? out : ['*']
+}
+
+function skillRouteGenres(skill) {
+  const raw = skill?.routeGenres ?? skill?.['route-genres'] ?? []
+  return normalizeRouteTokens(raw)
+}
+
+/**
+ * 路由一批可读技法技能。
+ * @param {object} input
+ * @param {Array<object>} input.catalog 技能元数据投影
+ * @param {string[]} [input.stageKinds] 阶段（如 `['draft','revise']`、`['outline']`）
+ * @param {string[]} [input.genreTags] 题材标签（作者 genre/tropes，用来命中 routeGenres）
+ * @param {string[]} [input.formatGenres] 体裁格式（short-story/long-serial…）
+ * @param {string[]} [input.pinned] 已被定义显式注入的技能名（不重复路由）
+ * @param {number} [input.max] 最多路由几条（控上下文体积）
+ * @returns {{ skills: string[], reasons: Record<string, string> }}
+ */
+export function routeSkills({
+  catalog = [],
+  stageKinds = [],
+  genreTags = [],
+  formatGenres = [],
+  pinned = [],
+  max = 3
+} = {}) {
+  const stages = new Set(normalizeRouteTokens(stageKinds))
+  const tags = new Set(normalizeRouteTokens(genreTags))
+  const formats = new Set(normalizeRouteTokens(formatGenres))
+  const taken = new Set([...normalizeRouteTokens(pinned), 'editor-in-chief'])
+  const scored = []
+  for (const skill of Array.isArray(catalog) ? catalog : []) {
+    // craft＝技法，review＝审阅清单（如爽文 10 项自检）——两者都只是可读文本，可进按需摘录；
+    // operate/transform/extract 不自动路由（操作说明书/改写器不是写作技法）。
+    if (!skill || !['craft', 'review'].includes(skill.category)) continue
+    const name = String(skill.name ?? '').trim()
+    if (!name || taken.has(name) || name.startsWith('style-')) continue
+    const stagesOfSkill = skillStages(skill)
+    const routeGenres = skillRouteGenres(skill)
+    const genres = skillGenres(skill)
+    const tagHits = routeGenres.filter((item) => tags.has(item))
+    const formatHits = genres.filter((item) => item !== '*' && formats.has(item))
+    const stageHit = stages.size === 0 ? null : stagesOfSkill.find((item) => stages.has(item))
+    let score = 0
+    let reason = ''
+    if (routeGenres.length) {
+      if (!tagHits.length) continue
+      score += 4 + tagHits.length
+      reason = '题材命中：' + tagHits.join('/')
+      // 带题材标签的技能若声明了阶段，阶段不匹配也不硬塞（改稿方法论除外——revise 永远可读）。
+      if (stagesOfSkill.length && !stageHit && !stages.has('revise')) continue
+    } else {
+      if (stagesOfSkill.length) {
+        if (!stageHit) continue
+        score += 2
+        reason = '阶段命中：' + stageHit
+      } else {
+        // 无阶段声明的通用技能（de-ai-writing 等）已在基础摘录里，不靠路由重复塞；
+        // 它们若想被路由，用 route-genres 声明题材专精即可。
+        continue
+      }
+      if (formatHits.length) {
+        score += 1
+        reason = reason ? reason + '；体裁命中：' + formatHits.join('/') : '体裁命中：' + formatHits.join('/')
+      } else if (genres.length !== 1 || genres[0] !== '*') {
+        continue
+      }
+    }
+    scored.push({ name, score, reason })
+  }
+  scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+  const picked = scored.slice(0, Math.max(0, Math.trunc(Number(max)) || 0))
+  const reasons = {}
+  for (const item of picked) reasons[item.name] = item.reason || '通用技法'
+  return { skills: picked.map((item) => item.name), reasons }
 }
 
 /** 对外清单形状（不带正文，省流量；正文按需 getSkill）。 */

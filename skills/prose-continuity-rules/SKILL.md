@@ -6,6 +6,7 @@ vendor: DeepWrite 爽文写作技能（通用化）
 category: craft
 genres: ["long-serial"]
 stage: draft
+route-genres: [长篇, 连载, 网文连载, 长篇小说]
 ---
 
 # 文风延续红线（写下一章前必读）
