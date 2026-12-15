@@ -39,7 +39,7 @@ const write = (extra) => Object.freeze({ effect: 'write', requiredConfirm: 'crea
 const erase = (extra) => Object.freeze({ effect: 'delete', requiredConfirm: 'restore', ...extra })
 
 /**
- * 80 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
+ * 87 个现有 MCP 工具的语义表（与 src/host/mcp.mjs 的 tools 数组逐名对应；
  * 后续工单新增工具必须同步这里，否则 mcp.mjs 启动即 fail-closed）。
  */
 export const MCP_TOOL_SEMANTICS = Object.freeze({
@@ -50,6 +50,20 @@ export const MCP_TOOL_SEMANTICS = Object.freeze({
   openstory_job_status: read,
   // OS-296 创作流水线：只读编排态（阶段／分数／产物引用／事件）。起跑与停止在面板上，MCP 不给写口。
   openstory_workflow_status: read,
+
+  /* ===== OS-304 人机协同原语（过程数据落 .openstory/collab/，非故事源） ===== */
+  // 建提问卡：写 collab 存储（不进故事源）→ create。
+  openstory_collab_ask_create: create(),
+  openstory_collab_asks: read,
+  // 提交作答：改卡上 answers（作者真给了才调，agent 不许代答）→ write。
+  openstory_collab_answer: write(),
+  openstory_collab_annotations: read,
+  // 写批注：落 collab 存储 → write。
+  openstory_collab_annotate: write(),
+  // 按批注改稿：调一次模型＋带 .history 备份写回正文＋批注转 resolved → write。
+  openstory_collab_revise: write(),
+  // 冻结章／节：写 freezes 表（同目标覆盖，不堆叠）→ write。
+  openstory_collab_freeze: write(),
 
   /* ===== novel ===== */
   openstory_novel_list_chapters: read,

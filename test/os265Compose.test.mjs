@@ -508,7 +508,7 @@ test('OS-265 契约：composeGet 请求/响应形状可校验，GET /api/compose
 test('OS-265 MCP：tools/list 共 80 个（OS-266 扩面＋D2 job_status＋OS-291 plot_plan＋OS-296 workflow_status），openstory_compose 只读语义与 bookId 入参在位', async () => {
   // OS-266：工具面 70 → 72（+openstory_fact_graph）；计数断言随工单口径更新，不是放宽——
   // 同时新增逐名断言，工具表少一个/多一个都仍然红。
-  assert.equal(MCP_TOOL_NAMES.length, 80, 'OS-2xx 后 MCP 工具面应为 79（+prose_render / picks_get / picks_set / job_status / workflow_status）')
+  assert.equal(MCP_TOOL_NAMES.length, 87, 'OS-304 后 MCP 工具面为 87（+collab 七工具：提问卡建/读/答、批注读/写/改稿、冻结）')
   assert.ok(MCP_TOOL_NAMES.includes('openstory_compose'))
   assert.ok(MCP_TOOL_NAMES.includes('openstory_fact_graph'))
   const { toolSemanticsOf } = await import('../src/protocol/mcpToolSemantics.mjs')

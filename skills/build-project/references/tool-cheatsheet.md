@@ -1,6 +1,6 @@
 # OpenStory MCP 工具速查表（build-project）
 
-> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **80 个工具**；本表是 build-project 的**常用子集**（约 62 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 74 个。
+> 真源：`src/host/mcp.mjs` 的 `tools/list`。当前 `tools/list` 共 **87 个工具**；本表是 build-project 的**常用子集**（约 62 行），完整清单以 `tools/list` 为唯一真源。新增工具若属本表分组，必须同步补行；不要求本表逐行覆盖全部 87 个。
 > 通用：业务错误 `isError:true`＋错误码文本；参数/schema 错误 JSON-RPC `-32602`；未知工具/方法 `-32601`。所有工具都接受 `confirm` 实参，写工具按注册表门槛强制校验；`confirm` 不转发给 daemon。
 
 ## 元信息（2）
@@ -165,6 +165,21 @@
 | 工具 | 必填参数 | 用途 | 确认 |
 |---|---|---|---|
 | `openstory_ui_state` | `root,state` | 合并写库 ui-state；经能力图事务并留备份 | create |
+
+## 人机协同（7）
+
+| 工具 | 必填参数 | 用途 | 确认 |
+|---|---|---|---|
+| `openstory_collab_ask_create` | `root,bookId,questions` | 建提问卡；`default` 必须在 `options` 内 | create |
+| `openstory_collab_asks` | `root` | 读提问卡与作答进度（status／missing／answers） | read |
+| `openstory_collab_answer` | `root,askId,answers` | 提交作答（可分批，未知题号拒） | create |
+| `openstory_collab_annotations` | `root` | 读批注（锚点／kind／note／status） | read |
+| `openstory_collab_annotate` | `root,bookId,chapterFile,note` | 写批注；`quote` 给了会核 `quoteFound` | create |
+| `openstory_collab_revise` | `root,bookId,chapterFile` | 按 open 批注最小改动改稿（调模型，`.history` 备份） | create |
+| `openstory_collab_freeze` | `root,bookId,scope,target` | 冻结章／节（同目标覆盖不堆叠） | create |
+
+> 协同数据落 `.openstory/collab/*.json`（提问卡／批注／冻结／改稿记录），不进故事源 fact。
+> 展开说明见 `docs/mcp/collab.md`。
 
 ## 完成检查单
 

@@ -1,6 +1,6 @@
 # OpenStory 本地 MCP · 总览（对外分发材料）
 
-OpenStory 是跑在本机的小说工作台。MCP 当前对外提供 **80 个工具**：覆盖小说与剧本载体、世界书、独立知识库、习惯、故事源事实与富化、确定性推演、多角色扮演、多局会话、素材、建库与套件、升级确认链、导入导出、技能、分析和插件投影。工具名、参数与描述以 `src/host/mcp.mjs` 导出的 `MCP_TOOL_NAMES` 和运行时 `tools/list` 为唯一真源；本目录只讲能力边界与使用顺序。
+OpenStory 是跑在本机的小说工作台。MCP 当前对外提供 **87 个工具**：覆盖小说与剧本载体、世界书、独立知识库、习惯、故事源事实与富化、确定性推演、多角色扮演、多局会话、素材、建库与套件、升级确认链、导入导出、技能、分析和插件投影。工具名、参数与描述以 `src/host/mcp.mjs` 导出的 `MCP_TOOL_NAMES` 和运行时 `tools/list` 为唯一真源；本目录只讲能力边界与使用顺序。
 
 ## 连接
 
@@ -34,6 +34,7 @@ OpenStory 是跑在本机的小说工作台。MCP 当前对外提供 **80 个工
 | 技能货架 | `openstory_skills_list`、`openstory_skills_read`：发现并读取创作与操作说明书 | 见下 |
 | 分析 | `openstory_analysis_chapter`：纯本地文本分析 | [analysis.md](analysis.md) |
 | 插件与状态 | `openstory_plugins`：读模块/能力图投影；`openstory_ui_state`：经能力图事务合并写库界面状态 | [plugins.md](plugins.md) |
+| 人机协同（OS-304） | `openstory_collab_ask_create`、`openstory_collab_asks`、`openstory_collab_answer`：提问卡（Agent 问细节 → 作者答 → 定稿）；`openstory_collab_annotations`、`openstory_collab_annotate`：正文批注（锚章/节/段）；`openstory_collab_revise`：按批注最小改动改稿；`openstory_collab_freeze`：冻结章/节 | [collab.md](collab.md) |
 
 **习惯表**：`openstory_habits_read` 读文风自述、禁用词/惯用词、禁用句式等规矩——写正文或世界书前必读，产出必须逐条遵循。`openstory_habits_put` 是整表覆盖，只在作者明确要求调整时使用。正文与世界书写入会回显习惯命中；命中后先改产出，不删规矩。
 

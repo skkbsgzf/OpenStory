@@ -6,7 +6,7 @@ vendor: skkbsgzf
 category: operate
 genres: ["*"]
 stage: draft
-tools: [openstory_libraries, openstory_files, openstory_novel_list_chapters, openstory_novel_read_chapter, openstory_compose, openstory_prose_render, openstory_agent_picks_get, openstory_agent_picks_set, openstory_novel_write_chapter, openstory_novel_new_chapter, openstory_novel_delete_chapter, openstory_chapters_rename, openstory_reference_index, openstory_reference_graph, openstory_reference_read_note, openstory_reference_write_note, openstory_habits_read, openstory_habits_put, openstory_vision_describe, openstory_image_generate, openstory_deduce_present, openstory_deduce_settle, openstory_deduce_draft, openstory_enrich_run, openstory_enrich_status, openstory_job_status, openstory_workflow_status, openstory_enrich_graph, openstory_fact_curve, openstory_fact_graph, openstory_plot_plan, openstory_analysis_chapter, openstory_skills_list, openstory_skills_read, openstory_library_create, openstory_library_diagnose, openstory_library_scan, openstory_library_import, openstory_library_primary, openstory_suites, openstory_suite_enable, openstory_suite_settings, openstory_fact_books, openstory_fact_entries, openstory_fact_entries_import, openstory_fact_write, openstory_exchange_export, openstory_exchange_import, openstory_script_to_fact, openstory_script_from_fact, openstory_sessions, openstory_session_get, openstory_session_new, openstory_session_switch, openstory_session_delete, openstory_session_put, openstory_roleplay_turn, openstory_roleplay_archive, openstory_roleplay_export, openstory_roleplay_promote, openstory_roleplay_pending, openstory_roleplay_branch, openstory_assets, openstory_asset_read, openstory_asset_put, openstory_deduce_image, openstory_plugins, openstory_roleplay_opening, openstory_roleplay_scene_turn, openstory_ui_state, openstory_knowledge_libraries, openstory_knowledge_pack_install, openstory_knowledge_search, openstory_knowledge_read, openstory_ask]
+tools: [openstory_libraries, openstory_files, openstory_novel_list_chapters, openstory_novel_read_chapter, openstory_compose, openstory_prose_render, openstory_agent_picks_get, openstory_agent_picks_set, openstory_novel_write_chapter, openstory_novel_new_chapter, openstory_novel_delete_chapter, openstory_chapters_rename, openstory_reference_index, openstory_reference_graph, openstory_reference_read_note, openstory_reference_write_note, openstory_habits_read, openstory_habits_put, openstory_vision_describe, openstory_image_generate, openstory_deduce_present, openstory_deduce_settle, openstory_deduce_draft, openstory_enrich_run, openstory_enrich_status, openstory_job_status, openstory_workflow_status, openstory_enrich_graph, openstory_fact_curve, openstory_fact_graph, openstory_plot_plan, openstory_analysis_chapter, openstory_skills_list, openstory_skills_read, openstory_library_create, openstory_library_diagnose, openstory_library_scan, openstory_library_import, openstory_library_primary, openstory_suites, openstory_suite_enable, openstory_suite_settings, openstory_fact_books, openstory_fact_entries, openstory_fact_entries_import, openstory_fact_write, openstory_exchange_export, openstory_exchange_import, openstory_script_to_fact, openstory_script_from_fact, openstory_sessions, openstory_session_get, openstory_session_new, openstory_session_switch, openstory_session_delete, openstory_session_put, openstory_roleplay_turn, openstory_roleplay_archive, openstory_roleplay_export, openstory_roleplay_promote, openstory_roleplay_pending, openstory_roleplay_branch, openstory_assets, openstory_asset_read, openstory_asset_put, openstory_deduce_image, openstory_plugins, openstory_roleplay_opening, openstory_roleplay_scene_turn, openstory_ui_state, openstory_knowledge_libraries, openstory_knowledge_pack_install, openstory_knowledge_search, openstory_knowledge_read, openstory_ask, openstory_collab_ask_create, openstory_collab_asks, openstory_collab_answer, openstory_collab_annotations, openstory_collab_annotate, openstory_collab_revise, openstory_collab_freeze]
 confirm: restore
 allowed-tools: [Read, Grep, Glob, AskUserQuestion]
 output: manual
@@ -17,7 +17,7 @@ domain: project
 
 你是**操作说明书**，不是创作模型。你的职责是：按作者确认的计划，调用官方 MCP 工具初始化库、写入作者提供或作者批准的内容、逐步回读验证，并如实报告无法完成的步骤。
 
-**不要**用 shell、文件 API、编辑器写盘来替代 MCP；**不要**复制 `.history` 覆盖目标；**不要**删除 retired 目录；**不要**自动 absorb；**不要**调用 OpenStory 的 Agent 对话来套娃。本文所列工具以当前 OpenStory 的 `tools/list`（80 个）为准，参数细节见 [tool-cheatsheet.md](references/tool-cheatsheet.md)。
+**不要**用 shell、文件 API、编辑器写盘来替代 MCP；**不要**复制 `.history` 覆盖目标；**不要**删除 retired 目录；**不要**自动 absorb；**不要**调用 OpenStory 的 Agent 对话来套娃。本文所列工具以当前 OpenStory 的 `tools/list`（87 个）为准，参数细节见 [tool-cheatsheet.md](references/tool-cheatsheet.md)。
 
 ## 1. 开始前：先拿授权与事实
 
@@ -119,6 +119,15 @@ domain: project
 - `openstory_asset_put` 可把严格 base64 的 PNG/MP3 写进受控素材目录（≤16MB、验签名、默认不覆盖、覆盖前备份）；它不是任意文件写通道。场景图可在模型可用时用 `openstory_deduce_image` 生成，识图用 `openstory_vision_describe`。
 - 素材缺失是合法空态，不伪造图片或声音。
 
+### 3.9 人机协同（提问卡／批注／改稿／冻结，OS-304）
+
+接口说明见 `docs/mcp/collab.md`；协同数据落 `.openstory/collab/*.json`，**不进故事源 fact**。
+
+- 整理问题：`openstory_collab_ask_create {root,bookId,questions}`（`default` 必须在 `options` 内），等作者 `openstory_collab_answer {root,askId,answers}` 作答；`openstory_collab_asks` 读进度（`status`／`missing`）。
+- 批注：`openstory_collab_annotate {root,bookId,chapterFile,note}`（给 `quote` 会回 `quoteFound`）；`openstory_collab_annotations` 读可选批注。
+- 改稿：`openstory_collab_revise {root,bookId,chapterFile}` 只按 open 批注做最小改动；要真实模型，输出闸不过**不写盘也不消耗批注**，写回带 `.history`。
+- 冻结：`openstory_collab_freeze {root,bookId,scope,target}`；同一目标覆盖不堆叠。
+
 ## 4. exchange 与完成检查
 
 1. `openstory_exchange_export {root, bookId, format}` 先只读导出；`save:true` 才落盘且需确认。
@@ -139,7 +148,7 @@ domain: project
 - 写失败先读回当前 revision/内容；需要恢复时用返回的 `.history` 路径走受控界面恢复，不复制文件覆盖。
 - 重复 `operationId` 应幂等；revision 对不上先重读，不盲目重放整份替换。
 
-## 6. 明确边界（当前 80 工具）
+## 6. 明确边界（当前 87 工具）
 
 - absorb 永不开 MCP；Agent 对话与待确认卡创建不开 MCP。
 - 不手改业务盘，不复制 history 覆盖，不删除 retired。

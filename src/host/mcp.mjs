@@ -644,6 +644,191 @@ const tools = [
       return await daemon('/api/workflow', { query: { root, bookId } })
     }
   },
+
+  // ── OS-304 人机协同三原语：提问卡／批注／冻结／改稿 ──────────────────────────
+  // 数据落 `<库>/.openstory/collab/*.json`（过程数据，不进故事源）；命定的用法：
+  // 先 openstory_collab_ask_create 问（每问带 ask／why／options／default），等作者答完
+  // （openstory_collab_asks 看 missing 与 status）再往下做；Stage3 让作者用
+  // openstory_collab_annotate 批注，再由 openstory_collab_revise 按批注最小改动。
+  {
+    name: 'openstory_collab_ask_create',
+    title: '建提问卡（问作者）',
+    description: '**人机协同提问原语**：把「我要跟作者确认的细节」做成一张提问卡（每问必须有 ask，可选 why／options／default／required）。用于开场讨论、大纲确认这类需要作者拍板的节点——不要自己替作者编设定。答完才转到后续步骤：先等在 openstory_collab_asks 里看到 status=answered。**只建卡**，不自动答、不写正文；卡与答案落 `.openstory/collab/asks.json`（过程数据，不进故事源）。options 给了就必须能挑中 default（否则建卡直接拒）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string', description: '库根（授权白名单内）' },
+        bookId: { type: 'string', description: '作品 id' },
+        title: { type: 'string', description: '这张卡问什么（如「开篇设定确认」）' },
+        questions: {
+          type: 'array',
+          description: '问题数组：{ id?, ask, why?, options?, default?, required? }；ask 必填',
+          items: { type: 'object' }
+        }
+      },
+      required: ['root', 'bookId', 'questions'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      if (!args.bookId) throw invalidArgs('bookId')
+      if (!Array.isArray(args.questions) || !args.questions.length) throw invalidArgs('questions 必须是非空数组')
+      return await daemon('/api/collab/asks', {
+        method: 'POST',
+        body: { root, bookId: args.bookId, title: args.title, questions: args.questions }
+      })
+    }
+  },
+  {
+    name: 'openstory_collab_asks',
+    title: '读提问卡',
+    description: '读提问卡与作答进度：每张卡的 status（open／answered）、missing（还差哪几题没答）、answers（作者给的原话）。**只读**：建卡用 openstory_collab_ask_create，作者作答走界面；agent 不许自己填答案。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        bookId: { type: 'string', description: '可选：只看这本书的卡' },
+        status: { type: 'string', description: '可选：open 或 answered' }
+      },
+      required: ['root'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      return await daemon('/api/collab/asks', { query: { root, bookId: args.bookId, status: args.status } })
+    }
+  },
+  {
+    name: 'openstory_collab_answer',
+    title: '提交作答',
+    description: '把作者的作答写进一张提问卡（可分批：只认本卡题号，未知题号直接拒，不会静默丢）。必答题全答完 status 才转 answered。**只有在作者真的给了答案时调用**——不要替作者编答案。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        askId: { type: 'string', description: '提问卡 id（openstory_collab_asks 返回）' },
+        answers: { type: 'object', description: '{ 题号: 作者的答案 }' }
+      },
+      required: ['root', 'askId', 'answers'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      if (!args.askId) throw invalidArgs('askId')
+      if (!args.answers || typeof args.answers !== 'object' || Array.isArray(args.answers)) throw invalidArgs('answers 必须是 { 题号: 答案 } 对象')
+      return await daemon('/api/collab/asks/answer', { method: 'POST', body: { root, askId: args.askId, answers: args.answers } })
+    }
+  },
+  {
+    name: 'openstory_collab_annotations',
+    title: '读批注',
+    description: '读作者对正文的批注：每条带锚点（chapterFile＋scope／section／para）、类型 kind（不要解释／节奏／加物证／改人称／其他）、note（要改成什么）与状态（open／resolved）。**只读**：改稿只处理还 open 的；已处理的留着当历史。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        bookId: { type: 'string', description: '可选：只看这本书的批注' },
+        chapterFile: { type: 'string', description: '可选：只看这一份正文（相对库根）' },
+        status: { type: 'string', description: '可选：open 或 resolved' }
+      },
+      required: ['root'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      return await daemon('/api/collab/annotations', { query: { root, bookId: args.bookId, chapterFile: args.chapterFile, status: args.status } })
+    }
+  },
+  {
+    name: 'openstory_collab_annotate',
+    title: '写批注',
+    description: '给某一份正文写一条批注（锚到章／节／段，带 kind 与 note）。quote 给了会核对是否真在正文里（quoteFound 如实回，找不着不假装对上）。批注落 `.openstory/collab/annotations.json`，不进故事源；改稿由 openstory_collab_revise 按批注最小改动。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        bookId: { type: 'string' },
+        chapterFile: { type: 'string', description: '正文文件（相对库根，如 正文/第01章.md）' },
+        scope: { type: 'string', description: 'chapter／section／paragraph（缺省 paragraph）' },
+        section: { type: 'number', description: '第几节（scope=section 必填）' },
+        para: { type: 'number', description: '第几段（scope=paragraph 必填，从 0 起）' },
+        kind: { type: 'string', description: '不要解释／节奏／加物证／改人称／其他' },
+        note: { type: 'string', description: '哪里不对／要改成什么（必填）' },
+        quote: { type: 'string', description: '可选：要锚的原句' },
+        keep: { type: 'array', description: '可选：不许动的清单', items: { type: 'string' } }
+      },
+      required: ['root', 'bookId', 'chapterFile', 'note'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      if (!args.bookId) throw invalidArgs('bookId')
+      if (!args.chapterFile) throw invalidArgs('chapterFile')
+      const body = {
+        root, bookId: args.bookId, chapterFile: args.chapterFile,
+        ...(args.scope ? { scope: args.scope } : {}),
+        ...(args.section !== undefined ? { section: args.section } : {}),
+        ...(args.para !== undefined ? { para: args.para } : {}),
+        ...(args.kind ? { kind: args.kind } : {}),
+        note: args.note,
+        ...(args.quote ? { quote: args.quote } : {}),
+        ...(Array.isArray(args.keep) ? { keep: args.keep } : {})
+      }
+      return await daemon('/api/collab/annotations', { method: 'POST', body })
+    }
+  },
+  {
+    name: 'openstory_collab_revise',
+    title: '按批注改稿',
+    description: '**Stage3 改稿动作**：把某份正文上所有还 open 的批注＋原文交给模型做**最小改动**，写回走带 .history 备份的写协议，处理过的批注转 resolved 并留改稿记录。模型输出明显不对（空／代码块／短一半）直接拒、不写盘、不消耗批注。**要花钱调模型**：只在有 open 批注、且作者认可时调用；没有 open 批注会直接回 INVALID_ENTRY。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        bookId: { type: 'string' },
+        chapterFile: { type: 'string', description: '要改的正文（相对库根）' },
+        constraints: { type: 'string', description: '可选：这次改稿的额外约束（写进指令）' }
+      },
+      required: ['root', 'bookId', 'chapterFile'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      if (!args.bookId) throw invalidArgs('bookId')
+      if (!args.chapterFile) throw invalidArgs('chapterFile')
+      return await daemon('/api/collab/revise', {
+        method: 'POST',
+        body: { root, bookId: args.bookId, chapterFile: args.chapterFile, ...(args.constraints ? { constraints: args.constraints } : {}) }
+      })
+    }
+  },
+  {
+    name: 'openstory_collab_freeze',
+    title: '冻结章／节',
+    description: '给作者认可的章或节打冻标记（scope=chapter 的 target 是正文文件名；scope=section 的 target 是「正文/第01章.md#3」）。冻结＝后续重跑与改稿**默认**不许碰，要动用显式解冻；同目标重复冻结是覆盖（不堆叠）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        root: { type: 'string' },
+        bookId: { type: 'string' },
+        scope: { type: 'string', description: 'chapter 或 section' },
+        target: { type: 'string', description: '章：正文文件名；节：正文文件名#节号' },
+        note: { type: 'string', description: '可选：为什么冻' }
+      },
+      required: ['root', 'bookId', 'scope', 'target'],
+      additionalProperties: false
+    },
+    async run(args) {
+      const root = requireRoot(args)
+      if (!args.bookId) throw invalidArgs('bookId')
+      if (!['chapter', 'section'].includes(args.scope)) throw invalidArgs('scope 只能是 chapter 或 section')
+      if (!args.target) throw invalidArgs('target')
+      return await daemon('/api/collab/freeze', {
+        method: 'POST',
+        body: { root, bookId: args.bookId, scope: args.scope, target: args.target, ...(args.note ? { note: args.note } : {}) }
+      })
+    }
+  },
   {
     name: 'openstory_enrich_graph',
     title: '知识图谱',
