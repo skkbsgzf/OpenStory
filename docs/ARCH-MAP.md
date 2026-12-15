@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-14T12:21:52.914Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-15T03:03:23.102Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -11,7 +11,7 @@
 | 指标 | 值 |
 |---|---|
 | 模块 | 23（12 工作台 / 9 内核件 / 2 宿主组合面） |
-| 契约端点 | 160 |
+| 契约端点 | 167 |
 | 交付完备度（D/B/F/E/T） | **96%** |
 | 交互覆盖（U） | 50%（5/12 个工作台有交互 flow） |
 | 全局完备度 | **93%**（六维均值，非质量分） |
@@ -77,7 +77,7 @@
 | 层 | 路径 | 职责 | 上层不许做的事 |
 |---|---|---|---|
 | L6 前端工作台 | `public/` | 装配壳只减不增；视图在 views/；颜色/字号/间距只走令牌；窄面板 675/420 双档自查 | 不许在页面里写死字号/颜色/页签名单 |
-| L5 契约层 | `src/api/` | 形状唯一真源：160 端点；双端校验 validateRequest / validateResponse | 不许绕过契约直连 handler |
+| L5 契约层 | `src/api/` | 形状唯一真源：167 端点；双端校验 validateRequest / validateResponse | 不许绕过契约直连 handler |
 | L4 宿主 | `src/host/` | node:http 手写路由 127.0.0.1:8807；MCP stdio；单实例锁＋stamp＋generation；本机模块四道门 | 不许私接模块内部实现 |
 | L3 工作台插件 | `src/modules/<workbench>/` | 13 个工作台：页签 / 右栏 / 设置区 / 宿主动作；停用即页签、端点、钩子一起消失；只能经能力句柄与端点分派取别家东西 | 不许 import 别的工作台内部；不许直引内核 |
 | L2 底座能力（kernel 模块） | `src/modules/<kernel>/` | 8 个内核件：能力句柄供全仓，零端点零页面；插件「依附」的工作面在这里 | 不许有端点/页面/设置项 |
@@ -90,7 +90,7 @@
 | 能力 | 提供者 | 消费者 | 实现/端点 | 测试 | 完备度 |
 |---|---|---|---|---|---|
 | `agent.runtime` | agent-runtime | agentbar、deduce、knowledge、worldbook | 能力句柄 | 9 个文件 | 100% |
-| `craft.workflow` | craft | workflow | 能力句柄 | 6 个文件 | 100% |
+| `craft.workflow` | craft | workflow | 能力句柄 | 7 个文件 | 100% |
 | `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 21 个文件 | 100% |
 | `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook | 能力句柄 | 30 个文件 | 100% |
 | `fact.pack` | fact | deduce、prose | 能力句柄 | 30 个文件 | 100% |

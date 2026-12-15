@@ -82,7 +82,9 @@ test('机器锚与静态实测、当前文档互相一致', () => {
     // OS-301：workflowDefinition（读全文）＋workflowDefinitionSave（存定义）让 158 → 160（宿主 96）。
     // OS-297：workflowDefinitions 让端点 157 → 158（定义装载读通道归宿主白名单，宿主 94；
     //          模块独占仍 64——定义落点由宿主裁决，不归任何工作台）。
-    total: 160, moduleOwned: 64, hostOwned: 96, hostDomain: 0, hostDomainIds: []
+    // OS-304：人机协同三原语七端点（问卡建/读/答、批注读/写/改稿、冻结）让 160 → 167（宿主 103；
+    //          过程数据落库内 .openstory/collab/，不进故事源，跨工作面共用）。
+    total: 167, moduleOwned: 64, hostOwned: 103, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

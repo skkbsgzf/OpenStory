@@ -18,6 +18,7 @@ import { handlers as agentHandlers } from './handlers/agent.mjs'
 import { handlers as pluginsHandlers } from './handlers/plugins.mjs'
 import { handlers as systemHandlers } from './handlers/system.mjs'
 import { handlers as workflowHandlers } from './handlers/workflow.mjs'
+import { handlers as collabHandlers } from './handlers/collab.mjs'
 import { MODULE_ENDPOINT_OWNERS, MODULE_MANIFESTS } from '../protocol/modules.mjs'
 
 /** endpointId → 宿主 handler（统一签名 `async handler(ctx)`，冻结表）。 */
@@ -30,7 +31,10 @@ export const HOST_HANDLERS = Object.freeze({
   ...agentHandlers,
   ...pluginsHandlers,
   ...systemHandlers,
-  ...workflowHandlers
+  ...workflowHandlers,
+  // OS-304：人机协同原语（提问卡／批注／改稿／冻结）。过程数据落 .openstory/collab/*.json，
+  // 不进故事源（fact 层枚举只有 worldview/character/plot 三档），跨工作台共用，故归宿主。
+  ...collabHandlers
 })
 
 /**

@@ -2,6 +2,7 @@ import * as workflow from './workflow.mjs'
 import * as defaults from './defaultWorkflow.mjs'
 import * as v4gates from './v4gates.mjs'
 import * as plotGates from './plotGates.mjs'
+import * as collab from './collab.mjs'
 
 /** craft.workflow@1：纯函数能力面（阶段/打分/自修判据/stale）。零 I/O、零模块依赖。 */
 export const craftCapability = Object.freeze({
@@ -32,7 +33,17 @@ export const craftCapability = Object.freeze({
     flashbackPairs: plotGates.flashbackPairs,
     planLanding: plotGates.planLanding,
     payoffLanded: plotGates.payoffLanded,
-    v4Judgment: () => v4gates.V4_JUDGMENT
+    v4Judgment: () => v4gates.V4_JUDGMENT,
+    // OS-304：人机协同原语（提问卡／批注／冻结／改稿指令）——纯函数零 I/O，同样经取值函数转出。
+    normalizeAskQuestions: collab.normalizeAskQuestions,
+    applyAnswers: collab.applyAnswers,
+    normalizeAnnotation: collab.normalizeAnnotation,
+    openAnnotations: collab.openAnnotations,
+    isFrozen: collab.isFrozen,
+    buildRevisePrompt: collab.buildRevisePrompt,
+    checkReviseOutput: collab.checkReviseOutput,
+    annotationKinds: () => collab.ANNOTATION_KINDS,
+    collabSchema: () => collab.COLLAB_SCHEMA
   })
 })
 

@@ -1,15 +1,15 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-14T12:16:13.163Z",
+  "at": "2026-12-15T03:03:22.673Z",
   "stats": {
     "modules": 23,
     "workbench": 12,
     "kernel": 9,
     "hostComposition": 2,
-    "endpoints": 160,
+    "endpoints": 167,
     "moduleOwned": 64,
-    "hostOwned": 96,
-    "tested": 147,
+    "hostOwned": 103,
+    "tested": 154,
     "untested": 13,
     "probed": 152,
     "probeRouted": 152
@@ -1780,6 +1780,200 @@
         "WRITE_PROTOCOL_IO_FAILED",
         "MODULE_DISABLED",
         "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "collabAnnotate",
+      "method": "POST",
+      "path": "/api/collab/annotations",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "chapterFile": "string",
+          "scope": "string?",
+          "section": "number?",
+          "para": "number?",
+          "kind": "string?",
+          "note": "string",
+          "quote": "string?",
+          "keep": "array?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "annotation": "object",
+        "quoteFound": "boolean?"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "collabAnnotationsGet",
+      "method": "GET",
+      "path": "/api/collab/annotations",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?",
+          "chapterFile": "string?",
+          "status": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "annotations": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "collabAnswer",
+      "method": "POST",
+      "path": "/api/collab/asks/answer",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "askId": "string",
+          "answers": "object"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "ask": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "collabAskCreate",
+      "method": "POST",
+      "path": "/api/collab/asks",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "title": "string?",
+          "questions": "array"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "ask": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "collabAsksGet",
+      "method": "GET",
+      "path": "/api/collab/asks",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?",
+          "status": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "asks": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY"
+      ]
+    },
+    {
+      "id": "collabFreeze",
+      "method": "POST",
+      "path": "/api/collab/freeze",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "scope": "string",
+          "target": "string",
+          "note": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "freeze": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "collabRevise",
+      "method": "POST",
+      "path": "/api/collab/revise",
+      "owner": null,
+      "ownerName": "宿主",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "chapterFile": "string",
+          "constraints": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "chapterFile": "string",
+        "resolved": "number",
+        "before": "number",
+        "after": "number",
+        "revisionId": "string"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "NOT_FOUND",
+        "PLUGIN_DEGRADED",
+        "PROVIDER_UNAVAILABLE"
       ]
     },
     {

@@ -50,6 +50,12 @@ export const HOST_OWNED_ENDPOINTS = Object.freeze({
   '伏笔收束写路径（OS-271 标记了结／OS-272 设计板种债与拖拽，均落 fact 三件套）': [
     'factHypothesisResolve', 'factDesignWrite'
   ],
+  // OS-304：人机协同三原语（口头确认／笔下批注／停手冻结）。协同过程数据落库内 .openstory/collab/，
+  // 不进故事源（fact 层枚举只有 worldview/character/plot），且跨 write/扮演/Agent 多处共用，故归宿主。
+  '人机协同原语（提问卡/批注/改稿/冻结；过程数据落 .openstory/collab/，非故事源、非单一工作面）': [
+    'collabAskCreate', 'collabAsksGet', 'collabAnswer',
+    'collabAnnotationsGet', 'collabAnnotate', 'collabRevise', 'collabFreeze'
+  ],
   '本机原生选择器（弹系统对话框/资源管理器，无库上下文）': ['nativePick', 'nativeReveal'],
   'Agent 栏与会话（宿主自带对话面，Agent 模块未插件化）': [
     'agentConfigGet', 'agentConfigPut', 'agentRuntimesGet', 'agentRuntimePut', 'agentRuntimeSetup',

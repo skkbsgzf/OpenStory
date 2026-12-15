@@ -5,9 +5,9 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-14T12:16:13.163Z
-- 规模：23 个模块（12 工作台 / 9 内核件 / 2 宿主组合面）· 160 个契约端点（模块独占 64 ＋ 宿主 96）
-- 测试覆盖：147/160 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
+- 生成时间：2026-12-15T03:03:22.673Z
+- 规模：23 个模块（12 工作台 / 9 内核件 / 2 宿主组合面）· 167 个契约端点（模块独占 64 ＋ 宿主 103）
+- 测试覆盖：154/167 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
 
 ## 怎么用这份文档
@@ -895,6 +895,121 @@ _本模块没有独占端点。_
 | `response.previousFile` | 字符串（可选） |
 
 错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`INVALID_ENTRY`、`NOT_FOUND`、`WRITE_PROTOCOL_IO_FAILED`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
+### `collabAnnotate`
+
+`POST /api/collab/annotations` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.bookId` | 字符串 |
+| `request.body.chapterFile` | 字符串 |
+| `request.body.keep` | 数组（可选） |
+| `request.body.kind` | 字符串（可选） |
+| `request.body.note` | 字符串 |
+| `request.body.para` | 数字（可选） |
+| `request.body.quote` | 字符串（可选） |
+| `request.body.root` | 字符串 |
+| `request.body.scope` | 字符串（可选） |
+| `request.body.section` | 数字（可选） |
+| `response.annotation` | 对象 |
+| `response.ok` | 任意值 |
+| `response.quoteFound` | 布尔（可选） |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`NOT_FOUND`、`PLUGIN_DEGRADED`
+
+### `collabAnnotationsGet`
+
+`GET /api/collab/annotations` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.query.bookId` | 字符串（可选） |
+| `request.query.chapterFile` | 字符串（可选） |
+| `request.query.root` | 字符串 |
+| `request.query.status` | 字符串（可选） |
+| `response.annotations` | 数组 |
+| `response.ok` | 任意值 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`
+
+### `collabAnswer`
+
+`POST /api/collab/asks/answer` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.answers` | 对象 |
+| `request.body.askId` | 字符串 |
+| `request.body.root` | 字符串 |
+| `response.ask` | 对象 |
+| `response.ok` | 任意值 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`NOT_FOUND`、`PLUGIN_DEGRADED`
+
+### `collabAskCreate`
+
+`POST /api/collab/asks` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.bookId` | 字符串 |
+| `request.body.questions` | 数组 |
+| `request.body.root` | 字符串 |
+| `request.body.title` | 字符串（可选） |
+| `response.ask` | 对象 |
+| `response.ok` | 任意值 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`PLUGIN_DEGRADED`
+
+### `collabAsksGet`
+
+`GET /api/collab/asks` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.query.bookId` | 字符串（可选） |
+| `request.query.root` | 字符串 |
+| `request.query.status` | 字符串（可选） |
+| `response.asks` | 数组 |
+| `response.ok` | 任意值 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`
+
+### `collabFreeze`
+
+`POST /api/collab/freeze` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.bookId` | 字符串 |
+| `request.body.note` | 字符串（可选） |
+| `request.body.root` | 字符串 |
+| `request.body.scope` | 字符串 |
+| `request.body.target` | 字符串 |
+| `response.freeze` | 对象 |
+| `response.ok` | 任意值 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`PLUGIN_DEGRADED`
+
+### `collabRevise`
+
+`POST /api/collab/revise` · 归属：宿主 · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.bookId` | 字符串 |
+| `request.body.chapterFile` | 字符串 |
+| `request.body.constraints` | 字符串（可选） |
+| `request.body.root` | 字符串 |
+| `response.after` | 数字 |
+| `response.before` | 数字 |
+| `response.chapterFile` | 字符串 |
+| `response.ok` | 任意值 |
+| `response.resolved` | 数字 |
+| `response.revisionId` | 字符串 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`NOT_FOUND`、`PLUGIN_DEGRADED`、`PROVIDER_UNAVAILABLE`
 
 ### `composeGet`
 

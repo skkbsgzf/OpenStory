@@ -27,8 +27,8 @@ function stamp() {
   return new Date().toISOString().replace(/[:.]/g, '-')
 }
 
-/** 正文落盘：原子写＋.history 备份（与既有写协议同语义，不新开通道）。 */
-async function writeChapterWithBackup(root, file, content) {
+/** 正文落盘：原子写＋.history 备份（与既有写协议同语义，不新开通道）。OS-304 起改稿复用。 */
+export async function writeChapterWithBackup(root, file, content) {
   const abs = join(root, file)
   await mkdir(dirname(abs), { recursive: true })
   try {

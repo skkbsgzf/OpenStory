@@ -80,5 +80,83 @@ export const workflowEndpoints = {
     request: { body: { root: 'string', id: 'string', definition: 'object' } },
     response: { ok: 'true', id: 'string', path: 'string', replaced: 'boolean', source: 'string' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'OVERRIDE_REJECTED']
+  },
+
+  // ── OS-304 人机协同原语 ───────────────────────────────────────────────
+  // 流水线现在只有「人给灵感 → 全自动」这一段；这三样是两端（Stage1 讨论／Stage3 改稿）
+  // 的最小工具：提问卡、批注、冻结。数据落 `<库>/.openstory/collab/*.json`（宿主所有，
+  // 不走故事源——答案与批注是过程数据，不是作品事实）。
+  collabAskCreate: {
+    method: 'POST',
+    path: '/api/collab/asks',
+    // Agent 一次问一组问题：每问带 ask（问什么）、可选 why（为什么问）／options／default。
+    request: { body: { root: 'string', bookId: 'string', title: 'string?', questions: 'array' } },
+    response: { ok: 'true', ask: 'object' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'PLUGIN_DEGRADED']
+  },
+
+  collabAsksGet: {
+    method: 'GET',
+    path: '/api/collab/asks',
+    // 读提问卡：给作者看「还差哪几题没答」，也给续跑时对账。
+    // status 取值 open／answered（请求契约只写 string：枚举在 handler 与 collab.mjs 词表里判）。
+    request: { query: { root: 'string', bookId: 'string?', status: 'string?' } },
+    response: { ok: 'true', asks: 'array' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY']
+  },
+
+  collabAnswer: {
+    method: 'POST',
+    path: '/api/collab/asks/answer',
+    // 作者作答（可分批）。只认本卡题号；必答全答完才转 answered。
+    request: { body: { root: 'string', askId: 'string', answers: 'object' } },
+    response: { ok: 'true', ask: 'object' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PLUGIN_DEGRADED']
+  },
+
+  collabAnnotationsGet: {
+    method: 'GET',
+    path: '/api/collab/annotations',
+    // 读批注：改稿只取还 open 的那些；已处理的留着当历史（不删）。
+    // status 取值 open／resolved（open 含所有未 resolved 的）。
+    request: { query: { root: 'string', bookId: 'string?', chapterFile: 'string?', status: 'string?' } },
+    response: { ok: 'true', annotations: 'array' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY']
+  },
+
+  collabAnnotate: {
+    method: 'POST',
+    path: '/api/collab/annotations',
+    // 作者批注：锚在具体一份正文上（chapterFile），可锚章／节／段；quote 给了会核对在不在正文里。
+    // scope 取值 chapter／section／paragraph（缺省 paragraph）；kind 取值见 collab.mjs 的 ANNOTATION_KINDS。
+    request: {
+      body: {
+        root: 'string', bookId: 'string', chapterFile: 'string',
+        scope: 'string?', section: 'number?', para: 'number?',
+        kind: 'string?', note: 'string', quote: 'string?', keep: 'array?'
+      }
+    },
+    response: { ok: 'true', annotation: 'object', quoteFound: 'boolean?' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PLUGIN_DEGRADED']
+  },
+
+  collabRevise: {
+    method: 'POST',
+    path: '/api/collab/revise',
+    // Stage3 的改稿动作：把「未处理批注 + 原文」交给模型做**最小改动**，写回走带 .history 的写协议。
+    // 返回处理了几条批注、改前改后字数；模型输出明显不对（空／代码块／短一半）判 INVALID_ENTRY 不写盘。
+    request: { body: { root: 'string', bookId: 'string', chapterFile: 'string', constraints: 'string?' } },
+    response: { ok: 'true', chapterFile: 'string', resolved: 'number', before: 'number', after: 'number', revisionId: 'string' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'NOT_FOUND', 'PLUGIN_DEGRADED', 'PROVIDER_UNAVAILABLE']
+  },
+
+  collabFreeze: {
+    method: 'POST',
+    path: '/api/collab/freeze',
+    // 冻结：作者认可的章／节打冻标记，后续重跑与改稿默认不许碰（要动用显式解冻）。
+    // scope 取值 chapter／section（其它值由 handler 拒 INVALID_ENTRY）。
+    request: { body: { root: 'string', bookId: 'string', scope: 'string', target: 'string', note: 'string?' } },
+    response: { ok: 'true', freeze: 'object' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'PLUGIN_DEGRADED']
   }
 };
