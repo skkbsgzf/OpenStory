@@ -1,27 +1,26 @@
-# OS-308 · 主编/写手分工：审美归主编（high 思考档＋文艺技能），写手只按单点写
+# OS-308 · 主编/写手真 Agent 分工：持久主编会话＋带工具链的写手 subagent＋透明交付
 
-**状态：待验收**（施工完成，门禁全绿；附真跑验收；日期：2026-12-15，分支 `develop`）
-来源：作者 2026-12-15 蓝图口径——
+**状态：待验收**（OS-308 返工版，施工完成、门禁全绿、真跑验收；日期：2026-12-15，分支 `develop`）
+来源：作者 2026-12-15 蓝图两次裁定——
 
-> 「所有的文艺审美质量，艺术家气质都需要体现在主编 Agent 里，这个步骤他的 thinking effort 是 high，
-> 各种编排文艺的 skill 也加在这里。而与之相对的，写手 Agent 只是一个拿数据干活的外包，目标就是精准表达出
-> 主编所需要的效果，至于体裁本身不重要，他不背锅，出了问题也是从主编维度找问题。写手 Agent 只需要保证
-> 主谓宾、句式逻辑、人称、信息、AI 味、一致性等全部符合要求即可，本质上这些需求可以被封装成一个 skill
-> 进行单点书写。其他工程细节不需要问，我关注蓝图验收。」
+> ①「所有的文艺审美质量、艺术家气质都要体现在主编 Agent 里，thinking effort high，各种编排文艺的 skill 也加在这里。写手 Agent 只是拿数据干活的外包，目标精准表达主编要的效果，出了问题从主编维度找问题。」
+>
+> ②「主编 Agent 理论上就是整个 workflow 里 carry 全程的那个 agent，它本身的上下文里就包含了自己之前产出的一些定调信息，不会再有一个 Agent 去管主编 Agent。写手 agent 之所以是 Agent、不是 LLM 直连，就是因为他作为 subagent 拥有自主获取上下文、调用工具的能力。他的人设是精通文字、擅长讲故事的大师，传给他的需求很简单，但他自己需要具备工具链去取上下文、检查并优化自己的水平，不能沦为需求翻译器。」
+>
+> ③ 透明化要求：「呈现成文时要让我知道主编是怎么想的、为什么这样设计；写手实际收到的指令是什么、每次落笔写多长段落、能调用哪些工具获取上下文和提升文笔；随产物一起递交。」
 
-## 蓝图 → 工程
+## 架构（返工版）
 
-| 面 | 落地 | 文件 |
-|---|---|---|
-| 阶段定义字段 | `openstory.workflow-def@1` 新增 `role`（`editor`/`writer`）、`thinkingEffort`（`low/medium/high`）、`context`（仅 `full`）、`skills[]`、`order`（主编单引用，writer 必填）；校验：writer 必须给 `order`，editor 必须声明 `thinkingEffort:'high'` | `src/protocol/workflowSpec.mjs` |
-| 默认定义 | 14 → **13 段**：去掉 S5.5 可读性闸（闸实现与白名单保留供自定义定义用）；S4.8 改「主编单」＝`role:'editor'`＋`thinkingEffort:'high'`＋`context:'full'`＋`skills:['editor-in-chief','storyboard-craft','fanqie-pattern-playbook','reader-needs-ironrules']`；S5 改「成稿（按主编单单点书写）」＝`role:'writer'`＋`order:'S4.8.rhythm'`＋`skills:['outsourced-writer']`，去掉 `inject` | `src/modules/craft/defaultWorkflow.mjs` |
-| 主编段调用 | 注入【作者输入】＋文学需求＋【前序全部产物】（`fullStageOutputs` JSON 截 24000 字）＋【主编可用的文艺技能（全文）】＋【文风参考（风格名，不给数值）】；推理档位 `high` 透传上游（`providerTasks` http `reasoning_effort`／runtime `reasoningEffort`），主编单预算 `EDITOR_STAGE_TOKENS=12000`；分 4 发合并保留 `arc/voice`，输出 `{rhythm:{arc,voice,beats:[{i,treatment,purpose,note,context}]}}` | `src/host/workflowRunner.mjs`、`src/host/providerTasks.mjs`、`src/api/handlers/workflow.mjs` |
-| 写手单 | `renderWriterSection` 是唯一输入：全篇主编单（arc/voice/拍目）＋本节覆盖拍的 `purpose/note/context`＋事实素材＋人物与视角＋最后一节【计划兑现】＋【前文已写】；不再给写手渲染契约提示词、文风限值、文学需求原文、零散 `inject`（writer 忽略并记 warn） | `src/protocol/workflowSpec.mjs`、`src/host/workflowRunner.mjs` |
-| 技能 | 新增 `skills/editor-in-chief/SKILL.md`（主编单规范：逐拍四字段、节奏原则、JSON 形状）、`skills/outsourced-writer/SKILL.md`（8 条必过项：主谓宾/句式逻辑/人称视角/信息事实/上下文一致/执行主编单/去 AI 味/只交正文）；`de-ai-writing` 删除「一句四字接三十字」自设句长模板；handler 按既有装载链取 craft 技能正文 | `skills/*`、`src/api/handlers/workflow.mjs` |
-| 计分 | `craftScore('S5')` reference 分支不再把「素材用到 N%」写入 `score.notes`（避免回灌写手当指标） | `src/modules/craft/workflow.mjs` |
-| 流程遵循度审计 | 纯函数 `craft.auditProcess({rhythm, beats, text, planSteps, expectedSections, check})`：查主编单四字段/arc/voice 完整性、拍覆盖、写手小节标记、物证落地、计划兑现、可疑金额；所有问题归主编维度（`owner:'editor', retryTarget:'S4.8'`）；跑完写 `record.process`＋`audit` 事件；角色段通过后记 `stage` 事件留痕 | `src/modules/craft/workflow.mjs`、`src/modules/craft/index.mjs`、`src/host/workflowRunner.mjs` |
-| 视图 | `STAGE_LABEL`/`FALLBACK_STAGE_IDS` 更新十三段（S5.5 标「可读性闸（自定义可选）」） | `public/views/workflowViews.mjs` |
-| 依赖修复 | `handlers/workflow.mjs` 不引 `systemPrompt.mjs`（其经 `moduleHooks → handlerTable → api/registry` 反引 registry，造成 `workflowHandlers` TDZ 循环依赖）；套件技能目录直接从 `services/skills.mjs` 的 `suiteSkillDirs` 取 | `src/api/handlers/workflow.mjs` |
+| 蓝图要点 | 落地 |
+|---|---|
+| 主编 Agent 是全程 carry 者 | 定义含 `role:'editor'` 时，**所有非 writer 的模型段**（S0–S4.8、S6）都在**同一个持久会话** `editor.history` 里连续跑：系统上下文只建一次（作者输入＋文学需求＋主编技能全文＋文风参考），每个阶段只追加一段任务，主编此前的产出就是会话里的 assistant 历史；不再每段重灌【前序全部产物】。续跑时把已通过段的产物作为主编旧产出放回会话。`S4.8` 是主编自己的审美决策步（`thinkingEffort:'high'`，分 4 发仍在同一会话中续写）。 |
+| 主编有工具但不是被另一 agent 管 | 主编工具：`read_story_state`（按需核对当前产物）、`read_skill`。运行时只做会话/工具/预算/持久化/恢复，不承担内容决策。 |
+| 写手 Agent 是 subagent、不是直连翻译器 | `role:'writer'` 段每节派生一个**独立写手 subagent 会话**：系统人设＝精通文字、擅长讲故事的大师（`story-master-writer` 技能）；收到**简短委派**（「第 k/N 节、覆盖拍 a–b、约 X 字、用工具取素材、自检改稿、只交正文」），不拼死写手单、不灌文学需求/文风数字/契约提示词。 |
+| 写手自主取上下文 | 写手工具：`read_editor_order`（主编单）、`read_beats`（拍表）、`read_story_facts`（S3 人物 selfLie/hisLogic、S3.5 视角/称呼映射/信息差/tricks/planSteps、S4 拍表、作者文学需求，以及已落盘的 `故事源/<bookId>.json` fact 条目）、`read_style_reference`（文风包）、`read_previous_sections`（前文）、`read_craft_notes`（技法/去 AI 味/读者需求技能摘录）。 |
+| 写手自我提升工具链 | `check_draft`（跑写后复核 `checkRender` 读数＋文风/段落统计）、`measure_text`；系统纪律要求落笔前先取上下文、写完 `check_draft` 自检并改稿；运行时在真模型下对「未调工具」「未自检」各推一次 nudge，透明包记录自检次数与是否改稿。 |
+| 构件改动 | `src/host/workflowAgents.mjs`（持久会话与 tool_calls 循环、段落统计、透明交付 md）；`src/host/providerTasks.mjs`（`runTextOnce` 支持 `messages` 与 `tools/tool_calls`）；`src/host/workflowRunner.mjs`（主编持久会话、写手 subagent、工具实现、透明包写出）；`src/api/handlers/workflow.mjs`（`agentComplete`、`readStorySource`、`writeTransparency`）；`skills/story-master-writer`（新写手人设，替换 `outsourced-writer`）；`skills/editor-in-chief`（持久主编口径）；`src/modules/craft/defaultWorkflow.mjs`（S5 改「成稿（写手 Agent 按主编单写作）」＋`story-master-writer`）；`public/views/workflowViews.mjs` 标签。 |
+| 透明交付 | 每次 role 定义跑完生成 `record.transparency` 并把 **`正文/<章节名>.透明交付.md`** 与正文一起写出：① 成品正文；② 主编怎么想（持久会话轮次、技能/文风、每段轨迹＋逐拍 arc/voice/四字段）；③ 写手实际收到的完整人设与每节委派原文、允许的工具清单、工具调用日志；④ 每节落笔字数/段数/各段字数/段均；⑤ 流程遵循度审计。 |
+| 计分 | `craftScore('S5')` reference 分支不再把「素材用到 N%」写入 `score.notes`；`record.process.agents.blueprint` 记录真 agent 判据：`editorPersistentSession/editorStageCalls/editorTurns/editorToolCalls/writerSubagentSections/writerContextToolCalls/writerSelfChecks/writerSectionsRevisedAfterCheck`。 |
 
 ## 验收记录
 
@@ -29,26 +28,27 @@
 
 | 项 | 结果 |
 |---|---|
-| `npm test` | **1597 例 / 1594 过 / 0 挂 / 3 skipped** |
-| `node tools/number-anchors.mjs --check`（带测试摘要） | ✓（1597 例／门禁 35／端点 167／app.js 9240≤10500 行） |
-| 技能数 | 38 内置（新增 2）＋套件捆绑 2；`/api/skills` 40；短剧体裁 25 |
+| `npm test` | **1598 例 / 1595 过 / 0 挂 / 3 skipped**（新增持久主编跨段上下文、写手工具链/自检改稿/透明包两组真 agent 用例；旧 OS-308 写手单断言改写为新委派口径） |
+| `node tools/acceptance/acceptance.mjs` | 35 过 / 0 挂 / 0 警 |
+| `node tools/number-anchors.mjs --check` | ✓（1598 例／门禁 35／端点 167／app.js 9240 行） |
+| 技能数 | 38 内置（`outsourced-writer` → `story-master-writer`，数量不变）＋套件捆绑 2 |
 
-### ② 真跑蓝图验收（`tmp/os308-blueprint/run.mjs`，隔离 daemon＋真实 provider）
+### ② 蓝图真跑（`tmp/os308-blueprint/run.mjs`，隔离 daemon＋真实 provider deepseek-v4.1-flash）
 
-用生产定义里的 S4.8（editor/high/full/4 技能）与 S5（writer/order:S4.8.rhythm/outsourced-writer），S5 节数 18→2 对齐 6 拍素材；种子 S3/S3.5/S4 产物；《家宴对账》6 拍、`style-wangbuliao-baiyue`、真 provider 跑完 `status=done`。
+生产定义 S4.8（editor/high/4 文艺技能/split 4）＋S5（writer/story-master-writer/order:S4.8.rhythm，节数 18→2 对齐 6 拍）；种子 S3/S3.5/S4；《家宴对账》6 拍、`style-wangbuliao-baiyue`、真 provider。运行 12 分 7 秒，`status=done`，passed 2/2，score 84.6（form 36 / craft 90）。
 
 | 检查点 | 实测 |
 |---|---|
-| 主编单 `rhythm` | arc/voice 齐全；6 拍每拍 `treatment/purpose/note/context` 四字段齐全（字段覆盖各 1.0） |
-| 写手单执行 | 2 节按拍 1–3／4–6 覆盖，小节标记正确；全文 982 汉字（cjk），`check.ok:true`，`coverage:1`，`usedRatio:1`，`copyRatio:0.17`，`anchorRetention:0.58`，无新造金额 |
-| 过程审计 `record.process` | `ok:true`，`findings:[]`，`director.complete:true`，`writer.orderAnchored:1`，`planLanded:1`，`markerOk:true`，`policy` 记录 editor/high/4 技能＋writer/outsourced-writer |
-| 事件 | `S4.8 主编单：thinking=high · 技能 4 个 · 拍 6`、`S5 写手完成：单点技能 outsourced-writer · 按主编单 S4.8.rhythm 书写`、`audit 遵循蓝图…问题 0 条（归主编维度复核）` |
-| S5 分数 | form 30 / craft 93 / total 86.7（form 30 是试验阈值 wordsMin=1600 对 982 字的小节数得分，属试验参数；craft 93 满分扣在照抄率） |
+| 主编持久会话 | `editorStageCalls=4`（S4.8 分 4 发）同属一个 `editor.history`；会话从种子 S3/S3.5/S4 旧产出起步，`editorTurns=4`，无被另一 agent 灌 JSON 的阶段提示 |
+| 写手 subagent | 2 节各一个独立会话；共 `22` 轮模型调用、`26` 次工具调用；每节都调用了 `read_editor_order`、`read_beats`、`read_story_facts`、`read_style_reference`、`read_previous_sections`、`read_craft_notes`、`measure_text`、`check_draft` |
+| 写手自检改稿 | 每节自检 5/4 次；`writerSectionsRevisedAfterCheck=2`（两节终稿都与被检草稿不同）；`writerContextToolCalls=12`、`writerSelfChecks=9` |
+| 流程审计 | `ok:true`、`findings:[]`、`director.complete:true`、四字段覆盖 100%、`planLanded:1`、`anchor`/覆盖率 check.ok |
+| 透明交付 | `正文/001-未命名.透明交付.md`（42KB）随正文写出；含完整正文、主编 arc/voice＋逐拍四字段、主编分段轨迹、写手人设与每节委派原文、工具调用明细、每节段落长度（第 1 节 661 字/26 段/段均 25.4，段长 6–46；第 2 节 788 字/28 段/段均 28.1，段长 4–72） |
+| 产物 | `result.json`、`lib/正文/001-未命名.md`（1563 字）、`lib/正文/001-未命名.透明交付.md` |
 
-**自评**：主编把「谁在桌上说哪句话、哪拍留白、哪拍深入、信息差何时放」全部写进四字段，写手正文只按单落句（含「我说：行」「嗯」等对白与鱼、账本、收据的物证），审计 0 问题；蓝图对应的三角色/单点书写/归责主编三条均落地。
+### ③ 偏离报备
 
-## 偏离报备
-
-1. 默认可读性闸 S5.5 已从默认定义移除（13 段），但 `GATES` 白名单与 `v4gates.readabilityCheck` 实现保留，自定义定义仍可挂；`STAGE_LABEL` 保留该标签标注「自定义可选」。
-2. 写手段的 `inject` 被忽略（旧定义兼容不报错，仅 warn）；若旧自定义定义依赖向写手注入清单，应迁到主编单字段。
-3. `thinkingEffort` 只作用于 editor 段的 LLM 调用透传；其他角色不传，由上游默认。
+1. 写手当前**每节一个独立 subagent 会话**（用 `read_previous_sections` 取前文），避免把前 17 节全文与工具轨迹反复灌进上下文；主编才是跨全流程的单会话。
+2. 主编工具目前提供 `read_story_state/read_skill`；本轮主编凭自身持久上下文已够用，`editorToolCalls=0` 属正常（工具是可选的核对手段，不是每段必须调用）。
+3. 透明交付只在定义含主编/写手角色时生成；`writers.writeTransparency` 不可用时仍写 `record.transparency` 摘要。
+4. `check_draft` 的 `checkRender` 依赖当前 S5 契约；无契约时仍给段落/度量统计供写手自检。

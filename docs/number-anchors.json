@@ -21,11 +21,11 @@
   "testFiles": 194,
   "gateCount": 35,
   "tests": {
-    "total": 1597,
-    "pass": 1594,
+    "total": 1598,
+    "pass": 1595,
     "fail": 0,
     "skipped": 3,
     "ok": true,
-    "command": "node --test test/*.test.mjs"
+    "command": "node --test test/*.test.mjs (reused)"
   }
 }
