@@ -420,11 +420,31 @@ function chapterEditorialHtml(result, view = {}) {
         '</span><span class="ed-ops">' + goto + jump + '</span></div>'
     }).join('') + '</div>' : '') +
     '</section>'
+  // OS-312（AQL Phase 3）：编辑点评面板复用创作工作流的质感 probes 与 rubric 粗覆盖读数——
+  // 同一套算法（src/protocol/textProbes.mjs，经 analyzeChapter 算出），这里只负责展示，不另算。
+  const tex = result.texture || null
+  const texNames = { visual: '视觉', auditory: '听觉', tactile: '触觉', smell: '嗅觉', taste: '味觉' }
+  const texChannels = tex ? Object.keys(tex.sensory?.channels || {}).map((k) => texNames[k] || k) : []
+  const texRubric = result.rubric && Array.isArray(result.rubric.items) && result.rubric.items.length ? result.rubric : null
+  const textureCard = tex
+    ? '<section class="analyze-sec ed-card" data-probe="texture">' +
+      '<h4>质感读数 <span class="count">与创作工作流同源 · 只观察不设闸</span></h4>' +
+      '<p class="ed-headline">引号对话 ' + Math.round((tex.dialogueCharRatio || 0) * 100) + '% · 感官通道 ' + (texChannels.join('、') || '无') + '（' + (tex.sensory?.total ?? 0) + ' 处） · 套词 ' + (tex.slop?.total ?? 0) + ' · 直陈心理 ' + (tex.telling?.total ?? 0) + ' · 句长σ ' + (tex.sentence?.std ?? 0) + '</p>' +
+      ((tex.observations && tex.observations.length)
+        ? '<div class="ed-problems">' + tex.observations.map((line) =>
+          '<div class="ed-line warn"><span class="ed-ic">·</span><span class="ed-text">' + esc(line) + '</span></div>').join('') + '</div>'
+        : '<p class="sub">没有触发质感观察项。</p>') +
+      (texRubric
+        ? '<div class="ed-goods">' + texRubric.items.map((item, index) =>
+          '<div class="ed-line ' + (item.hit ? 'good' : 'warn') + '"><span class="ed-ic">' + (item.hit ? '✓' : '·') + '</span><span>rubric ' + (index + 1) + ' 粗覆盖 ' + Math.round((item.coverage || 0) * 100) + '%：' + esc(item.criterion) + '</span></div>').join('') + '</div>'
+        : '') +
+      '</section>'
+    : ''
   return '<div class="analyze-kpis"><span title="有效字数：不含空白字符（页头字数含换行）"><b>' + stats.chars + '</b> 字</span><span><b>' + stats.paragraphs +
     '</b> 段</span><span><b>' + stats.avgSentenceLen + '</b> 字/句</span><span><b>' + stats.dialogueRatio +
     '%</b> 对白</span></div>' +
     (result.confidence === 'low' ? '<div class="warn-box">本章偏短，指标仅供参考。</div>' : '') +
-    edCard +
+    edCard + textureCard +
     live.map((mod) => {
       if (mod.raw) return mod.html
       return wrapMod({ id: mod.id, body: mod.body, title: mod.title }, verdictFor(mod.id))
@@ -442,7 +462,8 @@ function chapterEngine() {
 
 async function runChapterEditorial(context = {}) {
   const engine = typeof context.analyze === 'function' ? context.analyze : await chapterEngine()
-  return engine(context.text, { paragraphs: context.paragraphs, habits: context.habits })
+  // OS-312：可选传 rubric（本文专属好看标准）；不传时 analyzeChapter 不猜、rubric 读数留 null。
+  return engine(context.text, { paragraphs: context.paragraphs, habits: context.habits, rubric: context.rubric || null })
 }
 
 /* ---------- 剧情曲线（scope: work）----------

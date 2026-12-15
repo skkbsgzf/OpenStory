@@ -53,7 +53,7 @@ const DEFINITION = {
     craftTarget: 0,
     maxAttempts: 1,
     maxRounds: 1,
-    deadlineMs: 1800000
+    deadlineMs: 2700000
   },
   stages: [s48, { ...s5base, sections }]
 }
@@ -132,13 +132,13 @@ try {
       wordsMax: CASE.thresholds?.wordsMax ?? 2000,
       maxAttempts: 1,
       maxRounds: 1,
-      deadlineMs: 1800000
+      deadlineMs: 2700000
     }
   })
   console.log('[qlab] start', started.status, JSON.stringify(started.payload).slice(0, 200))
   if (started.status !== 200 || !started.payload?.ok) throw new Error('workflow start 失败：' + JSON.stringify(started.payload))
 
-  const deadline = Date.now() + 40 * 60 * 1000
+  const deadline = Date.now() + 55 * 60 * 1000
   let final = null
   while (Date.now() < deadline) {
     await sleep(4000)

@@ -65,8 +65,10 @@ test('协议转供与内核入口同源，能力薄代理透传两个纯函数',
 })
 
 test('text-analyze-v1 金样：固定输入输出逐字确定', () => {
+  // OS-312：输出新增 texture（与创作工作流同源的质感 probes）与 rubric（不传时为 null）两个字段，
+  // 其余字段逐字未变；金样哈希随之更新（旧值 53ab65c2…，见 OS-312 工单「契约变化」）。
   const golden = createHash('sha256').update(JSON.stringify(analyzeChapter(GOLDEN_SOURCE))).digest('hex')
-  assert.equal(golden, '53ab65c2bd8dbba478d6353fe9a18df7d54440c2f6d611ee513f96092403022a')
+  assert.equal(golden, '952956d9e61e2614df2cf727ee763c6decbcfb943aab193ac6b32e485d6ae11a')
 })
 
 test('浏览器兼容叶只转供，不复制分析实现', async () => {
@@ -103,6 +105,11 @@ test('daemon 精确托管 text 引擎给浏览器，不开放其余 src 文件',
     const shim = await fetch(`${origin}/analysis.mjs`)
     assert.equal(shim.status, 200)
     assert.match(await shim.text(), /from '\/src\/modules\/text\/analysis\.mjs'/u)
+
+    // OS-312：text 引擎静态 import 的质感读数共享模块也必须精确托管（否则浏览器加载分析引擎失败）。
+    const probes = await fetch(`${origin}/src/protocol/textProbes.mjs`)
+    assert.equal(probes.status, 200)
+    assert.match(probes.headers.get('content-type'), /^text\/javascript/u)
 
     for (const path of [
       '/src/modules/text/index.mjs',

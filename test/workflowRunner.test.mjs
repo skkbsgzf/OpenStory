@@ -1195,6 +1195,17 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
     assert.equal(proc.art.editorReview.sectionsFixed, 1)
     assert.match(transparent[0].md, /主编读稿回批（OS-310）：至多 2 条 · 实际 1 条 · \*\*已按批注定点修改\*\*/u)
     assert.match(transparent[0].md, /位置：她把碗放下｜问题：太像交代，没有声音｜改法：加一个擦碗沿的动作/u)
+    // OS-311：透明包要能看到实际工作方式（截 1600 字时被切掉）；字数指令按汉字计；S4.8/回批带凭证复述与转折触发规则
+    assert.match(transparent[0].md, /参考约 \d+ 个汉字（标点、空格不计；check_draft 的 cjk 就是字数/u)
+    assert.match(transparent[0].md, /改稿轮之后主编会读稿回批至多 3 条定点意见/u)
+    assert.match(transparent[0].md, /一节之内不要再分小标题或二级编号/u)
+    assert.match(reviewBrief, /优先看四类硬伤/u)
+    assert.match(reviewBrief, /同一张凭证\/旧账第二次出场又重抄/u)
+    assert.match(reviewBrief, /牛奶箱前在门口/u)
+    const s48Prompt = DEFAULT_WORKFLOW.stages.find((item) => item.id === 'S4.8').prompt
+    assert.match(s48Prompt, /同一张凭证（借条／收据／账本）第二次出场只写人物反应与物证位置/u)
+    assert.match(s48Prompt, /改口前必须有一拍可见触发/u)
+    assert.match(s48Prompt, /不许同段瞬移/u)
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     assert.match(s5.output.textPreview, /指腹在碗沿蹭了一圈/u, '终稿应是定点修改后的文本')
     assert.ok((out.record.events || []).some((e) => e.kind === 'audit' && /主编回批 1 条\/改 1 节/u.test(e.detail)))
@@ -1307,5 +1318,100 @@ test('OS-310 节失败告警：AbortError（DOMException code 20）说明为模�
     assert.match(warn.detail, /模型调用超时\/被中止（AbortError）/u)
     assert.ok(!/：20$/u.test(warn.detail), '不许只打印裸数字错误码 20')
     assert.equal(draftCalls, 3, '第一次中止后按 ADR 0004 缩目标重试成功（工具 1 次＋交稿 1 次）')
+  })
+})
+
+test('OS-312 体裁 rubric 库：命中同体裁时给主编单参考（不照抄），未命中不硬塞，并记进 process.art', async () => {
+  const runOnce = async (idea) => withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'genre-rubric',
+      name: '体裁 rubric 库参考',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+      ]
+    }
+    const editorSeen = []
+    const agentComplete = async ({ stageId, messages }) => {
+      if (stageId === 'S4.8') {
+        editorSeen.push(messages.map((m) => String(m.content || '')).join('\n'))
+        return {
+          content: JSON.stringify({
+            arc: '先压后松', voice: '第一人称克制', rubric: ['a物证', 'b动作', 'c收尾'],
+            motifs: [{ item: '账本', turn: '压桌到摊开' }],
+            beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '推进', note: '写动作', context: '承接' }]
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S5') {
+        const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+        if (!toolsUsed.includes('read_editor_order')) {
+          return { content: '', toolCalls: [
+            { id: 'a1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'a2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
+          ] }
+        }
+        return { content: '1、\n\n她把碗放下。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
+    const out = await runWorkflow({
+      root, bookId: 'genre-rubric', input: { idea },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
+    })
+    return { out, editorText: editorSeen.join('\n') }
+  })
+
+  const hit = await runOnce('家宴上表弟又来借钱，她翻出三年前的旧账当众对账')
+  assert.equal(hit.out.record.status, 'done')
+  assert.match(hit.editorText, /同体裁 rubric 库参考 · 家庭伦理·强对白/u)
+  assert.match(hit.editorText, /不照抄/u)
+  assert.equal(hit.out.record.process.art.rubricLibrary?.id, 'jia-yan', '命中的体裁库条目要记进 process.art')
+
+  const miss = await runOnce('一个完全无关的星际探险故事')
+  assert.equal(miss.out.record.status, 'done')
+  assert.equal(miss.editorText.includes('同体裁 rubric 库参考'), false, '未命中不硬塞参考')
+  assert.equal(miss.out.record.process.art.rubricLibrary, null)
+})
+
+test('OS-311 写手节内自造二级小节号（「5、」「6、」独立成行）→ 落盘前剥掉，一节只留统一编号', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'sec-num',
+      name: '节内二级小节号剥除',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'form', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['story-master-writer'], prompt: '写' }
+      ]
+    }
+    const s5 = (prompt) => {
+      if (/第 1\/2 节/u.test(String(prompt))) return '1、\n\n她把碗放下。\n\n3、5万元不是编号，要留着。'
+      return '2、\n\n门开了。\n\n5、\n\n他把纸推过来。\n\n6、\n\n她没有接。\n\n7、她没有抬头。'
+    }
+    const written = []
+    const writers = { hashes: {}, writeChapter: async (body) => { written.push(String(body)); return { ref: '001-未命名.md', hash: 'h' } } }
+    const out = await runWorkflow({
+      root, bookId: 'sec-num', input: { idea: '撤离' },
+      llm: stubLlm({ s5 }), craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const body = written.join('\n\n')
+    assert.equal((body.match(/^\d+、\s*$/gmu) || []).length, 2, '只保留「1、」「2、」两个小节号')
+    assert.match(body, /^1、\n\n她把碗放下。/u)
+    assert.match(body, /^2、\n\n门开了。/mu)
+    assert.equal(body.includes('\n5、'), false, '节内自造的「5、」要被剥掉')
+    assert.equal(body.includes('\n6、'), false, '节内自造的「6、」要被剥掉')
+    assert.match(body, /他把纸推过来。/u, '编号行后的正文要留下')
+    assert.match(body, /她没有接。/u)
+    assert.match(body, /她没有抬头。/u, '同行「7、」前缀剥掉、正文留下')
+    assert.match(body, /3、5万元不是编号，要留着。/u, '「3、5万」这类数字顿号不是小节号，不误伤')
+    const s5Stage = out.record.stages.find((s) => s.id === 'S5')
+    assert.equal((s5Stage.score?.notes || []).some((note) => /小节数/u.test(note)), false, '小节数不再超目标')
   })
 })

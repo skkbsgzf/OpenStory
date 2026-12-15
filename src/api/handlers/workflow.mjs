@@ -31,6 +31,39 @@ function stamp() {
   return new Date().toISOString().replace(/[:.]/g, '-')
 }
 
+/**
+ * OS-311：模型请求的瞬时上游故障——单发 120s 超时中止（AbortError / DOMException code 20）、
+ * undici/fetch 网络层瞬断（`TypeError: fetch failed` 或 cause 为连接重置/超时类）都是瞬时故障，
+ * 不是「模型不会写」。按退避重试；思考吃满额度仍走 PROVIDER_EMPTY_RESULT 的翻倍预算重试。
+ */
+const NETWORK_CAUSE_CODES = Object.freeze(new Set([
+  'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN', 'ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH', 'ENETUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_CLOSED'
+]))
+
+export function isTransientModelAbort(error) {
+  if (!error) return false
+  if (error.name === 'AbortError' || error.code === 20) return true
+  if (error.name === 'TypeError' && /fetch failed/iu.test(String(error.message || ''))) return true
+  return NETWORK_CAUSE_CODES.has(String(error?.cause?.code || '')) || NETWORK_CAUSE_CODES.has(String(error?.code || ''))
+}
+
+/**
+ * OS-311：瞬时模型故障的重试等待（毫秒，0＝不重试）。
+ * 单发超时中止／网络瞬断 3s×attempt；HTTP 429 限流 30s×attempt；5xx 网关抖动 8s×attempt；
+ * 都是短期退避，不是「阈值打回重做」。
+ */
+export function transientModelRetryMs(error, attempt = 1) {
+  const step = Math.max(1, Number(attempt) || 1)
+  if (isTransientModelAbort(error)) return 3000 * step
+  const status = Number(error?.status) || 0
+  if (status === 429) return 30000 * step
+  if (status >= 500) return 8000 * step
+  return 0
+}
+
+const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
+
 /** 正文落盘：原子写＋.history 备份（与既有写协议同语义，不新开通道）。OS-304 起改稿复用。 */
 export async function writeChapterWithBackup(root, file, content) {
   const abs = join(root, file)
@@ -292,6 +325,15 @@ async function workflowStart(ctx) {
               update('思考吃满额度，加预算重试：' + stageId)
               continue
             }
+            const retryWait = transientModelRetryMs(error, attempt)
+            if (attempt < 3 && retryWait > 0) {
+              const reason = isTransientModelAbort(error)
+                ? '模型瞬断（单发超时/中止或网络抖动）'
+                : '模型上游限流/临时失败（HTTP ' + (error?.status || '?') + '）'
+              update(reason + '，' + retryWait + 'ms 后重试：' + stageId)
+              await sleep(retryWait)
+              continue
+            }
             throw error
           }
         }
@@ -315,6 +357,15 @@ async function workflowStart(ctx) {
             if (attempt < 3 && error?.code === 'PROVIDER_EMPTY_RESULT') {
               budget = Math.min(16000, Math.round(budget * 2))
               update('思考吃满额度，加预算重试：' + stageId)
+              continue
+            }
+            const retryWait = transientModelRetryMs(error, attempt)
+            if (attempt < 3 && retryWait > 0) {
+              const reason = isTransientModelAbort(error)
+                ? '模型瞬断（单发超时/中止或网络抖动）'
+                : '模型上游限流/临时失败（HTTP ' + (error?.status || '?') + '）'
+              update(reason + '，' + retryWait + 'ms 后重试：' + stageId)
+              await sleep(retryWait)
               continue
             }
             throw error

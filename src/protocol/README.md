@@ -23,6 +23,8 @@
 | `apiErrors.mjs` | `API_ERROR_CODES` 错误码词表，前端与 MCP 靠它稳定识别 404/409/503。 |
 | `httpText.mjs` | HTTP 文本/JSON 响应的纯编码约定，契约壳与各域共用。 |
 | `textMetrics.mjs` | 字数口径唯一实现：「小说软件计数」，标点算字、空白不算，按码点计。 |
+| `textProbes.mjs` | 质感读数（texture probes）与 rubric 粗覆盖的唯一实现（OS-312）：创作工作流、文本分析与编辑点评面板、chapter-rewrite 技能共用；只观察不设闸。 |
+| `genreRubrics.mjs` | 按体裁沉淀的 rubric 库（8 例真跑主编单原话）与匹配/摘要纯函数；供 S4.8 主编单参考、chapter-rewrite 自检同源引用。 |
 | `agentEvents.mjs` | AG-UI 事件词表与 SSE 帧投影，进程内事件不落盘、格式全仓唯一。 |
 | `mcpToolSemantics.mjs` | MCP 工具效果/所需确认级别的纯声明表（零 I/O），skill 装载与 MCP 工具定义共用同一份真源。 |
 

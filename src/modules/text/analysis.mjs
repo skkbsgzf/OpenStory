@@ -15,6 +15,10 @@
  * 另出 issues：可定位到段落区间的问题清单（供文档内标注与侧边气泡）。
  */
 
+/* OS-312（AQL Phase 3）：质感读数与 rubric 粗覆盖与创作工作流共用同一份实现
+ * （`src/protocol/textProbes.mjs`）——编辑点评面板/分析引擎不再另算一套。 */
+import { textureProbes, rubricCheck } from '../../protocol/textProbes.mjs'
+
 /* ---------- 词典（可解释：命中就报出来） ---------- */
 
 /** 情绪正负词（小说常用，短表够用；命中数少时如实说明置信度低）。 */
@@ -285,7 +289,7 @@ function buildEditorial({ stats, rhythm, emotion, style, aiSmell, paras, habits 
   return { headline, goods, problems, tone }
 }
 
-export function analyzeChapter(source, { paragraphs = null, habits = null } = {}) {
+export function analyzeChapter(source, { paragraphs = null, habits = null, rubric = null } = {}) {
   const raw = text(source)
   const paras = (Array.isArray(paragraphs) && paragraphs.length ? paragraphs : raw.split(/\n{2,}/u))
     .map((line) => text(line).trim())
@@ -504,6 +508,10 @@ export function analyzeChapter(source, { paragraphs = null, habits = null } = {}
     },
     issues: [...habitIssues, ...issues].slice(0, 40),
     editorial: buildEditorial({ stats: { chars, paragraphs: paras.length, dialogueRatio: chars > 0 ? Math.round((dialogueChars / chars) * 1000) / 10 : 0 }, rhythm, emotion, style: { sentenceCv: Math.round(cv * 100) / 100, paraCv: Math.round(paraCv * 100) / 100, cliches: clicheHits }, aiSmell: { score: aiScore }, paras, habits, habitIssues }),
+    // OS-312：与创作工作流同一套质感 probes（编辑点评面板直接展示这些读数）；只观察不设闸。
+    texture: textureProbes(allText),
+    // 传了 rubric（本文专属好看标准）才做粗覆盖读数；没传不猜。
+    rubric: Array.isArray(rubric) && rubric.length ? rubricCheck(allText, rubric) : null,
     confidence: chars >= 800 ? 'ok' : 'low'
   }
 }

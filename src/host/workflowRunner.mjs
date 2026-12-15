@@ -30,6 +30,7 @@ import {
   textureProbes, compactTexture, textureSummary, rubricCheck, exemplarSectionOf,
   buildTransparencyMarkdown
 } from './workflowAgents.mjs'
+import { rubricLibraryFor, rubricLibraryDigest } from '../protocol/genreRubrics.mjs'
 import { builtinSkillsDir, loadSkills, routeSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
@@ -212,7 +213,7 @@ function sectionBrief(part, parts, targetChars, beats = 12) {
   const { from, to } = beatRangeOf(part, parts, beats)
   // OS-307：删掉「段落要短／一段最多两句／不超过 40 字／长句拆开」——
   // 作者从未要求句式长短，这是我们自己加的锁。它逼着模型把一处完整描写拆成碎句。
-  return '【分节写作 ' + part + '/' + parts + '】只写第 ' + from + '–' + to + ' 拍，约 ' + targetChars + ' 字，'
+  return '【分节写作 ' + part + '/' + parts + '】只写第 ' + from + '–' + to + ' 拍，约 ' + targetChars + ' 个汉字（标点、空格不计），'
     + '承接前文语气与物证，不重复前文、不做全篇总结。'
     + '**这一节的第一行只写小节号「' + part + '、」（阿拉伯数字加顿号），换行再写正文。**'
 }
@@ -469,6 +470,10 @@ export async function runWorkflow({
     ].join('\n'))
     const litLines = literaryLines(literary)
     if (litLines.length) systemParts.push(litLines.join('\n'))
+    // OS-312（AQL Phase 3）：按体裁沉淀的 rubric 库（8 例真跑主编单原话），只在命中同体裁时给参考——
+    // 是启发不是模板：主编仍须按本文写出 3 条专属标准；无命中不硬塞。
+    const rubricLibEntry = rubricLibraryFor({ idea: record.input.idea, genre: record.input.genre, title: record.input.title, styleId })
+    if (rubricLibEntry) systemParts.push('【' + rubricLibraryDigest(rubricLibEntry) + '】')
     for (const name of editorSkillNames) {
       const body = skillBodyOf(name, skills)
       if (body.trim()) systemParts.push(`【主编技能·${name}】\n${body.trim()}`)
@@ -490,6 +495,7 @@ export async function runWorkflow({
       routedSkills: editorRouted.skills,
       routedReasons: editorRouted.reasons,
       styleId: styleId || '',
+      rubricLibrary: rubricLibEntry ? { id: rubricLibEntry.id, title: rubricLibEntry.title } : null,
       toolManifest: ['read_story_state', 'read_skill']
     }
     // 续跑：把此前已产出的段作为主编自己的旧产出放回会话，保持「上下文自带定调」。
@@ -792,8 +798,9 @@ export async function runWorkflow({
       const beatsCount = Math.max(1, Number(scope.beatsCount) || 12)
       const range = scope.range || beatRangeOf(part, total, beatsCount)
       const targetChars = Number(scope.targetChars) || 0
+      // OS-311：字数一律按**汉字**计（wordsMin/wordsMax/formScore 都数 cjk）；写「字」会被模型按字符数（含标点）写少一成多。
       const delegation = [
-        `【写手任务 第 ${part}/${total} 节】覆盖拍 ${range.from}–${range.to}，参考约 ${targetChars} 字（全篇目标 ${t.wordsMin}–${t.wordsMax} 字）。`,
+        `【写手任务 第 ${part}/${total} 节】覆盖拍 ${range.from}–${range.to}，参考约 ${targetChars} 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 ${t.wordsMin}–${t.wordsMax} 个汉字），不够时用具体动作/对话补，不靠重复前文或总结凑字。`,
         '请自行调用工具取上下文（主编单、拍表、事实、前文、文风参考、声音样例、技法），不要等别人把材料贴给你。',
         `先写草稿：写完用 check_draft 自检，发现问题就改稿；最后只交正文：第一行只写小节号「${part}、」，换行写正文，不写解释、不写大纲、不加代码围栏。`,
         ...(hint ? ['【上一轮的问题，这次修掉】' + hint] : [])
@@ -812,7 +819,9 @@ export async function runWorkflow({
         tools: toolsFor(),
         maxTokens: S5_SECTION_TOKENS,
         thinkingEffort: text(stage.thinkingEffort).trim(),
-        maxTurns: 16,
+        // OS-311：真跑 nian-hui 连续两次 16 轮仍在用工具取上下文/自检未交卷（AGENT_NO_FINAL），
+        // 放宽到 24 轮；收敛守卫（重复调用缓存、空转/空回复中止）仍在，不是无上限放任。
+        maxTurns: 24,
         ensureTools: typeof agentComplete === 'function'
           ? [
               { key: 'context', any: true, nudge: '你还没有调用任何工具。请先用工具读取主编单、拍表、事实与前文，再落笔写正文。' },
@@ -922,6 +931,7 @@ export async function runWorkflow({
         const reviewBrief = [
           `【主编读稿回批 · 第 ${part}/${total} 节】这是写手交上来的第 ${part} 节终稿（${finalContent.length} 字）。你是主编：读完这一节，只挑**最影响阅读体验的至多 ${reviewCfg.annotations} 处**，每条必须能定位（引用原句或点明段/拍）并给出具体改法。`,
           '只批注、不重写全文；不要夸、不要泛泛说「可以更细」；不要改事实、不要要求加情节；如果这一节已达到 feel 与本文 rubric，就返回空 notes。',
+          '读稿时优先看四类硬伤，有就列：① 同一张凭证/旧账第二次出场又重抄面额、日期或内容（应只写人物反应与物证位置）；② 人物立场/态度转变没有可见触发或过渡拍；③ 账目关系（谁欠谁、每笔多少、凭证是什么、今天要办的新事）交代不清；④ 同一件物证/人物位置前后接不上（如牛奶箱前在门口、后文却出现在桌边），或位置移动缺动作交接。',
           '本节情绪落点（feel）：\n' + (feels.join('\n') || '（无）'),
           '本文专属好看标准（rubric）：\n' + rubricLines,
           '交稿正文（原文如下）：\n' + finalContent,
@@ -1111,6 +1121,8 @@ export async function runWorkflow({
 
     if (stage.sections) {
       const chunks = []
+      // OS-311：参考数按汉字计；aql5 实测写手按「约 1035 个汉字」写到 CJK 2157（准确执行），
+      // 故保持原均值 900，只把量词说清（「字」会被当字符数，aql3 只写出 CJK 1552）。
       const perSection = Math.max(400, Math.round((t.wordsMin + t.wordsMax) / 2 / stage.sections))
       for (let part = 1; part <= stage.sections; part += 1) {
         let written = false
@@ -1143,7 +1155,19 @@ export async function runWorkflow({
               // 模型常自己带上小节号：剥掉再补，保证一节一个标记、不多不少。
               const marker = part + '、'
               const rest = body.startsWith(marker) ? body.slice(marker.length).replace(/^\s+/, '') : body
-              chunks.push(marker + '\n\n' + rest)
+              // OS-311：真跑发现写手在一节里又自造二级小节号（「2、」节下再出现「5、」「6、」独立成行，
+              // 小节数 4/目标 2、form 70）——落盘前剥掉所有独立成行的「数字、」编号（含同行前缀），
+              // 一节只保留统一的「k、」；「3、5万」这类数字顿号不是编号，不误伤。
+              const cleaned = rest
+                .split(/\r?\n/u)
+                .map((line) => {
+                  if (/^\s*\d+、\s*$/u.test(line)) return ''
+                  return line.replace(/^\s*\d+、(?![0-9０-９])/u, '')
+                })
+                .join('\n')
+                .replace(/\n{3,}/gu, '\n\n')
+                .trim()
+              chunks.push(marker + '\n\n' + cleaned)
               written = true
             }
           } catch (error) {
@@ -1546,7 +1570,9 @@ export async function runWorkflow({
         sectionsFixed: reviewFixesTotal,
         turns: reviewTurnsTotal,
         fixTurns: reviewFixTurnsTotal
-      }
+      },
+      // OS-312：本次主编单参考的同体裁 rubric 库条目（null＝未命中/未注入）。
+      rubricLibrary: editor?.rubricLibrary || null
     }
     const agents = {
       blueprint: {
