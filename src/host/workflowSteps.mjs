@@ -86,7 +86,9 @@ const ADAPTERS = Object.freeze({
       if (!limits || limits.ok !== true) throw new StepError('INVALID_ENTRY', '文风限值取不到：' + String(limits?.error || styleId))
       style = { id: styleId, label: limits.label, limits: limits.limits }
     }
-    const contract = capability.buildRenderContract({ beats, style })
+    // OS-305：step 也接受 args.mode（缺省 reference＝素材可改写；lock＝显式纯滤镜）。
+    const mode = text((step.args || {}).mode).trim()
+    const contract = capability.buildRenderContract(mode ? { beats, style, mode } : { beats, style })
     return { contract }
   },
 

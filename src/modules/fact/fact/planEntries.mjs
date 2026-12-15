@@ -43,7 +43,7 @@ function uniqueName(base, index, seen) {
  * @param {string} [input.domain]   领域名（缺省同 book）
  * @param {number} [input.chapter]  章号（缺省 1）
  * @param {Array}  input.beats      拍表：[{ i?, function, prop?, who?, cost?, chars?, noveltyTags?, firstMention?, supplementNeeded?,
- *                                  flashback?:{debt,amount,prop}, payoff?:{kind,loss,exit} }]
+ *                                  lines?:[{who?,text}]（OS-305 人物原话）, flashback?:{debt,amount,prop}, payoff?:{kind,loss,exit} }]
  * @param {Array}  [input.planSteps] 主角提前做完的事（OS-303）：[{when,what,evidence,landedAt}]
  * @param {string} [input.plannedAt] 生成时间（缺省 new Date().toISOString()，便于测试固定）
  * @returns {{ ok:boolean, builder:string, entries:Array, validation:Array, errors:Array }}
@@ -103,6 +103,15 @@ export function buildPlotPlanEntries({
       }
       : null
 
+    // OS-305：人物原话（lines）进结构化字段——「原话」是最管用的素材（说完立刻出对白），
+    // 只留在 fact 一行串里就读不回来了。物证/代价/字数预算同样保留结构化，别只拼字符串。
+    const lines = Array.isArray(beat?.lines)
+      ? beat.lines
+        .filter((line) => line && typeof line === 'object' && text(line.text))
+        .map((line) => ({ ...(text(line.who) ? { who: text(line.who) } : {}), text: text(line.text) }))
+      : []
+    const propText = text(beat?.prop)
+
     const entry = {
       schema: 'fact.data/v3',
       id: sha1Hex(['plot', domainName, '', name].join('|')).slice(0, 12),
@@ -123,10 +132,16 @@ export function buildPlotPlanEntries({
       index,
       chapter: chapterNo,
       ...(text(beat?.who) ? { who: text(beat.who) } : {}),
-      // fact 行是给人看的一句话：物证、旧账、回击都摊在同一行，检索与对账都能一眼看到。
+      // OS-305：结构化素材字段（render 契约与从故事源兜底取拍表都要读回它们）。
+      ...(propText ? { prop: propText } : {}),
+      ...(beat?.cost !== undefined && beat?.cost !== null ? { cost: beat.cost } : {}),
+      ...(Number.isFinite(chars) && chars > 0 ? { chars: Math.round(chars) } : {}),
+      ...(lines.length ? { lines } : {}),
+      // fact 行是给人看的一句话：物证、原话、旧账、回击都摊在同一行，检索与对账都能一眼看到。
       fact: [
         fn,
-        text(beat?.prop) ? `物证：${text(beat.prop)}` : '',
+        propText ? `物证：${propText}` : '',
+        lines.length ? `原话：${lines.map((line) => `${line.who ? `${line.who}：` : ''}「${line.text}」`).join('／')}` : '',
         flash && flash.debt ? `旧账：${flash.debt}${flash.amount ? `（${flash.amount}）` : ''}` : '',
         pay && pay.kind ? `回击：${pay.kind}${pay.loss ? `，对手失去${pay.loss}` : ''}` : ''
       ].filter(Boolean).join('；'),

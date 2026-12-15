@@ -129,6 +129,7 @@ export const chaptersEndpoints = {
     method: 'POST',
     path: '/api/prose/render',
     // 文学渲染契约（prose.render@1 的 HTTP 薄适配）：第 ② 层，把「情节」与「文学」切开。
+    // OS-305：mode 缺省 reference（素材可改写，不是枷锁）；lock＝旧口径纯滤镜（只换皮、不许增删）。
     // beats 缺省时从故事源 plot 事件兜底（多本事实书必须显式给 bookId，不静默挑一本）。
     // styleId 指定文风包时，限值来自 text 的文风指纹（text 是软依赖：未启用时须直接给 styleLimits，
     // 不静默降级成无限值）。给了 text 就顺带校验（写后）；只给 beats 只出契约（写前）。
@@ -140,7 +141,9 @@ export const chaptersEndpoints = {
         styleId: 'string?',
         styleLimits: 'array?',
         text: 'string?',
-        minPropCoverage: 'number?'
+        minPropCoverage: 'number?',
+        // 取值 reference（默认，素材可改写）／lock（纯滤镜）；其它值 INVALID_ENTRY（不静默回落）。
+        mode: 'string?'
       }
     },
     response: { ok: 'true', contract: 'object', check: 'object?' },

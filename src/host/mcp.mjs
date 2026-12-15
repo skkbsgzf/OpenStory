@@ -213,16 +213,17 @@ const tools = [
   {
     name: 'openstory_prose_render',
     title: '渲染契约（文学转换器）',
-    description: '把「情节」与「文学」切开的一层：给定拍表（或从故事源 plot 事件兜底）和文风包，产出**渲染契约**——内容锁（每拍的事件/物证/代价，写手不许增删）＋文风限值（句均、短句占比、对话占比等，来自 text 的文风指纹）＋提示词（明写「你只负责语言，不负责情节」）。纯投影不写盘。传了 text 就顺带校验并返回 check（内容兑现率＋文风逐条判定）；没传 text 只出契约，不会假装验过。**写正文前先调它拿契约，写完再传 text 复核**，不要自己拼写作要求。内容兑现是**代理判定**：`check.content.judgment="anchor-proxy"`、`judgmentApplied`、`judgmentNote` 会随报告返回——只核物证有没有落到正文，不校验位置、上下文与逐拍顺序，别当文学质量结论。',
+    description: '把「情节」与「文学」切开的一层（OS-305 起 fact 是**素材**不是枷锁）：给定拍表（或从故事源 plot 事件兜底）和文风包，产出**渲染契约**——素材清单（每拍的事件/人物/物证/人物原话/旧账/回击，可改写：用不用、怎么改写由写手定；只不许新造关键事实）＋文风限值（来自 text 文风指纹）＋提示词。`mode` 缺省 `reference`（素材可改写）；`lock` 才是旧口径的纯滤镜（「唯一允许写」不许增删，仅显式选择时用）。纯投影不写盘。传了 text 就顺带回 check **读数**：`content.readings`（素材用到几成/未用到拍/照抄率 `copyRatio`/改写保留度 `anchorRetention`/段句与对话读数）、`content.suspicion`（正文里素材没有的金额 `/可疑新造金额`），reference 下只有可疑新造金额进 `failures`，覆盖率与文风偏离只进 notes；`lock` 下才按旧口径判失败。内容兑现是**代理判定**：`check.content.judgment="anchor-proxy"`、`judgmentApplied`、`judgmentNote` 会随报告返回——只核物证有没有落到正文，不校验位置、上下文与逐拍顺序，别当文学质量结论。',
     inputSchema: {
       type: 'object',
       properties: {
         root: { type: 'string', description: '库根目录绝对路径' },
-        beats: { type: 'array', description: '拍表 [{i, function, prop, cost?, witness?}]；不传则从故事源 plot 事件兜底', items: { type: 'object' } },
+        beats: { type: 'array', description: '拍表 [{i, function, prop?, who?, chars?, lines?:[{who,text}], cost?, witness?, flashback?, payoff?}]；不传则从故事源 plot 事件兜底（读回结构化素材字段）', items: { type: 'object' } },
         bookId: { type: 'string', description: '事实书 id（库内多本且不传 beats 时必须指定）' },
-        styleId: { type: 'string', description: '文风包 id（如 style-wangbuliao-baiyue）；不给则只做内容锁' },
-        text: { type: 'string', description: '已写好的正文；给了就校验内容兑现与文风是否符合' },
-        minPropCoverage: { type: 'number', description: '内容兑现的最低比例，缺省 0.6' }
+        styleId: { type: 'string', description: '文风包 id（如 style-wangbuliao-baiyue）；不给则只做素材契约（无文风限值）' },
+        text: { type: 'string', description: '已写好的正文；给了就回 check 读数（reference 下不把覆盖率/文风偏离当失败）' },
+        minPropCoverage: { type: 'number', description: '素材兑现参考阈值（缺省 0.6；reference 下只作读数参考，不判失败）' },
+        mode: { type: 'string', enum: ['reference', 'lock'], description: 'reference（缺省）＝素材可改写；lock＝旧口径纯滤镜（内容定死、不许增删）' }
       },
       required: ['root'],
       additionalProperties: false
@@ -235,6 +236,7 @@ const tools = [
       if (args.styleId) body.styleId = args.styleId
       if (typeof args.text === 'string') body.text = args.text
       if (Number.isFinite(Number(args.minPropCoverage))) body.minPropCoverage = Number(args.minPropCoverage)
+      if (args.mode) body.mode = args.mode
       return await daemon('/api/prose/render', { method: 'POST', body })
     }
   },

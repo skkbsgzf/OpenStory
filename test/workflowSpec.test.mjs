@@ -268,3 +268,42 @@ test('workflowSpec：默认定义的 S5 挂了计划清单注入（G13：18 节�
   assert.equal(s5.inject[0].at, 'last')
   assert.equal(s5.sections, 18)
 })
+
+test('OS-305：contract 可写 true（默认 reference）或 {mode}；mode 写错/写非对象直接拒', () => {
+  const base = () => ({
+    spec: WORKFLOW_DEF_SPEC,
+    id: 'contract-live',
+    name: '契约模式试验',
+    stages: [{ id: 'P1', label: '成稿', prompt: '写正文', contract: { mode: 'lock' } }]
+  })
+  const ok = validateWorkflowDefinition(base())
+  assert.equal(ok.ok, true, ok.errors.join('；'))
+  assert.deepEqual(ok.definition.stages[0].contract, { mode: 'lock' })
+
+  const def = validateWorkflowDefinition({
+    ...base(),
+    stages: [{ id: 'P1', label: '成稿', prompt: '写正文', contract: {} }]
+  })
+  assert.equal(def.ok, true, def.errors.join('；'))
+  assert.deepEqual(def.definition.stages[0].contract, { mode: 'reference' }, '对象缺 mode 归一成 reference')
+
+  const badMode = validateWorkflowDefinition({
+    ...base(),
+    stages: [{ id: 'P1', label: '成稿', prompt: '写正文', contract: { mode: '自由写' } }]
+  })
+  assert.equal(badMode.ok, false)
+  assert.match(badMode.errors.join('；'), /contract\.mode 只能是 reference／lock/u)
+
+  const badShape = validateWorkflowDefinition({
+    ...base(),
+    stages: [{ id: 'P1', label: '成稿', prompt: '写正文', contract: 'lock' }]
+  })
+  assert.equal(badShape.ok, false)
+  assert.match(badShape.errors.join('；'), /contract 只能是 true 或 \{mode/u)
+})
+
+test('OS-305：prose.render 步骤说明写明 mode（reference 默认＝素材可改写；lock＝纯滤镜）', () => {
+  assert.match(STEP_USE_NOTES['prose.render'], /reference/u)
+  assert.match(STEP_USE_NOTES['prose.render'], /lock/u)
+  assert.match(STEP_USE_NOTES['prose.render'], /素材可改写/u)
+})

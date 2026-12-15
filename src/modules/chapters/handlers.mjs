@@ -128,24 +128,61 @@ export function createHandlers({ host, prose, compose, render, text: textCap, fa
     const authorized = authorizeRoot(allowlist, request.root)
     if (!authorized.ok) return sendError(res, authorized.code, authorized.message, authorized.details)
 
+    // OS-305：mode 只能是 reference（默认，素材可改写）／lock（旧口径，纯滤镜）。写错不静默回落。
+    const askedMode = text(request.mode).trim()
+    if (askedMode && askedMode !== 'reference' && askedMode !== 'lock') {
+      return sendError(res, apiErrors.INVALID_ENTRY, 'mode 只能是 reference（默认，素材可改写）或 lock（纯滤镜）')
+    }
+
     let beats = Array.isArray(request.beats) ? request.beats : null
-    // 没直接给拍表时，从故事源 plot 事件兜底（与备课包同源：只经 fact.store 句柄读，不另开读取口）
+    // 没直接给拍表时，从故事源 plot 事件兜底（与备课包同源：只经 fact.store 句柄读，不另开读取口）。
+    // OS-305：两种条目形状都认——OS-303 planEntries 的新 plot 条目（layer/name/prop/fact/who/lines/…）
+    // 与旧夹具（type/title/summary/sequence）；物证不再恒为空（旧写法只读 summary/desc，新条目没有这两个字段）。
     if (!beats) {
       const store = factStore.createFactFileStore({ root: authorized.root })
       const listed = await store.list({})
       if (!listed?.ok && listed?.ok !== undefined) {
         return sendError(res, apiErrors.INVALID_ENTRY, listed?.error?.message ?? '故事源数据读不了', listed?.error?.details)
       }
-      const entries = Array.isArray(listed?.entries) ? listed.entries : []
+      const entriesAll = Array.isArray(listed?.entries) ? listed.entries : []
+      // OS-305：多本事实书时必须按 bookId 收窄——此前不分书，多本库会把多本书的拍混成一张拍表。
+      const wantedBook = text(request.bookId).trim()
+      if (!wantedBook) {
+        const bookIds = [...new Set(entriesAll.map((entry) => text(entry?.bookId)).filter(Boolean))]
+        if (bookIds.length > 1) {
+          return sendError(res, apiErrors.INVALID_ENTRY, `库内有多本事实书（${bookIds.join('、')}）：请给 bookId，不静默合并拍表`)
+        }
+      }
+      const entries = wantedBook
+        ? entriesAll.filter((entry) => text(entry?.bookId) === wantedBook || text(entry?.provenance?.book_id) === wantedBook)
+        : entriesAll
+      if (wantedBook && !entries.length) {
+        return sendError(res, apiErrors.INVALID_ENTRY, `故事源里没有这本书：${wantedBook}`)
+      }
       beats = entries
-        .filter((entry) => text(entry?.type).trim() === 'plot')
-        .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0))
-        .map((entry, index) => ({
-          i: index + 1,
-          function: text(entry?.title) || text(entry?.name),
-          prop: text(entry?.summary) || text(entry?.desc),
-          cost: entry?.cost ?? null
-        }))
+        .filter((entry) => text(entry?.type).trim() === 'plot' || text(entry?.layer).trim() === 'plot')
+        .sort((a, b) => (Number(a?.sequence ?? a?.index) || 0) - (Number(b?.sequence ?? b?.index) || 0))
+        .map((entry, index) => {
+          // 新条目 name＝「第 N 拍·function 文本」：去掉生成前缀还原这一拍的事件描述。
+          const rawName = text(entry?.name)
+          const nameFn = rawName.replace(/^第\s*\d+\s*拍[·.．]\s*/u, '')
+          const factText = text(entry?.fact)
+          const propSeg = factText.split(/[；;]/u).map((s) => s.trim()).find((s) => s.startsWith('物证：'))
+          const beat = {
+            i: Number(entry?.index ?? entry?.sequence) || index + 1,
+            function: text(entry?.title) || (nameFn && nameFn !== rawName ? nameFn : '') || rawName || factText,
+            prop: text(entry?.prop) || (propSeg ? propSeg.slice(3) : '') || text(entry?.summary) || text(entry?.desc),
+            cost: entry?.cost ?? null
+          }
+          if (text(entry?.who)) beat.who = text(entry.who)
+          const chars = Number(entry?.chars)
+          if (Number.isFinite(chars) && chars > 0) beat.chars = chars
+          if (Array.isArray(entry?.lines) && entry.lines.length) beat.lines = entry.lines
+          if (entry?.flashback && typeof entry.flashback === 'object') beat.flashback = entry.flashback
+          if (entry?.payoff && typeof entry.payoff === 'object') beat.payoff = entry.payoff
+          if (entry?.readerCognition?.firstMention !== undefined) beat.firstMention = entry.readerCognition.firstMention === true
+          return beat
+        })
       if (!beats.length) {
         return sendError(res, apiErrors.INVALID_ENTRY, '故事源里没有 plot 类事件可渲染；请直接传 beats')
       }
@@ -168,7 +205,8 @@ export function createHandlers({ host, prose, compose, render, text: textCap, fa
     const contract = render.buildRenderContract({
       beats,
       style,
-      minPropCoverage: Number.isFinite(Number(request.minPropCoverage)) ? Number(request.minPropCoverage) : undefined
+      minPropCoverage: Number.isFinite(Number(request.minPropCoverage)) ? Number(request.minPropCoverage) : undefined,
+      ...(askedMode ? { mode: askedMode } : {})
     })
 
     // 写后校验：给了正文才算；没有度量函数时只验内容兑现并如实说明（不假装验过文风）

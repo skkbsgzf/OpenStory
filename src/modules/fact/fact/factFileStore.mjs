@@ -116,9 +116,11 @@ function keysOf(entry) {
 /**
  * 摘要口径：v3 条目没有统一 summary 字段——worldview 有 definition，剧情层有 notes，
  * 人物层有 identity.traits 之类。搜索与看板投影都走这一处，不在两个地方各猜一套。
+ * OS-305：plot 拍表条目（planEntries）只有 `fact` 一行串（事件＋物证＋原话＋旧账＋回击），
+ * 之前不认它 → 列表/检索拿到的摘要恒为空；`fact` 放最后兜底，不抢别的层。
  */
 function summaryOf(entry) {
-  for (const value of [entry?.summary, entry?.definition, entry?.notes]) {
+  for (const value of [entry?.summary, entry?.definition, entry?.notes, entry?.fact]) {
     const text = str(value).trim()
     if (text) return text
   }

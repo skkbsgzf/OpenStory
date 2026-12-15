@@ -52,11 +52,14 @@ export const proseCapability = Object.freeze({
     extractInlineTagsLocal: composeKit.extractInlineTagsLocal,
     extractWikiLinksLocal: composeKit.extractWikiLinksLocal
   }),
-  // OS-2xx：文学渲染契约（作者 2026-12-11 三层里的第 ② 层）——
-  // 把「情节」与「文学」切开：内容锁来自事实链，文风限值由调用方注入，渲染器只负责语言。
+  // OS-2xx：文学渲染契约（作者 2026-12-11 三层里的第 ② 层）；OS-305 起素材是参考不是锁：
+  // `mode:'reference'`（默认，素材可改写）／`mode:'lock'`（旧口径，纯滤镜只换皮）。
+  // 文风限值由调用方注入，渲染器只负责语言；content.materials 是素材，content.locked 是兼容别名。
   'prose.render': Object.freeze({
     RENDER_VERSION: render.RENDER_VERSION,
     RENDER_JUDGMENT: render.RENDER_JUDGMENT,
+    RENDER_MODES: render.RENDER_MODES,
+    RENDER_MODE_DEFAULT: render.RENDER_MODE_DEFAULT,
     buildRenderContract: render.buildRenderContract,
     checkRender: render.checkRender
   })

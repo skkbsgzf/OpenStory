@@ -308,6 +308,40 @@ function validateRhythmSpec(entry, addError) {
   }
 }
 
+/**
+ * OS-305：plot 条目的**结构化素材字段**（拍表落库时保真，不然 render 契约要从 fact 一行串里猜）。
+ * 全部可选：旧条目没有这些键，校验照过（加字段不改 `fact.data/v3` 版本名）。
+ */
+function validatePlotMaterials(entry, addError) {
+  if (entry.prop !== undefined && typeof entry.prop !== 'string') {
+    addError('PLOT_PROP_TYPE', 'prop', 'prop（物证原文）必须是字符串')
+  }
+  if (entry.chars !== undefined && entry.chars !== null) {
+    if (typeof entry.chars !== 'number' || !Number.isFinite(entry.chars) || entry.chars <= 0) {
+      addError('PLOT_CHARS_TYPE', 'chars', 'chars（字数预算）必须是正数')
+    }
+  }
+  if (entry.lines !== undefined) {
+    if (!Array.isArray(entry.lines)) {
+      addError('PLOT_LINES_SHAPE', 'lines', 'lines（人物原话）必须是数组')
+      return
+    }
+    entry.lines.forEach((line, index) => {
+      const field = `lines[${index}]`
+      if (!isPlainObject(line)) {
+        addError('PLOT_LINE_SHAPE', field, '每条原话必须是对象')
+        return
+      }
+      if (!isNonEmptyString(line.text)) {
+        addError('PLOT_LINE_TEXT', `${field}.text`, '原话必须有非空 text')
+      }
+      if (line.who !== undefined && typeof line.who !== 'string') {
+        addError('PLOT_LINE_WHO', `${field}.who`, 'who 必须是字符串')
+      }
+    })
+  }
+}
+
 function validatePlotEvents(entry, addError) {
   if (entry.events === undefined) return
   if (!Array.isArray(entry.events)) {
@@ -490,6 +524,7 @@ export function validateFactEntry(entry) {
 
   if (layer === 'character') validateCharacterFields(entry, addError, addWarning)
   if (layer === 'plot') {
+    validatePlotMaterials(entry, addError)
     validateRhythmSpec(entry, addError)
     validatePlotEvents(entry, addError)
     validateHypothesisFields(entry, addError)

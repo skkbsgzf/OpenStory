@@ -323,11 +323,26 @@ export function craftScore(stageId, outputs = {}) {
       if (earliest !== null && !early) notes.push(`主角首现在第 ${earliest} 拍：开头三拍内认不出是谁`)
     }
   } else if (stageId === 'S5') {
-    const coverage = Number(outputs.check?.content?.coverage)
-    const styleRows = Array.isArray(outputs.check?.style) ? outputs.check.style : []
+    const check = outputs.check
+    const mode = check?.mode === 'reference' || check?.mode === 'lock' ? check.mode : (check ? 'lock' : '')
+    const styleRows = Array.isArray(check?.style) ? check.style : []
     const styleOk = styleRows.length ? styleRows.filter((r) => r.ok !== false).length / styleRows.length : 0
-    score = (Number.isFinite(coverage) ? Math.min(1, coverage) : 0) * 60 + styleOk * 40
-    if (!Number.isFinite(coverage)) notes.push('没有内容兑现读数（代理判定）')
+    if (mode === 'reference') {
+      // OS-305：素材是素材不是锁——覆盖率不当门槛也不直接乘分。
+      // 创作分看「素材用上几成（25）＋没有整段照抄（15）＋文风合规（60）」；照抄率越高反而扣分。
+      const readings = check?.content?.readings || {}
+      const used = Number(readings.usedRatio)
+      const copied = Number(readings.copyRatio)
+      const usedOk = Number.isFinite(used) ? Math.min(1, Math.max(0, used)) : 0
+      const freshOk = Number.isFinite(copied) ? 1 - Math.min(1, Math.max(0, copied)) : 0
+      score = usedOk * 25 + freshOk * 15 + styleOk * 60
+      if (!styleRows.length) notes.push('没有文风限值可比（未指定文风包或 text 不可用）：文风分为 0')
+      if (Number.isFinite(Number(readings.coverage))) notes.push(`素材用到 ${Math.round(Number(readings.coverage) * 100)}%（读数，不计门槛）`)
+    } else {
+      const coverage = Number(check?.content?.coverage)
+      score = (Number.isFinite(coverage) ? Math.min(1, coverage) : 0) * 60 + styleOk * 40
+      if (!Number.isFinite(coverage)) notes.push('没有内容兑现读数（代理判定）')
+    }
   } else if (stageId === 'S5.5') {
     // 五条规则不等重：读者读不下去，多半是「全靠暗示」「逻辑跟不上」「没人说话」这三条。
     const rules = outputs.readability?.rules

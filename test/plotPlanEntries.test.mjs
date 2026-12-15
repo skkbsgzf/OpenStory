@@ -185,3 +185,73 @@ test('G7 端点：拍表不成形回 INVALID_ENTRY，并点名是哪一条', asy
     assert.match(JSON.stringify(payload.error.details), /function/u)
   })
 })
+
+/** OS-305：fact 是素材不是锁——人物原话／物证／代价／字数预算进结构化字段，读得回来，fact 行也摊得开。 */
+const OS305_BEATS = [
+  {
+    i: 1, function: '表弟又上门借钱', functionType: '压制', prop: '茶几上的红壳账本', cost: '失去三百块月供钱', chars: 720.4,
+    who: '表弟', lines: [
+      { who: '表弟', text: '姐，就三万，两个月准还。' },
+      { text: '她说：这次不借。' }
+    ],
+    flashback: { debt: '表弟上学交的择校费', amount: '五万', prop: '学校收据' },
+    payoff: { kind: '当众念账本', loss: '表弟被追问择校费来源', exit: '她提前叫好了车' }
+  },
+  { i: 2, function: '邻居上门说情', functionType: '铺垫', prop: '楼道的蜂窝煤', chars: 650 }
+]
+
+test('OS-305 建造器：原话／物证／代价／字数预算进结构化字段，仍逐条过校验', () => {
+  const built = buildPlotPlanEntries({
+    bookId: 'b1', book: '书', beats: OS305_BEATS, plannedAt: '2026-12-15T00:00:00.000Z'
+  })
+  assert.equal(built.ok, true, JSON.stringify(built.errors))
+  const [first, second] = built.entries
+  assert.equal(first.prop, '茶几上的红壳账本')
+  assert.equal(first.cost, '失去三百块月供钱')
+  assert.equal(first.chars, 720, '字数预算取整再落')
+  assert.equal(first.who, '表弟')
+  assert.deepEqual(first.lines, [
+    { who: '表弟', text: '姐，就三万，两个月准还。' },
+    { text: '她说：这次不借。' }
+  ])
+  // 没写原话/代价的拍不许编：缺省不带键。
+  assert.equal(second.lines, undefined)
+  assert.equal(second.cost, undefined)
+  assert.equal(second.who, undefined)
+  assert.equal(second.prop, '楼道的蜂窝煤')
+  // fact 行给人看：物证、原话、旧账、回击都摊开，检索对账一眼看到。
+  assert.match(first.fact, /物证：茶几上的红壳账本/u)
+  assert.match(first.fact, /原话：表弟：「姐，就三万，两个月准还。」／「她说：这次不借。」/u)
+  assert.match(first.fact, /旧账：表弟上学交的择校费（五万）/u)
+  assert.match(first.fact, /回击：当众念账本，对手失去表弟被追问择校费来源/u)
+  // 坏原话在建造期就被过滤（不写脏数据），合法条目数不变。
+  const dirty = buildPlotPlanEntries({
+    bookId: 'b1', book: '书', beats: [{ i: 1, function: '拍', lines: [{ text: '' }, null, 'x', { who: '甲', text: '有效原话' }] }]
+  })
+  assert.equal(dirty.ok, true, JSON.stringify(dirty.errors))
+  assert.deepEqual(dirty.entries[0].lines, [{ who: '甲', text: '有效原话' }])
+  for (const entry of built.entries) assert.equal(validateFactEntry(entry).ok, true, `${entry.name} 未过校验`)
+})
+
+test('OS-305 schema：结构性素材字段坏形状被拒（不静默吞）', () => {
+  const base = buildPlotPlanEntries({
+    bookId: 'b1', book: '书', beats: [{ i: 1, function: '拍', prop: 'a', chars: 600, lines: [{ who: '甲', text: '一句' }] }],
+    plannedAt: '2026-12-15T00:00:00.000Z'
+  }).entries[0]
+  assert.equal(validateFactEntry(base).ok, true)
+  const badProp = validateFactEntry({ ...base, prop: 123 })
+  assert.equal(badProp.ok, false)
+  assert.ok(badProp.errors.some((e) => e.code === 'PLOT_PROP_TYPE'), JSON.stringify(badProp.errors))
+  const badChars = validateFactEntry({ ...base, chars: -1 })
+  assert.equal(badChars.ok, false)
+  assert.equal(badChars.errors[0].code, 'PLOT_CHARS_TYPE')
+  const badLines = validateFactEntry({ ...base, lines: '一句话' })
+  assert.equal(badLines.ok, false)
+  assert.equal(badLines.errors[0].code, 'PLOT_LINES_SHAPE')
+  const badLine = validateFactEntry({ ...base, lines: [{ who: '甲', text: '' }] })
+  assert.equal(badLine.ok, false)
+  assert.equal(badLine.errors[0].code, 'PLOT_LINE_TEXT')
+  const badWho = validateFactEntry({ ...base, lines: [{ who: 7, text: '有字' }] })
+  assert.equal(badWho.ok, false)
+  assert.equal(badWho.errors[0].code, 'PLOT_LINE_WHO')
+})

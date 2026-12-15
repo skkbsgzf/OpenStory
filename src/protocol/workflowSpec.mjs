@@ -45,7 +45,7 @@ export const STEP_USES = Object.freeze([
 export const STEP_USE_NOTES = Object.freeze({
   llm: '调一次模型：args.prompt 必填，args.maxTokens／args.format（json|text）可选',
   'text.analyze': '语言度量：对 args.text 或上游产物跑 text.analyze 的 measure，回 metrics',
-  'prose.render': '取渲染契约：由 args.beats（或上游拍表）＋可选 args.styleId 生成内容锁与文风限值',
+  'prose.render': '取渲染契约：由 args.beats（或上游拍表）＋可选 args.styleId／args.mode（reference 默认＝素材可改写；lock＝纯滤镜）生成素材清单与文风限值',
   'prose.check': '复核渲染：args.text（或上游正文）＋契约 → 内容兑现率与文风逐条判定',
   'fact.read': '读故事源：args.layer 可选，回 entries（只读，零写入）',
   'fact.plan': '拍表 → 过 schema 的 plot 条目（纯投影，零写入）',
@@ -290,7 +290,17 @@ export function validateWorkflowDefinition(raw) {
       // 分节连写（S5）与分节排拍（S4）：字数与拍区间由编排器切，提示词只管写法。
       if (Number(stage.sections) > 0) out.sections = Math.min(24, Math.trunc(Number(stage.sections)))
       if (Number(stage.split) > 1) out.split = Math.min(6, Math.trunc(Number(stage.split)))
+      // OS-305：`contract: true` 或 `{ mode:'reference'|'lock' }`。true 保持原值（默认 reference＝素材可改写）；
+      // 对象只认 mode，其它键直接报错（写错键名却被静默忽略＝作者以为生效了）。
       if (stage.contract === true) out.contract = true
+      else if (stage.contract !== undefined && stage.contract !== null && stage.contract !== false) {
+        if (!isObject(stage.contract)) errors.push(`${where}：contract 只能是 true 或 {mode:'reference'|'lock'}`)
+        else {
+          const mode = text(stage.contract.mode || 'reference').trim()
+          if (!['reference', 'lock'].includes(mode)) errors.push(`${where}：contract.mode 只能是 reference／lock（读到 ${mode}）`)
+          else out.contract = { mode }
+        }
+      }
       if (Array.isArray(stage.inject) && stage.inject.length) {
         const inject = stage.inject.map((entry, i) => normalizeInject(entry, `${where}.inject[${i}]`, errors)).filter(Boolean)
         if (inject.length) out.inject = inject

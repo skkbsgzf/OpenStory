@@ -489,3 +489,71 @@ test('OS-304 inject：计划表只进最后一节（18/18）的分节指令，�
   assert.equal(others.length, 17)
   assert.ok(others.every((p) => !p.includes('必须摊开：计划兑现')), '注入只许出现在最后一节')
 })
+
+// ── OS-305：contract 默认 reference（素材可改写），lock 才回到文案锁 ──────────────
+
+test('OS-305 默认 S5：注入的契约提示是「素材（可改写）」——不再出现「唯一允许写」', async () => {
+  await withRoot(async (root) => {
+    const prompts = []
+    const llm = async (prompt, stageId) => {
+      if (stageId === 'S5') prompts.push(String(prompt))
+      return stubLlm()(prompt, stageId)
+    }
+    const out = await runWorkflow({ root, bookId: 's5-ref', input: { idea: '撤离' }, llm, craft, thresholds: { maxRounds: 1 } })
+    assert.equal(out.ok, true, JSON.stringify((out.record.events || []).slice(-3)))
+    assert.ok(prompts.length > 0, 'S5 至少发过一节')
+    const first = prompts[0]
+    assert.match(first, /【素材（可改写）】/u, 'S5 分节指令里要带素材清单')
+    assert.equal(/唯一允许写/u.test(first), false, '默认不该再注入「唯一允许写」的锁')
+    assert.equal(/不许新增事件/u.test(first), false)
+    const s5 = out.record.stages.find((s) => s.id === 'S5')
+    assert.equal(s5.output.check.mode, 'reference')
+    assert.ok(s5.output.check.readings, 'S5 check 要带 readings 读数')
+    assert.equal(s5.output.check.failures.includes('内容兑现不足') && false, false)
+  })
+})
+
+test('OS-305 contract:{mode:"lock"}：显式纯滤镜才注入「内容锁（唯一允许写的东西）」', async () => {
+  const definition = {
+    spec: 'openstory.workflow-def@1',
+    id: 'lock-live',
+    name: '契约锁模式',
+    onError: 'stop',
+    stages: [
+      {
+        id: 'P1',
+        label: '排拍',
+        score: 'none',
+        steps: [{ use: 'llm', args: { prompt: '拍 8 拍', format: 'json' }, into: 'beats' }]
+      },
+      { id: 'P2', label: '成稿', score: 'none', prompt: '写正文', sections: 2, contract: { mode: 'lock' } }
+    ]
+  }
+  const llm = async (prompt) => {
+    if (String(prompt).includes('拍 8 拍')) {
+      return JSON.stringify({
+        beats: Array.from({ length: 8 }, (_, i) => ({ i: i + 1, function: '第' + (i + 1) + '拍', prop: '物证' + (i + 1) }))
+      })
+    }
+    return '正文'
+  }
+  await withRoot(async (root) => {
+    const prompts = []
+    const out = await runWorkflow({
+      root,
+      bookId: 'lock-mode',
+      input: { idea: '撤离' },
+      llm: async (prompt, stageId) => {
+        const reply = await llm(prompt, stageId)
+        if (String(reply) === '正文') prompts.push(String(prompt))
+        return reply
+      },
+      craft,
+      definition,
+      thresholds: { maxRounds: 1 }
+    })
+    assert.equal(out.ok, true, JSON.stringify((out.record.events || []).slice(-3)))
+    assert.match(prompts[0], /【内容锁（唯一允许写的东西）】/u)
+    assert.match(prompts[0], /不许新增事件/u)
+  })
+})

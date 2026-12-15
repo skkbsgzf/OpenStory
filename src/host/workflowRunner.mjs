@@ -283,22 +283,31 @@ export async function runWorkflow({
     return raw
   }
 
-  /** 第 ② 层：写前取契约（内容锁＋文风限值）。取不到就如实记一句，不假装有。 */
-  const buildContract = async () => {
+  /** 第 ② 层：写前取契约（素材清单＋文风限值）。取不到就如实记一句，不假装有。
+   *  OS-305：`stage.contract === true` 走默认 mode（reference＝素材可改写）；
+   *  `{ mode:'lock' }` 才是旧的纯滤镜口径。接口默认与 buildRenderContract 同源。 */
+  const contractModeOf = (stage) => {
+    if (stage.contract && typeof stage.contract === 'object' && text(stage.contract.mode).trim()) return text(stage.contract.mode).trim()
+    return 'reference'
+  }
+  const buildContract = async (mode) => {
     const beats = findBeats(record)
-    if (!beats.length) return { contract: null, note: '没有拍表可用：本次不施加内容锁' }
+    if (!beats.length) return { contract: null, note: '没有拍表可用：本次不施加 render 契约（无素材）' }
     const resolved = await resolveCapability(root, 'prose.render', { min: 1 })
     if (!resolved || !resolved.ok) return { contract: null, note: 'prose.render 不可用：本次不施加契约' }
     const styleId = text(record.input.style).trim()
-    if (!styleId) return { contract: resolved.capability.buildRenderContract({ beats }), note: '' }
+    if (!styleId) return { contract: resolved.capability.buildRenderContract({ beats, mode }), note: '' }
     const textResolved = await resolveCapability(root, 'text.analyze', { min: 1 })
     const limits = textResolved && textResolved.ok && typeof textResolved.capability.styleLimits === 'function'
       ? textResolved.capability.styleLimits(styleId)
       : null
     if (!limits || !limits.ok) {
-      return { contract: resolved.capability.buildRenderContract({ beats }), note: '文风限值取不到（' + styleId + '）：只施加内容锁' }
+      return { contract: resolved.capability.buildRenderContract({ beats, mode }), note: '文风限值取不到（' + styleId + '）：只施加素材契约（无文风限值）' }
     }
-    return { contract: resolved.capability.buildRenderContract({ beats, style: { id: styleId, label: limits.label, limits: limits.limits } }), note: '' }
+    return {
+      contract: resolved.capability.buildRenderContract({ beats, style: { id: styleId, label: limits.label, limits: limits.limits }, mode }),
+      note: ''
+    }
   }
 
   /** 写后复核：内容兑现率＋文风逐条。代理判定的性质由 checkRender 自己带回来。 */
@@ -321,7 +330,7 @@ export async function runWorkflow({
       : (findBeats(record).length || 12)
     let contract = null
     if (stage.contract) {
-      const built = await buildContract()
+      const built = await buildContract(contractModeOf(stage))
       contract = built.contract
       if (built.note) pushEvent(record, 'warn', stage.id + '：' + built.note)
       if (contract?.prompt) extra.push(contract.prompt)
