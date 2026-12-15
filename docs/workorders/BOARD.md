@@ -9,14 +9,14 @@
 
 | 项 | 实况 |
 |---|---|
-| 数字锚（`docs/number-anchors.json`） | 测试 **1588** 例（1585 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **194** · 内置技能 36 |
+| 数字锚（`docs/number-anchors.json`） | 测试 **1592** 例（1589 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **194** · 内置技能 36 |
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `efb18cc` 分支模型（main 只放功能／develop 管工单）· `63039e5` OS-248 形态路由 · `5bee2bb` OS-283 P3 否决存档 · `d012114` OS-283 P2 看板回写 · `caf09d8` OS-283 P2 传参全链 · `f0d6e40` OS-283 P1 套件声明层 · `f2ad7e2` OS-283 P0 创作工具参数面 · `95df212` OS-281/282 知识包货架 · `12e5d98` OS-279 伏笔负债闭环 |
 | 已验收 | OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施（2026-12-07 收尾，证据见各单「状态」行） |
-| 排在前面 | **在役 11 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)** · **[OS-303 双线叙事与计划性复仇](OS-303-craft-dual-timeline.md)** · **[OS-304 人机协同原语与 workflow 协作机制](OS-304-collab-primitives.md)** · **[OS-305 fact 是素材不是锁](OS-305-fact-as-material.md)** · **[OS-306 文学需求与编排节奏单](OS-306-literary-rhythm.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–303 是作者 2026-12-14 晚「全部做」批掉的三条；305 是作者「fact 只是可量化细纲、不是枷锁」的裁定落地；306 是作者盲评反馈「前置缺文学需求、缺变奏与详略，比例不是阈值、由编排 Agent 把控节奏」。门禁全绿，未合 `main` |
-| 待派 | 无（OS-306 已于 2026-12-15 施工完成，转「在役」待验收） |
+| 排在前面 | **在役 12 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)** · **[OS-303 双线叙事与计划性复仇](OS-303-craft-dual-timeline.md)** · **[OS-304 人机协同原语与 workflow 协作机制](OS-304-collab-primitives.md)** · **[OS-305 fact 是素材不是锁](OS-305-fact-as-material.md)** · **[OS-306 文学需求与编排节奏单](OS-306-literary-rhythm.md)** · **[OS-307 拆掉句式长短枷锁：文学需求优先](OS-307-literary-priority.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–303 是作者 2026-12-14 晚「全部做」批掉的三条；305 是作者「fact 只是可量化细纲、不是枷锁」的裁定落地；306 是作者盲评反馈「前置缺文学需求、缺变奏与详略，比例不是阈值、由编排 Agent 把控节奏」；307 是作者对 OS-306 的复查反馈「断句全被限成短而碎、我从未要求句式长短，深度描写被句长约束拆碎」，并裁定文学需求优先于文风限值。门禁全绿，未合 `main` |
+| 待派 | 无（OS-307 已于 2026-12-15 施工完成，转「在役」待验收） |
 | 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4／G7~G11 能力缺口、V1~V5 验证缺口。缺口修好即删行，不排单到看板 |
-| 已知未闭环 | **在役 11 张**（见「排在前面」，均为待验收）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
+| 已知未闭环 | **在役 12 张**（见「排在前面」，均为待验收）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
 
 ## OS-297～299 · 创作 workflow：定义驱动、落点可配、全链独立运行（2026-12-14）
 
@@ -128,6 +128,29 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 **偏离报备**：①S4.8 不进 craft 打分词表（`craft.stageIds()` 仍 13，默认定义 14 段；`score:'none'` 不进总分）；
 ②`inject.by` 只支持 `'beat'`，其它值报错；③契约层新增联合类型 `string|object`（`contracts.mjs` 校验＋API 文档类型映射）；
 ④S5 默认提示词松绑「段落要短」，允许按节奏单变奏。
+
+## OS-307 · 拆掉句式长短枷锁：文学需求优先于文风读数（2026-12-15）
+
+> 作者对 OS-306 真跑稿的反馈：「为啥断句全部限制成了短而碎的句子……我从未要求过任何跟句式、长短相关的要求，
+> 大部分都是你自己给自己定的枷锁」；「深度文学化的描写在跟句长的约束打架，明明一个描写能搞定的事情，
+> 拆成了三五个句子……这个对应了你反馈，需要我裁定的那个问题的答案」。
+
+| 面 | 改动 | 状态 |
+|---|---|---|
+| 分节指令 | `sectionBrief` 删掉「正文段落要短：一段最多两句、一段不超过 40 字；长句拆开，句号多、逗号少」整句 | **待验收** |
+| S5／S4.8 提示词 | S5 去掉「默认段落要短…长句拆开」，改「深入拍把物象写透、留白拍用动作收住」；S4.8 深入写法加「一处意象可以一句长句写完、不必拆碎」 | **待验收** |
+| 形式分 | `formScore('S5')` 只算完成度 `words*0.7 + sections*0.3`；删掉 `avgPara*／avgSentence*／dialogueRatio*／ellipsis*` 8 个形式阈值键；句长/段长/对话占比/标点只做读数、不进自修提示 | **待验收** |
+| craft 分 | reference 下 `usedRatio*60 + (1-copyRatio)*40`，不再把 `styleOk` 乘进分（文风限值仅 `check.style[]` 读数）；`lock` 旧公式保留 | **待验收** |
+| 契约提示词 | reference 文风块只留风格名＋「风格指纹是写后读数参考，不是写作指令」，数字限值留在 `contract.style.limits` 不进提示词；`literary` 块明写「与文风读数冲突时以文学需求为准，不许为凑句长/段长/短句占比拆句」；`lock` 保留旧数字列表 | **待验收** |
+| 用例 | `proseRender` +1、`craftWorkflow` +2、`workflowRunner` +1；更新 `proseRender`／`proseRenderEndpoint` 的「句均要进提示」旧断言；`workflowRunner` 两例加 `maxAttempts:1`（不为形式分重试买单）；全量 **1592 例 / 1589 过 / 0 挂 / 3 skipped** | **待验收** |
+
+**真跑对照**：隔离 daemon＋真 provider，同一份《家宴对账》素材／文风包／`literary`／种子拍表／S5 分 2 节。
+旧稿（OS-306）→ 新稿（OS-307）：段落 84→30，段均 15.3→46.2，句均 15.4→21.3，短句占比 55.4%→32.3%，
+文风指纹符合 5/6→3/6（偏离的正是短句/段均/对话占比，现在只进 notes 读数、不判失败），`check.ok` 两组均 true。
+新稿正文与完整对照见 `tmp/os307-ab/run-20261215075119/report.md` 与工单。
+
+**偏离报备**：①`DEFAULT_THRESHOLDS` 删除 8 个风格类阈值键（外部旧键被忽略）；②S5 craft 分公式换新（旧公式只留历史工单）；
+③`contract.style.limits` 保留但 reference 不进提示词；④不新增 `rules` 布尔字段，文学需求优先落在提示词与打分口径。
 
 ## 已验收（第二批开工前）
 
