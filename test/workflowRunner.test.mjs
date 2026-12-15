@@ -391,3 +391,101 @@ test('OS-297 步骤段：llm → prose.render 两步串起来，产物按段 id 
     assert.equal(p2.score.scored, false)
   })
 })
+
+// ── OS-304：pause 段（停下来等人）与 inject（清单进分节指令）───────────────────
+
+test('OS-304 pause：跑到暂停段就停，状态 paused 并记下要等什么；后续段不动', async () => {
+  const definition = {
+    spec: 'openstory.workflow-def@1',
+    id: 'pause-live',
+    name: '先确认再写',
+    onError: 'stop',
+    stages: [
+      { id: 'P0', label: '起稿', score: 'none', prompt: '给一句话' },
+      { id: 'P1', label: '等作者确认', score: 'none', pause: { title: '确认大纲', note: '看完再继续', askId: 'ask-42' } },
+      { id: 'P2', label: '续写', score: 'none', prompt: '接着写' }
+    ]
+  }
+  await withRoot(async (root) => {
+    const out = await runWorkflow({
+      root, bookId: 'pause-1', input: { idea: '撤离' }, definition, craft,
+      llm: async (prompt, stageId) => JSON.stringify({ stage: stageId, text: '产物' }),
+      thresholds: { maxRounds: 1 }
+    })
+    assert.equal(out.ok, true)
+    assert.equal(out.paused, true)
+    assert.equal(out.record.status, 'paused')
+    assert.equal(out.record.pause.stageId, 'P1')
+    assert.equal(out.record.pause.title, '确认大纲')
+    assert.equal(out.record.pause.askId, 'ask-42')
+    assert.deepEqual(out.record.stages.map((s) => s.id), ['P0'], '暂停段后面的 P2 不许跑')
+    assert.ok(out.record.events.some((e) => e.kind === 'pause' && e.detail.includes('确认大纲')))
+    const disk = JSON.parse(await readFile(recordPath(root, 'pause-1'), 'utf-8'))
+    assert.equal(disk.status, 'paused')
+  })
+})
+
+test('OS-304 pause：闸不放行就继续停；放行后跳过暂停段并跑完后面的段', async () => {
+  const definition = {
+    spec: 'openstory.workflow-def@1',
+    id: 'pause-resume',
+    name: '先确认再写',
+    onError: 'stop',
+    stages: [
+      { id: 'P0', label: '起稿', score: 'none', prompt: '给一句话' },
+      { id: 'P1', label: '等作者确认', score: 'none', pause: true },
+      { id: 'P2', label: '续写', score: 'none', prompt: '接着写' }
+    ]
+  }
+  await withRoot(async (root) => {
+    const llm = async (prompt, stageId) => JSON.stringify({ stage: stageId, text: '产物' })
+    const first = await runWorkflow({ root, bookId: 'pause-2', input: { idea: '撤离' }, definition, craft, llm, thresholds: { maxRounds: 1 } })
+    assert.equal(first.record.status, 'paused')
+
+    const stillHeld = await runWorkflow({
+      root, bookId: 'pause-2', input: { idea: '撤离' }, definition, craft, llm,
+      record: first.record, pauseGate: async () => false, thresholds: { maxRounds: 1 }
+    })
+    assert.equal(stillHeld.record.status, 'paused', '闸不放行必须继续停')
+    assert.equal(stillHeld.record.stages.some((s) => s.id === 'P1'), false, '没放行不许写 passed 行')
+    assert.equal(stillHeld.record.stages.some((s) => s.id === 'P2'), false)
+
+    const released = await runWorkflow({
+      root, bookId: 'pause-2', input: { idea: '撤离' }, definition, craft, llm,
+      record: stillHeld.record, pauseGate: async () => true, thresholds: { maxRounds: 1 }
+    })
+    assert.equal(released.record.status, 'done', JSON.stringify((released.record.events || []).slice(-3)))
+    const p1 = released.record.stages.find((s) => s.id === 'P1')
+    assert.equal(p1.status, 'passed')
+    assert.equal(p1.score.scored, false, '暂停段不在内核词表里，不许造 0 分假读数')
+    assert.equal(p1.output.pause.released, true)
+    assert.ok(p1.output.pause.at, '放行时间要留痕')
+    assert.ok(released.record.pause.releasedAt)
+    assert.equal(released.record.stages.some((s) => s.id === 'P2'), true, '放行后后面的段要跑')
+  })
+})
+
+test('OS-304 inject：计划表只进最后一节（18/18）的分节指令，别的节不许有', async () => {
+  const prompts = []
+  await withRoot(async (root) => {
+    const inner = stubLlm()
+    const llm = async (prompt, stageId, maxTokens) => {
+      if (stageId === 'S5') prompts.push(String(prompt))
+      return inner(prompt, stageId, maxTokens)
+    }
+    const out = await runWorkflow({ root, bookId: 'inject-s5', input: { idea: '撤离' }, llm, craft, thresholds: { maxRounds: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+  })
+  assert.equal(prompts.length, 18, '18 节各发一次')
+  const last = prompts.find((p) => /18\/18/u.test(p))
+  assert.ok(last, '找不到第 18 节的指令')
+  assert.ok(last.includes('【必须摊开：计划兑现（S5.4 闸要查）】'), '注入块没进第 18 节指令')
+  assert.ok(last.includes('第 18 节，共 18 节'))
+  for (const step of PLAN_STEPS) {
+    assert.ok(last.includes(step.what), '漏了计划：' + step.what)
+    assert.ok(last.includes(step.evidence), '漏了物证：' + step.evidence)
+  }
+  const others = prompts.filter((p) => !/18\/18/u.test(p))
+  assert.equal(others.length, 17)
+  assert.ok(others.every((p) => !p.includes('必须摊开：计划兑现')), '注入只许出现在最后一节')
+})

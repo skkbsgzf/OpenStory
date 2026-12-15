@@ -19,6 +19,9 @@ import {
   stageIdsOf,
   isStepStage,
   isGateStage,
+  isPauseStage,
+  injectionApplies,
+  renderInjection,
   GATES,
   GATE_NOTES,
   resolveRef
@@ -170,4 +173,98 @@ test('workflowSpec：引用取值三种写法都认，解析不出回 undefined'
   assert.equal(resolveRef('outputs.nope.deep', ctx), undefined)
   assert.equal(resolveRef('S9.x', ctx), undefined)
   assert.equal(resolveRef('', ctx), undefined)
+  // OS-304：阶段 id 带点（S3.5）也要能穿透——注入清单 from: 'S3.5.planSteps' 就靠这条
+  const dotted = { outputs: { 'S3.5': { planSteps: [{ what: '过户' }] } } }
+  assert.deepEqual(resolveRef('S3.5.planSteps', dotted), [{ what: '过户' }])
+  assert.deepEqual(resolveRef('$S3.5.planSteps', dotted), [{ what: '过户' }])
+  assert.equal(resolveRef('S3.5.nope', dotted), undefined)
+})
+
+// ── OS-304：第四种形态 pause（暂停等人）＋ inject（往某节注入清单）────────────────
+
+test('workflowSpec：pause 是第四种互斥形态；可 true 也可带 title／note／askId', () => {
+  const bare = validateWorkflowDefinition({
+    id: 'p1', name: 'n', stages: [{ id: 'P0', label: '等作者确认', score: 'none', pause: true }]
+  })
+  assert.equal(bare.ok, true, bare.errors.join('；'))
+  assert.deepEqual(bare.definition.stages[0].pause, {})
+  assert.equal(isPauseStage(bare.definition.stages[0]), true)
+  assert.equal(isGateStage(bare.definition.stages[0]), false)
+
+  const rich = validateWorkflowDefinition({
+    id: 'p2', name: 'n', stages: [{ id: 'P0', score: 'none', pause: { title: '确认大纲', note: '看完再继续', askId: 'ask-1' } }]
+  })
+  assert.equal(rich.ok, true, rich.errors.join('；'))
+  assert.deepEqual(rich.definition.stages[0].pause, { title: '确认大纲', note: '看完再继续', askId: 'ask-1' })
+
+  // 互斥：pause 与 prompt／gate／steps 任一同时给都拒
+  for (const extra of [{ prompt: 'p' }, { gate: 'readability' }, { steps: [{ use: 'llm', args: { prompt: 'p' } }] }]) {
+    const bad = validateWorkflowDefinition({ id: 'p3', name: 'n', stages: [{ id: 'P0', score: 'none', pause: true, ...extra }] })
+    assert.equal(bad.ok, false, JSON.stringify(extra))
+    assert.ok(bad.errors.some((e) => e.includes('只能给一个')), bad.errors.join('；'))
+  }
+  const badShape = validateWorkflowDefinition({ id: 'p4', name: 'n', stages: [{ id: 'P0', score: 'none', pause: 'later' }] })
+  assert.equal(badShape.ok, false)
+  assert.ok(badShape.errors.some((e) => e.includes('pause 只能是')))
+})
+
+test('workflowSpec：inject 只挂提示词段；缺 from／at 写错要报清楚', () => {
+  const ok = validateWorkflowDefinition({
+    id: 'i1',
+    name: 'n',
+    stages: [{ id: 'S5', prompt: '写', sections: 18, score: 'none', inject: [{ from: 'S3.5.planSteps', at: 18, title: '计划', fields: ['what', 'evidence'] }] }]
+  })
+  assert.equal(ok.ok, true, ok.errors.join('；'))
+  assert.deepEqual(ok.definition.stages[0].inject, [{ from: 'S3.5.planSteps', at: 18, title: '计划', fields: ['what', 'evidence'] }])
+
+  const lastDefault = validateWorkflowDefinition({
+    id: 'i2', name: 'n', stages: [{ id: 'S5', prompt: '写', score: 'none', inject: [{ from: 'S3.5.planSteps' }] }]
+  })
+  assert.equal(lastDefault.definition.stages[0].inject[0].at, 'last', '不写 at 即最后一节')
+
+  const bads = [
+    [{ id: 'b1', name: 'n', stages: [{ id: 'S5', prompt: 'p', score: 'none', inject: [{ from: '' }] }] }, /缺 from/],
+    [{ id: 'b2', name: 'n', stages: [{ id: 'S5', prompt: 'p', score: 'none', inject: [{ from: 'S3.5.planSteps', at: 'end' }] }] }, /at 只能是/],
+    [{ id: 'b3', name: 'n', stages: [{ id: 'S5', prompt: 'p', score: 'none', inject: 'S3.5.planSteps' }] }, /inject 必须是数组/],
+    [{ id: 'b4', name: 'n', stages: [{ id: 'G', gate: 'readability', score: 'none', inject: [{ from: 'x' }] }] }, /只能挂在提示词段/],
+    [{ id: 'b5', name: 'n', stages: [{ id: 'P', pause: true, score: 'none', inject: [{ from: 'x' }] }] }, /只能挂在提示词段/]
+  ]
+  for (const [raw, pattern] of bads) {
+    const checked = validateWorkflowDefinition(raw)
+    assert.equal(checked.ok, false, JSON.stringify(raw).slice(0, 90))
+    assert.ok(checked.errors.some((e) => pattern.test(e)), checked.errors.join('｜'))
+  }
+})
+
+test('workflowSpec：renderInjection 只在指定那节出文本，空清单不出文本（不假装交代过）', () => {
+  const inject = { from: 'S3.5.planSteps', at: 'last', title: '计划兑现', fields: ['when', 'what', 'evidence'] }
+  const steps = [{ when: '三年前', what: '过户', evidence: '回执' }, { when: '上周', what: '复印病历', evidence: '复印件' }]
+  // 18 节：只在第 18 节出现；第 17 节不许有
+  assert.equal(injectionApplies(inject, 17, 18), false)
+  assert.equal(injectionApplies(inject, 18, 18), true)
+  const block = renderInjection(inject, steps, { part: 18, sections: 18 })
+  assert.ok(block.includes('第 18 节，共 18 节'), block)
+  assert.ok(block.includes('2 件'), '件数要写进指令')
+  assert.ok(block.includes('1. when 三年前；what 过户；evidence 回执'), block)
+  assert.equal(renderInjection(inject, steps, { part: 17, sections: 18 }), '', '别的节不出文本')
+  // 空清单：给了 null／[]／空串，都不许出文本（出空指令会让模型以为已经交代过）
+  assert.equal(renderInjection(inject, [], { part: 18, sections: 18 }), '')
+  assert.equal(renderInjection(inject, undefined, { part: 18, sections: 18 }), '')
+  // 定死节号：at=3 只在第 3 节出现
+  const at3 = { from: 'x', at: 3 }
+  assert.equal(renderInjection(at3, ['甲'], { part: 2, sections: 5 }), '')
+  assert.ok(renderInjection(at3, ['甲'], { part: 3, sections: 5 }).includes('第 3 节'))
+  // 无 sections（单发提示词）：只有一节，last 就是它
+  assert.ok(renderInjection({ from: 'x' }, ['一条'], { part: 1, sections: 1 }).includes('1 条') === false)
+  assert.ok(renderInjection({ from: 'x' }, ['一条'], { part: 1, sections: 1 }).includes('1 件'))
+})
+
+test('workflowSpec：默认定义的 S5 挂了计划清单注入（G13：18 节必须摊开计划表）', () => {
+  const checked = validateWorkflowDefinition(C.defaultWorkflow())
+  assert.equal(checked.ok, true, checked.errors.join('；'))
+  const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
+  assert.equal(s5.inject.length, 1)
+  assert.equal(s5.inject[0].from, 'S3.5.planSteps')
+  assert.equal(s5.inject[0].at, 'last')
+  assert.equal(s5.sections, 18)
 })

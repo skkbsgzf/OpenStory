@@ -6,8 +6,11 @@
  * 第 ② 层（prose.render）明明有能力、有端点、有 MCP，编排器却绕过它去裸调模型。
  *
  * 因此定义是**数据**，执行器只认这份数据：
- *   · `stages[]` 里每段要么是「提示词段」（prompt，产文学/JSON），
- *     要么是「步骤段」（steps，依次调用能力句柄）；
+ *   · `stages[]` 里每段必须是四种形态之一（互斥）：提示词段（prompt，产文学/JSON）、
+ *     步骤段（steps，依次调用能力句柄）、闸段（gate，跑确定性规则）、
+ *     OS-304 起的暂停段（pause，停下来等人：Stage1 问作者／Stage3 等作者看稿）；
+ *   · 提示词段还能带 `inject`（OS-304）：把上游产物里的清单在指定那节摊进分节指令
+ *     （G13：S5 第 18 节必须摊开计划表），只渲染、不改数据；
  *   · 步骤只能取 `STEP_USES` 里登记的能力 id——白名单与执行器**同源**，
  *     登记了没实现等于能存不能跑，所以两边必须一起改（判据：`test/workflowSpec.test.mjs`）。
  *
@@ -76,6 +79,103 @@ export const GATE_NOTES = Object.freeze({
 
 function text(value) {
   return value === null || value === undefined ? '' : String(value)
+}
+
+/**
+ * 暂停段（OS-304，第四种形态）：跑到这里**停下来等人**，不是失败也不是闸。
+ *
+ * 作者的三阶段蓝图里，Stage1（确认细节／更新大纲）与 Stage3（看改稿）都是「人进来」的点；
+ * 没有 pause 就只能一口气跑到底，把「问作者」硬写成提示词。形状：
+ *   `pause: true` 或 `pause: { title?, note?, askId? }`
+ * askId 指向 `.openstory/collab/asks.json` 的一张提问卡：卡答完（status=answered）才放行，
+ * 判定在宿主 handler（读文件），编排器只问 `pauseGate(info)`——编排器不碰 collab 存储。
+ */
+function normalizePause(raw) {
+  const out = {}
+  if (text(raw.title).trim()) out.title = text(raw.title).trim()
+  if (text(raw.note).trim()) out.note = text(raw.note).trim()
+  if (text(raw.askId).trim()) out.askId = text(raw.askId).trim()
+  return out
+}
+
+/**
+ * 注入清单（OS-304）：把上游产物里的**一份表**在指定那节摊进提示词。
+ *
+ * 为什么是数据不是代码：G13 缺的不是「S5 要记得写计划」，而是「第 18 节必须摊开这几件」
+ * 这份具体清单没进分节指令。清单从哪来（`from` 引用）、摊在哪节（`at`）、拿哪几个字段
+ * （`fields`）都写在定义里；编排器只负责取值与渲染，换条流水线不用改代码。
+ *
+ * 渲染规则（`renderInjection`）：只在该节出文本（`at: 'last'` ＝最后一节），
+ * 空清单不出文本——注入了却没有内容，是会骗模型「已经交代过了」的假指令。
+ */
+function normalizeInject(raw, where, errors) {
+  if (!isObject(raw)) {
+    errors.push(`${where}：inject 条目必须是对象`)
+    return null
+  }
+  const from = text(raw.from).trim()
+  if (!from) {
+    errors.push(`${where}：inject 缺 from（引用，如 S3.5.planSteps）`)
+    return null
+  }
+  let at = 'last'
+  if (raw.at !== undefined && raw.at !== null && raw.at !== '' && raw.at !== 'last') {
+    const n = Number(raw.at)
+    if (Number.isInteger(n) && n > 0) at = n
+    else {
+      errors.push(`${where}：at 只能是正整数或 'last'`)
+      return null
+    }
+  }
+  const fields = Array.isArray(raw.fields) ? raw.fields.map((item) => text(item).trim()).filter(Boolean) : []
+  return {
+    from,
+    at,
+    ...(text(raw.title).trim() ? { title: text(raw.title).trim() } : {}),
+    ...(text(raw.note).trim() ? { note: text(raw.note).trim() } : {}),
+    ...(fields.length ? { fields } : {})
+  }
+}
+
+/** 这条注入是否落在第 part 节（sections 节时 'last' 指最后一节；只有一节时就是它）。 */
+export function injectionApplies(inject, part, sections) {
+  if (!inject) return false
+  const total = Math.max(1, Math.trunc(Number(sections)) || 1)
+  const current = Math.max(1, Math.min(total, Math.trunc(Number(part)) || 1))
+  if (inject.at === 'last' || inject.at === undefined) return current === total
+  return current === Number(inject.at)
+}
+
+/**
+ * 渲染一条注入清单（纯函数）。空清单回空串——没东西可摊就不许假装交代过。
+ * @param {object} inject 归一化后的 inject 条目 `{ from, at, title?, note?, fields? }`
+ * @param {*} value 取值结果（数组＝清单；单值也收）
+ * @param {{ part?: number, sections?: number }} [where]
+ */
+export function renderInjection(inject, value, { part = 1, sections = 1 } = {}) {
+  if (!inject || !injectionApplies(inject, part, sections)) return ''
+  const list = (Array.isArray(value) ? value : (value === null || value === undefined || value === '' ? [] : [value]))
+    .filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
+  if (!list.length) return ''
+  const total = Math.max(1, Math.trunc(Number(sections)) || 1)
+  const at = Math.max(1, Math.min(total, Math.trunc(Number(part)) || 1))
+  const title = inject.title || '必须兑现的清单'
+  const head = `【必须摊开：${title}】这一节（第 ${at} 节，共 ${total} 节）必须把下面 ${list.length} 件全部摊进正文，不许留到别的节。`
+    + (inject.note ? inject.note : '')
+  const lines = list.map((item, index) => {
+    if (isObject(item)) {
+      const keys = Array.isArray(inject.fields) && inject.fields.length ? inject.fields : Object.keys(item)
+      const bits = keys
+        .map((key) => {
+          const val = item[key]
+          return val === undefined || val === null || String(val).trim() === '' ? '' : `${key} ${String(val).trim()}`
+        })
+        .filter(Boolean)
+      return `${index + 1}. ${bits.join('；')}`
+    }
+    return `${index + 1}. ${String(item).trim()}`
+  })
+  return [head, ...lines].join('\n')
 }
 
 function isObject(value) {
@@ -150,30 +250,53 @@ export function validateWorkflowDefinition(raw) {
     const stepsRaw = Array.isArray(stage.steps) ? stage.steps : null
     const prompt = text(stage.prompt).trim()
     const gate = text(stage.gate).trim()
-    // 三种形态互斥，给两种就直接拒：静默取其一会让作者以为另一半生效了。
-    const forms = [stepsRaw && stepsRaw.length ? 'steps' : '', prompt ? 'prompt' : '', gate ? 'gate' : ''].filter(Boolean)
-    if (forms.length > 1) {
-      errors.push(`${where}：prompt／steps／gate 只能给一个（读到 ${forms.join('＋')}）`)
+    // 第四种形态（OS-304）：暂停等人。`pause: true` 或 `pause: {title,note,askId}`。
+    const pauseGiven = stage.pause !== undefined && stage.pause !== null && stage.pause !== false
+    if (pauseGiven && stage.pause !== true && !isObject(stage.pause)) {
+      errors.push(`${where}：pause 只能是 true 或对象（{title,note,askId}）`)
       return
     }
-    if (gate) {
+    const pauseRaw = pauseGiven ? (stage.pause === true ? {} : stage.pause) : null
+    const injectGiven = stage.inject !== undefined && stage.inject !== null
+    if (injectGiven && !Array.isArray(stage.inject)) errors.push(`${where}：inject 必须是数组`)
+    // 四种形态互斥，给两种就直接拒：静默取其一会让作者以为另一半生效了。
+    const forms = [
+      stepsRaw && stepsRaw.length ? 'steps' : '',
+      prompt ? 'prompt' : '',
+      gate ? 'gate' : '',
+      pauseRaw ? 'pause' : ''
+    ].filter(Boolean)
+    if (forms.length > 1) {
+      errors.push(`${where}：prompt／steps／gate／pause 只能给一个（读到 ${forms.join('＋')}）`)
+      return
+    }
+    if (pauseRaw) {
+      out.pause = normalizePause(pauseRaw)
+      if (injectGiven) errors.push(`${where}：inject 只能挂在提示词段（pause 段不喂提示词）`)
+    } else if (gate) {
       if (!GATES.includes(gate)) {
         errors.push(`${where}：gate="${gate}" 不在白名单（可选：${GATES.join('／')}）`)
         return
       }
       out.gate = gate
+      if (injectGiven) errors.push(`${where}：inject 只能挂在提示词段（闸段不问模型）`)
     } else if (stepsRaw && stepsRaw.length) {
       const steps = stepsRaw.map((s, i) => normalizeStep(s, `${where}.steps[${i}]`, errors)).filter(Boolean)
       if (!steps.length) errors.push(`${where}：steps 全都没通过校验`)
       out.steps = steps
+      if (injectGiven) errors.push(`${where}：inject 只能挂在提示词段（步骤段请用步骤参数）`)
     } else if (prompt) {
       out.prompt = prompt
       // 分节连写（S5）与分节排拍（S4）：字数与拍区间由编排器切，提示词只管写法。
       if (Number(stage.sections) > 0) out.sections = Math.min(24, Math.trunc(Number(stage.sections)))
       if (Number(stage.split) > 1) out.split = Math.min(6, Math.trunc(Number(stage.split)))
       if (stage.contract === true) out.contract = true
+      if (Array.isArray(stage.inject) && stage.inject.length) {
+        const inject = stage.inject.map((entry, i) => normalizeInject(entry, `${where}.inject[${i}]`, errors)).filter(Boolean)
+        if (inject.length) out.inject = inject
+      }
     } else {
-      errors.push(`${where}：prompt（提示词段）／steps（能力段）／gate（闸段）必须给一个`)
+      errors.push(`${where}：prompt（提示词段）／steps（能力段）／gate（闸段）／pause（暂停等人）必须给一个`)
       return
     }
 
@@ -228,6 +351,11 @@ export function isGateStage(stage) {
   return text(stage?.gate).trim().length > 0
 }
 
+/** 暂停段判定（OS-304）：跑到这里停下等人，不当失败也不当闸。 */
+export function isPauseStage(stage) {
+  return Boolean(stage && (stage.pause === true || isObject(stage.pause)))
+}
+
 /**
  * 引用取值：`input.idea`／`outputs.beats`／`S4.beats`／`$input.tropes`。
  * 只在编排器内部用，解析不出就回 undefined（调用方决定是否 required 失败）。
@@ -235,6 +363,15 @@ export function isGateStage(stage) {
 export function resolveRef(ref, { input = {}, outputs = {} } = {}) {
   const raw = text(ref).trim().replace(/^\$/u, '')
   if (!raw) return undefined
+  // 阶段 id 允许带点（S3.5／S5.5）：先按「最长前缀＝已有阶段 id」匹配，
+  // 否则 `S3.5.planSteps` 会被切成 S3→5→planSteps，永远解析不出（OS-304 注入清单踩到）。
+  const dotted = Object.keys(outputs || {})
+    .filter((key) => key.includes('.') && (raw === key || raw.startsWith(key + '.')))
+    .sort((a, b) => b.length - a.length)[0]
+  if (dotted) {
+    const tail = raw === dotted ? [] : raw.slice(dotted.length + 1).split('.')
+    return tail.reduce((acc, key) => (acc == null ? acc : acc[key]), outputs[dotted])
+  }
   const parts = raw.split('.')
   const head = parts.shift()
   if (head === 'input') return parts.reduce((acc, key) => (acc == null ? acc : acc[key]), input)

@@ -21,8 +21,8 @@
   "testFiles": 194,
   "gateCount": 35,
   "tests": {
-    "total": 1559,
-    "pass": 1556,
+    "total": 1566,
+    "pass": 1563,
     "fail": 0,
     "skipped": 3,
     "ok": true,

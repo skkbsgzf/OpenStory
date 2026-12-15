@@ -24,7 +24,7 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isGateStage, isStepStage } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage, isPauseStage, injectionApplies, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
 
@@ -185,7 +185,8 @@ export async function runWorkflow({
   isCancelled = null,
   craft,
   record: seed = null,
-  definition = null
+  definition = null,
+  pauseGate = null
 }) {
   if (!craft) throw new Error('runWorkflow 需要 craft.workflow 句柄')
   if (typeof llm !== 'function') throw new Error('runWorkflow 需要注入 llm')
@@ -196,6 +197,8 @@ export async function runWorkflow({
 
   const t = craft.normalizeThresholds({ ...(def.thresholds || {}), ...thresholds })
   const loaded = seed ?? (await readRecord(root, bookId)).record
+  // OS-304：进来时是不是「停在人工环节」的状态——只有这种情况才谈得上放行暂停段。
+  const wasPaused = Boolean(loaded && loaded.status === 'paused')
   const record = loaded && loaded.spec === WORKFLOW_SPEC
     ? loaded
     : {
@@ -233,6 +236,31 @@ export async function runWorkflow({
       if (stage?.output) outputs[stage.id] = stage.output
     }
     return outputs
+  }
+
+  /**
+   * OS-304 注入清单：把定义里 `inject` 指定的上游产物（如 S3.5.planSteps）在指定那节摊进提示词。
+   * 取值「本次运行内存优先、续跑退到 record 产物」——续跑时 rawOutputs 是空的。
+   * 取不到就记 warn 并不注入（不拿空清单骗模型「已经交代过」）。
+   */
+  const injectionsFor = (stage, part, sections) => {
+    const entries = Array.isArray(stage.inject) ? stage.inject : []
+    if (!entries.length) return ''
+    const outputs = { ...stageContext() }
+    for (const [id, value] of Object.entries(rawOutputs)) outputs[id] = value
+    const blocks = []
+    for (const inject of entries) {
+      if (!injectionApplies(inject, part, sections)) continue
+      const value = resolveRef(inject.from, { input: record.input, outputs })
+      const empty = value === undefined || value === null || (Array.isArray(value) && !value.length)
+      if (empty) {
+        pushEvent(record, 'warn', stage.id + ' 注入清单取不到：' + inject.from + '（第 ' + part + ' 节没有注入）')
+        continue
+      }
+      const block = renderInjection(inject, value, { part, sections })
+      if (block) blocks.push(block)
+    }
+    return blocks.length ? '\n\n' + blocks.join('\n\n') : ''
   }
 
   const callStage = async (stage, hint, extra = '') => {
@@ -313,7 +341,7 @@ export async function runWorkflow({
           if (stopPart) return { stopped: stopPart }
           const target = attempt === 1 ? perSection : Math.max(300, Math.round(perSection * 0.6))
           try {
-            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target, beatsCount) + extraText)
+            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target, beatsCount) + extraText + injectionsFor(stage, part, stage.sections))
             const body = String(rawPart || '').trim()
             if (body) {
               // 模型常自己带上小节号：剥掉再补，保证一节一个标记、不多不少。
@@ -339,7 +367,7 @@ export async function runWorkflow({
       let innovation = ''
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
-        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split, beatsCount) + extraText)
+        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split, beatsCount) + extraText + injectionsFor(stage, part, stage.split))
         const parsed = parseJsonLoose(rawPart)
         if (!parsed || !Array.isArray(parsed.beats) || !parsed.beats.length) {
           return { empty: true, note: '排拍第 ' + part + '/' + stage.split + ' 节没有可解析 JSON' }
@@ -350,7 +378,7 @@ export async function runWorkflow({
       return { outputs: { beats: merged, innovation } }
     }
 
-    const raw = await callStage(stage, hint, extraText)
+    const raw = await callStage(stage, hint, extraText + injectionsFor(stage, 1, 1))
     const parsed = parseJsonLoose(raw)
     if (!parsed) return { empty: true, note: '模型没有返回可解析的 JSON' }
     return { outputs: shapeOutputs(stage.id, parsed) }
@@ -489,6 +517,47 @@ export async function runWorkflow({
       const craftOk = !done || !scored || Number(done.score?.craft) >= t.craftTarget || Number(done.attempt) !== record.attempt
       const passedAndFresh = done && done.status === 'passed' && !stale && done.score && (done.score.total > 0 || done.score.scored === false)
       if (passedAndFresh && craftOk) continue
+
+      // OS-304：暂停段——停下来等人（Stage1 问作者／Stage3 等作者看稿）。
+      // 放行条件两条同时成立：进来时就是 paused 状态，且 pauseGate 放行（有 askId 就等那张卡答完）。
+      if (isPauseStage(stage)) {
+        const prior = record.pause && record.pause.stageId === stageId ? record.pause : null
+        const released = wasPaused && Boolean(prior) && (typeof pauseGate === 'function' ? await pauseGate(prior) : true)
+        if (!released) {
+          record.pause = {
+            stageId,
+            title: (prior && prior.title) || stage.pause.title || stage.label || stageId,
+            note: (prior && prior.note) || stage.pause.note || '',
+            askId: (prior && prior.askId) || stage.pause.askId || '',
+            at: nowIso()
+          }
+          record.status = 'paused'
+          record.leaseUntil = 0
+          pushEvent(record, 'pause', stageId + ' 停在人工环节：' + record.pause.title
+            + (record.pause.askId ? '（等提问卡 ' + record.pause.askId + ' 作答）' : ''))
+          await writeRecord(root, bookId, record)
+          if (onStage) onStage(stageId, { paused: true })
+          return { ok: true, record, paused: true }
+        }
+        record.pause = { ...prior, releasedAt: nowIso() }
+        const pauseRow = {
+          id: stageId,
+          status: 'passed',
+          attempt: record.attempt,
+          attempts: (done && done.attempts || 0) + 1,
+          score: { form: 0, craft: 0, total: 0, degraded: false, notes: [], scored: false },
+          artifacts: [],
+          output: { pause: { released: true, at: record.pause.releasedAt, title: record.pause.title || '' } },
+          notes: ['人工环节已放行'],
+          at: nowIso()
+        }
+        record.stages = [...(record.stages || []).filter((s) => s.id !== stageId), pauseRow]
+          .sort((a, b) => stageIds.indexOf(a.id) - stageIds.indexOf(b.id))
+        pushEvent(record, 'stage', stageId + ' 人工环节已放行' + (record.pause.askId ? '（提问卡 ' + record.pause.askId + ' 已答）' : ''))
+        await writeRecord(root, bookId, record)
+        if (onStage) onStage(stageId, pauseRow.score)
+        continue
+      }
 
       const result = await runOneStage(stage)
       if (result && result.cancelled) { record.status = 'cancelled'; pushEvent(record, 'cancel', '作者取消'); await writeRecord(root, bookId, record); return { ok: true, record } }

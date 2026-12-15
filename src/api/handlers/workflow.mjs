@@ -290,6 +290,17 @@ async function workflowStart(ctx) {
         writeFactEntries: async (entries, into) => await writeEntries(root, bookId, entries, 'workflow-' + bookId + '-' + String(into || 'step'))
       }
       try {
+        // OS-304：暂停段的放行闸——调用了提问卡的（askId）要等那张卡答完（status=answered）；
+        // 没挂卡的（纯确认）resume:true 就是作者点了继续。读 collab 存储的活只有宿主能做。
+        const asksFile = join(root, '.openstory', 'collab', 'asks.json')
+        const pauseGate = async (info) => {
+          if (!info || !info.askId) return true
+          try {
+            const raw = JSON.parse(await readFile(asksFile, 'utf-8'))
+            const card = (Array.isArray(raw.asks) ? raw.asks : []).find((item) => item.id === info.askId)
+            return Boolean(card && card.status === 'answered')
+          } catch { return false }
+        }
         const out = await runWorkflow({
           root,
           bookId,
@@ -300,6 +311,7 @@ async function workflowStart(ctx) {
           craft,
           definition,
           record: request.resume === true ? existing.record : null,
+          pauseGate,
           isCancelled: () => Boolean(signal && signal.aborted)
         })
         update(out && out.record ? '结束：' + out.record.status : '结束')
