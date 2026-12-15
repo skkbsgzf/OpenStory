@@ -18,14 +18,14 @@
     "hostDomain": 0,
     "hostDomainIds": []
   },
-  "testFiles": 194,
+  "testFiles": 196,
   "gateCount": 35,
   "tests": {
-    "total": 1612,
-    "pass": 1609,
+    "total": 1622,
+    "pass": 1619,
     "fail": 0,
     "skipped": 3,
     "ok": true,
-    "command": "node --test test/*.test.mjs (reused)"
+    "command": "node --test test/*.test.mjs"
   }
 }

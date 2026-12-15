@@ -1,5 +1,5 @@
 {
-  "note": "OS-310 回归门基线（离线裁判 MiniMax M4，reasoning_effort=low）。只登记已实测案例；未登记案例由 gate.mjs 只查绝对底线并标注。新基线应来自一次通过的 eval-<tag>.json 人工确认后回写，不在改提示词的同一提交里自己给自己发通行证。",
+  "note": "OS-312 回归门基线（离线裁判 MiniMax M4，reasoning_effort=low；8 例终稿 2026-12-15）。只登记已实测且可作长期标尺的案例；未登记案例由 gate.mjs 只查绝对底线并标注「基线未登记（只查底线）」。新基线来自一次通过的 eval-<tag>.json 人工确认后回写，不在改提示词的同一提交里自己给自己发通行证。",
   "rules": {
     "minAverage": 7.5,
     "minOverall": 75,
@@ -9,10 +9,56 @@
   },
   "cases": {
     "jia-yan": {
-      "average": 8.5,
-      "overall": 85,
+      "average": 8.6,
+      "overall": 86,
       "flags": ["confusion"],
-      "source": "OS-309 AQL 终稿（家宴对账，2026-12-15，1969 字；分维 voice 8.6/emotion 8.5/imagery 9/prose 8.7/craft 7.7）"
+      "source": "OS-312 8 例终稿 · 主评测 p3a（家宴对账；分维 8.7/8.8/9.1/8.6/7.8）"
+    },
+    "fu-zhen": {
+      "average": 8.22,
+      "overall": 82,
+      "flags": ["confusion"],
+      "source": "OS-312 8 例终稿 · OS-311 定向重跑 fix1（复诊；2 节，分维 8.4/8.2/8.7/8.5/7.3）"
+    },
+    "nian-hui": {
+      "average": 8.68,
+      "overall": 86,
+      "flags": [],
+      "source": "OS-312 8 例终稿 · OS-311 定向重跑 fix4（年会投屏；2 节，无旗标，分维 8.4/8.7/9/8.8/8.5）"
+    },
+    "ding-hun": {
+      "average": 8.14,
+      "overall": 81,
+      "flags": ["telling", "confusion"],
+      "source": "OS-312 8 例终稿 · 主评测 p3b（订婚宴退场；分维 8.1/7.7/8.8/8.4/7.7）"
+    },
+    "jing-pin": {
+      "average": 7.86,
+      "overall": 78,
+      "flags": ["telling", "confusion"],
+      "source": "OS-312 8 例终稿 · 主评测 p3b（岗位竞聘；分维 8.2/7.8/8.4/8.1/6.8）"
+    },
+    "fen-jia": {
+      "average": 8.66,
+      "overall": 87,
+      "flags": [],
+      "source": "OS-312 8 例终稿 · 主评测 p3c（分家账；分维 8.6/8.8/9/8.7/8.2）"
+    },
+    "lao-wu": {
+      "average": 8.48,
+      "overall": 84,
+      "flags": [],
+      "source": "OS-312 8 例终稿 · 主评测 p3c（老屋夹墙；分维 8.4/8.7/9.1/8.5/7.7）"
+    }
+  },
+  "pendingBaseline": {
+    "tuan-gou": {
+      "candidate": {
+        "average": 8,
+        "overall": 82,
+        "flags": ["confusion"]
+      },
+      "reason": "唯一过底线的 p3b 是单节残篇（只写 1 节、CJK 974、audit SECTION_MARKERS_MISSING 未消）；两节定向重跑 fix1b 7.44/74（craft 6.4）低于绝对底线，fix2 又只写 1 节；单节 vs 两节双序对比 tie（分维 voice 单节胜）。把 8.0/82 的残篇登记为长期基线会挡住后续「两节、7.6/76」的合法改善，故暂不登记，只查绝对底线（均分 ≥7.5、overall ≥75），待 OS-313 内容精度修复后补登。"
     }
   }
 }

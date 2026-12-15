@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-15T07:54:18.487Z",
+  "at": "2026-12-15T19:30:56.085Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -3029,7 +3029,8 @@
         "test/analysis.test.mjs",
         "test/kb-router.test.mjs",
         "test/kernelTransfer.test.mjs",
-        "test/textCapability.test.mjs"
+        "test/textCapability.test.mjs",
+        "test/textProbes.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": {
@@ -3133,7 +3134,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "4 个专属测试：analysis.test.mjs、kb-router.test.mjs、kernelTransfer.test.mjs"
+          "detail": "5 个专属测试：analysis.test.mjs、kb-router.test.mjs、kernelTransfer.test.mjs"
         }
       ]
     },
@@ -3254,7 +3255,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "6 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowRunner.test.mjs"
+          "detail": "7 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowRetry.test.mjs"
         }
       ]
     },
