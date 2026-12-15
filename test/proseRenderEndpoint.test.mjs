@@ -99,6 +99,9 @@ test('proseRender：给拍表＋styleId → 契约默认 reference（素材可�
     // reference 文案：素材可改写，没有「唯一允许写」
     assert.match(contract.prompt, /是\*\*素材\*\*/u)
     assert.match(contract.prompt, /不许新造关键事实/u)
+    // OS-307：文风数字限值只在 contract.style.limits 做读数，不进写作提示
+    assert.equal(/句均 13–26|短句占比 ≥40/u.test(contract.prompt), false)
+    assert.match(contract.prompt, /不是写作指令/u)
     assert.equal(/唯一允许写/u.test(contract.prompt), false)
     assert.equal(/只负责语言/u.test(contract.prompt), false)
     // 没传 text 就不回 check——不假装验过
@@ -168,7 +171,9 @@ test('proseRender：不给 styleId、给 styleLimits → 用调用方限值（te
     assert.equal(status, 200)
     assert.equal(payload.contract.style.id, 'caller')
     assert.equal(payload.contract.style.limits[0].min, 10)
-    assert.match(payload.contract.prompt, /句均 10–30/u)
+    assert.equal(/句均 10–30/u.test(payload.contract.prompt), false, '调用方限值也只做读数')
+    assert.equal(payload.contract.style.limits[0].desc, '句均 10–30')
+    assert.match(payload.contract.prompt, /不是写作指令/u)
   })
 })
 
@@ -242,6 +247,7 @@ test('OS-306：literary 进契约提示词；非法类型 → INVALID_ENTRY', as
     assert.equal(payload.contract.literary.brief, '八成陈述风，克制')
     assert.match(payload.contract.prompt, /【文学需求（作者给的意图，不是硬性阈值）】/u)
     assert.match(payload.contract.prompt, /- 转场：鱼嘴张合接旧事/u)
+    assert.match(payload.contract.prompt, /与文风读数冲突时以文学需求为准/u)
     const asText = await post({ beats: BEATS, styleId: 'style-wangbuliao-baiyue', literary: '克制陈述' })
     assert.equal(asText.status, 200)
     assert.equal(asText.payload.contract.literary.brief, '克制陈述')

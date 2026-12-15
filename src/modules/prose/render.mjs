@@ -106,23 +106,36 @@ function literaryOf(raw) {
 }
 
 /** 文学需求块：写进提示词，明说「意图不是阈值」——比例由编排（S4.8 节奏单）分配。 */
-function literaryBlock(literary) {
+function literaryBlock(literary, style = null) {
   if (!literary) return []
   const lines = ['【文学需求（作者给的意图，不是硬性阈值）】']
   if (literary.brief) lines.push(literary.brief)
   if (literary.pacing) lines.push('节奏意图（不是阈值，按全篇起伏分配）：' + literary.pacing)
   for (const device of literary.devices ?? []) lines.push('- ' + device)
+  // OS-307：作者裁定——文学需求与文风读数冲突时以文学需求为准（不许为了凑句长/段长/对话占比拆句改节奏）。
+  if (style) lines.push('- 与文风读数冲突时以文学需求为准：一处描写能用一句写完就一句写完，不许为凑句长、段长、短句占比或对话占比拆句、改节奏。')
   return lines
+}
+
+/** 文风块：reference 只给风格名与「读数不是指令」的边界（OS-307：不把数字限值写进写作提示）；
+ *  lock 是旧口径纯滤镜，逐字保留原数字限值列表。 */
+function styleBlockOf(style, mode) {
+  if (!style) return ['【文风】未指定', '- （按内容与文学需求的自然语感写）']
+  const head = `【文风（${style.label || style.id}）】`
+  if (mode === 'lock') {
+    const styleLines = (style.limits ?? []).map((l) => `- ${l.desc || l.metric}`).join('\n')
+    return [head, styleLines || '- （该风格未提供可计量的语言限值）']
+  }
+  return [
+    head,
+    '按这个风格的语感写；风格指纹是写完后 check 的读数参考，不是写作指令——不要求凑句长、段长、短句占比或对话占比，句式与段落随内容与节奏走。'
+  ]
 }
 
 /** 提示词：reference（素材可改写）与 lock（纯滤镜锁死）两套文案。 */
 function promptOf(materials, style, mode, literary = null) {
-  const styleLines = (style?.limits ?? []).map((l) => `- ${l.desc || l.metric}`).join('\n')
-  const styleBlock = [
-    style ? `【文风（${style.label || style.id}）】` : '【文风】未指定',
-    styleLines || '- （该风格未提供可计量的语言限值）'
-  ]
-  const litBlock = literaryBlock(literary)
+  const styleBlock = styleBlockOf(style, mode)
+  const litBlock = literaryBlock(literary, mode === 'reference' ? style : null)
   const tail = [...styleBlock, ...(litBlock.length ? ['', ...litBlock] : [])]
   if (mode === 'lock') {
     const contentLines = materials.map(lockedLine).join('\n')
@@ -455,7 +468,7 @@ export function checkRender({ text = '', contract = {}, measure = null } = {}) {
     if (bad.length) {
       const details = bad.map((r) => `${r.metric}=${r.value}（${r.desc}）`).join('；')
       if (mode === 'lock') failures.push(`文风不符合：${details}`)
-      else notes.push(`文风偏离：${details}（读数，不判失败）`)
+      else notes.push(`文风偏离：${details}（读数，不判失败；${contract?.literary ? '文学需求优先，' : ''}不拿句长/段长数字拆句）`)
     }
   } else {
     notes.push('未注入 measure：文风符合度未判定（只验素材兑现）')

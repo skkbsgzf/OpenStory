@@ -106,7 +106,10 @@ test('提示词（reference）：素材是素材不是锁——没有「唯一�
   assert.equal(/只负责语言/u.test(c.prompt), false, 'reference 下不许再写「你只负责语言」')
   assert.match(c.prompt, /A4 哺乳记录表六个格/u, '物证要进提示')
   assert.match(c.prompt, /不可逆代价：辞职/u, '代价事件要进提示')
-  assert.match(c.prompt, /句均 13–26/u, '文风限值要进提示')
+  // OS-307：文风数字限值只做写后读数，不写进写作提示（不许拿句长/段长逼模型拆句）
+  assert.equal(/句均 13–26|短句占比 ≥40|段均 ≤28/u.test(c.prompt), false, 'reference 提示词不带数字限值')
+  assert.match(c.prompt, /不是写作指令/u)
+  assert.equal(c.style.limits[0].desc, '句均 13–26', 'contract.style.limits 仍是 checkRender 的读数依据')
 })
 
 test('提示词（lock）：旧口径逐字保留', () => {
@@ -319,4 +322,28 @@ test('OS-306：literary（文学需求）进契约与提示词；没有就不占
   const none = buildRenderContract({ beats: BEATS, style: STYLE })
   assert.equal('literary' in none, false, '没给就不占字段')
   assert.equal(none.prompt.includes('【文学需求'), false)
+})
+
+
+test('OS-307：文风限值只当读数；文学需求优先于文风读数；lock 才保留旧数字提示', () => {
+  const ref = buildRenderContract({ beats: BEATS, style: STYLE })
+  assert.match(ref.prompt, /【文风（白月光双向暗恋）】/u)
+  assert.match(ref.prompt, /不是写作指令/u)
+  assert.equal(/句均 13–26|短句占比 ≥40/u.test(ref.prompt), false)
+  assert.equal(ref.style.limits.length, 2, '读数限值仍在契约里，checkRender 照旧逐条给读数')
+
+  const lit = buildRenderContract({ beats: BEATS, style: STYLE, literary: '克制陈述，一句写完一处描写' })
+  assert.match(lit.prompt, /与文风读数冲突时以文学需求为准/u)
+  assert.match(lit.prompt, /不许为凑句长、段长、短句占比或对话占比拆句/u)
+
+  const lock = buildRenderContract({ beats: BEATS, style: STYLE, mode: 'lock' })
+  assert.match(lock.prompt, /句均 13–26/u, '显式 lock 的旧纯滤镜口径逐字保留')
+
+  const checked = checkRender({
+    text: '她把借条按平。',
+    contract: lit,
+    measure: () => ({ avgSentence: 45, exclaimPer1k: 0 })
+  })
+  assert.equal(checked.ok, true)
+  assert.ok(checked.notes.some((n) => /文风偏离.*文学需求优先/u.test(n)), checked.notes.join('｜'))
 })

@@ -213,7 +213,7 @@ const tools = [
   {
     name: 'openstory_prose_render',
     title: '渲染契约（文学转换器）',
-    description: '把「情节」与「文学」切开的一层（OS-305 起 fact 是**素材**不是枷锁）：给定拍表（或从故事源 plot 事件兜底）和文风包，产出**渲染契约**——素材清单（每拍的事件/人物/物证/人物原话/旧账/回击，可改写：用不用、怎么改写由写手定；只不许新造关键事实）＋文风限值（来自 text 文风指纹）＋提示词。`mode` 缺省 `reference`（素材可改写）；`lock` 才是旧口径的纯滤镜（「唯一允许写」不许增删，仅显式选择时用）。纯投影不写盘。传了 text 就顺带回 check **读数**：`content.readings`（素材用到几成/未用到拍/照抄率 `copyRatio`/改写保留度 `anchorRetention`/段句与对话读数）、`content.suspicion`（正文里素材没有的金额 `/可疑新造金额`），reference 下只有可疑新造金额进 `failures`，覆盖率与文风偏离只进 notes；`lock` 下才按旧口径判失败。内容兑现是**代理判定**：`check.content.judgment="anchor-proxy"`、`judgmentApplied`、`judgmentNote` 会随报告返回——只核物证有没有落到正文，不校验位置、上下文与逐拍顺序，别当文学质量结论。可传 literary（文字）把作者的文学需求带进契约提示词（比例是意图，不是阈值）。',
+    description: '把「情节」与「文学」切开的一层（OS-305 起 fact 是**素材**不是枷锁）：给定拍表（或从故事源 plot 事件兜底）和文风包，产出**渲染契约**——素材清单（每拍的事件/人物/物证/人物原话/旧账/回击，可改写：用不用、怎么改写由写手定；只不许新造关键事实）＋文风指纹（来自 text 的限值只作写后 check 读数，不写进写作提示、不当写作指令；与 literary 冲突时以文学需求为准——不许为凑句长/段长/短句占比拆句）＋提示词。`mode` 缺省 `reference`（素材可改写）；`lock` 才是旧口径的纯滤镜（「唯一允许写」不许增删，仅显式选择时用）。纯投影不写盘。传了 text 就顺带回 check **读数**：`content.readings`（素材用到几成/未用到拍/照抄率 `copyRatio`/改写保留度 `anchorRetention`/段句与对话读数）、`content.suspicion`（正文里素材没有的金额 `/可疑新造金额`），reference 下只有可疑新造金额进 `failures`，覆盖率与文风偏离只进 notes；`lock` 下才按旧口径判失败。内容兑现是**代理判定**：`check.content.judgment="anchor-proxy"`、`judgmentApplied`、`judgmentNote` 会随报告返回——只核物证有没有落到正文，不校验位置、上下文与逐拍顺序，别当文学质量结论。可传 literary（文字）把作者的文学需求带进契约提示词（比例是意图，不是阈值）。',
     inputSchema: {
       type: 'object',
       properties: {

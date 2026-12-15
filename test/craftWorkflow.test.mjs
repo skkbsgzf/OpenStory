@@ -84,3 +84,30 @@ test('craft：textMetrics 与 pipeline 同口径（段/对话段/小节/省略�
   assert.equal(m.dialogueRatio, 0.333)
   assert.equal(m.ellipsisPer1000 > 0, true)
 })
+
+
+test('OS-307：S5 形式分只看字数与小节数，不再按句长/段长/对话占比/标点打分', () => {
+  const text = [
+    '1、',
+    '她把那张发黄的借条从账本最后一页抽出来，指尖沿着折痕从左到右压平，桌上那盘清蒸鱼的热气已经散尽，鱼眼白朝上，鱼嘴半张着，像还有话没说完。'.repeat(2),
+    '2、',
+    '母亲把酒杯搁下，杯底在玻璃转盘上磕出一声轻响，谁也没接话。'.repeat(2)
+  ].join('\n\n')
+  const out = C.scoreStage('S5', { text }, { wordsMin: 100, wordsMax: 2000, sectionsMin: 1, sectionsMax: 3 })
+  assert.equal(out.form, 100)
+  assert.equal(out.degraded, false)
+  assert.equal(out.notes.some((n) => /句均|段均|对话段占比|省略号/u.test(n)), false, out.notes.join('｜'))
+  const defaults = C.defaultThresholds()
+  for (const key of ['avgSentenceMin', 'avgSentenceMax', 'avgParaMin', 'avgParaMax', 'dialogueRatioMin', 'dialogueRatioMax', 'ellipsisPer1000Min', 'ellipsisPer1000Max']) {
+    assert.equal(key in defaults, false, key + ' 不该再是形式阈值')
+  }
+})
+
+test('OS-307：S5 craft 分 reference 下不按文风读数扣分（文学需求优先）；lock 旧口径保留', () => {
+  const check = { mode: 'reference', content: { coverage: 1, readings: { usedRatio: 1, copyRatio: 0 } }, style: [{ ok: false }, { ok: false }] }
+  const ref = C.craftScore('S5', { check })
+  assert.equal(ref.score, 100)
+  assert.equal(ref.notes.some((n) => /文风分/u.test(n)), false, ref.notes.join('｜'))
+  const lock = C.craftScore('S5', { check: { mode: 'lock', content: { coverage: 1 }, style: [{ ok: false }] } })
+  assert.equal(lock.score, 60, 'lock 仍按 coverage*60+styleOk*40 旧口径')
+})

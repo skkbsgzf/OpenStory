@@ -120,10 +120,11 @@ function beatRangeOf(part, parts, beats) {
 
 function sectionBrief(part, parts, targetChars, beats = 12) {
   const { from, to } = beatRangeOf(part, parts, beats)
+  // OS-307：删掉「段落要短／一段最多两句／不超过 40 字／长句拆开」——
+  // 作者从未要求句式长短，这是我们自己加的锁。它逼着模型把一处完整描写拆成碎句。
   return '【分节写作 ' + part + '/' + parts + '】只写第 ' + from + '–' + to + ' 拍，约 ' + targetChars + ' 字，'
     + '承接前文语气与物证，不重复前文、不做全篇总结。'
     + '**这一节的第一行只写小节号「' + part + '、」（阿拉伯数字加顿号），换行再写正文。**'
-    + '正文段落要短：一段最多两句、一段不超过 40 字；长句拆开，句号多、逗号少。'
 }
 
 /** 第 part/parts 节的排拍指令：只给这几拍，整份 12 拍的 JSON 一发跑不进 120s。 */

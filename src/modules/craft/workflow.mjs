@@ -2,7 +2,9 @@
  * 创作流水线内核（craft.workflow@1）——阶段定义、双维打分、自修判据、stale 判定。
  *
  * 设计依据 docs/adr/0004-craft-workflow.md：
- *   · 形式死线（字数/标点/段均/对话占比/小节数）只计分，权重 10%，**永不阻塞**；
+ *   · 形式死线（字数、小节数）只计分，权重 10%，**永不阻塞**；
+ *     （OS-307：句长/段长/对话占比/标点密度是文风读数，不进形式分、不进自修提示——
+ *     作者从未要求句式长短，之前把它们写进打分只会逼模型把完整描写拆成碎句。）
  *   · 硬停止只有三种：tokenBudget 用尽、deadlineMs 到达、作者 cancel；
  *   · 每段最多 maxAttempts 次自修，整链最多 maxRounds 轮，用尽带 degraded 前进。
  *
@@ -55,18 +57,10 @@ export const DEFAULT_THRESHOLDS = Object.freeze({
   worksMin: 3,
   beatsMin: 10,
   beatsMax: 14,
-  // 形式分项（只影响 form 分，不拦路）
-  avgParaMin: 11,
-  avgParaMax: 25,
-  dialogueRatioMin: 0.11,
-  dialogueRatioMax: 0.34,
-  avgSentenceMin: 11,
-  avgSentenceMax: 22,
+  // 形式分项（只影响 form 分，不拦路）：只剩「写够了没有」两个完成度指标——
+  // 字数与小节数。风格类读数（句长/段长/对话/标点）归 text 分析与 check 报告，不再当尺寸。
   sectionsMin: 8,
-  sectionsMax: 14,
-  ellipsisPer1000Min: 0.3,
-  ellipsisPer1000Max: 5.6,
-  exclaimPer1000Max: 8.4
+  sectionsMax: 14
 })
 
 function num(value, fallback) {
@@ -212,19 +206,14 @@ export function formScore(stageId, outputs = {}, thresholds = DEFAULT_THRESHOLDS
       for (const failure of report.failures || []) notes.push(failure)
     }
   } else if (stageId === 'S5') {
+    // OS-307：形式分只管完成度（写够字数、分够小节）。句长/段长/对话占比/省略号频次是文风读数，
+    // 不参与打分，也不再出现在自修提示里——以前「长达标的句均」会把深入描写的长句逼回碎句。
     const m = outputs.metrics ?? textMetrics(outputs.text)
     const words = scoreRange(m.cjk, t.wordsMin, t.wordsMax)
-    const para = scoreRange(m.avgPara, t.avgParaMin, t.avgParaMax)
-    const dlg = scoreRange(m.dialogueRatio, t.dialogueRatioMin, t.dialogueRatioMax)
-    const sent = scoreRange(m.avgSentence, t.avgSentenceMin, t.avgSentenceMax)
     const secs = scoreRange(m.sections, t.sectionsMin, t.sectionsMax)
-    const ell = scoreRange(m.ellipsisPer1000, t.ellipsisPer1000Min, t.ellipsisPer1000Max)
-    ratio = words * 0.34 + para * 0.12 + dlg * 0.18 + sent * 0.12 + secs * 0.12 + ell * 0.12
+    ratio = words * 0.7 + secs * 0.3
     if (words < 1) notes.push(`字数 ${m.cjk}（目标 ${t.wordsMin}–${t.wordsMax}）`)
-    if (dlg < 1) notes.push(`对话段占比 ${m.dialogueRatio}（目标 ${t.dialogueRatioMin}–${t.dialogueRatioMax}）`)
     if (secs < 1) notes.push(`小节数 ${m.sections}（目标 ${t.sectionsMin}–${t.sectionsMax}）`)
-    if (para < 1) notes.push(`段均 ${m.avgPara}（目标 ${t.avgParaMin}–${t.avgParaMax}）`)
-    if (sent < 1) notes.push(`句均 ${m.avgSentence}（目标 ${t.avgSentenceMin}–${t.avgSentenceMax}）`)
   } else if (stageId === 'S5.5') {
     // 可读性闸：五条规则过几条就是几分之几。报告由 v4gates.readabilityCheck 出，这里不重算。
     const report = outputs.readability
@@ -328,15 +317,16 @@ export function craftScore(stageId, outputs = {}) {
     const styleRows = Array.isArray(check?.style) ? check.style : []
     const styleOk = styleRows.length ? styleRows.filter((r) => r.ok !== false).length / styleRows.length : 0
     if (mode === 'reference') {
-      // OS-305：素材是素材不是锁——覆盖率不当门槛也不直接乘分。
-      // 创作分看「素材用上几成（25）＋没有整段照抄（15）＋文风合规（60）」；照抄率越高反而扣分。
+      // OS-305：素材是素材不是锁——覆盖率不当门槛，也不拿文风限值当合规门槛。
+      // OS-307：reference 下文风限值只是 check 里的读数（style[]），不再乘分——
+      // 文学需求与文风指纹冲突时（例如多留白让对话占比偏低）不扣分、不逼自修、不许拆句凑指标。
+      // 创作分只看「素材用上几成（60）＋没有整段照抄（40）」；照抄率越高反而扣分。
       const readings = check?.content?.readings || {}
       const used = Number(readings.usedRatio)
       const copied = Number(readings.copyRatio)
       const usedOk = Number.isFinite(used) ? Math.min(1, Math.max(0, used)) : 0
       const freshOk = Number.isFinite(copied) ? 1 - Math.min(1, Math.max(0, copied)) : 0
-      score = usedOk * 25 + freshOk * 15 + styleOk * 60
-      if (!styleRows.length) notes.push('没有文风限值可比（未指定文风包或 text 不可用）：文风分为 0')
+      score = usedOk * 60 + freshOk * 40
       if (Number.isFinite(Number(readings.coverage))) notes.push(`素材用到 ${Math.round(Number(readings.coverage) * 100)}%（读数，不计门槛）`)
     } else {
       const coverage = Number(check?.content?.coverage)

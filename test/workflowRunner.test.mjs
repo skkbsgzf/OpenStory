@@ -483,7 +483,7 @@ test('OS-304 inject：计划表只进最后一节（18/18）的分节指令，�
       if (stageId === 'S5') prompts.push(String(prompt))
       return inner(prompt, stageId, maxTokens)
     }
-    const out = await runWorkflow({ root, bookId: 'inject-s5', input: { idea: '撤离' }, llm, craft, thresholds: { maxRounds: 1 } })
+    const out = await runWorkflow({ root, bookId: 'inject-s5', input: { idea: '撤离' }, llm, craft, thresholds: { maxRounds: 1, maxAttempts: 1 } })
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
   })
   assert.equal(prompts.length, 18, '18 节各发一次')
@@ -584,7 +584,7 @@ test('OS-306：文学需求进各段提示词与契约；S4.8 产节奏单，S5 
       pacing: '八成陈述、一成留白、一成深入——意图不是阈值',
       devices: ['转场：鱼嘴张合与鱼眼白接旧事', '对抗用留白：一边应嗯一边逗猫']
     }
-    const out = await runWorkflow({ root, bookId: 'b-literary', input: { idea: '撤离', literary }, llm, craft, thresholds: { maxRounds: 1 } })
+    const out = await runWorkflow({ root, bookId: 'b-literary', input: { idea: '撤离', literary }, llm, craft, thresholds: { maxRounds: 1, maxAttempts: 1 } })
     assert.equal(out.record.status, 'done', JSON.stringify(out.record.events.slice(-3)))
     const s48Prompt = prompts.find((p) => p.stageId === 'S4.8').prompt
     assert.match(s48Prompt, /文学需求：整体陈述风，反复用物象收住情绪/u)
@@ -613,5 +613,41 @@ test('OS-306：文学需求形状不对不拦流水线（记警告、忽略）',
     assert.equal(out.record.status, 'done')
     assert.ok(out.record.events.some((e) => e.kind === 'warn' && /文学需求形状不对/u.test(e.detail)))
     assert.equal('literary' in out.record.input, false, '非法形状不留在 input 里')
+  })
+})
+
+
+test('OS-307：S5 提示词不再规定句长/段长；文风数字限值只做读数、文学需求优先', async () => {
+  await withRoot(async (root) => {
+    const prompts = []
+    const base = stubLlm()
+    const llm = async (prompt, stageId, maxTokens) => {
+      prompts.push({ stageId, prompt: String(prompt) })
+      return base(prompt, stageId, maxTokens)
+    }
+    const out = await runWorkflow({
+      root,
+      bookId: 'os307-prompt',
+      input: {
+        idea: '撤离',
+        style: 'style-wangbuliao-baiyue',
+        literary: { brief: '八成陈述、克制；深入处一句长句写完一个意象', pacing: '不是阈值' }
+      },
+      llm,
+      craft,
+      thresholds: { maxRounds: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const s5 = prompts.filter((p) => p.stageId === 'S5')
+    assert.ok(s5.length > 0)
+    for (const { prompt } of s5) {
+      assert.equal(/段落要短|一段最多两句|长句拆开|不超过 40 字|句号多、逗号少/u.test(prompt), false, '句长/段长枷锁必须拆除')
+      assert.equal(/句均 13–26|短句占比 ≥40%|段均 ≤28/u.test(prompt), false, '文风数字限值不再写成写作指令')
+    }
+    assert.match(s5[0].prompt, /【文风（白月光双向暗恋（女频短篇））】/u)
+    assert.match(s5[0].prompt, /风格指纹是写完后 check 的读数参考，不是写作指令/u)
+    assert.match(s5[0].prompt, /与文风读数冲突时以文学需求为准/u)
+    const stage = out.record.stages.find((s) => s.id === 'S5')
+    assert.ok(stage.output.check.style.length > 0, '文风限值仍作为 check 读数返回')
   })
 })
