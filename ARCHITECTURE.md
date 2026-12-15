@@ -53,11 +53,11 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 35 | 8,779 |
-| 契约 | `src/api/` | 23 | 6,591 |
-| 协议 | `src/protocol/` | 42 | 8,493 |
-| 内核件（class: kernel，9） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 82 | 18,657 |
-| 工作台（class: workbench，12） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/workflow/`＋`src/modules/worldbook/` | 43 | 6,934 |
+| 底座 | `src/host/`＋`src/kernel/` | 35 | 8,792 |
+| 契约 | `src/api/` | 23 | 6,594 |
+| 协议 | `src/protocol/` | 42 | 8,503 |
+| 内核件（class: kernel，9） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 82 | 19,006 |
+| 工作台（class: workbench，12） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/workflow/`＋`src/modules/worldbook/` | 43 | 6,972 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |
 | 服务 | `src/services/` | 7 | 1,991 |

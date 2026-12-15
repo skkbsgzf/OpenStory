@@ -5,7 +5,7 @@
 > - **缺口**＝能力没做、或做了没验证。产品**不得暗示它可用**。
 > - **缺陷**＝声称可用而实际不通，或记录与事实不符。**必须为 0**。
 >
-> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 9 张：OS-290／291／297／298／299／301／302／303／304，历史全部在 `archive/`）。
+> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 10 张：OS-290／291／297／298／299／301／302／303／304／305，历史全部在 `archive/`）。
 > 新增缺口先登记本表，再谈排期；缺口修好后删行，并把结论写进对应验收记录。
 >
 > **2026-12-11 OS-290 已收口两条**（按口径删行）：G5 `agent-picks` 无 MCP 写入口 → 已加 `openstory_agent_picks_get/set`；
@@ -19,6 +19,10 @@
 > **2026-12-15 OS-304 已收口一条**（按口径删行）：G13「S5 写前契约没把 `planSteps` 塞进分节指令」→
 > 提示词段新增 `inject`（把上游清单在指定那节摊进提示词，空清单不出文本），默认定义 S5 挂
 > `from:S3.5.planSteps, at:last`，S5.4 计划兑现闸要查的东西现在真进分节指令。用例：`test/workflowRunner.test.mjs`（注入只进 18/18 节）、`test/workflowSpec.test.mjs`（默认定义 S5 挂注入）。
+>
+> **2026-12-15 OS-305 已收口一条**（按口径删行）：V13「render 契约把 fact 当**锁**（「不许新增事件」「【内容锁（唯一允许写的东西）】」、覆盖率 0.6 硬门槛）」→
+> 默认 `mode:'reference'`（素材可改写，`locked` 改名 `materials` 留兼容别名）；`checkRender` 改**读数**（`readings`＋`suspicion`），reference 下唯一失败判据＝可疑新造金额；
+> S5 打分不再用 coverage 乘分（`usedRatio*25 + (1-copyRatio)*15 + styleOk*60`）。详见 `workorders/OS-305-fact-as-material.md`。
 
 ## 一、能力缺口（功能没做）
 

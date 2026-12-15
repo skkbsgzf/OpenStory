@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-15T03:22:22.363Z",
+  "at": "2026-12-15T04:44:39.599Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -1216,6 +1216,7 @@
         "test/os277ShuihuResample.test.mjs",
         "test/os279ForeshadowDebt.test.mjs",
         "test/plotPlanEntries.test.mjs",
+        "test/proseRenderEndpoint.test.mjs",
         "test/roleplayEndpointMatrix.test.mjs",
         "test/script-fact.test.mjs",
         "test/testAffected.test.mjs",
@@ -1323,7 +1324,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "36 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
+          "detail": "37 个专属测试：artifacts.test.mjs、artifactsModule.test.mjs、browserSmokeArtifacts.test.mjs"
         }
       ]
     },

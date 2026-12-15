@@ -1,6 +1,6 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-15T03:36:09.468Z",
+  "at": "2026-12-15T04:24:48.053Z",
   "stats": {
     "modules": 23,
     "workbench": 12,
@@ -4968,7 +4968,8 @@
           "styleId": "string?",
           "styleLimits": "array?",
           "text": "string?",
-          "minPropCoverage": "number?"
+          "minPropCoverage": "number?",
+          "mode": "string?"
         }
       },
       "response": {

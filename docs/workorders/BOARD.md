@@ -9,14 +9,14 @@
 
 | 项 | 实况 |
 |---|---|
-| 数字锚（`docs/number-anchors.json`） | 测试 **1566** 例（1563 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **194** · 内置技能 36 |
+| 数字锚（`docs/number-anchors.json`） | 测试 **1582** 例（1579 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **194** · 内置技能 36 |
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `efb18cc` 分支模型（main 只放功能／develop 管工单）· `63039e5` OS-248 形态路由 · `5bee2bb` OS-283 P3 否决存档 · `d012114` OS-283 P2 看板回写 · `caf09d8` OS-283 P2 传参全链 · `f0d6e40` OS-283 P1 套件声明层 · `f2ad7e2` OS-283 P0 创作工具参数面 · `95df212` OS-281/282 知识包货架 · `12e5d98` OS-279 伏笔负债闭环 |
 | 已验收 | OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施（2026-12-07 收尾，证据见各单「状态」行） |
-| 排在前面 | **在役 9 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)** · **[OS-303 双线叙事与计划性复仇](OS-303-craft-dual-timeline.md)** · **[OS-304 人机协同原语与 workflow 协作机制](OS-304-collab-primitives.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–303 是作者 2026-12-14 晚「全部做」批掉的三条。门禁全绿，未合 `main` |
-| 待派 | 无（OS-304 已于 2026-12-15 施工完成，转「在役」待验收） |
+| 排在前面 | **在役 10 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)** · **[OS-303 双线叙事与计划性复仇](OS-303-craft-dual-timeline.md)** · **[OS-304 人机协同原语与 workflow 协作机制](OS-304-collab-primitives.md)** · **[OS-305 fact 是素材不是锁](OS-305-fact-as-material.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–303 是作者 2026-12-14 晚「全部做」批掉的三条；305 是作者「fact 只是可量化细纲、不是枷锁」的裁定落地。门禁全绿，未合 `main` |
+| 待派 | 无（OS-305 已于 2026-12-15 施工完成，转「在役」待验收） |
 | 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4／G7~G11 能力缺口、V1~V5 验证缺口。缺口修好即删行，不排单到看板 |
-| 已知未闭环 | **在役 9 张**（见「排在前面」，均为待验收）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
+| 已知未闭环 | **在役 10 张**（见「排在前面」，均为待验收）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
 
 ## OS-297～299 · 创作 workflow：定义驱动、落点可配、全链独立运行（2026-12-14）
 
@@ -86,6 +86,26 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 
 **偏离报备**：协同数据（答案／批注／冻结／改稿记录）落 `.openstory/collab/*.json`，**不进故事源 fact**
 （`FACT_LAYERS` 只有三档，过程数据不算作品事实）。**界面最小入口未做**（本单只交端点＋MCP，留后续）。
+
+## OS-305 · fact 是素材不是锁：渲染契约默认 `reference`（2026-12-15）
+
+> 作者裁定原话：「原则上，**fact 只是一个可量化的高级细纲，并不是约束故事发展和撰写的枷锁**。」
+> 「再检查一下这个流程的缺口……避免 fact 相关的工具起到副作用。」并要「两组测试用例，对比直出和工作流的文笔」。
+
+| 面 | 内容 | 状态 |
+|---|---|---|
+| 契约口径 | `buildRenderContract` 默认 `mode:'reference'`（`materials` 是素材，可改写，只不许新造关键事实）；`lock` 保留为显式纯滤镜（旧文案逐字）；`locked` 改 `materials` 留兼容别名；旧契约无 mode 按 lock 判 | **待验收** |
+| 复核读数 | `checkRender` 由门槛改读数：`readings`（覆盖率／素材用到率／照抄率 `copyRatio`／改写保留度 `anchorRetention`／段句指标）＋`suspicion`（可疑新造金额）；reference 下唯一失败＝「可疑新造金额」，覆盖率不足与文风偏离只进 `notes` | **待验收** |
+| 全链透传 | 契约层／handler／`prose.render` 句柄／workflow 定义 `contract:{mode}`／编排器／步骤段／MCP 工具全链认 `mode` | **待验收** |
+| 副作用收口 | 拍表结构化存 `prop/cost/chars/lines`（原话）＋`fact` 行含「原话：」；故事源兜底认新条目形状读回素材；多本事实书未给 `bookId` 不再静默合并拍表（400 点名）；`summaryOf` 认 `fact`；S5 craft 分 reference 下不再用 coverage 乘分（`usedRatio*25 + (1-copyRatio)*15 + styleOk*60`） | **待验收** |
+| 用例 | `proseRender` 20 例＋`proseRenderEndpoint` 9 例＋`workflowSpec` +2＋`workflowRunner` +2＋`plotPlanEntries` +2；全量 **1582 例 / 1579 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0** | **待验收** |
+
+**真跑对照**：两组题材（家宴对账·短句碎对白／退婚宴·古言长句）用同一份拍表素材，
+「直出」＝素材原文直接丢模型写一节；「工作流」＝隔离 daemon 上 `POST /api/workflow/start` 跑 `ab-s5` 定义（S5 分 2 节、`contract:true` 默认 reference）。
+两边用同一 `POST /api/prose/render` 取读数，全文与对照表见工单「真跑对照记录」。
+
+**偏离报备**：①schema 的 `validatePlotMaterials` 只校验 `prop/chars/lines`，`who/cost` 放宽（旧夹具 `who` 为数组）；
+②`summaryOf` 追加认 `entry.fact`；③多书兜底从静默合并改 400；④S5 打分 reference 下换公式。
 
 ## 已验收（第二批开工前）
 
