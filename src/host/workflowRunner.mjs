@@ -24,13 +24,39 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, renderWriterSection } from '../protocol/workflowSpec.mjs'
+import { builtinSkillsDir, loadSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
 
 export const WORKFLOW_SPEC = 'openstory.craft-workflow@1'
 /** 预览长度：编排态里留一小段正文，够人认出是哪一稿，又不构成第二真源。 */
 const PREVIEW_CHARS = 200
+
+let builtinSkillCache = null
+function builtinSkillBodies() {
+  if (!builtinSkillCache) {
+    try {
+      const { skills } = loadSkills([builtinSkillsDir()])
+      builtinSkillCache = new Map(skills.map((skill) => [skill.name, skill.body]))
+    } catch {
+      builtinSkillCache = new Map()
+    }
+  }
+  return builtinSkillCache
+}
+
+/** OS-308：取技能正文（宿主传入的本机/套件技能优先，缺省退到内置货架）。 */
+function skillBodyOf(name, skills) {
+  const key = String(name || '').trim()
+  if (!key) return ''
+  if (skills && typeof skills === 'object') {
+    const entry = skills instanceof Map ? skills.get(key) : skills[key]
+    if (typeof entry === 'string' && entry.trim()) return entry
+    if (entry && typeof entry.body === 'string' && entry.body.trim()) return entry.body
+  }
+  return builtinSkillBodies().get(key) || ''
+}
 
 export function recordPath(root, bookId) {
   return join(root, '.openstory', 'workflow', String(bookId || 'book') + '.json')
@@ -103,6 +129,8 @@ const S5_SECTION_TOKENS = 4400
  * 81s 交回 1780 字可解析 JSON（reasoning 3713）。这不是「模型不会写」，是额度不够。
  */
 const SPLIT_STAGE_TOKENS = 8000
+/** OS-308：主编段带 high 思考档＋逐拍四字段，单发额度给足（不够时 handler 会翻倍重试）。 */
+const EDITOR_STAGE_TOKENS = 12000
 
 /**
  * 第 part/parts 节的写作指令：只写自己那几拍、给自己那一份字数，不替别人收尾。
@@ -199,7 +227,8 @@ export async function runWorkflow({
   craft,
   record: seed = null,
   definition = null,
-  pauseGate = null
+  pauseGate = null,
+  skills = null
 }) {
   if (!craft) throw new Error('runWorkflow 需要 craft.workflow 句柄')
   if (typeof llm !== 'function') throw new Error('runWorkflow 需要注入 llm')
@@ -287,23 +316,114 @@ export async function runWorkflow({
     return blocks.length ? '\n\n' + blocks.join('\n\n') : ''
   }
 
-  const callStage = async (stage, hint, extra = '') => {
-    const ctx = [
-      '【作者输入】想法：' + String(record.input.idea || ''),
-      '人物名：' + (record.input.characters || []).join('、'),
-      '梗：' + (record.input.tropes || []).join('、'),
-      '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax),
-      ...literaryLines(literary),
-      '',
-      '【前序产物】',
-      JSON.stringify(record.stages.map((s) => ({ id: s.id, output: s.output })).slice(-3), null, 1).slice(0, 4000),
-      hint ? '\n【上一轮的问题，这次修掉】' + hint : '',
-      extra
-    ].join('\n')
+  const fullStageOutputs = () => {
+    const out = {}
+    for (const pre of record.stages || []) if (pre?.output) out[pre.id] = pre.output
+    for (const [id, value] of Object.entries(rawOutputs)) if (value !== undefined) out[id] = value
+    return out
+  }
+  const stageOutputOf = (id) => rawOutputs[id] || (record.stages || []).find((row) => row.id === id)?.output || null
+  const warnedSkills = new Set()
+  const skillBlocksOf = (stage, label) => {
+    const blocks = []
+    for (const name of Array.isArray(stage.skills) ? stage.skills : []) {
+      const body = skillBodyOf(name, skills)
+      if (!body.trim()) {
+        const key = stage.id + ':' + name
+        if (!warnedSkills.has(key)) {
+          warnedSkills.add(key)
+          pushEvent(record, 'warn', stage.id + ' 技能取不到：' + name + '（该技能未注入）')
+        }
+        continue
+      }
+      blocks.push(`【${label}·${name}】\n${body.trim()}`)
+    }
+    return blocks
+  }
+
+  const callStage = async (stage, hint, extra = '', scope = {}) => {
+    let ctx
+    if (stage.role === 'editor') {
+      // OS-308 主编段：全量上游产物＋文学需求＋文艺技能＋文风参考。文艺审美全部在这里定。
+      const blocks = [
+        '【作者输入】想法：' + String(record.input.idea || ''),
+        '人物名：' + (record.input.characters || []).join('、'),
+        '梗：' + (record.input.tropes || []).join('、'),
+        '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax),
+        ...literaryLines(literary),
+        '',
+        '【前序全部产物】',
+        JSON.stringify(fullStageOutputs(), null, 1).slice(0, 24000)
+      ]
+      const skillBlocks = skillBlocksOf(stage, '主编技能')
+      if (skillBlocks.length) blocks.push('', '【主编可用的文艺技能（全文）】', ...skillBlocks)
+      const styleId = text(record.input.style).trim()
+      if (styleId) {
+        const body = skillBodyOf(styleId, skills)
+        if (body.trim()) {
+          blocks.push('', `【文风参考（审美参考，由主编消化成写法；不给写手数值指标）·${styleId}】`, body.trim())
+        } else if (!warnedSkills.has(stage.id + ':style:' + styleId)) {
+          warnedSkills.add(stage.id + ':style:' + styleId)
+          pushEvent(record, 'warn', stage.id + ' 文风包技能取不到：' + styleId + '（本次不带文风参考）')
+        }
+      }
+      if (hint) blocks.push('', '【上一轮的问题，这次修掉】' + hint)
+      if (extra) blocks.push('', extra)
+      ctx = blocks.join('\n')
+    } else if (stage.role === 'writer') {
+      // OS-308 写手段：唯一输入＝主编单＋事实数据拼成的写手单＋写手单点技能。
+      // 不注入文学需求原文、不注入文风限值、不注入渲染契约提示词——避免前后打架。
+      const total = Math.max(1, Number(scope.sections) || 1)
+      const part = Math.max(1, Number(scope.part) || 1)
+      const beatsAll = Array.isArray(stageOutputOf('S4')?.beats) ? stageOutputOf('S4').beats : findBeats(record)
+      const range = scope.range || beatRangeOf(part, total, Math.max(1, Number(scope.beatsCount) || beatsAll.length || 12))
+      const order = resolveRef(stage.order || 'S4.8.rhythm', { input: record.input, outputs: fullStageOutputs() })
+      const s35 = stageOutputOf('S3.5') || {}
+      const s3 = stageOutputOf('S3') || {}
+      const brief = renderWriterSection({
+        part,
+        sections: total,
+        range,
+        order,
+        beats: beatsAll,
+        planSteps: Array.isArray(s35.planSteps) ? s35.planSteps : [],
+        addressMap: s35.addressMap && typeof s35.addressMap === 'object' ? s35.addressMap : {},
+        infoGap: Array.isArray(s35.infoGap) ? s35.infoGap : [],
+        pov: s35.pov && typeof s35.pov === 'object' ? s35.pov : {},
+        cast: (Array.isArray(s3.cast) ? s3.cast : []).map((item) => text(item?.name)).filter(Boolean),
+        previousText: text(scope.previousText),
+        targetChars: Number(scope.targetChars) || 0
+      })
+      const blocks = []
+      const skillBlocks = skillBlocksOf(stage, '写手单点技能')
+      if (skillBlocks.length) blocks.push('【写手单点技能】', ...skillBlocks, '')
+      if (text(extra).trim()) blocks.push(text(extra).trim(), '')
+      blocks.push(brief)
+      if (hint) blocks.push('', '【上一轮的问题，这次修掉】' + hint)
+      ctx = blocks.join('\n')
+    } else {
+      ctx = [
+        '【作者输入】想法：' + String(record.input.idea || ''),
+        '人物名：' + (record.input.characters || []).join('、'),
+        '梗：' + (record.input.tropes || []).join('、'),
+        '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax),
+        ...literaryLines(literary),
+        '',
+        '【前序产物】',
+        JSON.stringify(record.stages.map((s) => ({ id: s.id, output: s.output })).slice(-3), null, 1).slice(0, 4000),
+        hint ? '\n【上一轮的问题，这次修掉】' + hint : '',
+        extra
+      ].join('\n')
+    }
     // 带 reasoning 的模型会先把额度花在思考上：1800 只够 S0/S1 这种短产物，
     // S2/S4 的列表型 JSON 与 S5 的正文都需要更高基线（2026-12-14 真跑实测）。
-    const maxTokens = stage.sections ? S5_SECTION_TOKENS : (stage.split ? SPLIT_STAGE_TOKENS : 4000)
-    const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens)
+    const maxTokens = stage.role === 'editor'
+      ? EDITOR_STAGE_TOKENS
+      : (stage.sections ? S5_SECTION_TOKENS : (stage.split ? SPLIT_STAGE_TOKENS : 4000))
+    const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens, {
+      ...(text(stage.thinkingEffort).trim() ? { thinkingEffort: text(stage.thinkingEffort).trim() } : {}),
+      ...(text(stage.role).trim() ? { role: text(stage.role).trim() } : {})
+    })
     usedTokens += Math.ceil(String(raw || '').length / 2)
     return raw
   }
@@ -360,9 +480,13 @@ export async function runWorkflow({
       const built = await buildContract(contractModeOf(stage))
       contract = built.contract
       if (built.note) pushEvent(record, 'warn', stage.id + '：' + built.note)
-      if (contract?.prompt) extra.push(contract.prompt)
+      // OS-308：契约只作写后读数；写手提示词只由主编单拼装，不再塞契约提示词（避免前后打架）。
+      if (contract?.prompt && stage.role !== 'writer') extra.push(contract.prompt)
     }
     const extraText = extra.length ? '\n\n' + extra.join('\n\n') : ''
+    if (stage.role === 'writer' && Array.isArray(stage.inject) && stage.inject.length) {
+      pushEvent(record, 'warn', stage.id + '：写手段的 inject 被忽略（写手单由主编单统一拼装）')
+    }
 
     if (stage.sections) {
       const chunks = []
@@ -377,7 +501,22 @@ export async function runWorkflow({
           if (stopPart) return { stopped: stopPart }
           const target = attempt === 1 ? perSection : Math.max(300, Math.round(perSection * 0.6))
           try {
-            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target, beatsCount) + extraText + injectionsFor(stage, part, stage.sections, beatsCount))
+            const directive = sectionBrief(part, stage.sections, target, beatsCount)
+            const rawPart = await callStage(
+              stage,
+              hint,
+              stage.role === 'writer'
+                ? directive
+                : directive + extraText + injectionsFor(stage, part, stage.sections, beatsCount),
+              {
+                part,
+                sections: stage.sections,
+                previousText: chunks.join('\n\n'),
+                targetChars: target,
+                beatsCount,
+                range: beatRangeOf(part, stage.sections, beatsCount)
+              }
+            )
             const body = String(rawPart || '').trim()
             if (body) {
               // 模型常自己带上小节号：剥掉再补，保证一节一个标记、不多不少。
@@ -400,21 +539,36 @@ export async function runWorkflow({
 
     if (stage.split) {
       const merged = []
-      let innovation = ''
+      const meta = {}
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
-        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split, beatsCount) + extraText + injectionsFor(stage, part, stage.split, beatsCount))
+        const rangeNote = stage.role === 'editor'
+          ? '\n每发都必须带同一份全篇 arc/voice；beats 只给本区间。'
+          : ''
+        const rawPart = await callStage(
+          stage,
+          hint,
+          beatRangeBrief(part, stage.split, beatsCount) + rangeNote + extraText + injectionsFor(stage, part, stage.split, beatsCount),
+          { part, sections: stage.split, beatsCount, range: beatRangeOf(part, stage.split, beatsCount) }
+        )
         const parsed = parseJsonLoose(rawPart)
         if (!parsed || !Array.isArray(parsed.beats) || !parsed.beats.length) {
           return { empty: true, note: '排拍第 ' + part + '/' + stage.split + ' 节没有可解析 JSON' }
         }
         for (const beat of parsed.beats) merged.push(beat)
-        if (parsed.innovation) innovation = parsed.innovation
+        for (const [key, value] of Object.entries(parsed)) {
+          if (key === 'beats' || value === undefined || value === null) continue
+          if (String(value).trim() !== '') meta[key] = value
+        }
       }
-      return { outputs: { beats: merged, innovation } }
+      if (stage.id === 'S4') return { outputs: { beats: merged, innovation: meta.innovation || '' } }
+      if (stage.id === 'S4.8' || stage.role === 'editor') return { outputs: { rhythm: { ...meta, beats: merged } } }
+      return { outputs: shapeOutputs(stage.id, { ...meta, beats: merged }) }
     }
 
-    const raw = await callStage(stage, hint, extraText + injectionsFor(stage, 1, 1, beatsCount))
+    const raw = await callStage(stage, hint, extraText + injectionsFor(stage, 1, 1, beatsCount), {
+      part: 1, sections: 1, beatsCount, targetChars: 0, previousText: ''
+    })
     const parsed = parseJsonLoose(raw)
     if (!parsed) return { empty: true, note: '模型没有返回可解析的 JSON' }
     return { outputs: shapeOutputs(stage.id, parsed) }
@@ -675,11 +829,53 @@ export async function runWorkflow({
       record.stages = [...(record.stages || []).filter((s) => s.id !== stageId), row]
         .sort((a, b) => stageIds.indexOf(a.id) - stageIds.indexOf(b.id))
       pushEvent(record, result.score.degraded ? 'degrade' : 'stage', stageId + ' form=' + result.score.form + ' craft=' + result.score.craft + (result.score.degraded ? '（死线未达标，继续）' : ''))
+      // OS-308：主编/写手的角色与装配口径留痕（不是文学评分，只证明蓝图被照做）。
+      if (stage.role === 'editor') {
+        pushEvent(record, 'stage', stageId + ' 主编单：thinking=' + (stage.thinkingEffort || '') + ' · 技能 ' + (stage.skills || []).length + ' 个 · 拍 ' + (result.outputs?.rhythm?.beats?.length || 0))
+      } else if (stage.role === 'writer') {
+        pushEvent(record, 'stage', stageId + ' 写手完成：单点技能 ' + ((stage.skills || []).join('、') || '无') + ' · 按主编单 ' + (stage.order || '') + ' 书写')
+      }
       await writeRecord(root, bookId, record)
       if (onStage) onStage(stageId, result.score)
     }
     const summary = craft.summarizeRun(record, stageIds)
     if (summary.done && summary.craft >= t.craftTarget) break
+  }
+
+  // OS-308：跑完做流程遵循度审计——主编单是否完整、写手是否按单兑现、问题归主编维度。
+  const hasRoles = def.stages.some((stage) => stage.role === 'editor' || stage.role === 'writer')
+  if (hasRoles && typeof craft.auditProcess === 'function') {
+    const rhythm = rawOutputs['S4.8']?.rhythm || (record.stages || []).find((row) => row.id === 'S4.8')?.output?.rhythm || null
+    const beats = Array.isArray(rawOutputs.S4?.beats) && rawOutputs.S4.beats.length ? rawOutputs.S4.beats : findBeats(record)
+    const body = String(rawOutputs.S5?.text || (writers.readChapter ? await writers.readChapter() : '') || '')
+    const planSteps = rawOutputs['S3.5']?.planSteps
+      || (record.stages || []).find((row) => row.id === 'S3.5')?.output?.planSteps || []
+    const expectedSections = Number(def.stages.find((stage) => stage.id === 'S5')?.sections) || 0
+    const check = rawOutputs.S5?.check || (record.stages || []).find((row) => row.id === 'S5')?.output?.check || null
+    const audit = craft.auditProcess({ rhythm, beats, text: body, planSteps, expectedSections, check })
+    const editorStage = def.stages.find((stage) => stage.role === 'editor') || null
+    const writerStage = def.stages.find((stage) => stage.role === 'writer') || null
+    record.process = {
+      ...audit,
+      policy: {
+        editor: editorStage ? {
+          stageId: editorStage.id,
+          thinkingEffort: text(editorStage.thinkingEffort).trim(),
+          skills: Array.isArray(editorStage.skills) ? editorStage.skills : []
+        } : null,
+        writer: writerStage ? {
+          stageId: writerStage.id,
+          skills: Array.isArray(writerStage.skills) ? writerStage.skills : []
+        } : null,
+        singleBrief: Boolean(editorStage && writerStage)
+      }
+    }
+    const pct = (value) => (value === null || value === undefined ? '—' : Math.round(Number(value) * 100) + '%')
+    pushEvent(record, 'audit',
+      (audit.ok ? '遵循蓝图' : '未完全遵循蓝图')
+      + '：主编 purpose ' + pct(audit.director.fields.purpose) + '／context ' + pct(audit.director.fields.context)
+      + ' · 写手物证兑现 ' + pct(audit.writer.orderAnchored)
+      + ' · 问题 ' + audit.findings.length + ' 条（归主编维度复核）')
   }
 
   const summary = craft.summarizeRun(record, stageIds)

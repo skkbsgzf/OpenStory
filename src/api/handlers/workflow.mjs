@@ -15,6 +15,9 @@ import { resolveCapability } from '../../host/capabilityBindings.mjs'
 import { runTextOnce } from '../../host/providerTasks.mjs'
 import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
 import { runWorkflow, readRecord, writeRecord, recordPath, sha256 } from '../../host/workflowRunner.mjs'
+import { loadSkills, suiteSkillDirs } from '../../services/skills.mjs'
+// 注意：不要 import services/systemPrompt.mjs（它经 moduleHooks 反引 handlerTable → api/registry，
+// 与 registry 形成循环依赖，registry 顶层展开 workflowHandlers 时会 TDZ）。套件目录直接从 skills.mjs 取。
 import { normalizeLiterary } from '../../protocol/workflowSpec.mjs'
 import { listWorkflowDefinitions, readWorkflowDefinition, writeWorkflowDefinition } from '../../host/workflowDefinitions.mjs'
 import { workflowStorage } from '../../host/workflowStorage.mjs'
@@ -240,6 +243,16 @@ async function workflowStart(ctx) {
   }
   const thresholds = thresholdsOf(request)
   const target = recordPath(root, bookId)
+  // OS-308：主编/写手段按定义里的 skills 注入技能全文（本机/套件/内置货架按既有装载链取）。
+  const skillDirs = [
+    ...(context?.skillsDirs || []),
+    ...suiteSkillDirs(context?.suitesDirs || [], context?.suiteStatePath || '', env)
+  ]
+  const skillsLoaded = loadSkills(skillDirs)
+  const skillBodies = {}
+  for (const skill of skillsLoaded.skills || []) {
+    if (skill.category === 'craft') skillBodies[skill.name] = skill.body
+  }
 
   const job = submitJob({
     kind: 'workflow:craft',
@@ -247,14 +260,19 @@ async function workflowStart(ctx) {
     root,
     run: async ({ update, signal }) => {
       update('准备阶段与预算')
-      const llm = async (prompt, stageId, maxTokens) => {
+      const llm = async (prompt, stageId, maxTokens, options = {}) => {
         update('调模型：' + stageId)
         // 带 reasoning 的模型会把额度先花在思考上（只回 reasoning_content、content 为空）：
         // 这种情况是额度问题而不是「模型不会写」，翻倍再要一次；两次都空才算真失败。
         let budget = maxTokens
+        const reasoningEffort = text(options.thinkingEffort).trim()
         for (let attempt = 1; attempt <= 3; attempt += 1) {
           try {
-            const out = await runTextOnce({ prompt, maxTokens: budget }, env)
+            const out = await runTextOnce({
+              prompt,
+              maxTokens: budget,
+              ...(reasoningEffort ? { reasoningEffort } : {})
+            }, env)
             const body = out && typeof out.text === 'string' ? out.text : ''
             if (!body.trim()) throw Object.assign(new Error('模型没有返回内容'), { code: 'AGENT_UPSTREAM_ERROR' })
             return body
@@ -322,6 +340,7 @@ async function workflowStart(ctx) {
           definition,
           record: request.resume === true ? existing.record : null,
           pauseGate,
+          skills: skillBodies,
           isCancelled: () => Boolean(signal && signal.aborted)
         })
         update(out && out.record ? '结束：' + out.record.status : '结束')

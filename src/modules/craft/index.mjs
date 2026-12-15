@@ -22,6 +22,8 @@ export const craftCapability = Object.freeze({
     nextStage: workflow.nextStage,
     summarizeRun: workflow.summarizeRun,
     budgetExceeded: workflow.budgetExceeded,
+    // OS-308：流程遵循度审计（主编单完整性＋写手兑现＋问题归主编维度）。
+    auditProcess: workflow.auditProcess,
     // 内置工作流定义（数据）：编排器只认定义，不认写死的阶段表（OS-297）。
     defaultWorkflow: () => defaults.DEFAULT_WORKFLOW,
     builtinWorkflows: () => defaults.BUILTIN_WORKFLOWS,

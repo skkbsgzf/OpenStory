@@ -74,6 +74,8 @@ export async function runTextOnce(input, env = process.env) {
       messages,
       max_tokens: Number(input.maxTokens) > 0 ? Number(input.maxTokens) : 1024,
       temperature: Number.isFinite(input.temperature) ? input.temperature : 0.2,
+      // OS-308：主编段声明 thinkingEffort:'high' 时透传给 OpenAI 兼容上游（如 reasoning_effort）。
+      ...(text(input.reasoningEffort).trim() ? { reasoning_effort: text(input.reasoningEffort).trim() } : {}),
       stream: false
     })
   }, timeoutMs)
@@ -105,6 +107,7 @@ async function runTextViaAgentUpstream(input, settings) {
     user: text(input.prompt),
     maxTokens: Number(input.maxTokens) > 0 ? Number(input.maxTokens) : 1024,
     temperature: Number.isFinite(input.temperature) ? input.temperature : 0.2,
+    ...(text(input.reasoningEffort).trim() ? { reasoningEffort: text(input.reasoningEffort).trim() } : {}),
     cwd: process.cwd()
   })
   if (!result || result.error) {

@@ -327,7 +327,8 @@ export function craftScore(stageId, outputs = {}) {
       const usedOk = Number.isFinite(used) ? Math.min(1, Math.max(0, used)) : 0
       const freshOk = Number.isFinite(copied) ? 1 - Math.min(1, Math.max(0, copied)) : 0
       score = usedOk * 60 + freshOk * 40
-      if (Number.isFinite(Number(readings.coverage))) notes.push(`素材用到 ${Math.round(Number(readings.coverage) * 100)}%（读数，不计门槛）`)
+      // OS-308：素材兑现读数留在 check.readings 里，不再写进 score.notes——
+      // 否则会被编排器当作「上一轮的问题」回灌给写手，形成又一条越权提示。
     } else {
       const coverage = Number(check?.content?.coverage)
       score = (Number.isFinite(coverage) ? Math.min(1, coverage) : 0) * 60 + styleOk * 40
@@ -438,6 +439,154 @@ export function summarizeRun(record, stageIds = STAGE_IDS) {
     craft,
     score: avg('total'),
     qualified: form >= num(t.formTarget, DEFAULT_THRESHOLDS.formTarget) && craft >= num(t.craftTarget, DEFAULT_THRESHOLDS.craftTarget)
+  }
+}
+
+/* ---------- OS-308：流程遵循度审计（纯函数，跑完后给「蓝图是否被遵循」一个确定性判断） ---------- */
+
+function trimmed(value) {
+  return String(value ?? '').trim()
+}
+
+/** 物证/计划锚是否落到正文：整串命中或 2-gram 覆盖 ≥25%（允许改写，不要求逐字照抄）。 */
+function anchorLanded(anchor, bodyText) {
+  const clean = trimmed(anchor).replace(/\s+/gu, '')
+  if (!clean) return { checked: false, hit: true, ratio: 1 }
+  const body = trimmed(bodyText).replace(/\s+/gu, '')
+  if (body.includes(clean)) return { checked: true, hit: true, ratio: 1 }
+  if (clean.length < 2) return { checked: true, hit: false, ratio: 0 }
+  const grams = []
+  for (let i = 0; i + 1 < clean.length; i += 1) grams.push(clean.slice(i, i + 2))
+  const hitCount = grams.filter((gram) => body.includes(gram)).length
+  const ratio = +(hitCount / grams.length).toFixed(2)
+  return { checked: true, hit: ratio >= 0.25, ratio }
+}
+
+/**
+ * 流程遵循度审计：不判文学好坏，只判「蓝图有没有被照做」——
+ *   ① 主编单完整性：每拍有没有 treatment/purpose（塑造意义）/note（写法）/context（上下文配合），
+ *      arc/voice 是否给出；
+ *   ② 写手单兑现：小节标记是否齐、主编单指到的物证有没有落到正文、计划表是否摊开、
+ *      写后 check 有没有可疑新造金额；
+ *   ③ 诊断一律回主编维度（owner:'editor', retryTarget:'S4.8'）——写手不背锅，
+ *      出问题先查主编有没有把「怎么写出这个效果」交代清楚。
+ */
+export function auditProcess({ rhythm = null, beats = [], text = '', planSteps = [], expectedSections = 0, check = null } = {}) {
+  const bodyText = String(text ?? '')
+  const rawBeats = Array.isArray(beats) ? beats : []
+  const orders = Array.isArray(rhythm?.beats) ? rhythm.beats : []
+  const orderByI = new Map()
+  for (const row of orders) {
+    const i = Number(row?.i)
+    if (Number.isFinite(i)) orderByI.set(i, row)
+  }
+  const findings = []
+  const add = (level, code, detail, owner = 'editor') => findings.push({
+    level, code, detail, owner, retryTarget: owner === 'editor' ? 'S4.8' : 'S5'
+  })
+
+  const count = (list, ok) => list.filter(ok).length
+  const hasTreatment = count(orders, (row) => trimmed(row?.treatment)) / Math.max(1, orders.length)
+  const purposeOk = count(orders, (row) => trimmed(row?.purpose)) / Math.max(1, orders.length)
+  const noteOk = count(orders, (row) => trimmed(row?.note)) / Math.max(1, orders.length)
+  const contextOk = count(orders, (row) => trimmed(row?.context)) / Math.max(1, orders.length)
+  const matched = rawBeats.length
+    ? rawBeats.filter((beat) => orderByI.has(Number(beat?.i)))
+    : orders
+  const orderCoverage = rawBeats.length ? matched.length / rawBeats.length : (orders.length ? 1 : 0)
+  const missingOrderBeats = rawBeats.filter((beat) => !orderByI.has(Number(beat?.i))).map((beat) => Number(beat?.i)).filter(Number.isFinite)
+
+  const hasArc = Boolean(trimmed(rhythm?.arc))
+  const hasVoice = Boolean(trimmed(rhythm?.voice))
+  const directorComplete = Boolean(orders.length)
+    && hasArc && hasVoice
+    && orderCoverage >= 1
+    && hasTreatment >= 1 && purposeOk >= 1 && noteOk >= 1 && contextOk >= 1
+
+  if (!orders.length) {
+    add('fail', 'NO_DIRECTOR_ORDER', '没有主编单（S4.8.rhythm.beats 为空）：写作指令必须由主编段递交')
+  } else {
+    if (!hasArc || !hasVoice) add('fail', 'DIRECTOR_VOICE_MISSING', '主编单缺全篇弧线（arc）或叙述基调（voice）')
+    if (missingOrderBeats.length) add('fail', 'DIRECTOR_BEAT_MISSING', `拍表有 ${missingOrderBeats.length} 拍没有主编指令：${missingOrderBeats.join(',')}`)
+    if (hasTreatment < 1) add('fail', 'DIRECTOR_TREATMENT_MISSING', '有拍没给 treatment（陈述/留白/深入/转场）')
+    if (purposeOk < 1) add('fail', 'DIRECTOR_PURPOSE_MISSING', `有 ${orders.length - Math.round(purposeOk * orders.length)} 拍没写「塑造意义」`)
+    if (noteOk < 1) add('fail', 'DIRECTOR_NOTE_MISSING', `有 ${orders.length - Math.round(noteOk * orders.length)} 拍没写「写法指令」`)
+    if (contextOk < 1) add('fail', 'DIRECTOR_CONTEXT_MISSING', `有 ${orders.length - Math.round(contextOk * orders.length)} 拍没写「上下文配合」`)
+  }
+
+  const metrics = textMetrics(bodyText)
+  const sectionsFound = metrics.sections
+  const markerOk = expectedSections > 0 ? sectionsFound >= expectedSections : sectionsFound > 0
+
+  let anchorChecked = 0
+  let anchorHit = 0
+  for (const beat of rawBeats) {
+    const prop = trimmed(beat?.prop)
+    if (!prop) continue
+    anchorChecked += 1
+    if (anchorLanded(prop, bodyText).hit) anchorHit += 1
+  }
+  const orderLandedRatio = anchorChecked ? +(anchorHit / anchorChecked).toFixed(2) : null
+  if (anchorChecked >= 3 && orderLandedRatio !== null && orderLandedRatio < 0.5) {
+    add('fail', 'ORDER_NOT_LANDED', `主编单点名的物证只有 ${Math.round(orderLandedRatio * 100)}% 落到正文`)
+  }
+
+  const steps = Array.isArray(planSteps) ? planSteps : []
+  let planChecked = 0
+  let planHit = 0
+  for (const step of steps) {
+    const what = trimmed(step?.what)
+    const evidence = trimmed(step?.evidence)
+    if (!what && !evidence) continue
+    planChecked += 1
+    const hit = (what && anchorLanded(what, bodyText).hit) || (evidence && anchorLanded(evidence, bodyText).hit)
+    if (hit) planHit += 1
+  }
+  const planLandedRatio = planChecked ? +(planHit / planChecked).toFixed(2) : null
+  if (planChecked > 0 && planLandedRatio < 0.6) {
+    add('fail', 'PLAN_NOT_LANDED', `计划表只有 ${Math.round(planLandedRatio * 100)}% 在正文露面（回主编复核是否排进主编单）`)
+  }
+
+  const suspicionAmounts = Array.isArray(check?.suspicion?.amounts) ? check.suspicion.amounts : []
+  if (suspicionAmounts.length) {
+    add('fail', 'SUSPICIOUS_AMOUNT', `正文出现素材里没有的金额：${suspicionAmounts.map((a) => a.raw || a).join('、')}（回主编核对事实交代）`)
+  }
+  if (!bodyText.trim()) {
+    add('fail', 'NO_BODY', '没有正文：写手未产出')
+  } else if (!markerOk) {
+    add('fail', 'SECTION_MARKERS_MISSING', `正文小节标记不齐（见到 ${sectionsFound} 节，应 ${expectedSections} 节）：回主编/编排复核写作单`)
+  }
+
+  const failCount = findings.filter((f) => f.level === 'fail').length
+  return {
+    judgment: 'heuristic',
+    note: '流程遵循度审计：只判主编单完整性、写手单兑现与事实一致，不判文学质量；所有问题归主编维度复核（retryTarget:S4.8）。',
+    ok: failCount === 0,
+    director: {
+      complete: directorComplete,
+      beats: rawBeats.length || orders.length,
+      orderBeats: orders.length,
+      orderCoverage: +Number(orderCoverage).toFixed(2),
+      fields: {
+        treatment: +Number(hasTreatment).toFixed(2),
+        purpose: +Number(purposeOk).toFixed(2),
+        note: +Number(noteOk).toFixed(2),
+        context: +Number(contextOk).toFixed(2)
+      },
+      arc: hasArc,
+      voice: hasVoice
+    },
+    writer: {
+      chars: metrics.cjk,
+      sectionsFound,
+      expectedSections,
+      markerOk,
+      orderAnchored: orderLandedRatio,
+      planLanded: planLandedRatio,
+      suspiciousAmounts: suspicionAmounts.length
+    },
+    findings,
+    diagnosis: { owner: 'editor', retryTarget: 'S4.8', fails: failCount }
   }
 }
 

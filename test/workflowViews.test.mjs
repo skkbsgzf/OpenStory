@@ -14,8 +14,8 @@ const BUILTIN = Object.freeze({
   name: '创作流水线（默认）',
   builtin: true,
   source: 'builtin',
-  // OS-303：v4 十段＋三道内容闸（S4.6 插叙配对／S5.4 计划兑现／S5.6 爽点兑现）；OS-306 加 S4.8 节奏单。
-  stageIds: ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S4.8', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6']
+  // OS-303：v4 十段＋三道内容闸（S4.6 插叙配对／S5.4 计划兑现／S5.6 爽点兑现）；OS-306 加 S4.8 节奏单；OS-308 默认去掉可读性闸 S5.5（十三段）。
+  stageIds: ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S4.8', 'S5', 'S5.4', 'S5.6', 'S6']
 })
 
 const CUSTOM = Object.freeze({
@@ -26,9 +26,9 @@ const CUSTOM = Object.freeze({
   stageIds: ['P1', 'P2']
 })
 
-const ALL_IDS = ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S4.8', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6']
+const ALL_IDS = ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S4.8', 'S5', 'S5.4', 'S5.6', 'S6']
 
-test('workflowViews：没有定义可读时退回内置十四段（v4＋三道内容闸＋节奏单），仍能起跑', () => {
+test('workflowViews：没有定义可读时退回内置十三段（v4＋三道内容闸＋节奏单，不含可读性闸），仍能起跑', () => {
   const html = workflowHtml({ root: '/lib/a', definitions: [], record: null })
   for (const id of ALL_IDS) assert.ok(html.includes('>' + id + '<'), id + ' 段没画出来')
   assert.ok(html.includes('读不到定义'), '定义为空要说清楚，不许假装有')

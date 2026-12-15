@@ -111,3 +111,58 @@ test('OS-307：S5 craft 分 reference 下不按文风读数扣分（文学需求
   const lock = C.craftScore('S5', { check: { mode: 'lock', content: { coverage: 1 }, style: [{ ok: false }] } })
   assert.equal(lock.score, 60, 'lock 仍按 coverage*60+styleOk*40 旧口径')
 })
+
+/* ── OS-308：流程遵循度审计（主编单完整性＋写手兑现，问题归主编维度） ── */
+
+test('OS-308：auditProcess 判主编单四字段、写手物证/计划兑现与小节标记', () => {
+  const rhythm = {
+    arc: '先压后放',
+    voice: '克制陈述',
+    beats: [
+      { i: 1, treatment: '陈述', purpose: '摊开旧账', note: '念借条', context: '承接前文' },
+      { i: 2, treatment: '深入', purpose: '把隐忍落到物象', note: '写鱼眼白', context: '接住催劝' },
+      { i: 3, treatment: '留白', purpose: '用动作收住', note: '只写拨鱼刺', context: '留给后文' }
+    ]
+  }
+  const beats = [
+    { i: 1, prop: '红壳账本' },
+    { i: 2, prop: '清蒸鱼' },
+    { i: 3, prop: '拨鱼刺的筷子' }
+  ]
+  const text = '1、\n\n她把红壳账本翻开，清蒸鱼的热气散了。\n\n2、\n\n她拿筷子拨鱼刺，没接话。\n\n3、\n\n天亮了。'
+  const ok = C.auditProcess({
+    rhythm,
+    beats,
+    text,
+    planSteps: [{ when: '上周', what: '把账本收好', evidence: '红壳账本' }],
+    expectedSections: 2
+  })
+  assert.equal(ok.ok, true, JSON.stringify(ok.findings))
+  assert.equal(ok.director.complete, true)
+  assert.deepEqual(ok.director.fields, { treatment: 1, purpose: 1, note: 1, context: 1 })
+  assert.equal(ok.writer.orderAnchored, 1)
+  assert.equal(ok.writer.planLanded, 1)
+  assert.equal(ok.diagnosis.owner, 'editor')
+
+  const bad = C.auditProcess({
+    rhythm: { arc: '缺 voice', beats: [{ i: 1, treatment: '陈述', note: '只写账本' }] },
+    beats: [{ i: 1, prop: '红壳账本' }, { i: 2, prop: '清蒸鱼' }],
+    text: '',
+    planSteps: [{ when: '上周', what: '过户', evidence: '回执' }],
+    expectedSections: 2
+  })
+  assert.equal(bad.ok, false)
+  const codes = bad.findings.map((f) => f.code)
+  for (const code of ['DIRECTOR_VOICE_MISSING', 'DIRECTOR_BEAT_MISSING', 'DIRECTOR_PURPOSE_MISSING', 'DIRECTOR_CONTEXT_MISSING', 'NO_BODY', 'PLAN_NOT_LANDED']) {
+    assert.ok(codes.includes(code), '缺 ' + code + '：' + codes.join(','))
+  }
+  assert.ok(bad.findings.every((f) => f.owner === 'editor' && f.retryTarget === 'S4.8'), '所有问题归主编维度复核')
+})
+
+test('OS-308：S5 craft 分不再把「素材用到 N%」塞回 score.notes（避免回灌成写手提示）', () => {
+  const out = C.scoreStage('S5', {
+    text: '1、\n她走了。',
+    check: { mode: 'reference', content: { readings: { usedRatio: 0.5, copyRatio: 0 } }, style: [] }
+  }, { wordsMin: 100, wordsMax: 100000, sectionsMin: 1, sectionsMax: 3 })
+  assert.equal(out.notes.some((n) => /素材用到/u.test(n)), false, out.notes.join('｜'))
+})

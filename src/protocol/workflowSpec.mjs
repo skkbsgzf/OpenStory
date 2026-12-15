@@ -154,6 +154,152 @@ function normalizeInject(raw, where, errors) {
   }
 }
 
+/* ---------- OS-308：主编段／写手段的角色字段（定义即数据，执行器只认这些字段） ---------- */
+
+export const STAGE_ROLES = Object.freeze(['editor', 'writer'])
+export const THINKING_EFFORTS = Object.freeze(['low', 'medium', 'high'])
+
+/**
+ * OS-308 写手单（纯函数）：把主编单（S4.8.rhythm）与本节素材拼成**唯一**一份写手提示词块。
+ *
+ * 蓝图口径（作者 2026-12-18 裁定）：
+ *   · 文艺审美全部在主编段完成；写手只拿数据干活，不判断体裁、不背锅；
+ *   · 所有提示词封装在同一环节由主编单递交——写手单只由主编单＋事实数据组成，
+ *     **不注入文风指纹限值、不注入文学需求原文、不接收前后打架的零散提示**；
+ *   · 每个特殊写法（长描写/白描/留白/转场）都要带「塑造意义（purpose）」与
+ *     「上下文配合（context）」，防止单句漂亮却全局混乱。
+ *
+ * @param {object} input
+ * @param {number} input.part 第几节（1 起）
+ * @param {number} input.sections 共几节
+ * @param {{from:number,to:number}|null} [input.range] 本节覆盖拍区间
+ * @param {{beats?:Array, arc?:string, voice?:string}} [input.order] 主编单
+ * @param {Array} [input.beats] 本节原始拍素材（S4）
+ * @param {Array} [input.planSteps] 主角提前做完的事（S3.5.planSteps；只在最后一节摊开）
+ * @param {object} [input.addressMap] 称呼映射
+ * @param {Array} [input.infoGap] 信息差账本
+ * @param {object} [input.pov] 主视角设定
+ * @param {Array} [input.cast] 人物名
+ * @param {string} [input.previousText] 前文已写全文
+ * @param {number} [input.targetChars] 本节目标字数（参考）
+ */
+export function renderWriterSection({
+  part = 1,
+  sections = 1,
+  range = null,
+  order = null,
+  beats = [],
+  planSteps = [],
+  addressMap = {},
+  infoGap = [],
+  pov = {},
+  cast = [],
+  previousText = '',
+  targetChars = 0
+} = {}) {
+  const total = Math.max(1, Math.trunc(Number(sections)) || 1)
+  const current = Math.max(1, Math.min(total, Math.trunc(Number(part)) || 1))
+  const orders = Array.isArray(order?.beats) ? order.beats : []
+  const orderByI = new Map()
+  for (const item of orders) {
+    const i = Number(item?.i)
+    if (Number.isFinite(i)) orderByI.set(i, item)
+  }
+  const allBeats = Array.isArray(beats) ? beats : []
+  const inRange = (beat) => {
+    if (!range) return true
+    const i = Number(beat?.i)
+    if (!Number.isFinite(i)) return false
+    return i >= Number(range.from) && i <= Number(range.to)
+  }
+  const sectionBeats = allBeats.filter(inRange)
+  const scope = total > 1 && range ? `，覆盖拍 ${range.from}–${range.to}` : ''
+  const lines = [`【写手单 · 第 ${current}/${total} 节${scope}${targetChars > 0 ? `｜参考约 ${targetChars} 字` : ''}】`]
+  lines.push('你是外包写手：只精确执行这份写手单，不自行决定体裁审美，不评判文艺风格；不清楚处以本单为准。')
+  lines.push('')
+  lines.push('【全篇主编单】')
+  lines.push(`节奏弧线：${text(order?.arc).trim() || '（主编未给）'}`)
+  lines.push(`叙述基调：${text(order?.voice).trim() || '（主编未给）'}`)
+  if (orders.length) {
+    lines.push('全篇拍目（只看本节相关拍，不越节写）：')
+    for (const item of orders) {
+      lines.push(`- 拍 ${text(item?.i)}｜${text(item?.treatment) || '陈述'}｜${text(item?.purpose).trim() || '（未写塑造意义）'}`)
+    }
+  }
+  lines.push('')
+  lines.push('【本节主编指令与素材】')
+  if (!sectionBeats.length) lines.push('（本单本节没有拍素材：按主编全篇节奏与前后文衔接书写）')
+  for (const beat of sectionBeats) {
+    const i = Number(beat?.i)
+    const item = orderByI.get(i)
+    lines.push(`拍 ${Number.isFinite(i) ? i : text(beat?.i)}`)
+    if (!item) lines.push('  （主编单缺这一拍的指令：只按事实素材与全篇节奏写，不许自行加戏）')
+    if (item) {
+      lines.push(`  塑造意义：${text(item.purpose).trim() || '（未写）'}`)
+      lines.push(`  写法：${text(item.treatment).trim() || '陈述'}｜${text(item.note).trim() || '（未写写法）'}`)
+      lines.push(`  上下文配合：${text(item.context).trim() || '（未写上下文配合）'}`)
+    }
+    const facts = []
+    if (text(beat?.function).trim()) facts.push('事件：' + text(beat.function).trim())
+    if (text(beat?.who).trim()) facts.push('人物：' + text(beat.who).trim())
+    if (text(beat?.prop).trim()) facts.push('物证：' + text(beat.prop).trim())
+    if (text(beat?.witness).trim()) facts.push('见证：' + text(beat.witness).trim())
+    for (const line of Array.isArray(beat?.lines) ? beat.lines : []) {
+      if (text(line?.text).trim()) facts.push(`${text(line.who).trim() ? text(line.who).trim() + '：' : ''}原话「${text(line.text).trim()}」`)
+    }
+    if (beat?.flashback && text(beat.flashback.debt).trim()) {
+      facts.push(`旧账：${text(beat.flashback.debt).trim()}${text(beat.flashback.amount).trim() ? `（${text(beat.flashback.amount).trim()}）` : ''}${text(beat.flashback.prop).trim() ? `｜物证：${text(beat.flashback.prop).trim()}` : ''}`)
+    }
+    if (beat?.payoff && text(beat.payoff.kind).trim()) {
+      facts.push(`回击：${text(beat.payoff.kind).trim()}${text(beat.payoff.loss).trim() ? `｜对手失去：${text(beat.payoff.loss).trim()}` : ''}${text(beat.payoff.exit).trim() ? `｜全身而退：${text(beat.payoff.exit).trim()}` : ''}`)
+    }
+    if (beat?.cost && typeof beat.cost === 'object' && Number(beat.cost.level) === 2 && text(beat.cost.event).trim()) {
+      facts.push('不可逆代价：' + text(beat.cost.event).trim())
+    }
+    if (facts.length) lines.push('  事实素材（可组织语言，不许改动金额/人物关系/事件结果）：' + facts.join('｜'))
+  }
+  lines.push('')
+  const povBits = [text(pov?.who).trim(), text(pov?.position).trim(), text(pov?.blindSpot).trim() ? `盲区：${text(pov.blindSpot).trim()}` : ''].filter(Boolean)
+  const mapKeys = addressMap && typeof addressMap === 'object' ? Object.keys(addressMap) : []
+  const castNames = (Array.isArray(cast) ? cast : []).map((name) => text(name).trim()).filter(Boolean)
+  if (povBits.length || mapKeys.length || castNames.length || (Array.isArray(infoGap) && infoGap.length)) {
+    lines.push('【人物与视角】')
+    if (povBits.length) lines.push('主视角：' + povBits.join('｜'))
+    if (castNames.length) lines.push('人物：' + castNames.join('、'))
+    for (const key of mapKeys) {
+      const aliases = Array.isArray(addressMap[key]) ? addressMap[key] : [addressMap[key]]
+      const shown = aliases.map((v) => text(v).trim()).filter(Boolean)
+      if (shown.length) lines.push(`称呼映射：${key} → ${shown.join('／')}`)
+    }
+    for (const gap of Array.isArray(infoGap) ? infoGap : []) {
+      if (!gap || typeof gap !== 'object') continue
+      const beatNo = Number(gap.beat)
+      if (range && Number.isFinite(beatNo) && (beatNo < Number(range.from) || beatNo > Number(range.to))) continue
+      const who = text(gap.who).trim()
+      const what = text(gap.what).trim()
+      if (what) lines.push(`信息差：${Number.isFinite(beatNo) ? `拍 ${beatNo}｜` : ''}${who ? who + '｜' : ''}${what}`)
+    }
+    lines.push('')
+  }
+  if (current === total && Array.isArray(planSteps) && planSteps.length) {
+    lines.push('【计划兑现（最后一节必须摊开；S5.4 闸要查）】')
+    planSteps.forEach((step, index) => {
+      const when = text(step?.when).trim()
+      const what = text(step?.what).trim()
+      const evidence = text(step?.evidence).trim()
+      lines.push(`${index + 1}. ${when ? when + '｜' : ''}${what}${evidence ? `｜物证：${evidence}` : ''}`)
+    })
+    lines.push('')
+  }
+  if (text(previousText).trim()) {
+    lines.push('【前文已写（必须承接，不重复、不推翻）】')
+    lines.push(text(previousText).trim())
+    lines.push('')
+  }
+  lines.push(`【本节只写第 ${current}/${total} 节】第一行只写小节号「${current}、」，换行再写正文；不写别的节、不做全篇总结。`)
+  return lines.join('\n')
+}
+
 /** 这条注入是否落在第 part 节（'last' 指最后一节，'each' 每节都落；只有一节时都是它）。 */
 export function injectionApplies(inject, part, sections) {
   if (!inject) return false
@@ -362,6 +508,35 @@ export function validateWorkflowDefinition(raw) {
         const inject = stage.inject.map((entry, i) => normalizeInject(entry, `${where}.inject[${i}]`, errors)).filter(Boolean)
         if (inject.length) out.inject = inject
       }
+      // OS-308：主编/写手角色与提示词装配口径（都只是定义数据，执行器读字段办事）。
+      if (stage.role !== undefined && stage.role !== null && text(stage.role).trim() !== '') {
+        const role = text(stage.role).trim()
+        if (!STAGE_ROLES.includes(role)) errors.push(`${where}：role 只能是 ${STAGE_ROLES.join('／')}（读到 ${role}）`)
+        else out.role = role
+      }
+      if (stage.thinkingEffort !== undefined && stage.thinkingEffort !== null && text(stage.thinkingEffort).trim() !== '') {
+        const effort = text(stage.thinkingEffort).trim()
+        if (!THINKING_EFFORTS.includes(effort)) errors.push(`${where}：thinkingEffort 只能是 ${THINKING_EFFORTS.join('／')}（读到 ${effort}）`)
+        else out.thinkingEffort = effort
+      }
+      if (stage.context !== undefined && stage.context !== null && text(stage.context).trim() !== '') {
+        const contextMode = text(stage.context).trim()
+        if (contextMode !== 'full') errors.push(`${where}：context 目前只支持 'full'（全量上游产物）`)
+        else out.context = contextMode
+      }
+      if (stage.skills !== undefined && stage.skills !== null) {
+        if (!Array.isArray(stage.skills)) errors.push(`${where}：skills 必须是技能名数组`)
+        else {
+          const skills = stage.skills.map((item) => text(item).trim()).filter(Boolean)
+          if (skills.length) out.skills = [...new Set(skills)]
+        }
+      }
+      if (stage.order !== undefined && stage.order !== null && text(stage.order).trim() !== '') {
+        out.order = text(stage.order).trim()
+      }
+      // 口径守门：主编角色必须高思考档时由定义自己声明；写手角色必须给主编单引用（order）。
+      if (out.role === 'writer' && !out.order) errors.push(`${where}：role:'writer' 必须给 order（主编单引用，如 S4.8.rhythm）`)
+      if (out.role === 'editor' && !['high'].includes(out.thinkingEffort || '')) errors.push(`${where}：role:'editor' 必须声明 thinkingEffort:'high'（文艺审美在主编段一次完成）`)
     } else {
       errors.push(`${where}：prompt（提示词段）／steps（能力段）／gate（闸段）／pause（暂停等人）必须给一个`)
       return
