@@ -263,6 +263,9 @@ export async function runDshStdio({
       return
     }
     markActivity()
+    // 取消/退出后再往 stdin 写会抛 ERR_STREAM_WRITE_AFTER_END（未监听 error 时成未捕获异常）：
+    // 管道被对端关掉、或已 end 后的残余写，一律静默吞掉——结论由 cancel/exit 路由决定。
+    child.stdin?.on('error', () => {})
 
     let buffer = ''
     let stderr = ''
@@ -283,7 +286,8 @@ export async function runDshStdio({
         // 帧必须属于本次请求（od 同口径：对不上的丢弃，不致命）
         if (frame.request_id !== undefined && text(frame.request_id) !== requestId) continue
         if (frame.type === 'ready') {
-          sendExecute()
+          // 迟到的 ready（进程启动慢于巡查窗口，已判定卡死并 cancel/end）不再发 execute
+          if (!settled && !cancelling) sendExecute()
           continue
         }
         if (frame.type === 'session') {
@@ -431,8 +435,10 @@ export async function runDshStdio({
         ...(selection ? { model: selection } : {}),
         ...(text(reasoningEffort).trim() ? { reasoning_effort: text(reasoningEffort).trim() } : {})
       }
+      const stdin = child.stdin
+      if (!stdin || stdin.writableEnded || stdin.destroyed) return
       try {
-        child.stdin?.write(`${JSON.stringify(command)}\n`)
+        stdin.write(`${JSON.stringify(command)}\n`)
       } catch (error) {
         finish({ ok: false, message: `DSH 命令发送失败：${text(error?.message || error)}` })
       }

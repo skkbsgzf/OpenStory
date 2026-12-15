@@ -25,7 +25,11 @@ import { dirname, join } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { text } from '../protocol/rootPath.mjs'
 import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
-import { runAgentSession, flattenMessages, paragraphStats, readabilityLint, buildTransparencyMarkdown } from './workflowAgents.mjs'
+import {
+  runAgentSession, flattenMessages, paragraphStats, readabilityLint,
+  textureProbes, compactTexture, textureSummary, rubricCheck, exemplarSectionOf,
+  buildTransparencyMarkdown
+} from './workflowAgents.mjs'
 import { builtinSkillsDir, loadSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
@@ -384,7 +388,8 @@ export async function runWorkflow({
   let editor = null
   if (editorEnabled) {
     const systemParts = [
-      '你是这条创作 workflow 的主编 Agent：全程 carry 这条流水线。你的上下文里保留着你此前产出的全部判断（读者体验、人物、视角与信息差、计划表、拍表、定调），不需要别人再把上游 JSON 灌给你；需要核对时可用工具自查状态。你只在需要时调用工具，不要把 JSON 当成给写手的指令清单。'
+      '你是这条创作 workflow 的主编 Agent：全程 carry 这条流水线。你的上下文里保留着你此前产出的全部判断（读者体验、人物、视角与信息差、计划表、拍表、定调），不需要别人再把上游 JSON 灌给你；需要核对时可用工具自查状态。你只在需要时调用工具，不要把 JSON 当成给写手的指令清单。',
+      '你产出的主编单是唯一写作指令：每拍必须有 feel（情绪落点：读者该被戳到什么感受、落在哪个物象或动作）；全篇给 rubric（3 条本文专属好看标准）与 motifs（要回响的物象）。克制≠无温——不直说心理，也不删干感受。'
     ]
     systemParts.push([
       '【作者输入】想法：' + String(record.input.idea || ''),
@@ -458,8 +463,23 @@ export async function runWorkflow({
   let writerSession = null
   const WRITER_TOOL_NAMES = [
     'read_editor_order', 'read_beats', 'read_story_facts', 'read_style_reference',
-    'read_previous_sections', 'read_craft_notes', 'check_draft', 'measure_text'
+    'read_previous_sections', 'read_exemplars', 'read_craft_notes', 'check_draft', 'measure_text'
   ]
+
+  /** 写手段的改稿配置（OS-309）：true → 1 轮；对象 → {rounds:1–2, effort}；没写就是不走改稿轮。 */
+  const reviseOf = (stage) => {
+    const cfg = stage?.revise
+    if (!cfg) return null
+    if (cfg === true) return { rounds: 1, effort: '' }
+    if (typeof cfg === 'object') {
+      const rounds = Number(cfg.rounds)
+      return {
+        rounds: Number.isInteger(rounds) ? Math.min(2, Math.max(1, rounds)) : 1,
+        effort: text(cfg.effort).trim()
+      }
+    }
+    return null
+  }
 
   const getWriterSession = (stage) => {
     if (writerSession) return writerSession
@@ -470,10 +490,11 @@ export async function runWorkflow({
     if (skillBlocks.length) parts.push('【写手人设与技能】\n' + skillBlocks.join('\n\n'))
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用工具读取素材：read_editor_order（主编单）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference，需要技法用 read_craft_notes。',
+      '1. 落笔前用工具读取素材：read_editor_order（主编单：逐拍 treatment/feel/purpose/note/context + 全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
       '2. 写完草稿后调用 check_draft 自检；check 与 lint 有问题（尤其人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用）就自己改稿，再重新 check，通过后才交。',
-      '3. 只交正文本身：第一行只写小节号「k、」，换行写正文；不写解释、不写大纲、不加代码围栏。',
-      '4. 不新造素材里没有的金额、人物关系或事件结果；体裁审美听主编单，不自行改戏。'
+      '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数与可读性 lint）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；**不动事实、不加情节、不换人称**。读数只是观察不是必须凑的指标；若已无可改，原样交回即可。',
+      '4. 只交正文本身：第一行只写小节号「k、」，换行写正文；不写解释、不写大纲、不加代码围栏。',
+      '5. 不新造素材里没有的金额、人物关系或事件结果；体裁审美听主编单，不自行改戏。'
     ].join('\n'))
     writerSession = {
       stageId: stage.id,
@@ -499,17 +520,32 @@ export async function runWorkflow({
     return [...names].map((n) => n.trim()).filter(Boolean)
   }
 
+  /** 写手按 order 引用取主编单（本轮内存优先、续跑退到 record）。 */
+  const orderOf = (stage) => resolveRef(stage.order || 'S4.8.rhythm', { input: record.input, outputs: fullStageOutputs() })
+    || stageOutputOf('S4.8')?.rhythm || null
+
   const writerTools = (stage, { part, total, range, previousText, checkedDrafts = [] }) => {
-    const orderState = () => resolveRef(stage.order || 'S4.8.rhythm', { input: record.input, outputs: fullStageOutputs() })
-      || stageOutputOf('S4.8')?.rhythm || null
+    const orderState = () => orderOf(stage)
     const allBeats = () => Array.isArray(stageOutputOf('S4')?.beats) && stageOutputOf('S4').beats.length
       ? stageOutputOf('S4').beats
       : findBeats(record)
-    const craftNames = ['storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules', 'de-ai-writing']
+    // OS-309：闲置技能第一次真正进生产链路——artistic-revision（改稿方法论）、humanizer（人味六症状）。
+    const craftNames = ['artistic-revision', 'humanizer', 'de-ai-writing', 'storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules']
+    const reviewSample = () => {
+      const order = orderState() || {}
+      return {
+        section: { part, total, from: range?.from, to: range?.to },
+        beats: (Array.isArray(order.beats) ? order.beats : [])
+          .filter((beat) => Number(beat?.i) >= Number(range?.from) && Number(beat?.i) <= Number(range?.to))
+          .map((beat) => ({ i: beat.i, treatment: beat.treatment || '', feel: beat.feel || '', purpose: beat.purpose || '', note: beat.note || '', context: beat.context || '' })),
+        rubric: Array.isArray(order.rubric) ? order.rubric : [],
+        motifs: Array.isArray(order.motifs) ? order.motifs : []
+      }
+    }
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单（全篇 arc/voice 与逐拍 treatment/purpose/note/context）。',
+        description: '读取主编单（全篇 arc/voice、rubric 本文专属标准、motifs 要回响的物象、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
         parameters: { type: 'object', properties: {} },
         run: async () => ({ order: orderState(), section: { part, total, from: range?.from, to: range?.to } })
       },
@@ -563,8 +599,18 @@ export async function runWorkflow({
         run: async () => ({ text: text(previousText) })
       },
       {
+        name: 'read_exemplars',
+        description: '读取文风包里的「声音样例」/范式段落（按本包语感写的仿写，标出哪句好在哪），改稿时用来校准语气与句子手感。',
+        parameters: { type: 'object', properties: {} },
+        run: async () => {
+          const exemplars = exemplarSectionOf(styleBody)
+          if (!exemplars) return { styleId: styleId || '', available: false, note: '该文风包暂无声音样例；可用 read_style_reference 读文风正文感受语感。' }
+          return { styleId, available: true, exemplars }
+        }
+      },
+      {
         name: 'read_craft_notes',
-        description: '读取可用的写作技法/去 AI 味/节拍/读者需求技能摘录，用来提升当前段落的写法。',
+        description: '读取可用的写作技法/改稿方法论/去 AI 味/人味/节拍/读者需求技能摘录，用来提升当前段落的写法。',
         parameters: { type: 'object', properties: {} },
         run: async () => {
           const notes = {}
@@ -577,7 +623,7 @@ export async function runWorkflow({
       },
       {
         name: 'check_draft',
-        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数、段落统计与可读性 lint（人物首次出场是否先交代称呼、是否一句一段碎段、引号是否统一）。返回的 lint.warnings 非空就必须改稿再交。',
+        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数、段落统计、可读性 lint（人物首次出场是否先交代称呼、是否一句一段碎段、引号是否统一），以及质感读数 texture（引号对话占比/感官通道/套词/直陈心理/句长波动）与本文 rubric 粗覆盖。lint.warnings 非空必须改稿；texture/rubric 只是观察读数，不是必须凑的指标。',
         parameters: {
           type: 'object',
           properties: { text: { type: 'string', description: '要自检的正文草稿' } },
@@ -589,18 +635,21 @@ export async function runWorkflow({
           const check = activeContract ? await checkBody(activeContract, draft) : null
           const metrics = typeof craft.textMetrics === 'function' ? craft.textMetrics(draft) : null
           const lint = readabilityLint(draft, { cast: castLabels(), priorText: text(previousText) })
-          return { paragraphs: paragraphStats(draft), metrics, check, lint }
+          const texture = textureProbes(draft)
+          const guide = reviewSample()
+          const rubric = rubricCheck(draft, guide.rubric)
+          return { paragraphs: paragraphStats(draft), metrics, check, lint, texture, rubric, section: guide }
         }
       },
       {
         name: 'measure_text',
-        description: '量一段文字的段落/字数指标（不判好坏）。',
+        description: '量一段文字的段落/字数指标与质感读数（不判好坏）。',
         parameters: {
           type: 'object',
           properties: { text: { type: 'string' } },
           required: ['text']
         },
-        run: async (args) => ({ paragraphs: paragraphStats(text(args?.text)), metrics: typeof craft.textMetrics === 'function' ? craft.textMetrics(text(args?.text)) : null })
+        run: async (args) => ({ paragraphs: paragraphStats(text(args?.text)), metrics: typeof craft.textMetrics === 'function' ? craft.textMetrics(text(args?.text)) : null, texture: textureProbes(text(args?.text)) })
       }
     ]
   }
@@ -649,20 +698,22 @@ export async function runWorkflow({
       const targetChars = Number(scope.targetChars) || 0
       const delegation = [
         `【写手任务 第 ${part}/${total} 节】覆盖拍 ${range.from}–${range.to}，参考约 ${targetChars} 字（全篇目标 ${t.wordsMin}–${t.wordsMax} 字）。`,
-        '请自行调用工具取上下文（主编单、拍表、事实、前文、文风参考、技法），不要等别人把材料贴给你。',
-        `写完用 check_draft 自检，发现问题就改稿；最后只交正文：第一行只写小节号「${part}、」，换行写正文，不写解释、不写大纲、不加代码围栏。`,
+        '请自行调用工具取上下文（主编单、拍表、事实、前文、文风参考、声音样例、技法），不要等别人把材料贴给你。',
+        `先写草稿：写完用 check_draft 自检，发现问题就改稿；最后只交正文：第一行只写小节号「${part}、」，换行写正文，不写解释、不写大纲、不加代码围栏。`,
         ...(hint ? ['【上一轮的问题，这次修掉】' + hint] : [])
       ].join('\n')
       const checkedDrafts = []
-      const res = await runAgentSession({
+      const toolsFor = () => writerTools(stage, { part, total, range, previousText: scope.previousText || '', checkedDrafts })
+      const history = []
+      const draftRes = await runAgentSession({
         complete: agentModel,
         stageId: stage.id,
         system: session.system,
         // 写手是「一节一个 subagent」：需要前文时用 read_previous_sections 工具去取，
         // 不把前 17 节全文与全部工具轨迹一遍遍重灌进上下文。
-        history: [],
+        history,
         user: delegation,
-        tools: writerTools(stage, { part, total, range, previousText: scope.previousText || '', checkedDrafts }),
+        tools: toolsFor(),
         maxTokens: S5_SECTION_TOKENS,
         thinkingEffort: text(stage.thinkingEffort).trim(),
         maxTurns: 16,
@@ -673,27 +724,114 @@ export async function runWorkflow({
             ]
           : []
       })
-      if (!res.ok) throw Object.assign(new Error(res.note || '写手 agent 未交卷'), { code: 'AGENT_NO_FINAL' })
-      const toolEvents = res.trace.filter((t) => t.kind === 'tool_result')
+      if (!draftRes.ok) throw Object.assign(new Error(draftRes.note || '写手 agent 未交卷'), { code: 'AGENT_NO_FINAL' })
+      const draftContent = String(draftRes.content || '').trim()
+      const order = orderOf(stage) || {}
+      const rubricList = (Array.isArray(order.rubric) ? order.rubric : []).map((item) => text(item).trim()).filter(Boolean)
+      const makeReview = (body) => ({
+        lint: readabilityLint(body, { cast: castLabels(), priorText: text(scope.previousText) }),
+        texture: textureProbes(body),
+        rubric: rubricCheck(body, rubricList)
+      })
+      // 草稿的自动审稿读数（OS-309 AQL「评判」）：只作观察与改稿回执，不设通过/失败门槛。
+      const draftReview = makeReview(draftContent)
+      let finalContent = draftContent
+      let reviewNow = draftReview
+      const draftToolEvents = draftRes.trace.filter((t) => t.kind === 'tool_result')
+      let reviseToolEvents = []
+
+      // 改稿轮（AQL「迭代」）：只跑定义声明的有限轮，回执只是参考；失败退回草稿，绝不因读数反复打回。
+      const reviseCfg = typeof agentComplete === 'function' ? reviseOf(stage) : null
+      const reviseInfo = {
+        enabled: Boolean(reviseCfg),
+        ...(reviseCfg ? { rounds: reviseCfg.rounds, effort: reviseCfg.effort || '' } : {}),
+        completed: 0,
+        ok: false,
+        revised: false,
+        turns: 0,
+        error: ''
+      }
+      if (reviseCfg && draftContent) {
+        for (let round = 1; round <= reviseCfg.rounds; round += 1) {
+          const feels = (Array.isArray(order.beats) ? order.beats : [])
+            .filter((beat) => Number(beat?.i) >= Number(range.from) && Number(beat?.i) <= Number(range.to))
+            .map((beat) => `拍${beat.i}·${text(beat.treatment)}：${text(beat.feel) || '（主编未写 feel，请按 purpose 与 rubric 判断）'}`)
+          const rubricLines = rubricList.length
+            ? rubricList.map((item, index) => `${index + 1}. ${item}`).join('\n')
+            : '（主编单未给本文 rubric；按 feel 与手法判断）'
+          const lintLine = reviewNow.lint.ok ? '通过' : (reviewNow.lint.warnings || []).map((w) => w.message).join('；')
+          const rubricLine = reviewNow.rubric.items.length
+            ? reviewNow.rubric.items.map((item, index) => `${index + 1}) ${Math.round((item.coverage || 0) * 100)}%`).join(' ')
+            : '—'
+          const reviseBrief = [
+            `【改稿轮（第 ${round}/${reviseCfg.rounds} 轮）· 第 ${part}/${total} 节】上面是你的草稿。只动语言质感，不动事实、不加情节、不换人称、不改对白信息。`,
+            '先读主编单这一节的 feel 与本文 rubric：找出最干、最像「交代」而不是「发生」的两三处，把情绪落到具体动作、物象、触感或潜台词上；可调用 read_exemplars 看声音样例校准语感，可用 check_draft 复检，也可读 read_craft_notes 里的改稿方法。',
+            '本节情绪落点（feel）：\n' + (feels.join('\n') || '（无）'),
+            '本文专属好看标准（rubric）：\n' + rubricLines,
+            '草稿读数（**只作观察，不是必须凑的指标；没有可改就原样交回**）：\n- 可读性 lint：' + lintLine
+              + '\n- 质感：' + textureSummary(reviewNow.texture)
+              + (reviewNow.texture.observations.length ? '\n- 观察：' + reviewNow.texture.observations.join('；') : '')
+              + '\n- rubric 粗覆盖（关键词读数）：' + rubricLine,
+            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么；若已无可改，原样交回。`
+          ].join('\n')
+          const reviseRes = await runAgentSession({
+            complete: agentModel,
+            stageId: stage.id,
+            system: session.system,
+            history,
+            user: reviseBrief,
+            tools: toolsFor(),
+            maxTokens: S5_SECTION_TOKENS,
+            thinkingEffort: reviseCfg.effort || text(stage.thinkingEffort).trim(),
+            maxTurns: 10,
+            ensureTools: []
+          })
+          reviseInfo.completed = round
+          reviseInfo.turns += reviseRes.turns
+          reviseToolEvents = reviseToolEvents.concat(reviseRes.trace.filter((t) => t.kind === 'tool_result'))
+          const revisedText = String(reviseRes.content || '').trim()
+          if (reviseRes.ok && revisedText) {
+            finalContent = revisedText
+            reviseInfo.ok = true
+            reviewNow = makeReview(finalContent)
+          } else {
+            reviseInfo.error = reviseRes.note || '改稿轮未交稿'
+            pushEvent(record, 'warn', stage.id + ' 第 ' + part + '/' + total + ' 节改稿轮未交稿，退回草稿：' + reviseInfo.error.slice(0, 80))
+            break
+          }
+        }
+        reviseInfo.revised = finalContent.replace(/\s/gu, '') !== draftContent.replace(/\s/gu, '')
+      }
+      const allToolEvents = [...draftToolEvents, ...reviseToolEvents]
       session.sections.push({
         part,
         total,
         from: range.from,
         to: range.to,
         delegation,
-        turns: res.turns,
-        toolCalls: toolEvents.map((t) => ({ name: t.tool, argsPreview: t.argsPreview, resultPreview: t.resultPreview })),
-        checks: toolEvents.filter((t) => t.tool === 'check_draft').length,
-        revisedAfterCheck: checkedDrafts.length > 0
-          && checkedDrafts.some((draft) => draft.replace(/\s/gu, '') !== String(res.content || '').replace(/\s/gu, '')),
-        usedTools: res.usedTools,
-        stats: paragraphStats(String(res.content || '')),
-        finalChars: String(res.content || '').trim().length,
-        lint: readabilityLint(String(res.content || ''), { cast: castLabels(), priorText: text(scope.previousText) })
+        turns: draftRes.turns + reviseInfo.turns,
+        toolCalls: allToolEvents.map((t) => ({ name: t.tool, argsPreview: t.argsPreview, resultPreview: t.resultPreview })),
+        checks: allToolEvents.filter((t) => t.tool === 'check_draft').length,
+        revisedAfterCheck: reviseCfg
+          ? reviseInfo.revised
+          : (checkedDrafts.length > 0
+            && checkedDrafts.some((draft) => draft.replace(/\s/gu, '') !== finalContent.replace(/\s/gu, ''))),
+        usedTools: [...new Set([...(draftRes.usedTools || []), ...allToolEvents.map((t) => t.tool)])],
+        stats: paragraphStats(finalContent),
+        draftStats: paragraphStats(draftContent),
+        draftChars: draftContent.length,
+        finalChars: finalContent.length,
+        lint: readabilityLint(finalContent, { cast: castLabels(), priorText: text(scope.previousText) }),
+        review: {
+          lint: draftReview.lint,
+          texture: compactTexture(draftReview.texture),
+          rubric: draftReview.rubric
+        },
+        revise: reviseInfo
       })
-      session.totalTurns += res.turns
-      session.totalToolCalls += toolEvents.length
-      return res.content
+      session.totalTurns += draftRes.turns + reviseInfo.turns
+      session.totalToolCalls += allToolEvents.length
+      return finalContent
     }
 
     // 非角色定义的旧口径（自定义定义不含主编/写手角色时仍走这里）。
@@ -990,7 +1128,9 @@ export async function runWorkflow({
       best = { score, outputs }
       // 闸是纯函数：同一份输入跑两遍读数一样，重试只会白耗一轮预算（OS-303）。
       if (isGateStage(stage)) break
-      if (score.scored === false || score.form >= t.formTarget) break
+      // OS-309：分数只是诊断，绝不因 form/craft 低于目标自动重写已产出的段（作者口径：
+      // 「阈值反复打回重做」是 bug）。attempt 只用来兜「空产物/解析失败」这类真失败。
+      break
     }
     return best
   }
@@ -1000,11 +1140,10 @@ export async function runWorkflow({
       const stageId = stage.id
       const done = (record.stages || []).find((s) => s.id === stageId)
       const stale = done ? (done.artifacts || []).some((a) => craft.isStale(a, hashes[a.ref])) : true
-      // 跳过条件三条缺一不可：0 分（没有可解析产物）不算跑过；craft 未达标的段留给下一轮自修重跑。
-      const scored = !done || !done.score || done.score.scored !== false
-      const craftOk = !done || !scored || Number(done.score?.craft) >= t.craftTarget || Number(done.attempt) !== record.attempt
+      // OS-309：跳过条件不再看分数（旧口径里 craft < craftTarget 会让整段重写，属于「阈值反复打回」）。
+      // 已通过且未过期的段一律跳过；只有失败/缺产物/过期段才会重跑（受 maxRounds 兜底）。
       const passedAndFresh = done && done.status === 'passed' && !stale && done.score && (done.score.total > 0 || done.score.scored === false)
-      if (passedAndFresh && craftOk) continue
+      if (passedAndFresh) continue
 
       // OS-304：暂停段——停下来等人（Stage1 问作者／Stage3 等作者看稿）。
       // 放行条件两条同时成立：进来时就是 paused 状态，且 pauseGate 放行（有 askId 就等那张卡答完）。
@@ -1137,7 +1276,8 @@ export async function runWorkflow({
       if (onStage) onStage(stageId, result.score)
     }
     const summary = craft.summarizeRun(record, stageIds)
-    if (summary.done && summary.craft >= t.craftTarget) break
+    // 所有段都跑过就收工：craft 低于目标只作为 qualified=false 的诊断，不进入下一轮重写。
+    if (summary.done) break
   }
 
   // OS-308 返工：流程遵循度审计（主编单完整性 + 写手兑现）＋真 agent 运行轨迹汇总。
@@ -1163,6 +1303,45 @@ export async function runWorkflow({
     const ctxTools = writerToolEvents.filter((call) => call.name !== 'check_draft' && call.name !== 'measure_text').length
     const selfChecks = writerSections.reduce((sum, section) => sum + (Number(section.checks) || 0), 0)
     const revisions = writerSections.filter((section) => section.revisedAfterCheck).length
+    // OS-309 AQL 诊断（不阻塞、不触发重写）：决策层 feel/rubric/motifs + 终稿质感读数 + 草稿→改稿增量。
+    const revisedInRevise = writerSections.filter((section) => section.revise?.enabled && section.revise?.revised).length
+    const reviseRoundsTotal = writerSections.reduce((sum, section) => sum + (Number(section.revise?.completed) || 0), 0)
+    const finalTexture = textureProbes(body)
+    const orderBeats = Array.isArray(rhythm?.beats) ? rhythm.beats : []
+    const rubricList = (Array.isArray(rhythm?.rubric) ? rhythm.rubric : []).map((item) => text(item).trim()).filter(Boolean)
+    const rubricCoverage = rubricCheck(body, rubricList)
+    const motifList = (Array.isArray(rhythm?.motifs) ? rhythm.motifs : [])
+      .map((item) => (item && typeof item === 'object' ? text(item.item).trim() : text(item).trim()))
+      .filter(Boolean)
+    const bodyClean = body.replace(/\s+/gu, '')
+    const motifCoverage = motifList.map((item) => {
+      const clean = item.replace(/\s+/gu, '')
+      if (!clean) return { item, ratio: 0, landed: false }
+      if (bodyClean.includes(clean)) return { item, ratio: 1, landed: true }
+      const grams = []
+      for (let i = 0; i + 1 < clean.length; i += 1) grams.push(clean.slice(i, i + 2))
+      const ratio = grams.length ? +(grams.filter((gram) => bodyClean.includes(gram)).length / grams.length).toFixed(2) : 0
+      return { item, ratio, landed: ratio >= 0.25 }
+    })
+    const draftCharsTotal = writerSections.reduce((sum, section) => sum + (Number(section.draftChars) || 0), 0)
+    const finalCharsTotal = writerSections.reduce((sum, section) => sum + (Number(section.finalChars) || 0), 0)
+    const art = {
+      judgment: 'diagnostic',
+      note: '艺术质量诊断（OS-309 AQL）：feel/rubric/motifs/质感读数只读不拦、不触发重写；硬闸只留流程遵循度。',
+      feelCoverage: audit.director?.fields?.feel ?? 0,
+      feels: [...new Set(orderBeats.map((beat) => text(beat?.feel).trim()).filter(Boolean))],
+      rubric: { items: rubricList, coverage: rubricCoverage.items },
+      motifs: motifCoverage,
+      texture: compactTexture(finalTexture),
+      revision: {
+        enabled: writerSections.some((section) => section.revise?.enabled),
+        sections: writerSections.length,
+        sectionsRevised: revisedInRevise,
+        rounds: reviseRoundsTotal,
+        draftChars: draftCharsTotal,
+        finalChars: finalCharsTotal
+      }
+    }
     const agents = {
       blueprint: {
         editorPersistentSession: Boolean(editor && editor.traces.length > 0),
@@ -1172,7 +1351,10 @@ export async function runWorkflow({
         writerSubagentSections: writerSections.length,
         writerContextToolCalls: ctxTools,
         writerSelfChecks: selfChecks,
-        writerSectionsRevisedAfterCheck: revisions
+        writerSectionsRevisedAfterCheck: revisions,
+        writerReviseRounds: reviseRoundsTotal,
+        writerSectionsRevisedInRevise: revisedInRevise,
+        writerExemplarCalls: writerToolEvents.filter((call) => call.name === 'read_exemplars').length
       },
       editor: editor ? {
         session: 'persistent',
@@ -1191,7 +1373,9 @@ export async function runWorkflow({
         toolManifest: writerSession.toolManifest,
         contextToolCalls: ctxTools,
         selfChecks,
-        revisionsAfterCheck: revisions
+        revisionsAfterCheck: revisions,
+        reviseRounds: reviseRoundsTotal,
+        sectionsRevisedInRevise: revisedInRevise
       } : null
     }
     record.process = {
@@ -1206,17 +1390,20 @@ export async function runWorkflow({
         writer: writerStage ? {
           stageId: writerStage.id,
           skills: Array.isArray(writerStage.skills) ? writerStage.skills : [],
-          session: 'subagent'
+          session: 'subagent',
+          revise: writerStage.revise ?? null
         } : null,
         singleBrief: Boolean(editorStage && writerStage)
       },
+      art,
       agents
     }
     const pct = (value) => (value === null || value === undefined ? '—' : Math.round(Number(value) * 100) + '%')
     pushEvent(record, 'audit',
       (audit.ok ? '遵循蓝图' : '未完全遵循蓝图')
-      + '：主编 purpose ' + pct(audit.director.fields.purpose) + '／context ' + pct(audit.director.fields.context)
+      + '：主编 purpose ' + pct(audit.director.fields.purpose) + '／feel ' + pct(audit.director.fields.feel) + '／context ' + pct(audit.director.fields.context)
       + ' · 写手物证兑现 ' + pct(audit.writer.orderAnchored)
+      + ' · 改稿 ' + revisedInRevise + '/' + writerSections.length
       + ' · 问题 ' + audit.findings.length + ' 条（归主编维度复核）')
 
     // 透明交付包：随正文一起交给作者（主编怎么想 + 写手实际指令/工具/落笔形态）。
@@ -1253,9 +1440,9 @@ export async function runWorkflow({
       process: record.process
     })
     record.transparency = {
-      version: 1,
+      version: 2,
       judgment: 'runtime-trace',
-      note: '透明交付：主编持久会话轨迹、写手 subagent 实际指令与工具调用、落笔段落统计；随正文另存透明交付.md。',
+      note: '透明交付（OS-309 AQL）：主编持久会话轨迹、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执、落笔段落与质感读数；随正文另存透明交付.md。艺术读数只读不拦。',
       editor: editorSummary ? {
         session: 'persistent', stages: editorSummary.stageCount, turns: editorSummary.turns,
         toolCalls: editorSummary.toolCalls, skills: editorSummary.skills, styleId: editorSummary.styleId,
@@ -1268,9 +1455,11 @@ export async function runWorkflow({
           part: section.part, total: section.total, from: section.from, to: section.to,
           delegation: section.delegation, turns: section.turns, checks: section.checks,
           revisedAfterCheck: section.revisedAfterCheck, stats: section.stats,
+          draftStats: section.draftStats, review: section.review, revise: section.revise,
           toolCalls: section.toolCalls
         }))
       } : null,
+      art,
       agents
     }
     if (typeof writers.writeTransparency === 'function' && transparencyMarkdown) {

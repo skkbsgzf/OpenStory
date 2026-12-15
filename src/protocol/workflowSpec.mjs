@@ -393,6 +393,24 @@ export function validateWorkflowDefinition(raw) {
       if (stage.order !== undefined && stage.order !== null && text(stage.order).trim() !== '') {
         out.order = text(stage.order).trim()
       }
+      // OS-309：写手改稿轮（AQL 的「迭代」）——draft → 运行时回执 → revise，只做有限轮。
+      // 只允许 role:'writer'；轮数硬上限 2（默认 1），是否再改由定义决定，绝不由阈值打回。
+      if (stage.revise !== undefined && stage.revise !== null && stage.revise !== false) {
+        if (stage.revise === true) out.revise = { rounds: 1, effort: '' }
+        else if (isObject(stage.revise)) {
+          for (const key of Object.keys(stage.revise)) {
+            if (!['rounds', 'effort'].includes(key)) errors.push(`${where}：revise 只认 rounds／effort（读到 ${key}）`)
+          }
+          const rounds = stage.revise.rounds === undefined ? 1 : Number(stage.revise.rounds)
+          if (!Number.isInteger(rounds) || rounds < 1 || rounds > 2) errors.push(`${where}：revise.rounds 只能是 1–2 的整数（读到 ${stage.revise.rounds}）`)
+          const effort = text(stage.revise.effort).trim()
+          if (effort && !THINKING_EFFORTS.includes(effort)) errors.push(`${where}：revise.effort 只能是 ${THINKING_EFFORTS.join('／')}（读到 ${effort}）`)
+          out.revise = { rounds: Number.isInteger(rounds) ? Math.min(2, Math.max(1, rounds)) : 1, effort: THINKING_EFFORTS.includes(effort) ? effort : '' }
+        } else {
+          errors.push(`${where}：revise 只能是 true 或 {rounds?:1–2, effort?:low|medium|high}`)
+        }
+      }
+      if (out.revise && out.role !== 'writer') errors.push(`${where}：revise 只适用于 role:'writer' 的段（改稿轮只在写手 subagent 内进行）`)
       // 口径守门：主编角色必须高思考档时由定义自己声明；写手角色必须给主编单引用（order）。
       if (out.role === 'writer' && !out.order) errors.push(`${where}：role:'writer' 必须给 order（主编单引用，如 S4.8.rhythm）`)
       if (out.role === 'editor' && !['high'].includes(out.thinkingEffort || '')) errors.push(`${where}：role:'editor' 必须声明 thinkingEffort:'high'（文艺审美在主编段一次完成）`)

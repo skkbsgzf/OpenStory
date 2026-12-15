@@ -87,7 +87,7 @@ test('workflowSpec：内置定义过校验，十三段且角色/闸段齐全', (
   assert.equal(s5.sections, 18, 'OS-303：双线交替要更多小节，18 节')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['story-master-writer'])
+  assert.deepEqual(s5.skills, ['story-master-writer', 'artistic-revision'])
   assert.equal(s5.inject, undefined, '写手单由主编单统一拼装，不再挂零散注入')
   assert.equal(/句均|段均|短句占比|对话占比|文学需求/u.test(s5.prompt), false, 'S5 提示词不塞文风指标/文学需求原文')
   const s4 = checked.definition.stages.find((stage) => stage.id === 'S4')
@@ -289,8 +289,9 @@ test('OS-308：默认定义的 S4.8 是主编段（high＋全量＋文艺技能�
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['story-master-writer'])
+  assert.deepEqual(s5.skills, ['story-master-writer', 'artistic-revision'])
   assert.equal(s5.sections, 18)
+  assert.deepEqual(s5.revise, { rounds: 1, effort: 'high' }, 'OS-309：默认写手带一轮改稿轮（high 思考档）')
 })
 
 test('OS-308：role/thinkingEffort/context/skills/order 定义字段的校验口径', () => {
@@ -407,4 +408,23 @@ test('OS-306：inject 支持 at:each／by:beat／guide（按拍区间筛条目�
   })
   assert.equal(bad.ok, false)
   assert.match(bad.errors.join('；'), /by 目前只支持 'beat'/u)
+})
+
+test('OS-309：写手 revise 字段（改稿轮）校验——只允许 writer，轮数 1–2，effort 合法', () => {
+  const mk = (stage) => validateWorkflowDefinition({ id: 'rv1', name: 'n', stages: [{ id: 'S5', prompt: '写', role: 'writer', order: 'S4.8.rhythm', ...stage }] })
+  const plain = mk({ revise: true })
+  assert.equal(plain.ok, true, plain.errors.join('；'))
+  assert.deepEqual(plain.definition.stages[0].revise, { rounds: 1, effort: '' })
+  const obj = mk({ revise: { rounds: 2, effort: 'high' } })
+  assert.equal(obj.ok, true, obj.errors.join('；'))
+  assert.deepEqual(obj.definition.stages[0].revise, { rounds: 2, effort: 'high' })
+  assert.match(mk({ revise: { rounds: 3 } }).errors.join('；'), /revise\.rounds 只能是 1–2/u)
+  assert.match(mk({ revise: { rounds: 0 } }).errors.join('；'), /revise\.rounds 只能是 1–2/u)
+  assert.match(mk({ revise: { effort: 'max' } }).errors.join('；'), /revise\.effort 只能是/u)
+  assert.match(mk({ revise: { turns: 3 } }).errors.join('；'), /revise 只认 rounds／effort/u)
+  assert.match(mk({ revise: 'yes' }).errors.join('；'), /revise 只能是 true 或/u)
+  // 只允许写手段：主编或普通提示词段写 revise 必须报错（避免写了个字段却被静默忽略）
+  const editor = validateWorkflowDefinition({ id: 'rv2', name: 'n', stages: [{ id: 'S4.8', prompt: '定调', role: 'editor', thinkingEffort: 'high', revise: true }] })
+  assert.equal(editor.ok, false)
+  assert.match(editor.errors.join('；'), /revise 只适用于 role:'writer'/u)
 })

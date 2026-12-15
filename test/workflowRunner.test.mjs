@@ -4,8 +4,13 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { runWorkflow, readRecord, recordPath } from '../src/host/workflowRunner.mjs'
-import { readabilityLint } from '../src/host/workflowAgents.mjs'
+import {
+  runWorkflow, readRecord, recordPath
+} from '../src/host/workflowRunner.mjs'
+import {
+  readabilityLint, textureProbes, rubricCheck, exemplarSectionOf, runAgentSession
+} from '../src/host/workflowAgents.mjs'
+import { DEFAULT_WORKFLOW } from '../src/modules/craft/defaultWorkflow.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 
 const craft = craftCapability['craft.workflow']
@@ -80,9 +85,12 @@ const STAGE_JSON = {
   'S4.8': {
     arc: '前松后紧，高潮收住',
     voice: '克制的陈述',
+    rubric: ['每拍都让物证先于情绪出现', '每次劝和都配一个手上动作', '结尾把账本收回抽屉'],
+    motifs: [{ item: '物证', turn: '第一次只是摆在桌上，最后一次变成判决' }],
     beats: Array.from({ length: 12 }, (_, k) => ({
       i: k + 1,
       treatment: k % 4 === 0 ? '留白' : (k === 10 ? '深入' : '陈述'),
+      feel: '拍 ' + (k + 1) + ' 的读者感受：憋屈压在手上动作里',
       purpose: '拍 ' + (k + 1) + ' 的塑造意义：推进旧账并压住情绪',
       note: '拍 ' + (k + 1) + ' 的写法：具体到物象或动作',
       context: '拍 ' + (k + 1) + ' 的上下文配合：承接前拍并给后拍留钩子'
@@ -681,7 +689,7 @@ test('OS-308 返工：主编是一个持久会话——跨段上下文自带自�
     const agentComplete = async ({ stageId, messages, tools, thinkingEffort }) => {
       calls.push({ stageId, messages: structuredClone(messages), tools: (tools || []).map((t) => t?.function?.name || t?.name), thinkingEffort })
       if (stageId === 'S0') return { content: JSON.stringify({ brief: '旧产出记号-ALPHA' }), toolCalls: [] }
-      if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '松到紧', voice: '克制', beats: [{ i: 1, treatment: '陈述', purpose: '立住人物并埋钩子', note: '写动作', context: '接前文' }] }), toolCalls: [] }
+      if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '松到紧', voice: '克制', rubric: ['物证先出现', '动作替情绪', '结尾收住'], beats: [{ i: 1, treatment: '陈述', feel: '憋屈压在动作里', purpose: '立住人物并埋钩子', note: '写动作', context: '接前文' }] }), toolCalls: [] }
       return { content: '正文\n\n她坐下。', toolCalls: [] }
     }
     const out = await runWorkflow({ root, bookId: 'persist', input: { idea: '测试' }, llm: async () => '{}', agentComplete, craft, definition, thresholds: { maxRounds: 1, maxAttempts: 1 } })
@@ -720,7 +728,7 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
         if (!usedState) {
           return { content: '', toolCalls: [{ id: 'e1', name: 'read_story_state', arguments: '{}' }] }
         }
-        return { content: JSON.stringify({ arc: '先松后紧', voice: '第一人称克制', beats: [{ i: 1, treatment: '陈述', purpose: '立住她的沉默', note: '只写手上动作', context: '给下一拍留钩子' }] }), toolCalls: [] }
+        return { content: JSON.stringify({ arc: '先松后紧', voice: '第一人称克制', rubric: ['物证先于情绪', '手上动作替台词', '末尾收在碗沿'], beats: [{ i: 1, treatment: '陈述', feel: '她把委屈落在擦围裙的动作上', purpose: '立住她的沉默', note: '只写手上动作', context: '给下一拍留钩子' }] }), toolCalls: [] }
       }
       if (stageId === 'S5') {
         const toolMsgs = messages.filter((m) => m.role === 'tool')
@@ -808,7 +816,7 @@ test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺�
     assert.equal(process.policy.editor.thinkingEffort, 'high')
     assert.equal(process.policy.editor.session, 'persistent')
     assert.equal(process.policy.writer.stageId, 'S5')
-    assert.deepEqual(process.policy.writer.skills, ['story-master-writer'])
+    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision'])
     assert.equal(process.policy.writer.session, 'subagent')
     assert.ok(process.agents.blueprint.editorPersistentSession)
     assert.equal(process.agents.blueprint.writerSubagentSections, 18)
@@ -854,4 +862,240 @@ test('OS-308 返工：可读性 lint 抓「开篇先代词不交代人物」「�
   const prior = '母亲把酒杯放回桌上。'
   const continued = readabilityLint('她说得像在问明天带不带伞。', { cast: ['母亲'], priorText: prior })
   assert.equal(continued.ok, true)
+})
+
+/* ── OS-309 AQL：艺术质量环（选择→生成→评判→迭代）＋收敛守卫 ─────────────── */
+
+test('OS-309 质感探针：干稿（无对话/单一感官/套词/直陈心理）与有温度稿的读数能分开；rubric 覆盖可测', () => {
+  const dry = [
+    '他走进屋子，感到一阵压抑。',
+    '空气中弥漫着一种说不清的味道，仿佛时间静止了。',
+    '她心里一松，意识到一切都已经结束了。',
+    '他坐下，看着窗外那棵光秃秃的树，手指在桌面上轻轻敲了两下。',
+    '她点了点头，把杯子往他那边推了推，杯底在桌面上划出一声轻响。',
+    '两人都没有说话，过了一会儿，他站起来，走到门口，又回头看了一眼。'
+  ].join('\n\n')
+  const dryRead = textureProbes(dry)
+  assert.equal(dryRead.dialogueCharRatio, 0, '干稿没有引号对白')
+  assert.ok(dryRead.slop.total >= 2, '套词命中：' + JSON.stringify(dryRead.slop.hits))
+  assert.ok(dryRead.telling.total >= 2, '直陈心理命中：' + JSON.stringify(dryRead.telling.hits))
+  assert.ok(dryRead.observations.some((line) => /对白几乎缺席/u.test(line)))
+  assert.ok(dryRead.observations.some((line) => /套词/u.test(line)))
+
+  const warm = [
+    '表弟把两箱牛奶靠在鞋柜边，箱角在墙上蹭出一道白印。他说：“姐，就三万，两个月准还。”',
+    '母亲端着清蒸鱼出来，白气先扑上她的眼镜。她拿筷子把鱼腹最嫩的那块拨到女儿碗边，嘴上还在数落：“你当姐的，拉他一把。”',
+    '她把红壳账本翻开，指尖在第三页的借条上停了一下。她没抬头，只应了一声：“嗯。”'
+  ].join('\n\n')
+  const warmRead = textureProbes(warm)
+  assert.ok(warmRead.dialogueCharRatio > 0.15, '有对白：' + warmRead.dialogueCharRatio)
+  assert.ok(Object.keys(warmRead.sensory.channels).length >= 2, '至少两路感官：' + JSON.stringify(warmRead.sensory.channels))
+  assert.equal(warmRead.slop.total, 0)
+  assert.equal(warmRead.telling.total, 0)
+
+  const rubric = rubricCheck(warm, ['借条与账本反复出现', '母亲劝和时手上有动作', '每句对白都带称呼或动作'])
+  assert.equal(rubric.total, 3)
+  assert.ok(rubric.items[0].matched.includes('账本') && rubric.items[0].matched.includes('借条'), '关键词读数应命中账本/借条：' + JSON.stringify(rubric.items[0]))
+  assert.ok(rubric.items[0].coverage > 0)
+  assert.equal(typeof rubric.items[2].coverage, 'number', '每条 rubric 都有粗覆盖读数（只作参考）')
+
+  // 文风包的声音样例可被解析（不是空段落）
+  const exemplars = exemplarSectionOf('## 声音样例（仿写）\n\n1. 她把碗放下。\n   - 好在哪：动作具体\n\n## 下一节\n不取')
+  assert.match(exemplars, /她把碗放下/u)
+  assert.equal(exemplars.includes('下一节'), false)
+  assert.equal(exemplarSectionOf('没有样例的正文'), '')
+})
+
+test('OS-309 收敛守卫：重复工具调用走缓存；连续空转/空回复会中止并给出原因（不烧轮次）', async () => {
+  let runs = 0
+  const tool = { name: 'echo', description: 'echo', parameters: { type: 'object', properties: {} }, run: async () => { runs += 1; return { ok: true } } }
+  let turn = 0
+  const okSession = await runAgentSession({
+    stageId: 'T', system: '', history: [], user: 'go', tools: [tool], maxTurns: 6,
+    complete: async () => {
+      turn += 1
+      if (turn === 1) return { content: '', toolCalls: [{ id: '1', name: 'echo', arguments: '{"a":1}' }, { id: '2', name: 'echo', arguments: '{"a":1}' }] }
+      return { content: 'done', toolCalls: [] }
+    }
+  })
+  assert.equal(okSession.ok, true)
+  assert.equal(runs, 1, '同名同参数的第二次调用用缓存，不再真的执行')
+  assert.equal(okSession.repeatedToolCalls, 1)
+
+  let spin = 0
+  const stalled = await runAgentSession({
+    stageId: 'T', system: '', history: [], user: 'go', tools: [tool], maxTurns: 10,
+    complete: async () => { spin += 1; return { content: '', toolCalls: [{ id: 'x' + spin, name: 'echo', arguments: '{}' }] } }
+  })
+  assert.equal(stalled.ok, false)
+  assert.match(stalled.note, /重复相同工具调用/u)
+  assert.ok(spin <= 4, '连续空转两轮就中止，不烧满 10 轮：' + spin)
+
+  let empty = 0
+  const blank = await runAgentSession({
+    stageId: 'T', system: '', history: [], user: 'go', tools: [], maxTurns: 8,
+    complete: async () => { empty += 1; return { content: '', toolCalls: [] } }
+  })
+  assert.equal(blank.ok, false)
+  assert.match(blank.note, /空内容/u)
+  assert.equal(empty, 2, '连续两轮空回复就中止')
+})
+
+test('OS-309 AQL：默认写手走 draft→运行时回执→revise 同会话改稿；透明包记 feel/rubric/改稿前后', async () => {
+  await withRoot(async (root) => {
+    const base48 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S4.8')
+    const base5 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S5')
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'aql-revise',
+      name: 'AQL 改稿轮',
+      stages: [base48, { ...base5, sections: 1 }]
+    }
+    const s5Messages = []
+    let s5Calls = 0
+    const agentComplete = async ({ stageId, messages }) => {
+      if (stageId === 'S4.8') {
+        return {
+          content: JSON.stringify({
+            arc: '先压后松',
+            voice: '第一人称克制',
+            rubric: ['账本每翻一页有人脸色变', '每次劝和都配一个手上动作', '结尾把借条收回抽屉'],
+            motifs: [{ item: '红壳账本', turn: '先压在茶几上，最后并排压住收据' }],
+            beats: [{ i: 1, treatment: '陈述', feel: '被当众催着借钱的憋屈', purpose: '立住她的克制', note: '写手上的账本', context: '接家宴开场' }]
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S5') {
+        s5Calls += 1
+        s5Messages.push(structuredClone(messages))
+        const hasRevise = messages.some((m) => m.role === 'user' && String(m.content).includes('改稿轮'))
+        if (hasRevise) return { content: '1、\n\n她把碗沿擦了又擦，擦到第三遍才停手：“姐，就三万。”', toolCalls: [] }
+        const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+        if (!toolsUsed.includes('read_editor_order')) {
+          return { content: '', toolCalls: [
+            { id: 'c1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'c2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
+          ] }
+        }
+        return { content: '1、\n\n她把碗放下。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'aql-revise', input: { idea: '家宴对账', style: 'style-wangbuliao-baiyue' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    assert.equal(s5Calls, 3, 'S5 共 3 次模型调用：取上下文 1 次＋交草稿 2 次（草稿＋改稿）')
+    const reviseCall = s5Messages[2]
+    const reviseUser = reviseCall.filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
+    assert.match(reviseUser, /【改稿轮（第 1\/1 轮）/u)
+    assert.match(reviseUser, /被当众催着借钱的憋屈/u, '改稿回执要带主编 feel')
+    assert.match(reviseUser, /账本每翻一页有人脸色变/u, '改稿回执要带本文 rubric')
+    assert.match(reviseUser, /只作观察，不是必须凑的指标/u, '读数不得被说成硬指标')
+    assert.ok(reviseCall.some((m) => m.role === 'assistant' && String(m.content).includes('她把碗放下')), '改稿轮沿用同一会话：草稿作为 assistant 历史在场')
+    const s5 = out.record.stages.find((s) => s.id === 'S5')
+    const section = out.record.transparency.writer.sections[0]
+    assert.equal(section.revise.enabled, true)
+    assert.equal(section.revise.completed, 1)
+    assert.equal(section.revise.revised, true)
+    assert.equal(section.revise.effort, 'high', '改稿轮用 high 思考档（draft 阶段不耗思考）')
+    assert.equal(section.review.rubric.total, 3)
+    assert.ok(section.review.texture, '草稿质感读数要进透明包')
+    assert.equal(out.record.process.agents.blueprint.writerReviseRounds, 1)
+    assert.equal(out.record.process.agents.blueprint.writerSectionsRevisedInRevise, 1)
+    const art = out.record.process.art
+    assert.equal(art.judgment, 'diagnostic')
+    assert.equal(art.feelCoverage, 1)
+    assert.equal(art.rubric.items.length, 3)
+    assert.equal(art.motifs[0].item, '红壳账本')
+    assert.equal(art.revision.sectionsRevised, 1)
+    assert.ok(art.texture, '终稿质感读数要进 process.art')
+    assert.match(transparent[0].md, /feel（情绪落点）/u)
+    assert.match(transparent[0].md, /本文专属好看标准（rubric）/u)
+    assert.match(transparent[0].md, /改稿轮（OS-309）：启用 1 轮/u)
+    assert.match(transparent[0].md, /草稿质感读数（只作观察，不是硬门槛）/u)
+    assert.match(s5.output.textPreview, /擦到第三遍/u, '终稿应是改稿轮之后的文本')
+  })
+})
+
+test('OS-309 收敛：阈值低于目标也不会反复打回重做；改稿轮只有一轮、不因读数反复重写', async () => {
+  await withRoot(async (root) => {
+    const counts = {}
+    const base48 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S4.8')
+    const base5 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S5')
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'aql-converge',
+      name: '收敛守卫',
+      stages: [base48, { ...base5, sections: 2 }]
+    }
+    let reviseSeen = 0
+    const agentComplete = async ({ stageId, messages }) => {
+      counts[stageId] = (counts[stageId] || 0) + 1
+      if (stageId === 'S4.8') {
+        const idx = counts[stageId]
+        const beat = { i: idx, treatment: '陈述', feel: '憋屈', purpose: '推进', note: '写动作', context: '承接' }
+        return { content: JSON.stringify({ arc: '紧', voice: '克制', rubric: ['a物证', 'b动作', 'c收尾'], motifs: [{ item: '账本', turn: '从压桌到摊开' }], beats: [beat] }), toolCalls: [] }
+      }
+      // 两节写手：每节的草稿/改稿都故意带 lint 硬伤（碎段/代词），验证「读数再差也不反复打回」
+      const hasRevise = messages.some((m) => m.role === 'user' && String(m.content).includes('改稿轮'))
+      if (hasRevise) reviseSeen += 1
+      const part = messages.some((m) => String(m.content || '').includes('第 2/2 节')) ? 2 : 1
+      if (hasRevise) return { content: `${part}、\n\n他把碗放下。\n\n他走了。`, toolCalls: [] }
+      const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+      if (!toolsUsed.includes('read_editor_order')) {
+        return { content: '', toolCalls: [
+          { id: 't' + part + counts[stageId], name: 'read_editor_order', arguments: '{}' },
+          { id: 'c' + part + counts[stageId], name: 'check_draft', arguments: JSON.stringify({ text: '他把碗放下。' }) }
+        ] }
+      }
+      return { content: `${part}、\n\n他把碗放下。\n\n他走了。`, toolCalls: [] }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'aql-converge', input: { idea: '测试' },
+      llm: async () => '{}', agentComplete, craft, definition,
+      thresholds: { maxRounds: 3, maxAttempts: 3, craftTarget: 100, formTarget: 100, wordsMin: 5000, wordsMax: 8000 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    // 生产 S4.8 分 4 发排拍 = 4 次（每发一次，不因低于目标重跑）；
+    // S5 = 2 节 ×（取上下文＋草稿＋改稿）= 6 次
+    assert.equal(counts['S4.8'], 4, '主编段分 4 发各一次，不因 form/craft 低于目标重跑：' + JSON.stringify(counts))
+    assert.equal(counts.S5, 6, '两节各 3 次（工具＋草稿＋改稿），没有第四轮回写：' + JSON.stringify(counts))
+    assert.equal(reviseSeen, 2, '每节恰好一轮改稿')
+    const s5 = out.record.stages.find((stage) => stage.id === 'S5')
+    assert.equal(s5.attempts, 1, '已通过段不重跑（attempts 只记首次）')
+    assert.equal(out.record.summary.qualified, false, '分数低于目标只作诊断，不触发重写')
+    assert.equal(s5.status, 'passed')
+  })
+})
+
+test('OS-309 收敛：默认链在阈值虚高（craftTarget/formTarget=100）时每个阶段也只跑一遍', async () => {
+  await withRoot(async (root) => {
+    const counts = {}
+    const inner = stubLlm()
+    const llm = async (prompt, stageId, maxTokens) => {
+      counts[stageId] = (counts[stageId] || 0) + 1
+      return inner(prompt, stageId, maxTokens)
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os309-no-bounce', input: { idea: '撤离' }, llm, craft,
+      thresholds: { maxRounds: 3, maxAttempts: 3, craftTarget: 100, formTarget: 100 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    assert.equal(counts.S5, 18, 'S5 十八节各一次，不因死线/分数低重写：' + JSON.stringify(counts))
+    assert.equal(counts['S4.8'], 4, 'S4.8 分 4 发各一次')
+    assert.equal(counts.S0, 1)
+    assert.equal(counts.S6, 1)
+    assert.equal(out.record.summary.qualified, false)
+    for (const stage of out.record.stages) assert.equal(stage.attempts, 1, stage.id + ' 不自动打回重做')
+  })
 })

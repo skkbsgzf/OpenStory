@@ -585,3 +585,32 @@ setInterval(() => {}, 1000)
     await cleanup(base)
   }
 })
+
+test('runDshStdio：迟到的 ready 不再往已 end 的 stdin 写（不抛 ERR_STREAM_WRITE_AFTER_END）', async () => {
+  // 回归：进程启动慢于巡查窗口时，cancel 已把 stdin end 掉，迟到的 ready 若再 sendExecute，
+  // 会触发未监听的 write-after-end 异常把整个测试进程掀翻。现在必须静默丢弃，由 cancel 结论收尾。
+  const { base } = await makeFakeDsh()
+  const slowShim = await writeNodeShim(base, 'slow-ready-dsh', join(base, 'slow-ready-dsh.mjs'))
+  await writeFile(join(base, 'slow-ready-dsh.mjs'), `
+const out = (frame) => process.stdout.write(JSON.stringify(frame) + '\\n')
+setTimeout(() => out({ v: 1, type: 'ready', runtime: 'openstory-slow', protocol_version: 1 }), 700)
+setInterval(() => {}, 1000)
+`, 'utf-8')
+
+  try {
+    const result = await runDshStdio({
+      dshCmd: slowShim,
+      profile: 'openstory',
+      cwd: base,
+      prompt: '起得慢',
+      timeoutMs: 20000,
+      inactivityMs: 100,
+      stuckPolls: 2,
+      cancelOnStall: true
+    })
+    assert.equal(result.ok, false)
+    assert.match(result.message, /卡死/u, `应由卡死结论收尾而不是异常退出：${result.message}`)
+  } finally {
+    await cleanup(base)
+  }
+})

@@ -118,10 +118,12 @@ test('OS-308：auditProcess 判主编单四字段、写手物证/计划兑现与
   const rhythm = {
     arc: '先压后放',
     voice: '克制陈述',
+    rubric: ['物证先于情绪', '动作替台词', '结尾收在碗沿'],
+    motifs: [{ item: '红壳账本', turn: '从压在茶几上到并排压住收据' }],
     beats: [
-      { i: 1, treatment: '陈述', purpose: '摊开旧账', note: '念借条', context: '承接前文' },
-      { i: 2, treatment: '深入', purpose: '把隐忍落到物象', note: '写鱼眼白', context: '接住催劝' },
-      { i: 3, treatment: '留白', purpose: '用动作收住', note: '只写拨鱼刺', context: '留给后文' }
+      { i: 1, treatment: '陈述', feel: '当众翻旧账的难堪', purpose: '摊开旧账', note: '念借条', context: '承接前文' },
+      { i: 2, treatment: '深入', feel: '被劝和时的憋屈', purpose: '把隐忍落到物象', note: '写鱼眼白', context: '接住催劝' },
+      { i: 3, treatment: '留白', feel: '解气后的空', purpose: '用动作收住', note: '只写拨鱼刺', context: '留给后文' }
     ]
   }
   const beats = [
@@ -139,7 +141,9 @@ test('OS-308：auditProcess 判主编单四字段、写手物证/计划兑现与
   })
   assert.equal(ok.ok, true, JSON.stringify(ok.findings))
   assert.equal(ok.director.complete, true)
-  assert.deepEqual(ok.director.fields, { treatment: 1, purpose: 1, note: 1, context: 1 })
+  assert.deepEqual(ok.director.fields, { treatment: 1, purpose: 1, note: 1, context: 1, feel: 1 })
+  assert.equal(ok.director.rubric.count, 3)
+  assert.equal(ok.director.motifs.count, 1)
   assert.equal(ok.writer.orderAnchored, 1)
   assert.equal(ok.writer.planLanded, 1)
   assert.equal(ok.diagnosis.owner, 'editor')
@@ -153,7 +157,7 @@ test('OS-308：auditProcess 判主编单四字段、写手物证/计划兑现与
   })
   assert.equal(bad.ok, false)
   const codes = bad.findings.map((f) => f.code)
-  for (const code of ['DIRECTOR_VOICE_MISSING', 'DIRECTOR_BEAT_MISSING', 'DIRECTOR_PURPOSE_MISSING', 'DIRECTOR_CONTEXT_MISSING', 'NO_BODY', 'PLAN_NOT_LANDED']) {
+  for (const code of ['DIRECTOR_VOICE_MISSING', 'DIRECTOR_BEAT_MISSING', 'DIRECTOR_PURPOSE_MISSING', 'DIRECTOR_CONTEXT_MISSING', 'DIRECTOR_FEEL_MISSING', 'DIRECTOR_RUBRIC_MISSING', 'NO_BODY', 'PLAN_NOT_LANDED']) {
     assert.ok(codes.includes(code), '缺 ' + code + '：' + codes.join(','))
   }
   assert.ok(bad.findings.every((f) => f.owner === 'editor' && f.retryTarget === 'S4.8'), '所有问题归主编维度复核')

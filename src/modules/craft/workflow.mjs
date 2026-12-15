@@ -490,6 +490,12 @@ export function auditProcess({ rhythm = null, beats = [], text = '', planSteps =
   const purposeOk = count(orders, (row) => trimmed(row?.purpose)) / Math.max(1, orders.length)
   const noteOk = count(orders, (row) => trimmed(row?.note)) / Math.max(1, orders.length)
   const contextOk = count(orders, (row) => trimmed(row?.context)) / Math.max(1, orders.length)
+  // OS-309：第五字段 feel（情绪落点）——读者此刻该被戳到什么感受、落在哪个物象/动作。
+  const feelOk = count(orders, (row) => trimmed(row?.feel)) / Math.max(1, orders.length)
+  const rubricItems = (Array.isArray(rhythm?.rubric) ? rhythm.rubric : []).map(trimmed).filter(Boolean)
+  const motifItems = (Array.isArray(rhythm?.motifs) ? rhythm.motifs : [])
+    .map((item) => (item && typeof item === 'object' ? trimmed(item.item) : trimmed(item)))
+    .filter(Boolean)
   const matched = rawBeats.length
     ? rawBeats.filter((beat) => orderByI.has(Number(beat?.i)))
     : orders
@@ -502,6 +508,7 @@ export function auditProcess({ rhythm = null, beats = [], text = '', planSteps =
     && hasArc && hasVoice
     && orderCoverage >= 1
     && hasTreatment >= 1 && purposeOk >= 1 && noteOk >= 1 && contextOk >= 1
+    && feelOk >= 1 && rubricItems.length >= 1
 
   if (!orders.length) {
     add('fail', 'NO_DIRECTOR_ORDER', '没有主编单（S4.8.rhythm.beats 为空）：写作指令必须由主编段递交')
@@ -512,6 +519,10 @@ export function auditProcess({ rhythm = null, beats = [], text = '', planSteps =
     if (purposeOk < 1) add('fail', 'DIRECTOR_PURPOSE_MISSING', `有 ${orders.length - Math.round(purposeOk * orders.length)} 拍没写「塑造意义」`)
     if (noteOk < 1) add('fail', 'DIRECTOR_NOTE_MISSING', `有 ${orders.length - Math.round(noteOk * orders.length)} 拍没写「写法指令」`)
     if (contextOk < 1) add('fail', 'DIRECTOR_CONTEXT_MISSING', `有 ${orders.length - Math.round(contextOk * orders.length)} 拍没写「上下文配合」`)
+    if (feelOk < 1) add('fail', 'DIRECTOR_FEEL_MISSING', `有 ${orders.length - Math.round(feelOk * orders.length)} 拍没写「情绪落点」feel（读者该被戳到什么感受、落在哪个物象或动作）`)
+    if (!rubricItems.length) add('fail', 'DIRECTOR_RUBRIC_MISSING', '主编单没给本文专属好看标准 rubric（3 条可被正文兑现的具体标准）')
+    else if (rubricItems.length < 3) add('warn', 'DIRECTOR_RUBRIC_THIN', `本文专属标准只给了 ${rubricItems.length} 条（建议 3 条）`)
+    if (!motifItems.length) add('warn', 'DIRECTOR_MOTIFS_MISSING', '主编单没给要回响的物象 motifs（建议补，便于检查物象回收）')
   }
 
   const metrics = textMetrics(bodyText)
@@ -571,10 +582,13 @@ export function auditProcess({ rhythm = null, beats = [], text = '', planSteps =
         treatment: +Number(hasTreatment).toFixed(2),
         purpose: +Number(purposeOk).toFixed(2),
         note: +Number(noteOk).toFixed(2),
-        context: +Number(contextOk).toFixed(2)
+        context: +Number(contextOk).toFixed(2),
+        feel: +Number(feelOk).toFixed(2)
       },
       arc: hasArc,
-      voice: hasVoice
+      voice: hasVoice,
+      rubric: { count: rubricItems.length, items: rubricItems },
+      motifs: { count: motifItems.length, items: motifItems }
     },
     writer: {
       chars: metrics.cjk,
