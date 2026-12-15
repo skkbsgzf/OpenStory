@@ -9,7 +9,7 @@
 | `openstory_novel_list_chapters` | `root` | 列默认正文目录的编号、标题、字数；写前先定位章号 | read |
 | `openstory_novel_read_chapter` | `root,file` | 读完整 md 源文；`file` 是库内相对路径 | read |
 | `openstory_compose` | `root,chapter` | 写第 N 章前的备课包：大纲格（`正文/大纲/part-NN.md` 的 `## 第N章` 节）＋世界书格（≤8 条；`view=writer` 缺省只到第 N 章，`author` 全知且输出恒含 writer 全部条目）＋前情格（目标书 1..N−1 章摘要 ≤2000 字，缺 enrich 时用该书 fact 事件标题兜底并标 `recap.degraded=no-enrich`；有 wiki 但 N 前无摘要标 `no-summary`）。`bookId`：库里多本事实书时必须指定（不给报 `INVALID_ENTRY`），只有一本时自动用；前情与兜底全部按该书过滤。纯投影不写盘，三格各有独立预算，裁剪记 `clipped[]` | read |
-| `openstory_prose_render` | `root` | 文学转换器（第 ② 层：把「情节」与「文学」切开）。给拍表（或从故事源 plot 事件兜底，多本事实书要 `bookId`）＋`styleId`＋可选 `mode`（缺省 `reference`＝素材可改写；`lock`＝纯滤镜，保留旧口径），产出**渲染契约**：素材清单（每拍的物证／代价／人物原话／旧账／回击，是素材不是锁）＋文风限值（来自 text 文风指纹）＋提示词。传 `text` 才校验并回 `check`（`readings` 覆盖率／照抄率／改写幅度＋`style` 逐条＋`suspicion` 可疑新造金额）；不传只出契约，不假装验过。纯投影不写盘 | read |
+| `openstory_prose_render` | `root` | 文学转换器（第 ② 层：把「情节」与「文学」切开）。给拍表（或从故事源 plot 事件兜底，多本事实书要 `bookId`）＋`styleId`＋可选 `mode`（缺省 `reference`＝素材可改写；`lock`＝纯滤镜，保留旧口径）＋可选 `literary`（文学需求：文字或 `{brief, pacing, devices[]}`，比例是意图不是阈值，进提示词），产出**渲染契约**：素材清单（每拍的物证／代价／人物原话／旧账／回击，是素材不是锁）＋文风限值（来自 text 文风指纹）＋文学需求（给了才有）＋提示词。传 `text` 才校验并回 `check`（`readings` 覆盖率／照抄率／改写幅度＋`style` 逐条＋`suspicion` 可疑新造金额）；不传只出契约，不假装验过。纯投影不写盘 | read |
 | `openstory_agent_picks_get` | `root` | 读本库显式选择的技能与文风（`picks:null`＝没选过，注入走体裁缺省）。11 个 `style-*` 默认全剔除，文风必须显式单选 | read |
 | `openstory_agent_picks_set` | `root` | 写显式选择：`skills` 多选（不许混 `style-*`）、`style` 最多一个；**整份覆盖**，写前先 `openstory_agent_picks_get` | create |
 | `openstory_novel_write_chapter` | `root,file,text` | 整章覆盖，不是增量 patch；备份原稿并返回 `factStale` 与习惯命中 | create |
@@ -27,6 +27,9 @@
    `contract.prompt` 也用「素材（可改写）」口径。显式传 `mode:"lock"` 才是旧口径的**纯滤镜**：
    `contract.content.locked`（与 `materials` 同源，兼容别名）是内容锁，提示词明写「你只负责语言，不负责情节」。
    `contract.style.limits` 是**文风限值**（句均、短句占比、对话占比、段均…），来自 `text` 的文风指纹。
+   给了 `literary` 时另有 `contract.literary`（`{brief, pacing, devices[]}`），提示词末尾多一块
+   `【文学需求（作者给的意图，不是硬性阈值）】`——比例（如 80% 陈述＋10% 留白＋10% 深入）只是意图，
+   不设阈值、不校验，由编排把它翻成逐拍节奏单按全篇起伏分配（工作流 S4.8 → S5 逐节注入）。
 2. **写完复核**：把写好的正文作为 `text` 再调一次，返回 `check`，它是**读数不是裁决**：
    `check.readings` 给 `coverage`（物证到文率，引号串／数字／n-gram 三路锚判定，忠实改写不算漏）、
    `usedRatio`／`used[]`／`unused[]`（素材用到几成）、`copyRatio`（照抄率）、`anchorRetention`（改写幅度）、
@@ -40,7 +43,7 @@
    别拿它当文学质量结论。
 
 边界：`check` 只在传了 `text` 时才算，没传不回空结论。`styleId` 找不到对应指纹包时按 `INVALID_ENTRY` 拒，
-不静默降级成「无限值」；`mode` 只收 `reference`／`lock`，写错按 `INVALID_ENTRY` 拒、不静默回落。文风单选——要换风格先 `openstory_agent_picks_set` 改选择。
+不静默降级成「无限值」；`mode` 只收 `reference`／`lock`，写错按 `INVALID_ENTRY` 拒、不静默回落；`literary` 只收文字或对象，别的类型 400。文风单选——要换风格先 `openstory_agent_picks_set` 改选择。
 
 
 

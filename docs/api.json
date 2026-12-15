@@ -1,6 +1,6 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-15T04:24:48.053Z",
+  "at": "2026-12-15T07:20:25.421Z",
   "stats": {
     "modules": 23,
     "workbench": 12,
@@ -4969,7 +4969,8 @@
           "styleLimits": "array?",
           "text": "string?",
           "minPropCoverage": "number?",
-          "mode": "string?"
+          "mode": "string?",
+          "literary": "string|object?"
         }
       },
       "response": {
@@ -5954,6 +5955,7 @@
           "characters": "array?",
           "tropes": "array?",
           "genre": "string?",
+          "literary": "string|object?",
           "wordsMin": "number?",
           "wordsMax": "number?",
           "maxAttempts": "number?",

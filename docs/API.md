@@ -5,7 +5,7 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-15T04:24:48.053Z
+- 生成时间：2026-12-15T07:20:25.421Z
 - 规模：23 个模块（12 工作台 / 9 内核件 / 2 宿主组合面）· 167 个契约端点（模块独占 64 ＋ 宿主 103）
 - 测试覆盖：154/167 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
@@ -2549,6 +2549,7 @@ _本模块没有独占端点。_
 |---|---|
 | `request.body.beats` | 数组（可选） |
 | `request.body.bookId` | 字符串（可选） |
+| `request.body.literary` | 文字或对象（可选） |
 | `request.body.minPropCoverage` | 数字（可选） |
 | `request.body.mode` | 字符串（可选） |
 | `request.body.root` | 字符串 |
@@ -3049,6 +3050,7 @@ _本模块没有独占端点。_
 | `request.body.deadlineMs` | 数字（可选） |
 | `request.body.genre` | 字符串（可选） |
 | `request.body.idea` | 字符串 |
+| `request.body.literary` | 文字或对象（可选） |
 | `request.body.maxAttempts` | 数字（可选） |
 | `request.body.maxRounds` | 数字（可选） |
 | `request.body.resume` | 布尔（可选） |
