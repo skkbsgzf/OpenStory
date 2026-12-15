@@ -24,7 +24,8 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, renderWriterSection } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
+import { runAgentSession, flattenMessages, paragraphStats, buildTransparencyMarkdown } from './workflowAgents.mjs'
 import { builtinSkillsDir, loadSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
@@ -228,7 +229,8 @@ export async function runWorkflow({
   record: seed = null,
   definition = null,
   pauseGate = null,
-  skills = null
+  skills = null,
+  agentComplete = null
 }) {
   if (!craft) throw new Error('runWorkflow 需要 craft.workflow 句柄')
   if (typeof llm !== 'function') throw new Error('runWorkflow 需要注入 llm')
@@ -341,67 +343,348 @@ export async function runWorkflow({
     return blocks
   }
 
-  const callStage = async (stage, hint, extra = '', scope = {}) => {
-    let ctx
-    if (stage.role === 'editor') {
-      // OS-308 主编段：全量上游产物＋文学需求＋文艺技能＋文风参考。文艺审美全部在这里定。
-      const blocks = [
-        '【作者输入】想法：' + String(record.input.idea || ''),
-        '人物名：' + (record.input.characters || []).join('、'),
-        '梗：' + (record.input.tropes || []).join('、'),
-        '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax),
-        ...literaryLines(literary),
-        '',
-        '【前序全部产物】',
-        JSON.stringify(fullStageOutputs(), null, 1).slice(0, 24000)
-      ]
-      const skillBlocks = skillBlocksOf(stage, '主编技能')
-      if (skillBlocks.length) blocks.push('', '【主编可用的文艺技能（全文）】', ...skillBlocks)
-      const styleId = text(record.input.style).trim()
-      if (styleId) {
-        const body = skillBodyOf(styleId, skills)
-        if (body.trim()) {
-          blocks.push('', `【文风参考（审美参考，由主编消化成写法；不给写手数值指标）·${styleId}】`, body.trim())
-        } else if (!warnedSkills.has(stage.id + ':style:' + styleId)) {
-          warnedSkills.add(stage.id + ':style:' + styleId)
-          pushEvent(record, 'warn', stage.id + ' 文风包技能取不到：' + styleId + '（本次不带文风参考）')
-        }
-      }
-      if (hint) blocks.push('', '【上一轮的问题，这次修掉】' + hint)
-      if (extra) blocks.push('', extra)
-      ctx = blocks.join('\n')
-    } else if (stage.role === 'writer') {
-      // OS-308 写手段：唯一输入＝主编单＋事实数据拼成的写手单＋写手单点技能。
-      // 不注入文学需求原文、不注入文风限值、不注入渲染契约提示词——避免前后打架。
-      const total = Math.max(1, Number(scope.sections) || 1)
-      const part = Math.max(1, Number(scope.part) || 1)
-      const beatsAll = Array.isArray(stageOutputOf('S4')?.beats) ? stageOutputOf('S4').beats : findBeats(record)
-      const range = scope.range || beatRangeOf(part, total, Math.max(1, Number(scope.beatsCount) || beatsAll.length || 12))
-      const order = resolveRef(stage.order || 'S4.8.rhythm', { input: record.input, outputs: fullStageOutputs() })
-      const s35 = stageOutputOf('S3.5') || {}
-      const s3 = stageOutputOf('S3') || {}
-      const brief = renderWriterSection({
-        part,
-        sections: total,
-        range,
-        order,
-        beats: beatsAll,
-        planSteps: Array.isArray(s35.planSteps) ? s35.planSteps : [],
-        addressMap: s35.addressMap && typeof s35.addressMap === 'object' ? s35.addressMap : {},
-        infoGap: Array.isArray(s35.infoGap) ? s35.infoGap : [],
-        pov: s35.pov && typeof s35.pov === 'object' ? s35.pov : {},
-        cast: (Array.isArray(s3.cast) ? s3.cast : []).map((item) => text(item?.name)).filter(Boolean),
-        previousText: text(scope.previousText),
-        targetChars: Number(scope.targetChars) || 0
+  let activeContract = null
+  const editorEnabled = def.stages.some((stage) => stage.role === 'editor')
+  const editorStageDefs = def.stages.filter((stage) => stage.role === 'editor')
+
+  const agentModel = async ({ stageId, messages, tools, maxTokens, thinkingEffort }) => {
+    const stageDef = def.stages.find((stage) => stage.id === stageId)
+    const role = text(stageDef?.role).trim()
+    let reply
+    if (typeof agentComplete === 'function') {
+      reply = await agentComplete({
+        stageId,
+        messages,
+        tools: Array.isArray(tools) ? tools : [],
+        maxTokens,
+        ...(text(thinkingEffort).trim() ? { thinkingEffort: text(thinkingEffort).trim() } : {}),
+        ...(role ? { role } : {})
       })
-      const blocks = []
-      const skillBlocks = skillBlocksOf(stage, '写手单点技能')
-      if (skillBlocks.length) blocks.push('【写手单点技能】', ...skillBlocks, '')
-      if (text(extra).trim()) blocks.push(text(extra).trim(), '')
-      blocks.push(brief)
-      if (hint) blocks.push('', '【上一轮的问题，这次修掉】' + hint)
-      ctx = blocks.join('\n')
     } else {
+      const prompt = flattenMessages(messages)
+      const raw = await llm(prompt, stageId, maxTokens, {
+        ...(text(thinkingEffort).trim() ? { thinkingEffort: text(thinkingEffort).trim() } : {}),
+        ...(role ? { role } : {})
+      })
+      reply = { content: raw, toolCalls: [] }
+    }
+    // 与旧口径一致：预算按本次模型交回的产物计（重灌的持久上下文不再重复计进预算，
+    // 否则一条 13 段＋18 节的持久会话会在中段被自己的历史 prompt 顶爆 tokenBudget）。
+    usedTokens += Math.ceil(String(reply?.content || '').length / 2)
+    return {
+      content: text(reply?.content),
+      toolCalls: Array.isArray(reply?.toolCalls) ? reply.toolCalls : []
+    }
+  }
+
+  // ── OS-308 返工：主编 Agent 是整条 workflow 的 carry 者（一个持久会话）──────────
+  const editorSkillNames = [...new Set(editorStageDefs.flatMap((stage) => Array.isArray(stage.skills) ? stage.skills : []))]
+  const styleId = text(record.input.style).trim()
+  const styleBody = styleId ? skillBodyOf(styleId, skills) : ''
+  let editor = null
+  if (editorEnabled) {
+    const systemParts = [
+      '你是这条创作 workflow 的主编 Agent：全程 carry 这条流水线。你的上下文里保留着你此前产出的全部判断（读者体验、人物、视角与信息差、计划表、拍表、定调），不需要别人再把上游 JSON 灌给你；需要核对时可用工具自查状态。你只在需要时调用工具，不要把 JSON 当成给写手的指令清单。'
+    ]
+    systemParts.push([
+      '【作者输入】想法：' + String(record.input.idea || ''),
+      '人物名：' + (record.input.characters || []).join('、'),
+      '梗：' + (record.input.tropes || []).join('、'),
+      '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax)
+    ].join('\n'))
+    const litLines = literaryLines(literary)
+    if (litLines.length) systemParts.push(litLines.join('\n'))
+    for (const name of editorSkillNames) {
+      const body = skillBodyOf(name, skills)
+      if (body.trim()) systemParts.push(`【主编技能·${name}】\n${body.trim()}`)
+      else pushEvent(record, 'warn', '主编技能取不到：' + name + '（本次未注入）')
+    }
+    if (styleBody.trim()) {
+      systemParts.push(`【文风参考（审美参考，由主编消化成写法；不给写手数值指标）·${styleId}】\n${styleBody.trim()}`)
+    } else if (styleId) {
+      pushEvent(record, 'warn', '主编文风包技能取不到：' + styleId + '（本次不带文风参考）')
+    }
+    editor = {
+      system: systemParts.join('\n\n'),
+      history: [],
+      traces: [],
+      turns: 0,
+      toolCallCount: 0,
+      skills: editorSkillNames,
+      styleId: styleId || '',
+      toolManifest: ['read_story_state', 'read_skill']
+    }
+    // 续跑：把此前已产出的段作为主编自己的旧产出放回会话，保持「上下文自带定调」。
+    for (const row of record.stages || []) {
+      if (row?.status !== 'passed' || !row.output) continue
+      editor.history.push({
+        role: 'assistant',
+        content: `【此前已产出 ${row.id}】\n${JSON.stringify(row.output).slice(0, 12000)}`
+      })
+    }
+  }
+
+  const editorTools = () => [
+    {
+      name: 'read_story_state',
+      description: '读取当前 workflow 的输入与已产出状态；可只查某一段（id）。主编自己上下文里已有此前产出，需要核对时再用。',
+      parameters: {
+        type: 'object',
+        properties: { id: { type: 'string', description: '可选的段 id，如 S3.5、S4' } }
+      },
+      run: async (args) => {
+        const id = text(args?.id).trim()
+        if (id) return { id, output: stageOutputOf(id) ?? null }
+        return { input: record.input, outputs: fullStageOutputs() }
+      }
+    },
+    {
+      name: 'read_skill',
+      description: '读取一个文艺/写作技能全文（按技能名，如 editor-in-chief、storyboard-craft、de-ai-writing）。',
+      parameters: {
+        type: 'object',
+        properties: { name: { type: 'string' } },
+        required: ['name']
+      },
+      run: async (args) => {
+        const name = text(args?.name).trim()
+        const body = skillBodyOf(name, skills)
+        return body.trim() ? { name, body: body.trim() } : { error: '技能取不到：' + name }
+      }
+    }
+  ]
+
+  // ── OS-308 返工：写手 Agent 是主编派出的 subagent（独立持久会话＋工具链）──────
+  let writerSession = null
+  const WRITER_TOOL_NAMES = [
+    'read_editor_order', 'read_beats', 'read_story_facts', 'read_style_reference',
+    'read_previous_sections', 'read_craft_notes', 'check_draft', 'measure_text'
+  ]
+
+  const getWriterSession = (stage) => {
+    if (writerSession) return writerSession
+    const parts = [
+      '你是主编派来的写手 Agent：人设是精通文字、擅长讲故事的小说大师。你只对把这一个章节写得准确、好读、有呼吸感负责，不需要重做总体策划，但必须像一个真正写作的人那样，自己用工具取上下文、查素材、写草稿、自检、改稿，而不是只把一段说明翻成文字。'
+    ]
+    const skillBlocks = skillBlocksOf(stage, '写手技能')
+    if (skillBlocks.length) parts.push('【写手人设与技能】\n' + skillBlocks.join('\n\n'))
+    parts.push([
+      '【工作方式（必须照做）】',
+      '1. 落笔前用工具读取素材：read_editor_order（主编单）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference，需要技法用 read_craft_notes。',
+      '2. 写完草稿后调用 check_draft 自检；有事实/连续性问题就自己改稿，然后再交。',
+      '3. 只交正文本身：第一行只写小节号「k、」，换行写正文；不写解释、不写大纲、不加代码围栏。',
+      '4. 不新造素材里没有的金额、人物关系或事件结果；体裁审美听主编单，不自行改戏。'
+    ].join('\n'))
+    writerSession = {
+      stageId: stage.id,
+      system: parts.join('\n\n'),
+      history: [],
+      sections: [],
+      totalTurns: 0,
+      totalToolCalls: 0,
+      toolManifest: WRITER_TOOL_NAMES
+    }
+    return writerSession
+  }
+
+  const writerTools = (stage, { part, total, range, previousText, checkedDrafts = [] }) => {
+    const orderState = () => resolveRef(stage.order || 'S4.8.rhythm', { input: record.input, outputs: fullStageOutputs() })
+      || stageOutputOf('S4.8')?.rhythm || null
+    const allBeats = () => Array.isArray(stageOutputOf('S4')?.beats) && stageOutputOf('S4').beats.length
+      ? stageOutputOf('S4').beats
+      : findBeats(record)
+    const craftNames = ['storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules', 'de-ai-writing']
+    return [
+      {
+        name: 'read_editor_order',
+        description: '读取主编单（全篇 arc/voice 与逐拍 treatment/purpose/note/context）。',
+        parameters: { type: 'object', properties: {} },
+        run: async () => ({ order: orderState(), section: { part, total, from: range?.from, to: range?.to } })
+      },
+      {
+        name: 'read_beats',
+        description: '读取拍表事实（function/who/prop/lines/flashback/payoff/cost）；可只取 [from,to] 拍。',
+        parameters: {
+          type: 'object',
+          properties: { from: { type: 'number' }, to: { type: 'number' } }
+        },
+        run: async (args) => {
+          const from = Number(args?.from)
+          const to = Number(args?.to)
+          let beats = allBeats()
+          if (Number.isFinite(from) || Number.isFinite(to)) {
+            const lo = Number.isFinite(from) ? from : -Infinity
+            const hi = Number.isFinite(to) ? to : Infinity
+            beats = beats.filter((beat) => Number(beat?.i) >= lo && Number(beat?.i) <= hi)
+          }
+          return { beats }
+        }
+      },
+      {
+        name: 'read_story_facts',
+        description: '读取故事源与上游事实：人物（selfLie/hisLogic）、视角/称呼映射/信息差/伏笔 tricks/计划表 planSteps、拍表，以及已落盘的故事源 fact 条目。',
+        parameters: { type: 'object', properties: {} },
+        run: async () => {
+          let storySource = null
+          if (typeof writers.readStorySource === 'function') {
+            try { storySource = await writers.readStorySource() } catch { storySource = null }
+          }
+          return {
+            characters: stageOutputOf('S3') || null,
+            perspective: stageOutputOf('S3.5') || null,
+            beats: stageOutputOf('S4') || null,
+            literary: literary || null,
+            storySource
+          }
+        }
+      },
+      {
+        name: 'read_style_reference',
+        description: '读取文风参考（风格包正文，用来感受语感；不是硬性指标）。',
+        parameters: { type: 'object', properties: {} },
+        run: async () => styleBody.trim() ? { styleId, body: styleBody.trim() } : { styleId: styleId || '', body: '（无文风参考）' }
+      },
+      {
+        name: 'read_previous_sections',
+        description: '读取本节之前已经写好的正文（保持承接、不重复、不推翻）。',
+        parameters: { type: 'object', properties: {} },
+        run: async () => ({ text: text(previousText) })
+      },
+      {
+        name: 'read_craft_notes',
+        description: '读取可用的写作技法/去 AI 味/节拍/读者需求技能摘录，用来提升当前段落的写法。',
+        parameters: { type: 'object', properties: {} },
+        run: async () => {
+          const notes = {}
+          for (const name of craftNames) {
+            const body = skillBodyOf(name, skills)
+            if (body.trim()) notes[name] = body.trim().slice(0, 6000)
+          }
+          return { notes }
+        }
+      },
+      {
+        name: 'check_draft',
+        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数与段落统计，用来发现问题和改稿。',
+        parameters: {
+          type: 'object',
+          properties: { text: { type: 'string', description: '要自检的正文草稿' } },
+          required: ['text']
+        },
+        run: async (args) => {
+          const draft = text(args?.text)
+          checkedDrafts.push(draft)
+          const check = activeContract ? await checkBody(activeContract, draft) : null
+          const metrics = typeof craft.textMetrics === 'function' ? craft.textMetrics(draft) : null
+          return { paragraphs: paragraphStats(draft), metrics, check }
+        }
+      },
+      {
+        name: 'measure_text',
+        description: '量一段文字的段落/字数指标（不判好坏）。',
+        parameters: {
+          type: 'object',
+          properties: { text: { type: 'string' } },
+          required: ['text']
+        },
+        run: async (args) => ({ paragraphs: paragraphStats(text(args?.text)), metrics: typeof craft.textMetrics === 'function' ? craft.textMetrics(text(args?.text)) : null })
+      }
+    ]
+  }
+
+  const callStage = async (stage, hint, extra = '', scope = {}) => {
+    if (editor && stage.role !== 'writer') {
+      const part = Number(scope.part) || 1
+      const isContinue = Boolean(stage.split && part > 1)
+      const userParts = []
+      if (!isContinue) userParts.push(String(stage.prompt || ''))
+      else userParts.push(`【继续 ${stage.id} · 第 ${part}/${stage.split} 发】沿用你上一发的决定与 JSON 形状，只补本发要求的区间，不重复已写内容。`)
+      if (text(extra).trim()) userParts.push(text(extra).trim())
+      if (hint) userParts.push('【上一轮的问题，这次修掉】' + hint)
+      const user = userParts.filter(Boolean).join('\n\n')
+      const maxTokens = stage.role === 'editor' ? EDITOR_STAGE_TOKENS : (stage.split ? SPLIT_STAGE_TOKENS : 4000)
+      const res = await runAgentSession({
+        complete: agentModel,
+        stageId: stage.id,
+        system: editor.system,
+        history: editor.history,
+        user,
+        tools: editorTools(),
+        maxTokens,
+        thinkingEffort: text(stage.thinkingEffort).trim(),
+        maxTurns: 8
+      })
+      if (!res.ok) throw Object.assign(new Error(res.note || '主编 agent 未交卷'), { code: 'AGENT_NO_FINAL' })
+      const toolEvents = res.trace.filter((t) => t.kind === 'tool_result')
+      editor.turns += res.turns
+      editor.toolCallCount += toolEvents.length
+      editor.traces.push({
+        stageId: stage.id + (stage.split && scope.part ? '#' + scope.part : ''),
+        turns: res.turns,
+        toolNames: [...new Set(toolEvents.map((t) => t.tool))],
+        outputPreview: String(res.content || '').trim().slice(0, 160)
+      })
+      return res.content
+    }
+
+    if (stage.role === 'writer') {
+      const session = getWriterSession(stage)
+      const total = Math.max(1, Number(scope.sections) || 1)
+      const part = Math.max(1, Math.min(total, Math.trunc(Number(scope.part)) || 1))
+      const beatsCount = Math.max(1, Number(scope.beatsCount) || 12)
+      const range = scope.range || beatRangeOf(part, total, beatsCount)
+      const targetChars = Number(scope.targetChars) || 0
+      const delegation = [
+        `【写手任务 第 ${part}/${total} 节】覆盖拍 ${range.from}–${range.to}，参考约 ${targetChars} 字（全篇目标 ${t.wordsMin}–${t.wordsMax} 字）。`,
+        '请自行调用工具取上下文（主编单、拍表、事实、前文、文风参考、技法），不要等别人把材料贴给你。',
+        `写完用 check_draft 自检，发现问题就改稿；最后只交正文：第一行只写小节号「${part}、」，换行写正文，不写解释、不写大纲、不加代码围栏。`,
+        ...(hint ? ['【上一轮的问题，这次修掉】' + hint] : [])
+      ].join('\n')
+      const checkedDrafts = []
+      const res = await runAgentSession({
+        complete: agentModel,
+        stageId: stage.id,
+        system: session.system,
+        // 写手是「一节一个 subagent」：需要前文时用 read_previous_sections 工具去取，
+        // 不把前 17 节全文与全部工具轨迹一遍遍重灌进上下文。
+        history: [],
+        user: delegation,
+        tools: writerTools(stage, { part, total, range, previousText: scope.previousText || '', checkedDrafts }),
+        maxTokens: S5_SECTION_TOKENS,
+        thinkingEffort: text(stage.thinkingEffort).trim(),
+        maxTurns: 12,
+        ensureTools: typeof agentComplete === 'function'
+          ? [
+              { key: 'context', any: true, nudge: '你还没有调用任何工具。请先用工具读取主编单、拍表、事实与前文，再落笔写正文。' },
+              { key: 'check', tool: 'check_draft', nudge: '交稿前请先调用 check_draft 检查草稿，有问题改完再交正文。' }
+            ]
+          : []
+      })
+      if (!res.ok) throw Object.assign(new Error(res.note || '写手 agent 未交卷'), { code: 'AGENT_NO_FINAL' })
+      const toolEvents = res.trace.filter((t) => t.kind === 'tool_result')
+      session.sections.push({
+        part,
+        total,
+        from: range.from,
+        to: range.to,
+        delegation,
+        turns: res.turns,
+        toolCalls: toolEvents.map((t) => ({ name: t.tool, argsPreview: t.argsPreview, resultPreview: t.resultPreview })),
+        checks: toolEvents.filter((t) => t.tool === 'check_draft').length,
+        revisedAfterCheck: checkedDrafts.length > 0
+          && checkedDrafts.some((draft) => draft.replace(/\s/gu, '') !== String(res.content || '').replace(/\s/gu, '')),
+        usedTools: res.usedTools,
+        stats: paragraphStats(String(res.content || '')),
+        finalChars: String(res.content || '').trim().length
+      })
+      session.totalTurns += res.turns
+      session.totalToolCalls += toolEvents.length
+      return res.content
+    }
+
+    // 非角色定义的旧口径（自定义定义不含主编/写手角色时仍走这里）。
+    let ctx
+    {
       ctx = [
         '【作者输入】想法：' + String(record.input.idea || ''),
         '人物名：' + (record.input.characters || []).join('、'),
@@ -415,11 +698,7 @@ export async function runWorkflow({
         extra
       ].join('\n')
     }
-    // 带 reasoning 的模型会先把额度花在思考上：1800 只够 S0/S1 这种短产物，
-    // S2/S4 的列表型 JSON 与 S5 的正文都需要更高基线（2026-12-14 真跑实测）。
-    const maxTokens = stage.role === 'editor'
-      ? EDITOR_STAGE_TOKENS
-      : (stage.sections ? S5_SECTION_TOKENS : (stage.split ? SPLIT_STAGE_TOKENS : 4000))
+    const maxTokens = stage.split ? SPLIT_STAGE_TOKENS : 4000
     const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens, {
       ...(text(stage.thinkingEffort).trim() ? { thinkingEffort: text(stage.thinkingEffort).trim() } : {}),
       ...(text(stage.role).trim() ? { role: text(stage.role).trim() } : {})
@@ -479,6 +758,7 @@ export async function runWorkflow({
     if (stage.contract) {
       const built = await buildContract(contractModeOf(stage))
       contract = built.contract
+      activeContract = contract
       if (built.note) pushEvent(record, 'warn', stage.id + '：' + built.note)
       // OS-308：契约只作写后读数；写手提示词只由主编单拼装，不再塞契约提示词（避免前后打架）。
       if (contract?.prompt && stage.role !== 'writer') extra.push(contract.prompt)
@@ -534,6 +814,10 @@ export async function runWorkflow({
       const outputs = { text: chunks.join('\n\n') }
       outputs.metrics = craft.textMetrics(outputs.text)
       if (contract) outputs.check = await checkBody(contract, outputs.text)
+      if (editor && stage.role === 'writer') {
+        // 写手是主编派出的 subagent：交稿回到主编上下文，后续段（如 S6 归档）直接用，不再重灌正文。
+        editor.history.push({ role: 'user', content: '【写手子 agent 交稿 · ' + stage.id + '】\n' + outputs.text })
+      }
       return { outputs }
     }
 
@@ -842,33 +1126,77 @@ export async function runWorkflow({
     if (summary.done && summary.craft >= t.craftTarget) break
   }
 
-  // OS-308：跑完做流程遵循度审计——主编单是否完整、写手是否按单兑现、问题归主编维度。
+  // OS-308 返工：流程遵循度审计（主编单完整性 + 写手兑现）＋真 agent 运行轨迹汇总。
   const hasRoles = def.stages.some((stage) => stage.role === 'editor' || stage.role === 'writer')
-  if (hasRoles && typeof craft.auditProcess === 'function') {
+  const finalS5Row = (record.stages || []).find((row) => row.id === 'S5')
+  const finalText = String(rawOutputs.S5?.text || finalS5Row?.output?.textPreview || (writers.readChapter ? await writers.readChapter() : '') || '')
+  let transparencyMarkdown = ''
+  if (hasRoles) {
     const rhythm = rawOutputs['S4.8']?.rhythm || (record.stages || []).find((row) => row.id === 'S4.8')?.output?.rhythm || null
     const beats = Array.isArray(rawOutputs.S4?.beats) && rawOutputs.S4.beats.length ? rawOutputs.S4.beats : findBeats(record)
     const body = String(rawOutputs.S5?.text || (writers.readChapter ? await writers.readChapter() : '') || '')
     const planSteps = rawOutputs['S3.5']?.planSteps
       || (record.stages || []).find((row) => row.id === 'S3.5')?.output?.planSteps || []
     const expectedSections = Number(def.stages.find((stage) => stage.id === 'S5')?.sections) || 0
-    const check = rawOutputs.S5?.check || (record.stages || []).find((row) => row.id === 'S5')?.output?.check || null
-    const audit = craft.auditProcess({ rhythm, beats, text: body, planSteps, expectedSections, check })
+    const check = rawOutputs.S5?.check || finalS5Row?.output?.check || null
+    const audit = typeof craft.auditProcess === 'function'
+      ? craft.auditProcess({ rhythm, beats, text: body, planSteps, expectedSections, check })
+      : { judgment: 'heuristic', ok: true, director: { complete: false, beats: beats.length, orderBeats: 0, orderCoverage: 0, fields: {}, arc: false, voice: false }, writer: {}, findings: [], diagnosis: { owner: 'editor', retryTarget: 'S4.8', fails: 0 } }
     const editorStage = def.stages.find((stage) => stage.role === 'editor') || null
     const writerStage = def.stages.find((stage) => stage.role === 'writer') || null
+    const writerSections = writerSession?.sections || []
+    const writerToolEvents = writerSections.flatMap((section) => section.toolCalls || [])
+    const ctxTools = writerToolEvents.filter((call) => call.name !== 'check_draft' && call.name !== 'measure_text').length
+    const selfChecks = writerSections.reduce((sum, section) => sum + (Number(section.checks) || 0), 0)
+    const revisions = writerSections.filter((section) => section.revisedAfterCheck).length
+    const agents = {
+      blueprint: {
+        editorPersistentSession: Boolean(editor && editor.traces.length > 0),
+        editorStageCalls: editor?.traces?.length || 0,
+        editorTurns: editor?.turns || 0,
+        editorToolCalls: editor?.toolCallCount || 0,
+        writerSubagentSections: writerSections.length,
+        writerContextToolCalls: ctxTools,
+        writerSelfChecks: selfChecks,
+        writerSectionsRevisedAfterCheck: revisions
+      },
+      editor: editor ? {
+        session: 'persistent',
+        stages: editor.traces.length,
+        turns: editor.turns,
+        toolCalls: editor.toolCallCount,
+        skills: editor.skills,
+        styleId: editor.styleId,
+        toolManifest: editor.toolManifest
+      } : null,
+      writer: writerSession ? {
+        session: 'subagent',
+        sectionCount: writerSections.length,
+        totalTurns: writerSession.totalTurns,
+        totalToolCalls: writerSession.totalToolCalls,
+        toolManifest: writerSession.toolManifest,
+        contextToolCalls: ctxTools,
+        selfChecks,
+        revisionsAfterCheck: revisions
+      } : null
+    }
     record.process = {
       ...audit,
       policy: {
         editor: editorStage ? {
           stageId: editorStage.id,
           thinkingEffort: text(editorStage.thinkingEffort).trim(),
-          skills: Array.isArray(editorStage.skills) ? editorStage.skills : []
+          skills: Array.isArray(editorStage.skills) ? editorStage.skills : [],
+          session: 'persistent'
         } : null,
         writer: writerStage ? {
           stageId: writerStage.id,
-          skills: Array.isArray(writerStage.skills) ? writerStage.skills : []
+          skills: Array.isArray(writerStage.skills) ? writerStage.skills : [],
+          session: 'subagent'
         } : null,
         singleBrief: Boolean(editorStage && writerStage)
-      }
+      },
+      agents
     }
     const pct = (value) => (value === null || value === undefined ? '—' : Math.round(Number(value) * 100) + '%')
     pushEvent(record, 'audit',
@@ -876,6 +1204,74 @@ export async function runWorkflow({
       + '：主编 purpose ' + pct(audit.director.fields.purpose) + '／context ' + pct(audit.director.fields.context)
       + ' · 写手物证兑现 ' + pct(audit.writer.orderAnchored)
       + ' · 问题 ' + audit.findings.length + ' 条（归主编维度复核）')
+
+    // 透明交付包：随正文一起交给作者（主编怎么想 + 写手实际指令/工具/落笔形态）。
+    const editorSummary = editor ? {
+      stageCount: editor.traces.length,
+      turns: editor.turns,
+      toolCalls: editor.toolCallCount,
+      skills: editor.skills,
+      styleId: editor.styleId,
+      toolManifest: editor.toolManifest,
+      stageTraces: editor.traces,
+      systemPrompt: editor.system
+    } : null
+    const writerSummary = writerSession ? {
+      sectionCount: writerSections.length,
+      totalTurns: writerSession.totalTurns,
+      totalToolCalls: writerSession.totalToolCalls,
+      toolManifest: writerSession.toolManifest,
+      systemPrompt: writerSession.system,
+      sections: writerSections
+    } : null
+    const metricsForReport = rawOutputs.S5?.metrics || finalS5Row?.output?.metrics
+      || (typeof craft.textMetrics === 'function' ? craft.textMetrics(finalText) : null)
+    transparencyMarkdown = buildTransparencyMarkdown({
+      bookId,
+      title: record.input?.title || bookId,
+      text: finalText,
+      rhythm,
+      literary,
+      editor: editorSummary,
+      writer: writerSummary,
+      check,
+      metrics: metricsForReport,
+      process: record.process
+    })
+    record.transparency = {
+      version: 1,
+      judgment: 'runtime-trace',
+      note: '透明交付：主编持久会话轨迹、写手 subagent 实际指令与工具调用、落笔段落统计；随正文另存透明交付.md。',
+      editor: editorSummary ? {
+        session: 'persistent', stages: editorSummary.stageCount, turns: editorSummary.turns,
+        toolCalls: editorSummary.toolCalls, skills: editorSummary.skills, styleId: editorSummary.styleId,
+        toolManifest: editorSummary.toolManifest, stageTraces: editorSummary.stageTraces
+      } : null,
+      writer: writerSummary ? {
+        session: 'subagent', sections: writerSummary.sectionCount, totalTurns: writerSummary.totalTurns,
+        totalToolCalls: writerSummary.totalToolCalls, toolManifest: writerSummary.toolManifest,
+        sections: writerSummary.sections.map((section) => ({
+          part: section.part, total: section.total, from: section.from, to: section.to,
+          delegation: section.delegation, turns: section.turns, checks: section.checks,
+          revisedAfterCheck: section.revisedAfterCheck, stats: section.stats,
+          toolCalls: section.toolCalls
+        }))
+      } : null,
+      agents
+    }
+    if (typeof writers.writeTransparency === 'function' && transparencyMarkdown) {
+      try {
+        const ref = (finalS5Row?.artifacts || []).find((artifact) => artifact?.kind === 'prose')?.ref
+          || (writers.readChapter ? '' : '')
+        const saved = await writers.writeTransparency(ref || bookId, transparencyMarkdown)
+        if (saved && saved.ref) {
+          record.transparency.file = saved.ref
+          pushEvent(record, 'transparency', '透明交付包已写出：' + saved.ref)
+        }
+      } catch (error) {
+        pushEvent(record, 'warn', '透明交付包写出失败：' + String(error?.message || error).slice(0, 160))
+      }
+    }
   }
 
   const summary = craft.summarizeRun(record, stageIds)

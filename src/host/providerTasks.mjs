@@ -55,10 +55,13 @@ export async function runTextOnce(input, env = process.env) {
   // chatCompleteViaUpstream 里），一 run 一响应，不续接会话——同属「单程短任务」。
   if (ready.settings.backend === 'runtime') return runTextViaAgentUpstream(input, ready.settings)
   const { endpoint, model, apiKey, timeoutMs } = ready.settings
-  const messages = [
-    ...(input.system ? [{ role: 'system', content: text(input.system) }] : []),
-    { role: 'user', content: text(input.prompt) }
-  ]
+  const messages = Array.isArray(input.messages) && input.messages.length
+    ? input.messages
+    : [
+        ...(input.system ? [{ role: 'system', content: text(input.system) }] : []),
+        { role: 'user', content: text(input.prompt) }
+      ]
+  const tools = Array.isArray(input.tools) && input.tools.length ? input.tools : null
   // 部分网关要求每次请求带唯一 session 头（opencode 的 /zen/go 会回 400 MissingSessionID）；
   // 无此要求的端点会忽略它，所以统一带上。
   const sessionId = globalThis.crypto?.randomUUID?.() ?? `os-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
@@ -76,6 +79,8 @@ export async function runTextOnce(input, env = process.env) {
       temperature: Number.isFinite(input.temperature) ? input.temperature : 0.2,
       // OS-308：主编段声明 thinkingEffort:'high' 时透传给 OpenAI 兼容上游（如 reasoning_effort）。
       ...(text(input.reasoningEffort).trim() ? { reasoning_effort: text(input.reasoningEffort).trim() } : {}),
+      // OS-308 返工：真 agent 工具调用（OpenAI 兼容 tools／tool_calls），不是一次性纯文本。
+      ...(tools ? { tools, tool_choice: text(input.toolChoice).trim() || 'auto' } : {}),
       stream: false
     })
   }, timeoutMs)
@@ -84,8 +89,21 @@ export async function runTextOnce(input, env = process.env) {
   }
   const payload = await response.json()
   const message = payload?.choices?.[0]?.message ?? {}
-  const content = message.content
-  if (typeof content !== 'string' || !content.trim()) {
+  const content = typeof message.content === 'string' ? message.content : ''
+  const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : []
+  if (toolCalls.length) {
+    return {
+      text: content,
+      toolCalls: toolCalls.map((call) => ({
+        id: text(call?.id),
+        name: text(call?.function?.name || call?.name),
+        arguments: text(call?.function?.arguments ?? call?.arguments ?? '')
+      })),
+      model: text(payload.model || model),
+      usage: payload.usage ?? null
+    }
+  }
+  if (!content.trim()) {
     // 带 reasoning 的模型会先花 token 思考：maxTokens 给得太小时 content 会是空串，
     // 报错必须点明这一点，否则只会看到笼统的「空内容」。
     const hint = message.reasoning_content ? '（本次只有 reasoning_content，content 为空——maxTokens 可能太小）' : ''

@@ -287,6 +287,31 @@ async function workflowStart(ctx) {
         }
         throw Object.assign(new Error('模型连续三次只回思考内容'), { code: 'PROVIDER_EMPTY_RESULT' })
       }
+      // OS-308 返工：真 agent 会话的模型步（带 tools/tool_calls 的 messages 请求）。
+      const agentComplete = async ({ messages, tools, maxTokens, thinkingEffort, stageId }) => {
+        update('调模型：' + stageId)
+        let budget = Math.max(1024, Number(maxTokens) || 4000)
+        const reasoningEffort = text(thinkingEffort).trim()
+        for (let attempt = 1; attempt <= 3; attempt += 1) {
+          try {
+            const out = await runTextOnce({
+              messages,
+              ...(Array.isArray(tools) && tools.length ? { tools } : {}),
+              maxTokens: budget,
+              ...(reasoningEffort ? { reasoningEffort } : {})
+            }, env)
+            return { content: text(out?.text || ''), toolCalls: Array.isArray(out?.toolCalls) ? out.toolCalls : [] }
+          } catch (error) {
+            if (attempt < 3 && error?.code === 'PROVIDER_EMPTY_RESULT') {
+              budget = Math.min(16000, Math.round(budget * 2))
+              update('思考吃满额度，加预算重试：' + stageId)
+              continue
+            }
+            throw error
+          }
+        }
+        throw Object.assign(new Error('模型连续三次没有产出（可能只回思考内容）'), { code: 'PROVIDER_EMPTY_RESULT' })
+      }
       const writers = {
         hashes: {},
         // 闸段要正文全文：同一进程内 S5 刚跑完时编排器手里有；续跑时只能从盘上读回来。
@@ -315,7 +340,21 @@ async function workflowStart(ctx) {
           return await writeEntries(root, bookId, built.entries, 'workflow-' + bookId + '-S4')
         },
         // 自定义定义的 `fact.write` 步骤走这里：条目由步骤给（通常来自 fact.plan）。
-        writeFactEntries: async (entries, into) => await writeEntries(root, bookId, entries, 'workflow-' + bookId + '-' + String(into || 'step'))
+        writeFactEntries: async (entries, into) => await writeEntries(root, bookId, entries, 'workflow-' + bookId + '-' + String(into || 'step')),
+        // 写手子 agent 的 read_story_facts 工具：读已落盘的故事源（可能还没有，返回 null）。
+        readStorySource: async () => {
+          try {
+            return JSON.parse(await readFile(join(root, '故事源', bookId + '.json'), 'utf-8'))
+          } catch { return null }
+        },
+        // OS-308 透明交付包：跟正文放同一目录，随稿件一起交给作者。
+        writeTransparency: async (ref, markdown) => {
+          const base = String(ref || bookId).replace(/\.md$/u, '').split(/[\\/]/).pop() || bookId
+          const file = '正文/' + base + '.透明交付.md'
+          await mkdir(join(root, '正文'), { recursive: true })
+          await atomicWriteFile(join(root, file), String(markdown || '').endsWith('\n') ? markdown : markdown + '\n')
+          return { ref: file }
+        }
       }
       try {
         // OS-304：暂停段的放行闸——调用了提问卡的（askId）要等那张卡答完（status=answered）；
@@ -335,6 +374,7 @@ async function workflowStart(ctx) {
           input,
           thresholds,
           llm,
+          agentComplete,
           writers,
           craft,
           definition,

@@ -23,7 +23,6 @@ import {
   injectionApplies,
   renderInjection,
   normalizeLiterary,
-  renderWriterSection,
   GATES,
   GATE_NOTES,
   resolveRef
@@ -88,7 +87,7 @@ test('workflowSpec：内置定义过校验，十三段且角色/闸段齐全', (
   assert.equal(s5.sections, 18, 'OS-303：双线交替要更多小节，18 节')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['outsourced-writer'])
+  assert.deepEqual(s5.skills, ['story-master-writer'])
   assert.equal(s5.inject, undefined, '写手单由主编单统一拼装，不再挂零散注入')
   assert.equal(/句均|段均|短句占比|对话占比|文学需求/u.test(s5.prompt), false, 'S5 提示词不塞文风指标/文学需求原文')
   const s4 = checked.definition.stages.find((stage) => stage.id === 'S4')
@@ -290,7 +289,7 @@ test('OS-308：默认定义的 S4.8 是主编段（high＋全量＋文艺技能�
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['outsourced-writer'])
+  assert.deepEqual(s5.skills, ['story-master-writer'])
   assert.equal(s5.sections, 18)
 })
 
@@ -305,7 +304,7 @@ test('OS-308：role/thinkingEffort/context/skills/order 定义字段的校验口
   // 写手必须给主编单引用
   assert.equal(mk({ role: 'writer' }).ok, false)
   assert.match(mk({ role: 'writer' }).errors.join('；'), /role:'writer' 必须给 order/u)
-  const writer = mk({ role: 'writer', order: 'S4.8.rhythm', skills: ['outsourced-writer'] })
+  const writer = mk({ role: 'writer', order: 'S4.8.rhythm', skills: ['story-master-writer'] })
   assert.equal(writer.ok, true, writer.errors.join('；'))
   assert.equal(writer.definition.stages[0].order, 'S4.8.rhythm')
   // 主编必须 high 思考档（文艺审美在主编段完成）
@@ -316,49 +315,6 @@ test('OS-308：role/thinkingEffort/context/skills/order 定义字段的校验口
   assert.match(mk({ thinkingEffort: 'max' }).errors.join('；'), /thinkingEffort 只能是/u)
   assert.match(mk({ context: 'half' }).errors.join('；'), /context 目前只支持 'full'/u)
   assert.match(mk({ skills: 'editor-in-chief' }).errors.join('；'), /skills 必须是技能名数组/u)
-})
-
-test('OS-308：renderWriterSection 只由主编单＋事实拼写手单（含塑造意义/上下文/计划/前文，无文风指标）', () => {
-  const block = renderWriterSection({
-    part: 2,
-    sections: 2,
-    range: { from: 2, to: 2 },
-    order: {
-      arc: '先压后放',
-      voice: '克制陈述',
-      beats: [
-        { i: 1, treatment: '陈述', purpose: '立住旧账', note: '摊开借条', context: '承接前文' },
-        { i: 2, treatment: '深入', purpose: '把隐忍写到物象上', note: '一句长句写鱼眼白', context: '接住催劝并留给下一拍' }
-      ]
-    },
-    beats: [
-      { i: 1, function: '旧事', prop: '账本' },
-      { i: 2, function: '母亲劝她', who: '母亲', prop: '清蒸鱼', lines: [{ who: '母亲', text: '你当姐的拉他一把。' }] }
-    ],
-    planSteps: [{ when: '三年前', what: '把房产过户', evidence: '不动产回执' }],
-    addressMap: { 表弟: ['表弟', '他'] },
-    infoGap: [{ beat: 2, who: '母亲', what: '她还不知道借条在姐姐手里' }],
-    pov: { who: '我', position: '饭桌主位', blindSpot: '看不见母亲改口的真实原因' },
-    cast: ['表弟', '母亲'],
-    previousText: '1、\n旧事已经摊开。',
-    targetChars: 1200
-  })
-  assert.match(block, /【写手单 · 第 2\/2 节，覆盖拍 2–2｜参考约 1200 字】/u)
-  assert.match(block, /节奏弧线：先压后放/u)
-  assert.match(block, /塑造意义：把隐忍写到物象上/u)
-  assert.match(block, /写法：深入｜一句长句写鱼眼白/u)
-  assert.match(block, /上下文配合：接住催劝并留给下一拍/u)
-  assert.match(block, /物证：清蒸鱼/u)
-  assert.match(block, /原话「你当姐的拉他一把。」/u)
-  assert.match(block, /【计划兑现（最后一节必须摊开；S5\.4 闸要查）】/u)
-  assert.match(block, /不动产回执/u)
-  assert.match(block, /【前文已写（必须承接，不重复、不推翻）】/u)
-  assert.match(block, /1、\n旧事已经摊开。/u)
-  assert.match(block, /称呼映射：表弟 → 表弟／他/u)
-  // 第 1 拍不属本节，不入本节事实素材（但全篇拍目里可出现）
-  assert.equal(block.includes('物证：账本'), false, '别的拍的素材不许进本节指令')
-  // 写手单不出现文风指纹数字/文学需求原文
-  assert.equal(/句均|短均|段均|短句占比|对话占比|文学需求/u.test(block), false)
 })
 
 test('OS-305：contract 可写 true（默认 reference）或 {mode}；mode 写错/写非对象直接拒', () => {

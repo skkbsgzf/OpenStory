@@ -148,20 +148,17 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S5',
-      label: '成稿（按主编单单点书写）',
+      label: '成稿（写手 Agent 按主编单写作）',
       score: 'craft',
       sections: 18,
-      // OS-308：写手是外包数据工人：唯一输入是主编单＋事实数据（runner 拼成一份写手单），
-      // 只保证主谓宾/句式逻辑/人称/信息/AI 味/一致性（outsourced-writer 单点技能）。
-      // contract 仍保留作写后读数（素材兑现/可疑新造金额），但契约提示词**不进写手提示词**。
+      // OS-308 返工：写手是主编派出的 subagent——人设是精通文字、擅长讲故事的大师，
+      // 收到的委派只是「写第几节/覆盖哪几拍/字数量级」，素材/前文/文风由它自己用工具取，
+      // 写完用 check_draft 自检改稿。contract 仍保留作写后读数，不进提示词。
       role: 'writer',
       order: 'S4.8.rhythm',
-      skills: Object.freeze(['outsourced-writer']),
+      skills: Object.freeze(['story-master-writer']),
       contract: true,
-      // 提示词只管「你是外包写手，只按写手单写」；所有文艺判断在 S4.8 主编单里。
-      prompt: '你是外包写手：只按【写手单】精确执行主编的意图与事实素材，不自行决定体裁审美、不评判文艺风格。'
-        + '保证主谓宾清楚、句式逻辑与指代通顺、人称一致、事实/物证/金额/原话准确不新造、上下文一致、无 AI 味套话。'
-        + '只输出正文本身（第一行小节号按分节指令），不要解释。'
+      prompt: '你是主编派来的写手 Agent：人设是精通文字、擅长讲故事的小说大师。用工具自己取主编单、拍表、事实、前文与文风参考，写草稿后用 check_draft 自检并改稿；按主编单的塑造意义与写法写准这一章，不自行改戏。只交正文本身（第一行小节号按分节指令），不要解释。'
     }),
     Object.freeze({
       id: 'S5.4',

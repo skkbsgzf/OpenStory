@@ -99,7 +99,8 @@ function stubLlm({ s5 = s5Body, throwAt = '', patch = {} } = {}) {
     // 分节排拍（S4／S4.8）：桩要像真模型那样只交自己那一段的拍，否则合并后拍号会重复
     //（闸按拍号配「旧账→回击」，重复拍号会让同一件事被数两遍）。
     if (row && Array.isArray(row.beats)) {
-      const range = /只给第 (\d+)–(\d+) 拍/u.exec(String(prompt))
+      const ranges = [...String(prompt).matchAll(/只给第 (\d+)–(\d+) 拍/gu)]
+      const range = ranges.length ? ranges[ranges.length - 1] : null
       if (range) {
         const from = Number(range[1])
         const to = Number(range[2])
@@ -477,7 +478,7 @@ test('OS-304 pause：闸不放行就继续停；放行后跳过暂停段并跑�
   })
 })
 
-test('OS-304/308：计划兑现在最后一节（18/18）写手单里摊开，别的节不许有', async () => {
+test('OS-304/308：写手委派保持简短（18 节各发一次）；计划表由写手用工具取，不硬塞进委派', async () => {
   const prompts = []
   await withRoot(async (root) => {
     const inner = stubLlm()
@@ -488,22 +489,19 @@ test('OS-304/308：计划兑现在最后一节（18/18）写手单里摊开，�
     const out = await runWorkflow({ root, bookId: 'inject-s5', input: { idea: '撤离' }, llm, craft, thresholds: { maxRounds: 1, maxAttempts: 1 } })
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
   })
-  assert.equal(prompts.length, 18, '18 节各发一次')
-  const last = prompts.find((p) => /18\/18/u.test(p))
-  assert.ok(last, '找不到第 18 节的写手单')
-  assert.ok(last.includes('【计划兑现（最后一节必须摊开；S5.4 闸要查）】'), '计划兑现块没进第 18 节写手单')
-  for (const step of PLAN_STEPS) {
-    assert.ok(last.includes(step.what), '漏了计划：' + step.what)
-    assert.ok(last.includes(step.evidence), '漏了物证：' + step.evidence)
-  }
-  const others = prompts.filter((p) => !/18\/18/u.test(p))
-  assert.equal(others.length, 17)
-  assert.ok(others.every((p) => !p.includes('【计划兑现（最后一节必须摊开')), '计划兑现只许出现在最后一节写手单')
+  assert.equal(prompts.length, 18, '18 节各派一次写手 subagent')
+  const last = prompts.find((p) => /第 18\/18 节/u.test(p))
+  assert.ok(last, '找不到第 18 节的写手委派')
+  assert.match(last, /【写手任务 第 18\/18 节】覆盖拍 12–12/u)
+  assert.match(last, /story-master-writer/u, '写手人设技能要进写手会话')
+  assert.match(last, /read_editor_order/u, '工具清单必须让写手看得见')
+  assert.equal(last.includes('【计划兑现（最后一节必须摊开；S5.4 闸要查）】'), false, '计划表不再塞进委派，由 read_story_facts 工具提供')
+  for (const step of PLAN_STEPS) assert.equal(last.includes(step.what), false, '委派保持简单，不硬贴素材清单：' + step.what)
 })
 
 // ── OS-305：contract 默认 reference（素材可改写），lock 才回到文案锁 ──────────────
 
-test('OS-305/308 默认 S5：写手单只由主编单＋素材拼装，契约仅在写后出读数', async () => {
+test('OS-305/308 默认 S5：委派不含契约提示词，契约仅在写后出读数', async () => {
   await withRoot(async (root) => {
     const prompts = []
     const llm = async (prompt, stageId) => {
@@ -514,17 +512,14 @@ test('OS-305/308 默认 S5：写手单只由主编单＋素材拼装，契约仅
     assert.equal(out.ok, true, JSON.stringify((out.record.events || []).slice(-3)))
     assert.ok(prompts.length > 0, 'S5 至少发过一节')
     const first = prompts[0]
-    assert.match(first, /【写手单 · 第 1\/18 节/u)
-    assert.match(first, /事实素材/u)
-    assert.match(first, /塑造意义：/u)
-    assert.match(first, /上下文配合：/u)
-    assert.equal(/【素材（可改写）】/u.test(first), false, '契约提示词不许再进写手提示词（写手单唯一来源＝主编单）')
+    assert.match(first, /【写手任务 第 1\/18 节】覆盖拍 1–1/u)
+    assert.equal(/【写手单 · 第 1\/18 节/u.test(first), false, '写手不再收到拼好的死写手单，委派要短')
+    assert.equal(/【素材（可改写）】/u.test(first), false, '契约提示词不许再进写手提示词')
     assert.equal(/唯一允许写/u.test(first), false, '默认不该再注入「唯一允许写」的锁')
     assert.equal(/不许新增事件/u.test(first), false)
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     assert.equal(s5.output.check.mode, 'reference')
     assert.ok(s5.output.check.readings, 'S5 check 要带 readings 读数')
-    assert.equal(s5.output.check.failures.includes('内容兑现不足') && false, false)
   })
 })
 
@@ -574,9 +569,9 @@ test('OS-305 contract:{mode:"lock"}：显式纯滤镜才注入「内容锁（唯
 })
 
 
-// ── OS-306：文学需求（前置递交）＋编排节奏单 S4.8 → S5 逐节注入 ───────────────
+// ── OS-306：文学需求（前置递交）＋主编单 S4.8 → 写手按拍区间委派 ───────────────
 
-test('OS-306/308：文学需求进主编段；S4.8 产主编单，S5 写手单按拍区间与主编指令拼装', async () => {
+test('OS-306/308：文学需求进主编持久会话；S4.8 产主编单，写手按节拿简短委派', async () => {
   await withRoot(async (root) => {
     const prompts = []
     const base = stubLlm()
@@ -597,10 +592,10 @@ test('OS-306/308：文学需求进主编段；S4.8 产主编单，S5 写手单�
     assert.match(s48Prompt, /文学需求：整体陈述风，反复用物象收住情绪/u)
     assert.match(s48Prompt, /节奏意图（不是阈值，由编排按全篇起伏分配）：八成陈述/u)
     assert.match(s48Prompt, /手法举例：转场：鱼嘴张合与鱼眼白接旧事/u)
-    assert.match(s48Prompt, /【前序全部产物】/u, '主编段读全量上游产物')
-    assert.match(s48Prompt, /沈青桐把钥匙放在桌上/u, '拍表要进主编段全量上下文')
-    assert.match(s48Prompt, /【主编技能·editor-in-chief】/u, '文艺主编技能全文注入主编段')
-    assert.match(s48Prompt, /决定作品文艺质量与艺术家气质/u, '主编技能正文必须真的在提示里')
+    assert.match(s48Prompt, /【主编技能·editor-in-chief】/u, '文艺主编技能全文注入主编会话系统上下文')
+    assert.match(s48Prompt, /决定作品文艺质量与艺术家气质/u, '主编技能正文必须真的在上下文里')
+    // 主编是持久会话：后面的发次里已包含前面自己产出的 JSON（不再靠重灌【前序全部产物】）
+    assert.match(s48Prompts[1], /【助手】/u, '第二发要带上主编自己上一发的回复（同一会话）')
     const rhythmStage = out.record.stages.find((s) => s.id === 'S4.8')
     assert.equal(rhythmStage.output.rhythm.beats.length, 12, '主编单产物挂 S4.8.rhythm')
     assert.equal(rhythmStage.output.rhythm.arc, '前松后紧，高潮收住', '分 4 发合并 arc')
@@ -608,15 +603,12 @@ test('OS-306/308：文学需求进主编段；S4.8 产主编单，S5 写手单�
     assert.equal(rhythmStage.score.scored, false, '主编单不打分（不是阈值闸）')
     const s5Prompts = prompts.filter((p) => p.stageId === 'S5').map((p) => p.prompt)
     assert.equal(s5Prompts.length, 18)
-    assert.match(s5Prompts[0], /【写手单 · 第 1\/18 节，覆盖拍 1–1/u)
-    assert.match(s5Prompts[0], /塑造意义：拍 1 的塑造意义/u)
-    assert.match(s5Prompts[0], /上下文配合：拍 1 的上下文配合/u)
-    assert.match(s5Prompts[0], /写法：留白｜拍 1 的写法/u)
-    assert.equal(s5Prompts[0].includes('拍 2\n'), false, '第 1 节写手单里不该有第 2 拍的详细指令')
+    assert.match(s5Prompts[0], /【写手任务 第 1\/18 节】覆盖拍 1–1/u)
+    assert.match(s5Prompts[0], /story-master-writer/u)
     assert.equal(s5Prompts[0].includes('【文学需求'), false, '文学需求原文不进写手提示词（须由主编消化）')
     assert.equal(s5Prompts[0].includes('【文风'), false, '文风包不进写手提示词')
-    assert.match(s5Prompts[17], /【写手单 · 第 18\/18 节，覆盖拍 12–12/u)
-    assert.match(s5Prompts[17], /塑造意义：拍 12 的塑造意义/u)
+    assert.equal(s5Prompts[0].includes('塑造意义：拍 1'), false, '写手要自己用 read_editor_order 工具取主编单')
+    assert.match(s5Prompts[17], /【写手任务 第 18\/18 节】覆盖拍 12–12/u)
   })
 })
 
@@ -630,7 +622,7 @@ test('OS-306：文学需求形状不对不拦流水线（记警告、忽略）',
 })
 
 
-test('OS-307/308：写手提示词无句长/文风数字/文学需求原文；主编段才拿文学需求与文风参考', async () => {
+test('OS-307/308：写手会话无句长/文风数字/文学需求原文；主编会话才拿文学需求与文风参考', async () => {
   await withRoot(async (root) => {
     const prompts = []
     const base = stubLlm()
@@ -661,17 +653,125 @@ test('OS-307/308：写手提示词无句长/文风数字/文学需求原文；�
       assert.equal(/段落要短|一段最多两句|长句拆开|不超过 40 字|句号多、逗号少/u.test(prompt), false, '句长/段长枷锁必须拆除')
       assert.equal(/句均 13–26|短句占比 ≥40%|段均 ≤28|白月光双向暗恋/u.test(prompt), false, '文风指纹与数字限值不进写手提示词')
       assert.equal(/【文学需求|【文风（/u.test(prompt), false, '文学需求原文与文风块不进写手提示词')
-      assert.match(prompt, /【写手单 · 第 \d+\/18 节/u)
-      assert.match(prompt, /【写手单点技能·outsourced-writer】/u)
+      assert.match(prompt, /【写手任务 第 \d+\/18 节/u)
+      assert.match(prompt, /【写手技能·story-master-writer】/u)
+      assert.match(prompt, /read_editor_order/u)
     }
     const stage = out.record.stages.find((s) => s.id === 'S5')
     assert.ok(stage.output.check.style.length > 0, '文风限值仍作为写后 check 读数返回')
   })
 })
 
-/* ── OS-308：主编/写手角色分工与流程遵循度审计 ───────────────────────────── */
+/* ── OS-308 返工：主编持久会话＋写手 subagent 工具链＋透明交付 ─────────────── */
 
-test('OS-308：默认链按角色跑——主编 high 思考档＋文艺技能，写手单点；跑完产流程遵循度审计', async () => {
+test('OS-308 返工：主编是一个持久会话——跨段上下文自带自己此前产出', async () => {
+  await withRoot(async (root) => {
+    const calls = []
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'persist-editor',
+      name: '持久主编',
+      stages: [
+        { id: 'S0', label: '初定', score: 'none', prompt: '只输出 JSON：{"brief":"ok"}' },
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+      ]
+    }
+    const agentComplete = async ({ stageId, messages, tools, thinkingEffort }) => {
+      calls.push({ stageId, messages: structuredClone(messages), tools: (tools || []).map((t) => t?.function?.name || t?.name), thinkingEffort })
+      if (stageId === 'S0') return { content: JSON.stringify({ brief: '旧产出记号-ALPHA' }), toolCalls: [] }
+      if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '松到紧', voice: '克制', beats: [{ i: 1, treatment: '陈述', purpose: '立住人物并埋钩子', note: '写动作', context: '接前文' }] }), toolCalls: [] }
+      return { content: '正文\n\n她坐下。', toolCalls: [] }
+    }
+    const out = await runWorkflow({ root, bookId: 'persist', input: { idea: '测试' }, llm: async () => '{}', agentComplete, craft, definition, thresholds: { maxRounds: 1, maxAttempts: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const s48Calls = calls.filter((c) => c.stageId === 'S4.8')
+    assert.ok(s48Calls.length >= 1)
+    const flat = JSON.stringify(s48Calls[0].messages)
+    assert.match(flat, /旧产出记号-ALPHA/u, 'S4.8 的上下文里必须有主编自己在 S0 产出的旧定调（同一会话）')
+    assert.ok(s48Calls[0].messages.some((m) => m.role === 'assistant' && String(m.content).includes('旧产出记号-ALPHA')), '旧产出应作为 assistant 历史消息存在')
+    assert.equal(JSON.stringify(s48Calls[0].messages).includes('【前序全部产物】'), false, '不再把上游 JSON 当新提示词重灌')
+    assert.equal(s48Calls[0].thinkingEffort, 'high')
+    assert.ok((s48Calls[0].tools || []).includes('read_story_state'), '主编有工具，但不必每次都用')
+    const s5Calls = calls.filter((c) => c.stageId === 'S5')
+    assert.ok(s5Calls[0].tools.includes('read_editor_order'))
+    assert.ok(s5Calls[0].tools.includes('check_draft'))
+    const wp = JSON.stringify(s5Calls[0].messages)
+    assert.equal(wp.includes('旧产出记号-ALPHA'), false, '写手是独立 subagent 会话，不混入主编历史')
+  })
+})
+
+test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 自检改稿，并产出透明交付包', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'agent-tools',
+      name: '写手工具链',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+      ]
+    }
+    const trace = []
+    const agentComplete = async ({ stageId, messages, tools }) => {
+      if (stageId === 'S4.8') {
+        const usedState = messages.some((m) => m.role === 'tool' && m.name === 'read_story_state')
+        if (!usedState) {
+          return { content: '', toolCalls: [{ id: 'e1', name: 'read_story_state', arguments: '{}' }] }
+        }
+        return { content: JSON.stringify({ arc: '先松后紧', voice: '第一人称克制', beats: [{ i: 1, treatment: '陈述', purpose: '立住她的沉默', note: '只写手上动作', context: '给下一拍留钩子' }] }), toolCalls: [] }
+      }
+      if (stageId === 'S5') {
+        const toolMsgs = messages.filter((m) => m.role === 'tool')
+        const names = toolMsgs.map((m) => m.name)
+        if (!names.includes('read_editor_order')) {
+          return { content: '', toolCalls: [
+            { id: 'w1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'w2', name: 'read_beats', arguments: '{"from":1,"to":1}' },
+            { id: 'w3', name: 'read_story_facts', arguments: '{}' },
+            { id: 'w4', name: 'read_previous_sections', arguments: '{}' }
+          ] }
+        }
+        if (!names.includes('check_draft')) {
+          return { content: '', toolCalls: [{ id: 'w5', name: 'check_draft', arguments: JSON.stringify({ text: '草稿一：她把碗放下。' }) }] }
+        }
+        return { content: '1、\n\n她把碗放下，手背在围裙上擦了一下。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const out = await runWorkflow({ root, bookId: 'agent-tools', input: { idea: '测试', literary: { brief: '克制' } }, llm: async () => '{}', agentComplete, craft, definition, writers, thresholds: { maxRounds: 1, maxAttempts: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const proc = out.record.process
+    assert.ok(proc, 'process 审计要在')
+    assert.equal(proc.agents.blueprint.editorPersistentSession, true)
+    assert.equal(proc.agents.blueprint.editorToolCalls, 1, '主编真的调了 read_story_state')
+    assert.equal(proc.agents.blueprint.writerSubagentSections, 1)
+    assert.ok(proc.agents.blueprint.writerContextToolCalls >= 4, '写手调了主编单/拍表/事实/前文工具')
+    assert.equal(proc.agents.blueprint.writerSelfChecks, 1, '写手调了 check_draft 自检')
+    assert.equal(proc.agents.blueprint.writerSectionsRevisedAfterCheck, 1, '自检后改了稿（终稿≠被检草稿）')
+    assert.deepEqual(proc.policy.writer.skills, ['story-master-writer'])
+    assert.ok(out.record.transparency, 'record 里要有透明交付摘要')
+    assert.equal(out.record.transparency.file, '001-未命名.透明交付.md')
+    assert.equal(out.record.transparency.writer.sections[0].checks, 1)
+    assert.ok(out.record.transparency.writer.sections[0].stats.chars > 0)
+    assert.equal(transparent.length, 1, '透明交付.md 必须与正文一起写出')
+    assert.match(transparent[0].md, /透明交付/u)
+    assert.match(transparent[0].md, /写手任务 第 1\/1 节/u)
+    assert.match(transparent[0].md, /read_editor_order/u)
+    assert.match(transparent[0].md, /check_draft/u)
+    assert.match(transparent[0].md, /各段字数/u)
+    const s5 = out.record.stages.find((s) => s.id === 'S5')
+    assert.match(s5.output.textPreview, /她把碗放下，手背在围裙上擦了一下/u)
+  })
+})
+
+test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺技能（持久会话），写手 subagent 工具链；跑完产审计', async () => {
   await withRoot(async (root) => {
     const calls = []
     const base = stubLlm({
@@ -704,8 +804,12 @@ test('OS-308：默认链按角色跑——主编 high 思考档＋文艺技能�
     assert.ok(process, '跑完必须产流程遵循度审计')
     assert.equal(process.policy.editor.stageId, 'S4.8')
     assert.equal(process.policy.editor.thinkingEffort, 'high')
+    assert.equal(process.policy.editor.session, 'persistent')
     assert.equal(process.policy.writer.stageId, 'S5')
-    assert.deepEqual(process.policy.writer.skills, ['outsourced-writer'])
+    assert.deepEqual(process.policy.writer.skills, ['story-master-writer'])
+    assert.equal(process.policy.writer.session, 'subagent')
+    assert.ok(process.agents.blueprint.editorPersistentSession)
+    assert.equal(process.agents.blueprint.writerSubagentSections, 18)
     assert.equal(process.policy.singleBrief, true)
     assert.equal(process.director.complete, true)
     assert.equal(process.director.fields.purpose, 1)

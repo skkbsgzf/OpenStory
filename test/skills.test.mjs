@@ -173,7 +173,7 @@ test('内置货架：38 个技能全部合规，五类齐全（含 build-project
   assert.deepEqual(updateProject.tools.slice().sort(), upgradeToolNames.slice().sort(), 'update-project 声明工具必须与真实升级 tools/list 逐名一致')
   assert.ok(!updateProject.tools.some((name) => !name.startsWith('openstory_upgrade_')), 'update-project 不得夹带非升级工具')
   for (const tool of updateProject.tools) assert.ok(MCP_TOOL_NAMES.includes(tool), `update-project 声明的 ${tool} 不在 MCP 注册表`)
-  for (const expected of ['screenplay-craft', 'storyboard-craft', 'de-ai-writing', 'humanizer', 'shuangwen-chapter-check', 'info-reveal-budget', 'rule-horror-cold-prose', 'prose-continuity-rules', 'fanqie-pattern-playbook', 'reader-needs-ironrules', 'pattern-design-method', 'style-yishou-micheng', 'fact-extraction-quality', 'style-wangbuliao-baiyue', 'style-nianshang-yinshi', 'style-moshi-danmu', 'style-rejinzhi', 'style-fengpi-fanpai', 'style-huanqin-baofu', 'style-chixie-rusong', 'style-da-qin-yaoren', 'style-shangan-guanchang', 'style-shangjiao-guojia', 'editor-in-chief', 'outsourced-writer']) {
+  for (const expected of ['screenplay-craft', 'storyboard-craft', 'de-ai-writing', 'humanizer', 'shuangwen-chapter-check', 'info-reveal-budget', 'rule-horror-cold-prose', 'prose-continuity-rules', 'fanqie-pattern-playbook', 'reader-needs-ironrules', 'pattern-design-method', 'style-yishou-micheng', 'fact-extraction-quality', 'style-wangbuliao-baiyue', 'style-nianshang-yinshi', 'style-moshi-danmu', 'style-rejinzhi', 'style-fengpi-fanpai', 'style-huanqin-baofu', 'style-chixie-rusong', 'style-da-qin-yaoren', 'style-shangan-guanchang', 'style-shangjiao-guojia', 'editor-in-chief', 'story-master-writer']) {
     assert.ok(skills.some((skill) => skill.name === expected), `缺 ${expected}`)
   }
   // OS-212：humanizer 归 transform，且不再伪装 OpenStory 自动写权
