@@ -9,14 +9,14 @@
 
 | 项 | 实况 |
 |---|---|
-| 数字锚（`docs/number-anchors.json`） | 测试 **1606** 例（1603 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **194** · 内置技能 39 |
+| 数字锚（`docs/number-anchors.json`） | 测试 **1612** 例（1609 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 23（12 workbench＋9 kernel＋2 宿主组合面）· 测试文件 **194** · 内置技能 39 |
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `efb18cc` 分支模型（main 只放功能／develop 管工单）· `63039e5` OS-248 形态路由 · `5bee2bb` OS-283 P3 否决存档 · `d012114` OS-283 P2 看板回写 · `caf09d8` OS-283 P2 传参全链 · `f0d6e40` OS-283 P1 套件声明层 · `f2ad7e2` OS-283 P0 创作工具参数面 · `95df212` OS-281/282 知识包货架 · `12e5d98` OS-279 伏笔负债闭环 |
 | 已验收 | OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施（2026-12-07 收尾，证据见各单「状态」行） |
-| 排在前面 | **在役 14 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)** · **[OS-303 双线叙事与计划性复仇](OS-303-craft-dual-timeline.md)** · **[OS-304 人机协同原语与 workflow 协作机制](OS-304-collab-primitives.md)** · **[OS-305 fact 是素材不是锁](OS-305-fact-as-material.md)** · **[OS-306 文学需求与编排节奏单](OS-306-literary-rhythm.md)** · **[OS-307 拆掉句式长短枷锁：文学需求优先](OS-307-literary-priority.md)** · **[OS-308 主编/写手分工：审美归主编](OS-308-editor-writer-split.md)** · **[OS-309 艺术质量环（AQL）](OS-309-artistic-quality-loop.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–303 是作者 2026-12-14 晚「全部做」批掉的三条；305 是作者「fact 只是可量化细纲、不是枷锁」的裁定落地；306 是作者盲评反馈「前置缺文学需求、缺变奏与详略，比例不是阈值、由编排 Agent 把控节奏」；307 是作者对 OS-306 的复查反馈「断句全被限成短而碎、我从未要求句式长短，深度描写被句长约束拆碎」，并裁定文学需求优先于文风限值。门禁全绿，未合 `main`；308 已按作者 2026-12-15 第二次裁定返工为真 Agent 架构：主编是全程 carry 的持久会话（含工具），写手是每节独立、带工具链自主取上下文/自检改稿的 subagent（story-master-writer 大师人设），每次运行随正文写出透明交付.md；默认定义 13 段去可读性闸。309 是作者 2026-12-15「用小模型跑出有艺术气息的高级文章是唯一指标」的落地：主编单新增逐拍 feel＋本文 rubric＋motifs、写手同会话改稿一轮（high）、运行时质感读数/rubric 粗覆盖只观察不设闸、透明包 v2、收敛守卫（防雷霆思考）与去阈值打回、新技能 `artistic-revision` 与 `read_exemplars` 声音样例、离线裁判 quality-lab（MiniMax M4）。 |
-| 待派 | 无（OS-309 已于 2026-12-15 施工完成，转「在役」待验收；AQL Phase 2/3 待本单验收后另排） |
+| 排在前面 | **在役 15 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)** · **[OS-303 双线叙事与计划性复仇](OS-303-craft-dual-timeline.md)** · **[OS-304 人机协同原语与 workflow 协作机制](OS-304-collab-primitives.md)** · **[OS-305 fact 是素材不是锁](OS-305-fact-as-material.md)** · **[OS-306 文学需求与编排节奏单](OS-306-literary-rhythm.md)** · **[OS-307 拆掉句式长短枷锁：文学需求优先](OS-307-literary-priority.md)** · **[OS-308 主编/写手分工：审美归主编](OS-308-editor-writer-split.md)** · **[OS-309 艺术质量环（AQL）](OS-309-artistic-quality-loop.md)** · **[OS-310 AQL Phase 2/3：技能路由＋主编回批＋回归门](OS-310-artistic-quality-loop-phase2.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–303 是作者 2026-12-14 晚「全部做」批掉的三条；305 是作者「fact 只是可量化细纲、不是枷锁」的裁定落地；306 是作者盲评反馈「前置缺文学需求、缺变奏与详略，比例不是阈值、由编排 Agent 把控节奏」；307 是作者对 OS-306 的复查反馈「断句全被限成短而碎、我从未要求句式长短，深度描写被句长约束拆碎」，并裁定文学需求优先于文风限值。门禁全绿，未合 `main`；308 已按作者 2026-12-15 第二次裁定返工为真 Agent 架构：主编是全程 carry 的持久会话（含工具），写手是每节独立、带工具链自主取上下文/自检改稿的 subagent（story-master-writer 大师人设），每次运行随正文写出透明交付.md；默认定义 13 段去可读性闸。309 是作者 2026-12-15「用小模型跑出有艺术气息的高级文章是唯一指标」的落地：主编单新增逐拍 feel＋本文 rubric＋motifs、写手同会话改稿一轮（high）、运行时质感读数/rubric 粗覆盖只观察不设闸、透明包 v2、收敛守卫（防雷霆思考）与去阈值打回、新技能 `artistic-revision` 与 `read_exemplars` 声音样例、离线裁判 quality-lab（MiniMax M4）。310 是 AQL Phase 2/3：技能路由器按体裁/阶段/题材装配技法（`route-genres`）、主编读稿回批（`review` 字段，至多 3 条定点批注、写手同会话只按批注改一次、无批注不动）、评测集 3→8 例与 `gate.mjs` 回归门、透明包 v3；顺手修批注 JSON 裸换行解析失败/写手节内二级编号/AbortError 告警「20」三处 bug。aql3 真跑主编回批 3 条/改 1 节，form 70→92，裁判 8.48/84 且 confusion 旗标清除。 |
+| 待派 | 无（OS-310 已于 2026-12-15 施工完成，转「在役」待验收） |
 | 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4／G7~G11 能力缺口、V1~V5 验证缺口。缺口修好即删行，不排单到看板 |
-| 已知未闭环 | **在役 14 张**（见「排在前面」，均为待验收；309 留下一条内容层事实链「三万/五万/收据/借条」两稿均被裁判判 confusion，待下轮修事实种子）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
+| 已知未闭环 | **在役 15 张**（见「排在前面」，均为待验收；309 留下的内容层事实链「三万/五万/收据/借条」confusion 已在 310 的 aql3 被裁判判「负向旗标：无」清除；310 新留三条：aql3 正文 CJK 1552 低于目标 1600–2000、裁判点出「证据信息重复」、透明包写手系统提示只截前 1600 字看不到新增第 4/5 条规则）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
 
 ## OS-297～299 · 创作 workflow：定义驱动、落点可配、全链独立运行（2026-12-14）
 
@@ -173,6 +173,26 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 **真跑（默认链·家宴对账·deepseek-v4.1-flash，11 分 59 秒）**：`status=done`、passed 2/2、score 82（form 100/craft 80）、审计 `ok:true findings:[]`；feel 覆盖 6/6、rubric 3 条、motifs 3 个全落地；写手 2 节改稿 2/2（1781→1967 字），`read_exemplars` 两节各 1 次、自检 13 次；终稿套词 0、直陈心理 0、感官 3 通道 114 处（60.1/千字），lint 两节通过。透明包 55KB。
 
 **离线裁判（MiniMax M4, effort low）**：双序 pairwise 基线（OS-308 稿）vs AQL 稿——**AQL 胜（正序/逆序同胜）、5 维全胜**；单稿均分 **7.8→8.5 / overall 78→85**（craft 6→7.7）。两稿同判 `confusion`（三万/五万/收据/借条事实链），如实留下轮。
+
+
+## OS-310 · AQL Phase 2/3：技能路由器＋主编读稿回批＋8 例评测集与回归门（2026-12-15）
+
+> 作者口径：「继续」；既定「**默认**，token 和时间预算本身我不设限，但如果陷入**雷霆思考**和**阈值反复打回重做**需要当做 bug 修复，允许，你可以试试 MinimaxM4，就用工作台里的 M4 安排就行」。
+> 规划底稿：[docs/plan/artistic-quality-system.md](../plan/artistic-quality-system.md) Phase 2/3；细节见 [OS-310 工单](OS-310-artistic-quality-loop-phase2.md)。
+
+| 面 | 内容 | 状态 |
+|---|---|---|
+| 技能路由器 | `routeSkills`（`src/services/skills.mjs`）：按 `route-genres` 题材专精优先，再看 `stage`/格式体裁；无 `stage` 的通用技能不进路由；`style-*`/`pinned` 不路由；只收 `craft`/`review`。主编与写手各按上下文装配，路由结果进透明包/`policy.*.routedSkills`/`blueprint` | **待验收** |
+| 主编读稿回批 | 定义新字段 `review:true | {annotations:1–3,effort}`（仅 writer）；默认 S5 `{annotations:3,effort:'high'}`。草稿＋revise 后主编（同持久会话 `S5.review`）读整节出至多 N 条 `notes[{where,issue,fix}]`；有批注才调写手同会话 `S5.fix` 定点改一次，无批注不调用，失败保留原稿；`parseReviewNotes` 容错（严格 JSON→去控制字符→逐条正则抠，截断也能救回） | **待验收** |
+| 写手提示词 | 工作方式第 4 条（只按批注定点改、不动事实）；第 5 条（节内不许再分小标题/二级编号「2、」「3、」）；S4.8 加「对账/算钱/旧账翻案 note 交代清账目关系」 | **待验收** |
+| 透明包 v3 | 每节 `editorReview{notes,applied,turns,fixTurns}`；`process.art.editorReview{sections,notes,sectionsFixed,turns,fixTurns}`；`blueprint` 新三计数；md 回批行＋逐条「位置｜问题｜改法」；audit 事件「主编回批 N 条/改 M 节」 | **待验收** |
+| 评测集＋回归门 | 新 5 案例（复诊/团购接龙/分家账/岗位竞聘/老屋夹墙）→共 8 例覆盖 6 文风包；`eval.mjs` 批量真跑＋打分；`gate.mjs` 绝对底线 7.5/75、跌幅 0.5/5、新禁旗标 `slop/purple/overwrought`；`baseline.json` 只登记已实测 `jia-yan` 8.5/85 | **待验收** |
+| 顺手修 | ① 批注 JSON 夹裸换行解析失败致 `notes=0` 被静默丢弃（aql2 form 70 的一因）；② 写手节内自加「2、」「3、」致小节数 4/目标 1–2（aql2 form 70 另一因）；③ S5 节失败告警把 AbortError 数字码打成「：20」→「模型调用超时/被中止（AbortError）」 | **待验收** |
+| 用例 | `workflowSpec` +1、`skills` +1、`workflowRunner` +4；全量 **1612 例 / 1609 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0**；数字锚 ✓ | **待验收** |
+
+**真跑纵向（家宴对账·默认链 S4.8＋S5·deepseek-v4.1-flash）**：aql（309）8.5/85 flags confusion → aql2（310 首跑，回批解析失败 notes=0、小节号乱）8.32/83 flags confusion、form 70 → **aql3 8.48/84、craft 8.1、负向旗标无**；aql3 `process.art.editorReview {notes:3,sectionsFixed:1,turns:2,fixTurns:2}`、passed 2/2、form 92/craft 70（CJK 1552 低于目标）、audit `ok:true findings:[]`、路由写手 `craft-tool-tuning`/主编 `knowledge-pack-router`+`pattern-design-method`；26 分 05 秒（含一次 120s 单发中止缩目标重试）。
+
+**回归门**：aql3 相对基线 8.5/85：均分 -0.02、overall -1、无新增禁旗标 → 应过门；新基线待 8 例全量跑过后人工回写。**未闭环**：正文低于目标字数、证据信息重复、透明包写手系统提示截 1600 字看不到新增规则。
 
 
 ## 已验收（第二批开工前）
