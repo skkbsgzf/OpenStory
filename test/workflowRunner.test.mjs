@@ -5,6 +5,7 @@ import { mkdtemp, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runWorkflow, readRecord, recordPath } from '../src/host/workflowRunner.mjs'
+import { readabilityLint } from '../src/host/workflowAgents.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 
 const craft = craftCapability['craft.workflow']
@@ -766,6 +767,7 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
     assert.match(transparent[0].md, /read_editor_order/u)
     assert.match(transparent[0].md, /check_draft/u)
     assert.match(transparent[0].md, /各段字数/u)
+    assert.match(transparent[0].md, /可读性 lint/u)
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     assert.match(s5.output.textPreview, /她把碗放下，手背在围裙上擦了一下/u)
   })
@@ -820,4 +822,36 @@ test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺�
     assert.equal(process.diagnosis.owner, 'editor')
     assert.ok((out.record.events || []).some((e) => e.kind === 'audit' && /遵循蓝图/u.test(e.detail)))
   })
+})
+
+test('OS-308 返工：可读性 lint 抓「开篇先代词不交代人物」「碎段」「引号混用」，并给出可改的定位', () => {
+  const bad = [
+    '塑料袋还挂在他手指上，晃着刮过鞋帮，响。',
+    '他坐进沙发，坐得很深。',
+    '橘子剥开一半。',
+    '“姐，就三万。”',
+    '「嗯。」',
+    '表弟把牛奶放下。',
+    '母亲端鱼出来。'
+  ].join('\n\n')
+  const lint = readabilityLint(bad, { cast: ['表弟', '母亲', '表弟媳', '她'] })
+  assert.equal(lint.ok, false)
+  const codes = lint.warnings.map((w) => w.code)
+  assert.ok(codes.includes('antecedent'), '「他」先于任何人名出现要报 antecedent')
+  assert.ok(codes.includes('fragments'), '一句一段要报 fragments')
+  assert.ok(codes.includes('quotes'), '引号混用要报 quotes')
+  assert.match(lint.warnings.find((w) => w.code === 'antecedent').message, /表弟、母亲、表弟媳/u)
+
+  const good = [
+    '表弟拎着两箱牛奶进门，把箱子靠在鞋柜边，鞋尖正对着她那把椅子。他把橘子剥开一半，指甲掐在橘络上。',
+    '母亲端着清蒸鱼出来，白气先进门。她说“都是一家人”，把盘沿往她面前推了半寸。',
+    '她没抬头，只应了一声“嗯”，拿筷子把鱼刺挑到碗沿。'
+  ].join('\n\n')
+  const clean = readabilityLint(good, { cast: ['表弟', '母亲', '表弟媳', '她'] })
+  assert.equal(clean.ok, true, JSON.stringify(clean.warnings))
+
+  // 上一节已交代过人物的，本节承接时可以用「她」开头
+  const prior = '母亲把酒杯放回桌上。'
+  const continued = readabilityLint('她说得像在问明天带不带伞。', { cast: ['母亲'], priorText: prior })
+  assert.equal(continued.ok, true)
 })

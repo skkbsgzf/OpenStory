@@ -25,7 +25,7 @@ import { dirname, join } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { text } from '../protocol/rootPath.mjs'
 import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
-import { runAgentSession, flattenMessages, paragraphStats, buildTransparencyMarkdown } from './workflowAgents.mjs'
+import { runAgentSession, flattenMessages, paragraphStats, readabilityLint, buildTransparencyMarkdown } from './workflowAgents.mjs'
 import { builtinSkillsDir, loadSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
@@ -471,7 +471,7 @@ export async function runWorkflow({
     parts.push([
       '【工作方式（必须照做）】',
       '1. 落笔前用工具读取素材：read_editor_order（主编单）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference，需要技法用 read_craft_notes。',
-      '2. 写完草稿后调用 check_draft 自检；有事实/连续性问题就自己改稿，然后再交。',
+      '2. 写完草稿后调用 check_draft 自检；check 与 lint 有问题（尤其人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用）就自己改稿，再重新 check，通过后才交。',
       '3. 只交正文本身：第一行只写小节号「k、」，换行写正文；不写解释、不写大纲、不加代码围栏。',
       '4. 不新造素材里没有的金额、人物关系或事件结果；体裁审美听主编单，不自行改戏。'
     ].join('\n'))
@@ -485,6 +485,18 @@ export async function runWorkflow({
       toolManifest: WRITER_TOOL_NAMES
     }
     return writerSession
+  }
+
+  const castLabels = () => {
+    const names = new Set()
+    const s3 = stageOutputOf('S3') || {}
+    for (const c of Array.isArray(s3.cast) ? s3.cast : []) if (c?.name) names.add(text(c.name))
+    if (s3.antagonist?.name) names.add(text(s3.antagonist.name))
+    const s35 = stageOutputOf('S3.5') || {}
+    const map = s35.addressMap && typeof s35.addressMap === 'object' ? s35.addressMap : {}
+    for (const key of Object.keys(map)) if (!/^[他她它你我]$/.test(key)) names.add(text(key))
+    for (const name of Array.isArray(record.input.characters) ? record.input.characters : []) names.add(text(name))
+    return [...names].map((n) => n.trim()).filter(Boolean)
   }
 
   const writerTools = (stage, { part, total, range, previousText, checkedDrafts = [] }) => {
@@ -565,7 +577,7 @@ export async function runWorkflow({
       },
       {
         name: 'check_draft',
-        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数与段落统计，用来发现问题和改稿。',
+        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数、段落统计与可读性 lint（人物首次出场是否先交代称呼、是否一句一段碎段、引号是否统一）。返回的 lint.warnings 非空就必须改稿再交。',
         parameters: {
           type: 'object',
           properties: { text: { type: 'string', description: '要自检的正文草稿' } },
@@ -576,7 +588,8 @@ export async function runWorkflow({
           checkedDrafts.push(draft)
           const check = activeContract ? await checkBody(activeContract, draft) : null
           const metrics = typeof craft.textMetrics === 'function' ? craft.textMetrics(draft) : null
-          return { paragraphs: paragraphStats(draft), metrics, check }
+          const lint = readabilityLint(draft, { cast: castLabels(), priorText: text(previousText) })
+          return { paragraphs: paragraphStats(draft), metrics, check, lint }
         }
       },
       {
@@ -652,7 +665,7 @@ export async function runWorkflow({
         tools: writerTools(stage, { part, total, range, previousText: scope.previousText || '', checkedDrafts }),
         maxTokens: S5_SECTION_TOKENS,
         thinkingEffort: text(stage.thinkingEffort).trim(),
-        maxTurns: 12,
+        maxTurns: 16,
         ensureTools: typeof agentComplete === 'function'
           ? [
               { key: 'context', any: true, nudge: '你还没有调用任何工具。请先用工具读取主编单、拍表、事实与前文，再落笔写正文。' },
@@ -675,7 +688,8 @@ export async function runWorkflow({
           && checkedDrafts.some((draft) => draft.replace(/\s/gu, '') !== String(res.content || '').replace(/\s/gu, '')),
         usedTools: res.usedTools,
         stats: paragraphStats(String(res.content || '')),
-        finalChars: String(res.content || '').trim().length
+        finalChars: String(res.content || '').trim().length,
+        lint: readabilityLint(String(res.content || ''), { cast: castLabels(), priorText: text(scope.previousText) })
       })
       session.totalTurns += res.turns
       session.totalToolCalls += toolEvents.length

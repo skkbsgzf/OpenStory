@@ -195,6 +195,55 @@ export function paragraphStats(text) {
 }
 
 /**
+ * OS-308 返工（2026-12-15 补）：写手自检的可读性 lint。
+ *
+ * 上一版真跑的回归：开篇第一句就是「塑料袋还挂在他手指上」，直到 480 字后才第一次出现
+ * 「表弟」——读者不知道「他」是谁；句子被切得过碎（一句一段）。原因不是写手不听话，
+ * 而是 check_draft 以前只返回契约读数与段落统计，这类「读者能不能读懂」的问题没有
+ * 任何工具看得见。这里把三类最常被读者一眼看出的硬伤做成可测读数：
+ *   1) 首现代词无先行词（人物第一次出场先交代称呼/名字，再用人称代词）；
+ *   2) 碎段（一句一段，短段占比过高）；
+ *   3) 引号混用（“” 与「」同篇混用）。
+ * 只做提示（warnings），不做硬闸：判文学质量仍归主编，写手看到后自己改。
+ */
+export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
+  const body = str(input).replace(/^\s*\d+、\s*/u, '').trim()
+  const warnings = []
+  if (!body) return { ok: true, warnings }
+  const pronouns = ['他', '她', '它']
+  const anchors = [...new Set((Array.isArray(cast) ? cast : [])
+    .map((name) => str(name).trim())
+    .filter((name) => name.length >= 2 && !/^[他她它你我]/.test(name)))]
+  const context = str(priorText) + '\n' + body
+  const firstPronoun = pronouns.map((p) => body.indexOf(p)).filter((i) => i >= 0).sort((a, b) => a - b)[0]
+  if (firstPronoun !== undefined) {
+    const anchorAt = anchors.map((name) => context.indexOf(name)).filter((i) => i >= 0).sort((a, b) => a - b)[0]
+    if (anchorAt === undefined || firstPronoun < anchorAt) {
+      const ch = body[firstPronoun]
+      warnings.push({
+        code: 'antecedent',
+        at: firstPronoun,
+        message: `正文第 ${firstPronoun + 1} 字处就出现「${ch}」，此前没有出现任何人物称呼（${anchors.join('、') || '素材未给人物名'}）——读者不知道这个「${ch}」指谁。人物第一次出场先用关系称呼或名字交代，再用人称代词。`
+      })
+    }
+  }
+  const paras = body.split(/\n{2,}/).map((p) => p.replace(/\s/gu, '')).filter(Boolean)
+  const tiny = paras.filter((p) => p.length <= 10).length
+  if (paras.length >= 6 && tiny / paras.length > 0.35) {
+    warnings.push({
+      code: 'fragments',
+      message: `碎段过多：${paras.length} 段里有 ${tiny} 段不超过 10 字（${Math.round((tiny / paras.length) * 100)}%）。一句一段把节奏切碎了；一段至少承载一个完整动作或信息单元，短段只留在真要停顿的地方。`
+    })
+  }
+  const hasDouble = /[“”]/u.test(body)
+  const hasCorner = /[「」]/u.test(body)
+  if (hasDouble && hasCorner) {
+    warnings.push({ code: 'quotes', message: '引号混用：同一节里同时出现 “ ” 与 「 」；全篇统一一种。' })
+  }
+  return { ok: warnings.length === 0, warnings }
+}
+
+/**
  * OS-308 透明交付包（随正文一起交）：主编思路、写手实际指令与工具轨迹、落笔形态。
  */
 export function buildTransparencyMarkdown({
@@ -281,6 +330,11 @@ export function buildTransparencyMarkdown({
       lines.push('```')
       lines.push('')
       lines.push(`本节目击：${section.turns ?? '—'} 轮，工具调用 ${section.toolCalls?.length || 0} 次${section.checks ? `，自检 ${section.checks} 次` : ''}；落笔 ${section.stats?.chars ?? '—'} 字／${section.stats?.paras?.length ?? 0} 段，段均 ${section.stats?.avgPara ?? '—'} 字，各段字数：${(section.stats?.paras || []).join(', ') || '—'}。`)
+      if (section.lint) {
+        lines.push(section.lint.ok
+          ? '可读性 lint：通过（人物先交代再代词／无碎段／引号统一）。'
+          : '可读性 lint：**未通过**——' + (section.lint.warnings || []).map((w) => w.message).join('；'))
+      }
       if (section.toolCalls?.length) {
         lines.push('')
         lines.push('| # | 工具 | 参数摘要 | 结果摘要 |')

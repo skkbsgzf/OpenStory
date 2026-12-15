@@ -28,9 +28,9 @@
 
 | 项 | 结果 |
 |---|---|
-| `npm test` | **1598 例 / 1595 过 / 0 挂 / 3 skipped**（新增持久主编跨段上下文、写手工具链/自检改稿/透明包两组真 agent 用例；旧 OS-308 写手单断言改写为新委派口径） |
+| `npm test` | **1599 例 / 1596 过 / 0 挂 / 3 skipped**（新增持久主编跨段上下文、写手工具链/自检改稿/透明包、可读性 lint 用例；旧 OS-308 写手单断言改写为新委派口径） |
 | `node tools/acceptance/acceptance.mjs` | 35 过 / 0 挂 / 0 警 |
-| `node tools/number-anchors.mjs --check` | ✓（1598 例／门禁 35／端点 167／app.js 9240 行） |
+| `node tools/number-anchors.mjs --check` | ✓（1599 例／门禁 35／端点 167／app.js 9240 行） |
 | 技能数 | 38 内置（`outsourced-writer` → `story-master-writer`，数量不变）＋套件捆绑 2 |
 
 ### ② 蓝图真跑（`tmp/os308-blueprint/run.mjs`，隔离 daemon＋真实 provider deepseek-v4.1-flash）
@@ -52,3 +52,21 @@
 2. 主编工具目前提供 `read_story_state/read_skill`；本轮主编凭自身持久上下文已够用，`editorToolCalls=0` 属正常（工具是可选的核对手段，不是每段必须调用）。
 3. 透明交付只在定义含主编/写手角色时生成；`writers.writeTransparency` 不可用时仍写 `record.transparency` 摘要。
 4. `check_draft` 的 `checkRender` 依赖当前 S5 契约；无契约时仍给段落/度量统计供写手自检。
+
+### ④ 返修（2026-12-15 傍晚）：可读性 lint —— 「开篇先代词、不交代人物」的回归
+
+**现象（上一轮真跑 12:09 版）**：正文开篇第一句「塑料袋还挂在他手指上」——`他` 在第 51 字就出现，`表弟` 直到第 484 字才第一次出现；全文 54 段里 26 段 ≤ 10 字（段均 22.9），一句一段把节奏切碎。
+
+**根因（不是写手不听话）**：
+1. 返工把 `renderWriterSection` 的机械防呆删掉了。旧版写手单由代码把「人物：表弟／称呼映射：表弟 → 表弟／他／主视角：她」和拍表事实直接贴进写手提示词；新版写手只拿到三行委派＋主编单，人物与指代信息只在工具返回的 JSON 里，而主编 note 本身第一拍就用了「他」。
+2. `check_draft` 当时只返回 contract 读数与段落统计，**「读者能不能读懂」没有任何工具看得见**——写手自检循环没有反馈信号，改稿无从谈起。
+3. 写手技能必过项只有「人称与视角一致（沿用视角与信息差）」，没有「人物首次出场先用称呼交代、再用人称代词」，也没有碎段/引号统一的自查；审计只查主编单完整性/物证兑现，不看指代。
+
+**修法（保留真 Agent 蓝图，只补工具与纪律）**：
+- `workflowAgents.readabilityLint(text, {cast, priorText})`：三类写后可测警告——`antecedent`（首现代词先于任何人物称呼）、`fragments`（≤10 字段占比 >35%）、`quotes`（“” 与「」混用）；`priorText` 使上一节已交代过的人物在下一节可直接用代词。
+- `check_draft` 返回 `{paragraphs, metrics, check, lint}`，描述里写明 `lint.warnings` 非空必须改稿；透明交付包每节打印「可读性 lint：通过/未通过」。
+- `story-master-writer` 必过项新增「人物先交代再代词」「段落是节奏单位」「引号统一」；`editor-in-chief` 写明 note 里人物第一次出现要写关系称呼/名字；写手 `maxTurns` 12→16（自检轮次增加后给足余量）。
+
+**返修后真跑（`run-20261215104741`，deepseek-v4.1-flash，8 分 3 秒）**：`status=done`、passed 2/2、score 72.9（form 72 / craft 73，字数 1440）；审计 `ok:true`、`findings:[]`；写手 2 节共 21 轮、25 次工具调用，自检 7+6 次，两节改稿；`readabilityLint` 两节均通过——`表弟` 在第 92 字交代、`他` 在其后（第 98 字）；32 段、段均 51.6、无 ≤10 字碎段；成品 `lib/正文/001-未命名.透明交付.md`。
+
+**门禁**：`npm test` 1599 例 / 1596 过 / 0 挂 / 3 skipped；验收门禁 35 过 / 0 挂 / 0 警；数字锚、arch-stats、api-doc、arch-map、branch policy 全过。

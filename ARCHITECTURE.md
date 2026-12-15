@@ -53,7 +53,7 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 36 | 9,746 |
+| 底座 | `src/host/`＋`src/kernel/` | 36 | 9,814 |
 | 契约 | `src/api/` | 23 | 6,671 |
 | 协议 | `src/protocol/` | 42 | 8,594 |
 | 内核件（class: kernel，9） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 82 | 19,207 |
@@ -61,7 +61,7 @@
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |
 | 服务 | `src/services/` | 7 | 1,991 |
-| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 68 | 3,652 |
+| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 68 | 3,655 |
 | 设计令牌 | `design-system/` | 3 | 145 |
 | 前端 | `public/` | 49 | 27,370 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
