@@ -143,7 +143,9 @@ export const chaptersEndpoints = {
         text: 'string?',
         minPropCoverage: 'number?',
         // 取值 reference（默认，素材可改写）／lock（纯滤镜）；其它值 INVALID_ENTRY（不静默回落）。
-        mode: 'string?'
+        mode: 'string?',
+        // OS-306：文学需求（文字或 {brief, pacing, devices[]}）进契约提示词；比例是意图不是阈值。
+        literary: 'string|object?'
       }
     },
     response: { ok: 'true', contract: 'object', check: 'object?' },

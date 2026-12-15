@@ -90,13 +90,40 @@ function lockedLine(b) {
   return `拍 ${b.i}｜${b.function}${b.prop ? `｜物证：${b.prop}` : ''}${b.cost?.level === 2 ? `｜不可逆代价：${b.cost?.event || ''}` : ''}`
 }
 
+/** 文学需求（OS-306）：文字或 `{brief, pacing, devices[]}` → `{brief, pacing, devices[]}`；空/无效回 null。 */
+function literaryOf(raw) {
+  if (!raw) return null
+  if (typeof raw === 'string') {
+    const brief = toText(raw).trim()
+    return brief ? { brief, pacing: '', devices: [] } : null
+  }
+  if (typeof raw !== 'object' || Array.isArray(raw)) return null
+  const brief = toText(raw.brief ?? raw.text ?? '').trim()
+  const pacing = toText(raw.pacing ?? raw.rhythm ?? '').trim()
+  const devices = (Array.isArray(raw.devices) ? raw.devices : []).map((x) => toText(x).trim()).filter(Boolean)
+  if (!brief && !pacing && !devices.length) return null
+  return { brief, pacing, devices }
+}
+
+/** 文学需求块：写进提示词，明说「意图不是阈值」——比例由编排（S4.8 节奏单）分配。 */
+function literaryBlock(literary) {
+  if (!literary) return []
+  const lines = ['【文学需求（作者给的意图，不是硬性阈值）】']
+  if (literary.brief) lines.push(literary.brief)
+  if (literary.pacing) lines.push('节奏意图（不是阈值，按全篇起伏分配）：' + literary.pacing)
+  for (const device of literary.devices ?? []) lines.push('- ' + device)
+  return lines
+}
+
 /** 提示词：reference（素材可改写）与 lock（纯滤镜锁死）两套文案。 */
-function promptOf(materials, style, mode) {
+function promptOf(materials, style, mode, literary = null) {
   const styleLines = (style?.limits ?? []).map((l) => `- ${l.desc || l.metric}`).join('\n')
   const styleBlock = [
     style ? `【文风（${style.label || style.id}）】` : '【文风】未指定',
     styleLines || '- （该风格未提供可计量的语言限值）'
   ]
+  const litBlock = literaryBlock(literary)
+  const tail = [...styleBlock, ...(litBlock.length ? ['', ...litBlock] : [])]
   if (mode === 'lock') {
     const contentLines = materials.map(lockedLine).join('\n')
     return [
@@ -106,7 +133,7 @@ function promptOf(materials, style, mode) {
       '【内容锁（唯一允许写的东西）】',
       contentLines || '（无）',
       '',
-      ...styleBlock
+      ...tail
     ].join('\n')
   }
   const materialLines = materials.map(materialLine).join('\n')
@@ -117,7 +144,7 @@ function promptOf(materials, style, mode) {
     '【素材（可改写）】',
     materialLines || '（无）',
     '',
-    ...styleBlock
+    ...tail
   ].join('\n')
 }
 
@@ -128,9 +155,11 @@ function promptOf(materials, style, mode) {
  * @param {object} [input.style]     { id, label, limits:[{metric,min,max,desc}], structure:[{id,desc}] }
  * @param {number} [input.minPropCoverage] 内容兑现参考阈值（默认 0.6；**reference 下只作读数参考，不判失败**）
  * @param {'reference'|'lock'} [input.mode] 契约模式（默认 reference＝素材可改写）
+ * @param {string|object} [input.literary] 文学需求（OS-306：文字或 {brief, pacing, devices[]}；进提示词，不当阈值）
  */
-export function buildRenderContract({ beats = [], style = null, minPropCoverage = 0.6, mode = RENDER_MODE_DEFAULT } = {}) {
+export function buildRenderContract({ beats = [], style = null, minPropCoverage = 0.6, mode = RENDER_MODE_DEFAULT, literary = null } = {}) {
   const resolved = modeOf(mode)
+  const lit = literaryOf(literary)
   // filter 条件刻意宽松：哪怕只有 function 也要留住这一拍（素材清单本身也是信息）。
   const materials = (Array.isArray(beats) ? beats : []).map(materialOf).filter((b) => b.function || b.prop || (b.lines?.length ?? 0))
   const limits = (style?.limits ?? []).map((l) => ({
@@ -154,6 +183,8 @@ export function buildRenderContract({ beats = [], style = null, minPropCoverage 
       limits,
       structure: (style?.structure ?? []).map((s) => ({ id: toText(s.id), desc: toText(s.desc) }))
     },
+    // 文学需求只在给了的时候出现（不为「没有需求」造一个空对象）。
+    ...(lit ? { literary: lit } : {}),
     rules: {
       mode: resolved,
       // lock＝纯滤镜（内容定死）；reference＝素材可改写（内容不锁）。
@@ -162,7 +193,7 @@ export function buildRenderContract({ beats = [], style = null, minPropCoverage 
       singleStyle: true
     }
   }
-  return { ...contract, prompt: promptOf(materials, style, resolved) }
+  return { ...contract, prompt: promptOf(materials, style, resolved, lit) }
 }
 
 /** 从物证里抽出可核对的锚：引号串、数字、3 字 n-gram。

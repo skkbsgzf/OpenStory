@@ -13,6 +13,8 @@ export const workflowEndpoints = {
         characters: 'array?',
         tropes: 'array?',
         genre: 'string?',
+        // OS-306：文学需求——文字，或 {brief?, pacing?, devices?[]}。比例是意图不是阈值（由 S4.8 节奏单落实）。
+        literary: 'string|object?',
         wordsMin: 'number?',
         wordsMax: 'number?',
         maxAttempts: 'number?',

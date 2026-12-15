@@ -45,7 +45,7 @@ export const STEP_USES = Object.freeze([
 export const STEP_USE_NOTES = Object.freeze({
   llm: '调一次模型：args.prompt 必填，args.maxTokens／args.format（json|text）可选',
   'text.analyze': '语言度量：对 args.text 或上游产物跑 text.analyze 的 measure，回 metrics',
-  'prose.render': '取渲染契约：由 args.beats（或上游拍表）＋可选 args.styleId／args.mode（reference 默认＝素材可改写；lock＝纯滤镜）生成素材清单与文风限值',
+  'prose.render': '取渲染契约：由 args.beats（或上游拍表）＋可选 args.styleId／args.mode（reference 默认＝素材可改写；lock＝纯滤镜）／args.literary（文学需求；缺省取 input.literary）生成素材清单与文风限值',
   'prose.check': '复核渲染：args.text（或上游正文）＋契约 → 内容兑现率与文风逐条判定',
   'fact.read': '读故事源：args.layer 可选，回 entries（只读，零写入）',
   'fact.plan': '拍表 → 过 schema 的 plot 条目（纯投影，零写入）',
@@ -107,6 +107,12 @@ function normalizePause(raw) {
  *
  * 渲染规则（`renderInjection`）：只在该节出文本（`at: 'last'` ＝最后一节），
  * 空清单不出文本——注入了却没有内容，是会骗模型「已经交代过了」的假指令。
+ *
+ * OS-306 扩三处（都为「节奏单」这类写法指导服务，旧清单写法逐字兼容）：
+ *   · `at: 'each'` 每节都摊（节奏单要逐节给，不是只在最后一节）；
+ *   · `by: 'beat'` 按本节覆盖的拍区间筛清单（`renderInjection` 收 `range`）；
+ *   · `guide: true` 渲染成「写法指导」（`【标题（第 k/N 节，覆盖拍 a–b）】＋- 条目`），
+ *     不再写成「必须全部摊进正文、不许留到别的节」的兑现清单。
  */
 function normalizeInject(raw, where, errors) {
   if (!isObject(raw)) {
@@ -119,11 +125,20 @@ function normalizeInject(raw, where, errors) {
     return null
   }
   let at = 'last'
-  if (raw.at !== undefined && raw.at !== null && raw.at !== '' && raw.at !== 'last') {
+  if (raw.at === 'each') at = 'each'
+  else if (raw.at !== undefined && raw.at !== null && raw.at !== '' && raw.at !== 'last') {
     const n = Number(raw.at)
     if (Number.isInteger(n) && n > 0) at = n
     else {
-      errors.push(`${where}：at 只能是正整数或 'last'`)
+      errors.push(`${where}：at 只能是正整数、'last' 或 'each'`)
+      return null
+    }
+  }
+  let by = ''
+  if (raw.by !== undefined && raw.by !== null && raw.by !== '') {
+    if (text(raw.by).trim() === 'beat') by = 'beat'
+    else {
+      errors.push(`${where}：by 目前只支持 'beat'（按本节覆盖的拍区间筛清单）`)
       return null
     }
   }
@@ -131,51 +146,93 @@ function normalizeInject(raw, where, errors) {
   return {
     from,
     at,
+    ...(by ? { by } : {}),
+    ...(raw.guide === true ? { guide: true } : {}),
     ...(text(raw.title).trim() ? { title: text(raw.title).trim() } : {}),
     ...(text(raw.note).trim() ? { note: text(raw.note).trim() } : {}),
     ...(fields.length ? { fields } : {})
   }
 }
 
-/** 这条注入是否落在第 part 节（sections 节时 'last' 指最后一节；只有一节时就是它）。 */
+/** 这条注入是否落在第 part 节（'last' 指最后一节，'each' 每节都落；只有一节时都是它）。 */
 export function injectionApplies(inject, part, sections) {
   if (!inject) return false
   const total = Math.max(1, Math.trunc(Number(sections)) || 1)
   const current = Math.max(1, Math.min(total, Math.trunc(Number(part)) || 1))
+  if (inject.at === 'each') return true
   if (inject.at === 'last' || inject.at === undefined) return current === total
   return current === Number(inject.at)
 }
 
 /**
  * 渲染一条注入清单（纯函数）。空清单回空串——没东西可摊就不许假装交代过。
- * @param {object} inject 归一化后的 inject 条目 `{ from, at, title?, note?, fields? }`
+ * @param {object} inject 归一化后的 inject 条目 `{ from, at, by?, guide?, title?, note?, fields? }`
  * @param {*} value 取值结果（数组＝清单；单值也收）
- * @param {{ part?: number, sections?: number }} [where]
+ * @param {{ part?: number, sections?: number, range?: {from:number,to:number}\|null }} [where]
+ *     `range` 是本节覆盖的拍区间（编排器按拍表算好传入），`by:'beat'` 时用来筛条目。
  */
-export function renderInjection(inject, value, { part = 1, sections = 1 } = {}) {
+export function renderInjection(inject, value, { part = 1, sections = 1, range = null } = {}) {
   if (!inject || !injectionApplies(inject, part, sections)) return ''
-  const list = (Array.isArray(value) ? value : (value === null || value === undefined || value === '' ? [] : [value]))
+  let list = (Array.isArray(value) ? value : (value === null || value === undefined || value === '' ? [] : [value]))
     .filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
+  if (inject.by === 'beat') {
+    if (!range || !Number.isFinite(Number(range.from)) || !Number.isFinite(Number(range.to))) return ''
+    list = list.filter((item) => isObject(item) && Number.isFinite(Number(item.i))
+      && Number(item.i) >= Number(range.from) && Number(item.i) <= Number(range.to))
+  }
   if (!list.length) return ''
   const total = Math.max(1, Math.trunc(Number(sections)) || 1)
   const at = Math.max(1, Math.min(total, Math.trunc(Number(part)) || 1))
-  const title = inject.title || '必须兑现的清单'
-  const head = `【必须摊开：${title}】这一节（第 ${at} 节，共 ${total} 节）必须把下面 ${list.length} 件全部摊进正文，不许留到别的节。`
-    + (inject.note ? inject.note : '')
   const lines = list.map((item, index) => {
     if (isObject(item)) {
       const keys = Array.isArray(inject.fields) && inject.fields.length ? inject.fields : Object.keys(item)
       const bits = keys
         .map((key) => {
           const val = item[key]
-          return val === undefined || val === null || String(val).trim() === '' ? '' : `${key} ${String(val).trim()}`
+          if (val === undefined || val === null) return ''
+          const shown = isObject(val) || Array.isArray(val) ? JSON.stringify(val) : String(val)
+          return shown.trim() === '' ? '' : `${key} ${shown.trim()}`
         })
         .filter(Boolean)
-      return `${index + 1}. ${bits.join('；')}`
+      const tag = inject.by === 'beat' && item.i !== undefined && item.i !== null && String(item.i).trim() !== ''
+        ? `拍 ${String(item.i).trim()}｜`
+        : ''
+      return inject.guide ? `- ${tag}${bits.join('；')}` : `${index + 1}. ${bits.join('；')}`
     }
-    return `${index + 1}. ${String(item).trim()}`
+    return inject.guide ? `- ${String(item).trim()}` : `${index + 1}. ${String(item).trim()}`
   })
+  if (inject.guide) {
+    const title = inject.title || '写法指导'
+    const scope = total > 1
+      ? `（第 ${at}/${total} 节${range && Number.isFinite(Number(range.from)) ? `，覆盖拍 ${range.from}–${range.to}` : ''}）`
+      : ''
+    const head = `【${title}${scope}】` + (inject.note ? inject.note : '')
+    return [head, ...lines].join('\n')
+  }
+  const title = inject.title || '必须兑现的清单'
+  const head = `【必须摊开：${title}】这一节（第 ${at} 节，共 ${total} 节）必须把下面 ${list.length} 件全部摊进正文，不许留到别的节。`
+    + (inject.note ? inject.note : '')
   return [head, ...lines].join('\n')
+}
+
+/**
+ * 文学需求（OS-306）：「前置环节递交需求」里的那一块——作者对文字质感、详略、镜头、留白
+ * 的具体描述。接受纯文字或对象 `{brief?, pacing?, devices?}`，归一成 `{brief, pacing, devices[]}`；
+ * 全空回 null（不拿空对象占位「有需求」）。类型不对抛 TypeError（handler 转 INVALID_ENTRY）。
+ * 比例（如 80% 陈述＋10% 留白＋10% 深入）只是意图：原样保留、不解析、不当阈值。
+ */
+export function normalizeLiterary(raw) {
+  if (raw === undefined || raw === null) return null
+  if (typeof raw === 'string') {
+    const brief = raw.trim()
+    return brief ? { brief, pacing: '', devices: [] } : null
+  }
+  if (!isObject(raw)) throw new TypeError('literary 只能是文字或对象 {brief, pacing, devices[]}')
+  const brief = text(raw.brief ?? raw.text ?? '').trim()
+  const pacing = text(raw.pacing ?? raw.rhythm ?? '').trim()
+  const devices = (Array.isArray(raw.devices) ? raw.devices : []).map((item) => text(item).trim()).filter(Boolean)
+  if (!brief && !pacing && !devices.length) return null
+  return { brief, pacing, devices }
 }
 
 function isObject(value) {

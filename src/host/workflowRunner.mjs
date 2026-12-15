@@ -24,7 +24,7 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isGateStage, isStepStage, isPauseStage, injectionApplies, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
 
@@ -61,6 +61,16 @@ export async function writeRecord(root, bookId, record) {
 
 function nowIso() {
   return new Date().toISOString()
+}
+
+/** OS-306：文学需求 → 提示词行。每段都看得到作者要的质感、详略与镜头；比例是意图不是阈值。 */
+function literaryLines(literary) {
+  if (!literary) return []
+  const lines = []
+  if (literary.brief) lines.push('文学需求：' + literary.brief)
+  if (literary.pacing) lines.push('节奏意图（不是阈值，由编排按全篇起伏分配）：' + literary.pacing)
+  for (const device of literary.devices || []) lines.push('手法举例：' + device)
+  return lines
 }
 
 function pushEvent(record, kind, detail) {
@@ -164,6 +174,8 @@ function shapeOutputs(stageId, parsed) {
     }
   }
   if (stageId === 'S4') return { beats: parsed.beats || [], innovation: parsed.innovation || '' }
+  // OS-306：编排节奏单（逐拍 treatment/note）挂 S4.8.rhythm，S5 逐节按拍区间注入。
+  if (stageId === 'S4.8') return { rhythm: parsed }
   return { archive: parsed }
 }
 
@@ -214,6 +226,15 @@ export async function runWorkflow({
 
   record.definitionId = def.id
   record.input = { ...(record.input || {}), ...input }
+  // OS-306：文学需求归一（文字或 {brief, pacing, devices[]}）；形状不对记警告并忽略，不拦整条流水线。
+  let literary = null
+  try {
+    literary = normalizeLiterary(record.input?.literary)
+  } catch (error) {
+    pushEvent(record, 'warn', '文学需求形状不对被忽略：' + String(error?.message || error).slice(0, 120))
+  }
+  if (literary) record.input.literary = literary
+  else if (record.input && 'literary' in record.input) delete record.input.literary
   // 自修轮次只在「同一次起跑」里跨轮进行；换一次起跑就按已完成的还好，不反复重写正文。
   record.attempt = (Number(record.attempt) || 0) + 1
   record.thresholds = t
@@ -243,11 +264,13 @@ export async function runWorkflow({
    * 取值「本次运行内存优先、续跑退到 record 产物」——续跑时 rawOutputs 是空的。
    * 取不到就记 warn 并不注入（不拿空清单骗模型「已经交代过」）。
    */
-  const injectionsFor = (stage, part, sections) => {
+  const injectionsFor = (stage, part, sections, beats = 0) => {
     const entries = Array.isArray(stage.inject) ? stage.inject : []
     if (!entries.length) return ''
     const outputs = { ...stageContext() }
     for (const [id, value] of Object.entries(rawOutputs)) outputs[id] = value
+    // OS-306：本节覆盖的拍区间——`by:'beat'` 的注入（节奏单）按它筛条目。
+    const range = Number(beats) > 0 ? beatRangeOf(part, Math.max(1, Number(sections) || 1), Number(beats)) : null
     const blocks = []
     for (const inject of entries) {
       if (!injectionApplies(inject, part, sections)) continue
@@ -257,7 +280,7 @@ export async function runWorkflow({
         pushEvent(record, 'warn', stage.id + ' 注入清单取不到：' + inject.from + '（第 ' + part + ' 节没有注入）')
         continue
       }
-      const block = renderInjection(inject, value, { part, sections })
+      const block = renderInjection(inject, value, { part, sections, range })
       if (block) blocks.push(block)
     }
     return blocks.length ? '\n\n' + blocks.join('\n\n') : ''
@@ -269,6 +292,7 @@ export async function runWorkflow({
       '人物名：' + (record.input.characters || []).join('、'),
       '梗：' + (record.input.tropes || []).join('、'),
       '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax),
+      ...literaryLines(literary),
       '',
       '【前序产物】',
       JSON.stringify(record.stages.map((s) => ({ id: s.id, output: s.output })).slice(-3), null, 1).slice(0, 4000),
@@ -296,16 +320,18 @@ export async function runWorkflow({
     const resolved = await resolveCapability(root, 'prose.render', { min: 1 })
     if (!resolved || !resolved.ok) return { contract: null, note: 'prose.render 不可用：本次不施加契约' }
     const styleId = text(record.input.style).trim()
-    if (!styleId) return { contract: resolved.capability.buildRenderContract({ beats, mode }), note: '' }
+    // OS-306：作者的文学需求随契约提示词带给写手（素材/文风之外的第三块；比例是意图不是阈值）。
+    const lit = literary ? { literary } : {}
+    if (!styleId) return { contract: resolved.capability.buildRenderContract({ beats, mode, ...lit }), note: '' }
     const textResolved = await resolveCapability(root, 'text.analyze', { min: 1 })
     const limits = textResolved && textResolved.ok && typeof textResolved.capability.styleLimits === 'function'
       ? textResolved.capability.styleLimits(styleId)
       : null
     if (!limits || !limits.ok) {
-      return { contract: resolved.capability.buildRenderContract({ beats, mode }), note: '文风限值取不到（' + styleId + '）：只施加素材契约（无文风限值）' }
+      return { contract: resolved.capability.buildRenderContract({ beats, mode, ...lit }), note: '文风限值取不到（' + styleId + '）：只施加素材契约（无文风限值）' }
     }
     return {
-      contract: resolved.capability.buildRenderContract({ beats, style: { id: styleId, label: limits.label, limits: limits.limits }, mode }),
+      contract: resolved.capability.buildRenderContract({ beats, style: { id: styleId, label: limits.label, limits: limits.limits }, mode, ...lit }),
       note: ''
     }
   }
@@ -350,7 +376,7 @@ export async function runWorkflow({
           if (stopPart) return { stopped: stopPart }
           const target = attempt === 1 ? perSection : Math.max(300, Math.round(perSection * 0.6))
           try {
-            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target, beatsCount) + extraText + injectionsFor(stage, part, stage.sections))
+            const rawPart = await callStage(stage, hint, sectionBrief(part, stage.sections, target, beatsCount) + extraText + injectionsFor(stage, part, stage.sections, beatsCount))
             const body = String(rawPart || '').trim()
             if (body) {
               // 模型常自己带上小节号：剥掉再补，保证一节一个标记、不多不少。
@@ -376,7 +402,7 @@ export async function runWorkflow({
       let innovation = ''
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
-        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split, beatsCount) + extraText + injectionsFor(stage, part, stage.split))
+        const rawPart = await callStage(stage, hint, beatRangeBrief(part, stage.split, beatsCount) + extraText + injectionsFor(stage, part, stage.split, beatsCount))
         const parsed = parseJsonLoose(rawPart)
         if (!parsed || !Array.isArray(parsed.beats) || !parsed.beats.length) {
           return { empty: true, note: '排拍第 ' + part + '/' + stage.split + ' 节没有可解析 JSON' }
@@ -387,7 +413,7 @@ export async function runWorkflow({
       return { outputs: { beats: merged, innovation } }
     }
 
-    const raw = await callStage(stage, hint, extraText + injectionsFor(stage, 1, 1))
+    const raw = await callStage(stage, hint, extraText + injectionsFor(stage, 1, 1, beatsCount))
     const parsed = parseJsonLoose(raw)
     if (!parsed) return { empty: true, note: '模型没有返回可解析的 JSON' }
     return { outputs: shapeOutputs(stage.id, parsed) }

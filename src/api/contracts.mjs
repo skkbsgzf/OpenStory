@@ -175,6 +175,10 @@ function checkOne(type, value, field, errors) {
     case 'object':
       if (!isPlainObject(value)) errors.push({ field, message: `${field} 必须是对象` })
       return
+    case 'string|object':
+      // 联合类型（OS-306：literary 可传文字或对象）：两种都收，别的类型报清楚。
+      if (typeof value !== 'string' && !isPlainObject(value)) errors.push({ field, message: `${field} 必须是文字或对象` })
+      return
     case 'array':
       if (!Array.isArray(value)) errors.push({ field, message: `${field} 必须是数组` })
       return

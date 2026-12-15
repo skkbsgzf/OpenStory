@@ -36,7 +36,7 @@ function typeLabel(type) {
   if (typeof type !== 'string') return String(type)
   const optional = type.endsWith('?')
   const base = optional ? type.slice(0, -1) : type
-  const map = { string: '字符串', integer: '整数', number: '数字', boolean: '布尔', object: '对象', array: '数组', messages: '消息数组', true: '任意值' }
+  const map = { string: '字符串', integer: '整数', number: '数字', boolean: '布尔', object: '对象', array: '数组', messages: '消息数组', true: '任意值', 'string|object': '文字或对象' }
   return `${map[base] ?? base}${optional ? '（可选）' : ''}`
 }
 

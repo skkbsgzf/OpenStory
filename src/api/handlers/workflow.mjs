@@ -15,6 +15,7 @@ import { resolveCapability } from '../../host/capabilityBindings.mjs'
 import { runTextOnce } from '../../host/providerTasks.mjs'
 import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
 import { runWorkflow, readRecord, writeRecord, recordPath, sha256 } from '../../host/workflowRunner.mjs'
+import { normalizeLiterary } from '../../protocol/workflowSpec.mjs'
 import { listWorkflowDefinitions, readWorkflowDefinition, writeWorkflowDefinition } from '../../host/workflowDefinitions.mjs'
 import { workflowStorage } from '../../host/workflowStorage.mjs'
 
@@ -198,6 +199,13 @@ async function workflowStart(ctx) {
   if (!bookId) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'bookId 必填')
   const idea = text(request.idea).trim()
   if (!idea) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, 'idea（故事想法）必填')
+  // OS-306：文学需求（前置环节递交的那块）——文字或 {brief, pacing, devices[]}；类型不对 400，不静默丢。
+  let literary = null
+  try {
+    literary = normalizeLiterary(request.literary)
+  } catch (error) {
+    return sendError(res, API_ERROR_CODES.INVALID_ENTRY, error.message)
+  }
 
   const existing = await readRecord(root, bookId)
   if (!existing.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, existing.message)
@@ -226,7 +234,9 @@ async function workflowStart(ctx) {
     characters: Array.isArray(request.characters) ? request.characters.map((x) => text(x).trim()).filter(Boolean) : [],
     tropes: Array.isArray(request.tropes) ? request.tropes.map((x) => text(x).trim()).filter(Boolean) : [],
     genre: text(request.genre).trim(),
-    style: text(request.style).trim()
+    style: text(request.style).trim(),
+    // OS-306：文学需求随编排态一起存（续跑也带得上）；空则不占字段。
+    ...(literary ? { literary } : {})
   }
   const thresholds = thresholdsOf(request)
   const target = recordPath(root, bookId)

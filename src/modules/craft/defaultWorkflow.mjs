@@ -21,7 +21,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
   version: 1,
   id: DEFAULT_WORKFLOW_ID,
   name: '创作流水线（默认）',
-  description: '作者只给想法／人物名／梗，十三段自产：读者体验 → 一件具体的事 → 研究 → 人物 → 视角与信息差 → 拍表 → 首现校验 → 插叙配对 → 成稿 → 计划兑现 → 可读性闸 → 爽点兑现 → 归档。形式死线只计分，五道闸可复跑，都不阻塞。',
+  description: '作者只给想法／人物名／梗，十四段自产：读者体验 → 一件具体的事 → 研究 → 人物 → 视角与信息差 → 拍表 → 首现校验 → 插叙配对 → 节奏单 → 成稿 → 计划兑现 → 可读性闸 → 爽点兑现 → 归档。形式死线只计分，五道闸可复跑，都不阻塞。',
   builtin: true,
   onError: 'stop',
   thresholds: Object.freeze({
@@ -114,28 +114,66 @@ export const DEFAULT_WORKFLOW = Object.freeze({
       gate: 'flashbackPaired'
     }),
     Object.freeze({
+      id: 'S4.8',
+      label: '节奏单（详略·留白·镜头）',
+      score: 'none',
+      // OS-306：作者在前置需求里给的文学需求（input.literary）由这一段翻成「逐拍节奏单」：
+      // 哪拍陈述、哪拍留白（少写，用动作代替情绪与争辩）、哪拍深入（特写具体物象/感官/镜头）、
+      // 哪拍转场（用具体物象接住切换）。比例（如 80% 陈述＋10% 留白＋10% 深入）是**意图不是阈值**：
+      // 这里不设闸、不校验比例，由本段按全篇起伏分配；产物 S4.8.rhythm 逐节注进 S5。
+      inject: Object.freeze([Object.freeze({
+        from: 'S4.beats',
+        at: 'last',
+        guide: true,
+        title: '待排节奏的拍表（每拍：i／function／prop／who／lines／flashback／payoff／cost）',
+        fields: Object.freeze(['i', 'function', 'prop', 'who', 'lines', 'flashback', 'payoff', 'cost'])
+      })]),
+      prompt: '你是这篇短篇的编排：先读【作者输入】里的文学需求，再按拍表排一份**节奏单**（只管详略与镜头，不改情节）。'
+        + '逐拍指定 treatment，只能取 陈述|留白|深入|转场：'
+        + '陈述＝按当下直叙；留白＝少写，用动作代替情绪与争辩（写清「不写什么」和「只写什么动作」）；'
+        + '深入＝特写：落到具体物象、感官、镜头（如鱼嘴张合、鱼眼白、热气），不许写「加强描写」这种空话；'
+        + '转场＝写清用哪个具体物象接住时间/场景切换。'
+        + '作者给的比例（如 80/10/10）是意图不是阈值：按这篇的起伏分配，留白与深入要落在真吃劲的拍上，不许平均撒。'
+        + '只输出 JSON：'
+        + '{"arc":"全篇节奏一句话：哪里松、哪里紧、在哪收住","voice":"叙述基调的落法（一句话）",'
+        + '"beats":[{"i":1,"treatment":"陈述|留白|深入|转场","note":"这一拍怎么写：具体到物象或动作；留白拍写清不写什么、只写什么"}]}'
+    }),
+    Object.freeze({
       id: 'S5',
       label: '成稿（分块写）',
       score: 'craft',
       sections: 18,
-      // 第 ② 层：写前取渲染契约（内容锁＋文风限值进提示词），写后跑复核。
+      // 第 ② 层：写前取渲染契约（素材清单＋文风限值＋文学需求进提示词），写后跑复核。
       // 这一位是本文件存在的直接理由——旧编排器没有它，S5 的 craft 恒为 0。
       contract: true,
       // OS-304/G13：S3.5 的计划表要真的进分节指令——把「主角提前做完的事」在最后一节摊开。
       // 为什么是数据（inject）而不是写死在编排器里：清单从哪来、摊在哪节、拿哪几个字段都是定义的
       // 事；换条流水线（别的上游键、别的节号）改一行 JSON 就行，代码只做通用渲染。
-      inject: Object.freeze([Object.freeze({
-        from: 'S3.5.planSteps',
-        at: 'last',
-        title: '计划兑现（S5.4 闸要查）',
-        fields: Object.freeze(['when', 'what', 'evidence']),
-        note: '每件写清是什么、物证是什么；摊不开就过不了 S5.4 计划兑现闸。'
-      })]),
+      // OS-306：S4.8 的节奏单逐节摊（at:'each'），按本节覆盖的拍区间筛条目（by:'beat'），
+      // guide:true＝写法指导（不是「必须全部摊进正文」的兑现清单）。
+      inject: Object.freeze([
+        Object.freeze({
+          from: 'S3.5.planSteps',
+          at: 'last',
+          title: '计划兑现（S5.4 闸要查）',
+          fields: Object.freeze(['when', 'what', 'evidence']),
+          note: '每件写清是什么、物证是什么；摊不开就过不了 S5.4 计划兑现闸。'
+        }),
+        Object.freeze({
+          from: 'S4.8.rhythm.beats',
+          at: 'each',
+          by: 'beat',
+          guide: true,
+          title: '本节节奏单',
+          fields: Object.freeze(['treatment', 'note']),
+          note: '按这些意图分配详略与镜头；比例是意图不是字数指标，别逐条硬凑。'
+        })
+      ]),
       // 提示词只给「写什么／多长／结构顺序」，**不给质量判据**（直陈句、比喻密度、段首主语归 S5.5 闸）。
       // 理由：规则写进创作指令＝让写手边写边自审，交出的是应试作文，不是文学。
       prompt: '按拍表写正文：第一人称，具体物证，克制解释。只输出正文本身（小节标记按分节指令给），不要额外说明。'
         + '双线交替：每次插叙不超过 400 字，插完必须立刻回到当下这一拍；旧账的金额与物证要写具体。'
-        + '正文段落要短，一段最多两句；长句拆开。'
+        + '默认段落要短，一段最多两句；长句拆开。节奏单标「深入」的拍可以放长写密，标「留白」的拍只留动作与短句；全篇详略与镜头按节奏单来。'
     }),
     Object.freeze({
       id: 'S5.4',

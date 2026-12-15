@@ -300,3 +300,23 @@ test('G11：契约没带物证 → 代理判定未生效，judgmentApplied 如�
   assert.equal(r.content.judgmentApplied, false)
   assert.equal(r.content.beats[0].anchored, false)
 })
+
+
+test('OS-306：literary（文学需求）进契约与提示词；没有就不占字段', () => {
+  const c = buildRenderContract({
+    beats: BEATS,
+    style: STYLE,
+    literary: { brief: '陈述为主，留白与深入各一点', pacing: '80/10/10 意图不是阈值', devices: ['转场用鱼嘴张合接旧事', '对抗用留白'] }
+  })
+  assert.equal(c.literary.brief, '陈述为主，留白与深入各一点')
+  assert.equal(c.literary.pacing, '80/10/10 意图不是阈值')
+  assert.deepEqual(c.literary.devices, ['转场用鱼嘴张合接旧事', '对抗用留白'])
+  assert.match(c.prompt, /【文学需求（作者给的意图，不是硬性阈值）】/u)
+  assert.match(c.prompt, /节奏意图（不是阈值，按全篇起伏分配）：80\/10\/10 意图不是阈值/u)
+  assert.match(c.prompt, /- 转场用鱼嘴张合接旧事/u)
+  const str = buildRenderContract({ beats: BEATS, style: STYLE, literary: '克制一点' })
+  assert.equal(str.literary.brief, '克制一点')
+  const none = buildRenderContract({ beats: BEATS, style: STYLE })
+  assert.equal('literary' in none, false, '没给就不占字段')
+  assert.equal(none.prompt.includes('【文学需求'), false)
+})

@@ -229,3 +229,24 @@ test('proseRender：传 text 时 check 必带代理判定标注（G11 的端点�
     assert.match(payload.check.notes.join('｜'), /代理判定/u)
   })
 })
+
+
+test('OS-306：literary 进契约提示词；非法类型 → INVALID_ENTRY', async () => {
+  await withDaemon(async ({ post }) => {
+    const { status, payload } = await post({
+      beats: BEATS,
+      styleId: 'style-wangbuliao-baiyue',
+      literary: { brief: '八成陈述风，克制', pacing: '八成陈述、一成留白、一成深入', devices: ['转场：鱼嘴张合接旧事'] }
+    })
+    assert.equal(status, 200)
+    assert.equal(payload.contract.literary.brief, '八成陈述风，克制')
+    assert.match(payload.contract.prompt, /【文学需求（作者给的意图，不是硬性阈值）】/u)
+    assert.match(payload.contract.prompt, /- 转场：鱼嘴张合接旧事/u)
+    const asText = await post({ beats: BEATS, styleId: 'style-wangbuliao-baiyue', literary: '克制陈述' })
+    assert.equal(asText.status, 200)
+    assert.equal(asText.payload.contract.literary.brief, '克制陈述')
+    const bad = await post({ beats: BEATS, styleId: 'style-wangbuliao-baiyue', literary: 42 })
+    assert.equal(bad.status, 400)
+    assert.equal(bad.payload.error.code, 'INVALID_ENTRY')
+  })
+})

@@ -75,6 +75,16 @@ const STAGE_JSON = {
   S3: { cast: [{ name: '沈青桐', selfLie: '只要账算清这五年就不算白过' }], antagonist: { name: '周砚', hisLogic: '他认定把话咽下去才不伤人，做了就不必说' }, relations: [{ from: '沈青桐', to: '周砚', type: '前伴侣' }] },
   'S3.5': { pov: { who: '沈青桐', position: '站在退租后的空屋里', blindSpot: '看不见周砚为什么把话咽下去' }, addressMap: { 沈青桐: ['沈青桐', '她'], 周砚: ['周砚', '他'] }, infoGap: [{ beat: 1, who: '沈青桐', what: '她还不知道那笔押金早被抵掉了' }, { beat: 4, who: '周砚', what: '他不知道她已经把照片收起来了' }], tricks: [{ name: '旧照片', setupBeat: 2, payBeat: 9 }], planSteps: PLAN_STEPS },
   S4: { beats: beatsOf(), innovation: '把白月光改成她自己的旧照片，撤离写成要注销的手续' },
+  // OS-306：编排节奏单（逐拍 treatment/note）。S5 每节按拍区间注入自己那几条。
+  'S4.8': {
+    arc: '前松后紧，高潮收住',
+    voice: '克制的陈述',
+    beats: Array.from({ length: 12 }, (_, k) => ({
+      i: k + 1,
+      treatment: k % 4 === 0 ? '留白' : (k === 10 ? '深入' : '陈述'),
+      note: '拍 ' + (k + 1) + ' 的写法：具体到物象或动作'
+    }))
+  },
   S6: { archive: '归档：第一章', craft: ['品类'], design: ['设计'], novelty: ['新意'] }
 }
 
@@ -103,13 +113,13 @@ async function withRoot(run) {
   try { return await run(root) } finally { await rm(root, { recursive: true, force: true }) }
 }
 
-test('workflow：十三段全过（含五道闸），产物写进 record，status=done', async () => {
+test('workflow：十四段全过（含五道闸＋S4.8 节奏单），产物写进 record，status=done', async () => {
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 'b1', input: { idea: '撤离', characters: ['沈青桐'], tropes: ['白月光'] }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     assert.equal(out.ok, true)
     assert.equal(out.record.status, 'done', JSON.stringify(out.record.events.slice(-3)))
-    assert.equal(out.record.stages.length, 13)
-    assert.equal(out.record.summary.passed, 13)
+    assert.equal(out.record.stages.length, 14)
+    assert.equal(out.record.summary.passed, 14)
     const disk = JSON.parse(await readFile(recordPath(root, 'b1'), 'utf-8'))
     assert.equal(disk.spec, 'openstory.craft-workflow@1')
     assert.equal(disk.status, 'done')
@@ -178,7 +188,7 @@ test('OS-296 真句柄：能力解析拿到的 craft.workflow 足以驱动整条
     const out = await runWorkflow({ root, bookId: 'real-handle', input: { idea: '撤离' }, llm: stubLlm(), craft: handle, thresholds: { maxRounds: 1 } })
     assert.equal(out.ok, true, JSON.stringify(out.record ? out.record.events.slice(-3) : out))
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
-    assert.equal(out.record.stages.length, handle.stageIds().length)
+    assert.equal(out.record.stages.length, 14, '默认定义 14 段（含 S4.8 节奏单，score:none 不进 craft 词表）')
   })
 })
 
@@ -555,5 +565,53 @@ test('OS-305 contract:{mode:"lock"}：显式纯滤镜才注入「内容锁（唯
     assert.equal(out.ok, true, JSON.stringify((out.record.events || []).slice(-3)))
     assert.match(prompts[0], /【内容锁（唯一允许写的东西）】/u)
     assert.match(prompts[0], /不许新增事件/u)
+  })
+})
+
+
+// ── OS-306：文学需求（前置递交）＋编排节奏单 S4.8 → S5 逐节注入 ───────────────
+
+test('OS-306：文学需求进各段提示词与契约；S4.8 产节奏单，S5 每节只摊本节拍区间', async () => {
+  await withRoot(async (root) => {
+    const prompts = []
+    const base = stubLlm()
+    const llm = async (prompt, stageId, maxTokens) => {
+      prompts.push({ stageId, prompt: String(prompt) })
+      return base(prompt, stageId, maxTokens)
+    }
+    const literary = {
+      brief: '整体陈述风，反复用物象收住情绪',
+      pacing: '八成陈述、一成留白、一成深入——意图不是阈值',
+      devices: ['转场：鱼嘴张合与鱼眼白接旧事', '对抗用留白：一边应嗯一边逗猫']
+    }
+    const out = await runWorkflow({ root, bookId: 'b-literary', input: { idea: '撤离', literary }, llm, craft, thresholds: { maxRounds: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify(out.record.events.slice(-3)))
+    const s48Prompt = prompts.find((p) => p.stageId === 'S4.8').prompt
+    assert.match(s48Prompt, /文学需求：整体陈述风，反复用物象收住情绪/u)
+    assert.match(s48Prompt, /节奏意图（不是阈值，由编排按全篇起伏分配）：八成陈述/u)
+    assert.match(s48Prompt, /手法举例：转场：鱼嘴张合与鱼眼白接旧事/u)
+    assert.match(s48Prompt, /【待排节奏的拍表/u, 'S4.8 要拿到拍表（guide 注入）')
+    assert.match(s48Prompt, /i 1；function 沈青桐/u)
+    const rhythmStage = out.record.stages.find((s) => s.id === 'S4.8')
+    assert.equal(rhythmStage.output.rhythm.beats.length, 12, '节奏单产物挂 S4.8.rhythm')
+    assert.equal(rhythmStage.score.scored, false, '节奏单不打分（不是阈值闸）')
+    assert.equal(JSON.stringify(rhythmStage.score), JSON.stringify({ form: 0, craft: 0, total: 0, degraded: false, notes: [], scored: false }))
+    const s5Prompts = prompts.filter((p) => p.stageId === 'S5').map((p) => p.prompt)
+    assert.equal(s5Prompts.length, 18)
+    assert.match(s5Prompts[0], /【文学需求（作者给的意图，不是硬性阈值）】/u, '文学需求要随契约提示词进 S5')
+    assert.match(s5Prompts[0], /【本节节奏单（第 1\/18 节，覆盖拍 1–1）】/u)
+    assert.match(s5Prompts[0], /- 拍 1｜treatment 留白；note 拍 1 的写法/u)
+    assert.equal(s5Prompts[0].includes('- 拍 2｜'), false, '第 1 节的节奏单里不该有第 2 拍的条目（素材行无 - 前缀，不混）')
+    assert.match(s5Prompts[17], /【本节节奏单（第 18\/18 节，覆盖拍 12–12）】/u)
+    assert.match(s5Prompts[17], /- 拍 12｜/u)
+  })
+})
+
+test('OS-306：文学需求形状不对不拦流水线（记警告、忽略）', async () => {
+  await withRoot(async (root) => {
+    const out = await runWorkflow({ root, bookId: 'b-literary-bad', input: { idea: '撤离', literary: 42 }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
+    assert.equal(out.record.status, 'done')
+    assert.ok(out.record.events.some((e) => e.kind === 'warn' && /文学需求形状不对/u.test(e.detail)))
+    assert.equal('literary' in out.record.input, false, '非法形状不留在 input 里')
   })
 })

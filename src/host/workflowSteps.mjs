@@ -87,8 +87,13 @@ const ADAPTERS = Object.freeze({
       style = { id: styleId, label: limits.label, limits: limits.limits }
     }
     // OS-305：step 也接受 args.mode（缺省 reference＝素材可改写；lock＝显式纯滤镜）。
+    // OS-306：文学需求（args.literary，缺省取 input.literary）进契约提示词。
     const mode = text((step.args || {}).mode).trim()
-    const contract = capability.buildRenderContract(mode ? { beats, style, mode } : { beats, style })
+    const literary = (step.args || {}).literary !== undefined ? step.args.literary : ctx.input?.literary
+    const opts = { beats, style }
+    if (mode) opts.mode = mode
+    if (literary) opts.literary = literary
+    const contract = capability.buildRenderContract(opts)
     return { contract }
   },
 

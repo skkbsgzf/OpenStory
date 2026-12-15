@@ -22,6 +22,7 @@ import {
   isPauseStage,
   injectionApplies,
   renderInjection,
+  normalizeLiterary,
   GATES,
   GATE_NOTES,
   resolveRef
@@ -65,13 +66,13 @@ test('workflowSpec：闸白名单与 v4gates 实现逐条同源（闸可复跑�
   assert.equal(isGateStage({ id: 'X', prompt: 'p' }), false)
 })
 
-test('workflowSpec：内置定义过校验，十三段且五道闸都是闸段', () => {
+test('workflowSpec：内置定义过校验，十四段且五道闸都是闸段', () => {
   const raw = C.defaultWorkflow()
   const checked = validateWorkflowDefinition(raw)
   assert.equal(checked.ok, true, checked.errors.join('；'))
   assert.equal(checked.definition.spec, WORKFLOW_DEF_SPEC)
   assert.equal(checked.definition.id, C.defaultWorkflowId())
-  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6'])
+  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S4.8', 'S5', 'S5.4', 'S5.5', 'S5.6', 'S6'])
   // S5 必须挂渲染契约：不挂＝第 ② 层被绕过，craft 恒 0（OS-290 的教训）
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.equal(s5.contract, true, 'S5 必须 contract:true，否则它不读 prose.render')
@@ -259,14 +260,22 @@ test('workflowSpec：renderInjection 只在指定那节出文本，空清单不�
   assert.ok(renderInjection({ from: 'x' }, ['一条'], { part: 1, sections: 1 }).includes('1 件'))
 })
 
-test('workflowSpec：默认定义的 S5 挂了计划清单注入（G13：18 节必须摊开计划表）', () => {
+test('workflowSpec：默认定义的 S5 挂了计划清单注入（G13：18 节必须摊开计划表）＋OS-306 节奏单注入', () => {
   const checked = validateWorkflowDefinition(C.defaultWorkflow())
   assert.equal(checked.ok, true, checked.errors.join('；'))
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
-  assert.equal(s5.inject.length, 1)
-  assert.equal(s5.inject[0].from, 'S3.5.planSteps')
-  assert.equal(s5.inject[0].at, 'last')
+  assert.equal(s5.inject.length, 2)
+  const plan = s5.inject.find((item) => item.from === 'S3.5.planSteps')
+  assert.equal(plan.at, 'last')
+  const rhythm = s5.inject.find((item) => item.from === 'S4.8.rhythm.beats')
+  assert.equal(rhythm.at, 'each')
+  assert.equal(rhythm.by, 'beat')
+  assert.equal(rhythm.guide, true)
   assert.equal(s5.sections, 18)
+  const s48 = checked.definition.stages.find((stage) => stage.id === 'S4.8')
+  assert.equal(s48.score, 'none', '节奏单只编排不打分：不设阈值、不进 craft 分')
+  assert.equal(s48.inject[0].guide, true)
+  assert.equal(s48.inject[0].from, 'S4.beats')
 })
 
 test('OS-305：contract 可写 true（默认 reference）或 {mode}；mode 写错/写非对象直接拒', () => {
@@ -306,4 +315,57 @@ test('OS-305：prose.render 步骤说明写明 mode（reference 默认＝素材�
   assert.match(STEP_USE_NOTES['prose.render'], /reference/u)
   assert.match(STEP_USE_NOTES['prose.render'], /lock/u)
   assert.match(STEP_USE_NOTES['prose.render'], /素材可改写/u)
+})
+
+
+test('OS-306：normalizeLiterary 归一（文字／对象／全空回 null／坏类型抛错）', () => {
+  assert.deepEqual(normalizeLiterary('八成陈述，一成留白，一成深入'), { brief: '八成陈述，一成留白，一成深入', pacing: '', devices: [] })
+  assert.deepEqual(
+    normalizeLiterary({ brief: '克制', pacing: '80/10/10', devices: ['转场用物象接', '对抗用留白', ''] }),
+    { brief: '克制', pacing: '80/10/10', devices: ['转场用物象接', '对抗用留白'] }
+  )
+  assert.equal(normalizeLiterary(null), null)
+  assert.equal(normalizeLiterary(''), null)
+  assert.equal(normalizeLiterary({ brief: '', devices: [] }), null)
+  assert.throws(() => normalizeLiterary(42), /literary 只能是文字或对象/u)
+  assert.throws(() => normalizeLiterary(['x']), /literary 只能是文字或对象/u)
+})
+
+test('OS-306：inject 支持 at:each／by:beat／guide（按拍区间筛条目，写成写法指导不是兑现清单）', () => {
+  const checked = validateWorkflowDefinition({
+    spec: WORKFLOW_DEF_SPEC,
+    id: 'inject-each',
+    name: '节奏注入',
+    stages: [{
+      id: 'S5', label: '成稿', prompt: '写', sections: 3,
+      inject: [{ from: 'S4.8.rhythm.beats', at: 'each', by: 'beat', guide: true, title: '本节节奏单', fields: ['treatment', 'note'] }]
+    }]
+  })
+  assert.equal(checked.ok, true, checked.errors.join('；'))
+  const inject = checked.definition.stages[0].inject[0]
+  assert.equal(inject.at, 'each')
+  assert.equal(inject.by, 'beat')
+  assert.equal(inject.guide, true)
+  assert.equal(injectionApplies(inject, 1, 3), true, 'each 每节都落')
+  assert.equal(injectionApplies(inject, 2, 3), true)
+  const beats = [
+    { i: 1, treatment: '留白', note: '只写动作' },
+    { i: 2, treatment: '陈述', note: '直叙' },
+    { i: 3, treatment: '深入', note: '特写鱼眼白' }
+  ]
+  const first = renderInjection(inject, beats, { part: 1, sections: 3, range: { from: 1, to: 1 } })
+  assert.match(first, /^【本节节奏单（第 1\/3 节，覆盖拍 1–1）】/u)
+  assert.match(first, /- 拍 1｜treatment 留白；note 只写动作/u)
+  assert.equal(first.includes('拍 2｜'), false, '别的拍的条目不许混进本节')
+  const last = renderInjection(inject, beats, { part: 3, sections: 3, range: { from: 3, to: 3 } })
+  assert.match(last, /- 拍 3｜treatment 深入/u)
+  assert.equal(/必须把下面|不许留到别的节/u.test(first), false, 'guide 不写成「必须摊进正文」的兑现清单')
+  // 空区间（没有命中拍）不出文本——不拿标题假装给了节奏
+  assert.equal(renderInjection(inject, beats, { part: 2, sections: 3, range: { from: 5, to: 6 } }), '')
+  const bad = validateWorkflowDefinition({
+    spec: WORKFLOW_DEF_SPEC, id: 'inject-bad', name: '坏注入',
+    stages: [{ id: 'S5', prompt: 'x', inject: [{ from: 'a', by: 'page' }] }]
+  })
+  assert.equal(bad.ok, false)
+  assert.match(bad.errors.join('；'), /by 目前只支持 'beat'/u)
 })

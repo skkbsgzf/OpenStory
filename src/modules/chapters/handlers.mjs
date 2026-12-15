@@ -133,6 +133,12 @@ export function createHandlers({ host, prose, compose, render, text: textCap, fa
     if (askedMode && askedMode !== 'reference' && askedMode !== 'lock') {
       return sendError(res, apiErrors.INVALID_ENTRY, 'mode 只能是 reference（默认，素材可改写）或 lock（纯滤镜）')
     }
+    // OS-306：文学需求（文字或 {brief, pacing, devices[]}）——类型不对 400；进契约提示词，不当阈值。
+    const rawLiterary = request.literary
+    if (rawLiterary !== undefined && rawLiterary !== null && typeof rawLiterary !== 'string'
+      && (typeof rawLiterary !== 'object' || Array.isArray(rawLiterary))) {
+      return sendError(res, apiErrors.INVALID_ENTRY, 'literary 只能是文字或对象 {brief, pacing, devices[]}')
+    }
 
     let beats = Array.isArray(request.beats) ? request.beats : null
     // 没直接给拍表时，从故事源 plot 事件兜底（与备课包同源：只经 fact.store 句柄读，不另开读取口）。
@@ -206,7 +212,8 @@ export function createHandlers({ host, prose, compose, render, text: textCap, fa
       beats,
       style,
       minPropCoverage: Number.isFinite(Number(request.minPropCoverage)) ? Number(request.minPropCoverage) : undefined,
-      ...(askedMode ? { mode: askedMode } : {})
+      ...(askedMode ? { mode: askedMode } : {}),
+      ...(rawLiterary !== undefined && rawLiterary !== null ? { literary: rawLiterary } : {})
     })
 
     // 写后校验：给了正文才算；没有度量函数时只验内容兑现并如实说明（不假装验过文风）
