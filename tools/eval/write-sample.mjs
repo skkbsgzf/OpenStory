@@ -2,7 +2,7 @@
  * 样章生成器（KB-ARCH 验收物）——用完整知识管线写一章：文风包全文＋指纹硬指标＋案例卡真检索＋信号铁律。
  *
  * 用法：
- *   node tools/eval/write-sample.mjs --pack style-wangbuliao-baiyue --task "…" [--chars 3600] [--out docs/samples/xxx.md]
+ *   node tools/eval/write-sample.mjs --pack style-wangbuliao-baiyue --task "…" [--chars 3600] [--out output/samples/xxx.md]
  * 产出：正文＋指纹逐项命中表＋知识引用清单。评分用 text/lint；守卫对语料查重。
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
@@ -22,7 +22,7 @@ const argOf = (name, fallback = '') => {
 }
 const PACK = argOf('--pack', 'style-wangbuliao-baiyue')
 const CHARS = Number(argOf('--chars', '3600'))
-const OUT = argOf('--out', join(ROOT, 'docs', 'samples', `sample-${PACK.replace('style-', '')}-${new Date().toISOString().slice(0, 10)}.md`))
+const OUT = argOf('--out', join(ROOT, 'output', 'samples', `sample-${PACK.replace('style-', '')}-${new Date().toISOString().slice(0, 10)}.md`))
 const TASK = argOf('--task', '写一篇番茄短篇小说的一章，3000-4000 字，要有完整的起承转合与收束拍。设定：婚后五年，丈夫的记事本里夹着一张陌生女人的电影票根；我的抽屉深处，也压着同一场次的票根。')
 
 const LLM = {
