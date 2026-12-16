@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-15T19:30:56.085Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-16T11:04:18.001Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -10,17 +10,17 @@
 
 | 指标 | 值 |
 |---|---|
-| 模块 | 23（12 工作台 / 9 内核件 / 2 宿主组合面） |
+| 模块 | 24（12 工作台 / 10 内核件 / 2 宿主组合面） |
 | 契约端点 | 167 |
 | 交付完备度（D/B/F/E/T） | **96%** |
 | 交互覆盖（U） | 50%（5/12 个工作台有交互 flow） |
-| 全局完备度 | **93%**（六维均值，非质量分） |
+| 全局完备度 | **94%**（六维均值，非质量分） |
 | D 维度均值 | 100% |
 | B 维度均值 | 100% |
 | F 维度均值 | 100% |
 | E 维度均值 | 94% |
 | U 维度均值 | 50% |
-| T 维度均值 | 87% |
+| T 维度均值 | 88% |
 | 待办工单 | 0 |
 
 > 完备度是覆盖度，不是质量分。B4 停用隔离 ／ B5 端点存活（需 `--http`）与 U2 交互通过（需 `--ui`）要起真 daemon／浏览器，**不计入本图**；这三项看 `tools/plugin-test` 的验收报告。
@@ -53,7 +53,8 @@
 ┌─ L2 底座能力（kernel 模块）　src/modules/<kernel>/ ────────────┐
 │ Agent 运行时·100%　·　创作流水线内核·100%　·　推演引擎·100%
 │ 事实内核·100%　·　知识检索运行时内核·100%　·　媒体引擎·100%
-│ 正文内核·100%　·　存储内核·100%　·　文本内核·100%
+│ 作家人格内核·100%　·　正文内核·100%　·　存储内核·100%
+│ 文本内核·100%
 └────────────────────────────────────────────────────────────────┘
         ▲  依赖方向：上层只经「能力句柄 / 端点分派 / 契约」取下层，不许反向 import
 ┌─ L1 底座契约　src/protocol/ ───────────────────────────────────┐
@@ -104,6 +105,7 @@
 | `knowledge.retrieval` | knowledge-runtime | — | 能力句柄 | 1 个文件 | 100% |
 | `media.generate` | media | imagegen、worldbook | 能力句柄 | 2 个文件 | 100% |
 | `media.describe` | media | imagegen | 能力句柄 | 2 个文件 | 100% |
+| `persona.runtime` | persona | — | 能力句柄 | 1 个文件 | 100% |
 | `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 6 个文件 | 100% |
 | `prose.compose` | prose | chapters | 能力句柄 | 6 个文件 | 100% |
 | `prose.render` | prose | chapters | 能力句柄 | 6 个文件 | 100% |
@@ -161,6 +163,7 @@
 | knowledge-runtime | ✓ | ✓ | – | – | – | ✓ | 100% |
 | library | ✓ | ✓ | – | – | – | ✓ | 100% |
 | media | ✓ | ✓ | – | – | – | ✓ | 100% |
+| persona | ✓ | ✓ | – | – | – | ✓ | 100% |
 | prose | ✓ | ✓ | – | – | – | ✓ | 100% |
 | storage | ✓ | ✓ | – | – | – | ✓ | 100% |
 | text | ✓ | ✓ | – | – | – | ✓ | 100% |

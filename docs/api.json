@@ -1,10 +1,10 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-15T07:54:17.675Z",
+  "at": "2026-12-16T11:04:15.546Z",
   "stats": {
-    "modules": 23,
+    "modules": 24,
     "workbench": 12,
-    "kernel": 9,
+    "kernel": 10,
     "hostComposition": 2,
     "endpoints": 167,
     "moduleOwned": 64,
@@ -614,6 +614,25 @@
       "requires": [
         "base.contract@1"
       ],
+      "optionalRequires": [],
+      "endpoints": [],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "persona",
+      "name": "作家人格内核",
+      "class": "kernel",
+      "version": "1.0.0",
+      "description": "作家人格包（personas/<id>/）的装载与读取：核心卡、声音卡、记忆召回、判断台与分节展开（纯读、零依赖、确定性）。不占端点或页签；由创作 workflow 经 persona.runtime@1 消费。",
+      "pages": [],
+      "slots": [],
+      "settings": [],
+      "settingsHint": "",
+      "settingsJump": "",
+      "capabilities": [
+        "persona.runtime@1"
+      ],
+      "requires": [],
       "optionalRequires": [],
       "endpoints": [],
       "gapsDoc": "docs/KNOWN-GAPS.md"

@@ -39,11 +39,11 @@ test('a) 模块清单：src/modules/ 下每个目录都有合法 @2 manifest，c
     assert.equal(checked.ok, true, `${manifest.id}: ${checked.errors?.join('；')}`)
   }
   assert.deepEqual(report.coreFieldOwners, [])
-  // 阶段 C 实测 23 个已登记模块：12 workbench + 9 kernel + 2 host-composition。
-  assert.equal(report.manifestIds.length, 23)
+  // 阶段 C 实测 24 个已登记模块：12 workbench + 10 kernel + 2 host-composition（OS-317 增 persona 内核件）。
+  assert.equal(report.manifestIds.length, 24)
   assert.equal(report.manifestIds.length, report.moduleDirs.length)
   assert.equal(report.sourceGroups.workbench.length, 12)
-  assert.deepEqual(report.sourceGroups.kernel, ['agent-runtime', 'craft', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
+  assert.deepEqual(report.sourceGroups.kernel, ['agent-runtime', 'craft', 'deduce', 'fact', 'knowledge-runtime', 'media', 'persona', 'prose', 'storage', 'text'])
   assert.deepEqual(report.sourceGroups['host-composition'], ['agentbar', 'library'])
   assert.deepEqual(report.sourceIssues, [])
 })

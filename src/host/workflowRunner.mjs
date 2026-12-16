@@ -460,6 +460,46 @@ export async function runWorkflow({
     }
   }
 
+  // ── OS-317 作家人格（独立内核件 persona.runtime@1）────────────────────────────
+  // 身份常驻、记忆按需：主编 system 常驻核心卡（≤1,500 字）、写手 system 常驻声音卡（≤700 字）；
+  // 经历库不进 system，由主编/写手用 recall_persona → read_memory 按需召回（两段式）。
+  // 缺包/句柄不可用：记 warn 一次、不注入、不抛，流水线照旧。
+  const personaId = text(record.input?.persona).trim() || 'xiaoman'
+  const personaCalls = []
+  const EDITOR_PERSONA_TOOL_NAMES = ['read_persona', 'recall_persona', 'read_memory', 'persona_stance']
+  const persona = { id: personaId, available: false, core: '', voice: '', name: '', realName: '', handle: null, message: '' }
+  let personaLoaded = false
+  const loadPersona = async () => {
+    if (personaLoaded) return persona
+    personaLoaded = true
+    let handle = null
+    try {
+      const resolved = await resolveCapability(root, 'persona.runtime', { min: 1 })
+      handle = resolved && resolved.ok && resolved.capability ? resolved.capability : null
+    } catch { handle = null }
+    if (!handle || typeof handle.core !== 'function') {
+      persona.message = 'persona.runtime 不可用'
+      pushEvent(record, 'warn', '作家人格不可用（persona.runtime 未登记）：本次不注入核心卡/声音卡，流水线照常')
+      return persona
+    }
+    const coreRes = handle.core(persona.id)
+    if (!coreRes || !coreRes.ok || !text(coreRes.text).trim()) {
+      persona.message = (coreRes && (coreRes.message || coreRes.error)) || '人格包不可用'
+      pushEvent(record, 'warn', '作家人格包取不到（' + persona.id + '）：本次不注入核心卡/声音卡，流水线照常')
+      return persona
+    }
+    persona.handle = handle
+    persona.available = true
+    persona.core = text(coreRes.text)
+    persona.name = coreRes.name || persona.id
+    persona.realName = coreRes.realName || ''
+    const voiceRes = typeof handle.voice === 'function' ? handle.voice(persona.id) : null
+    persona.voice = voiceRes && voiceRes.ok ? text(voiceRes.text).trim() : ''
+    return persona
+  }
+  const personaEnabled = editorEnabled || def.stages.some((stage) => stage.role === 'writer')
+  if (personaEnabled) await loadPersona()
+
   // ── OS-308 返工：主编 Agent 是整条 workflow 的 carry 者（一个持久会话）──────────
   const editorSkillNames = [...new Set(editorStageDefs.flatMap((stage) => Array.isArray(stage.skills) ? stage.skills : []))]
   const styleId = text(record.input.style).trim()
@@ -494,6 +534,8 @@ export async function runWorkflow({
     // 是启发不是模板：主编仍须按本文写出 3 条专属标准；无命中不硬塞。
     const rubricLibEntry = rubricLibraryFor({ idea: record.input.idea, genre: record.input.genre, title: record.input.title, styleId })
     if (rubricLibEntry) systemParts.push('【' + rubricLibraryDigest(rubricLibEntry) + '】')
+    // OS-317：作家核心卡在 6 份主编技能之前注入——她是谁、信什么，先于技法。
+    if (persona.available && persona.core) systemParts.push(`【作家·核心卡】\n${persona.core}`)
     for (const name of editorSkillNames) {
       const body = skillBodyOf(name, skills)
       if (body.trim()) systemParts.push(`【主编技能·${name}】\n${body.trim()}`)
@@ -516,7 +558,8 @@ export async function runWorkflow({
       routedReasons: editorRouted.reasons,
       styleId: styleId || '',
       rubricLibrary: rubricLibEntry ? { id: rubricLibEntry.id, title: rubricLibEntry.title } : null,
-      toolManifest: ['read_story_state', 'read_skill']
+      toolManifest: ['read_story_state', 'read_skill', ...(persona.available ? EDITOR_PERSONA_TOOL_NAMES : [])],
+      persona: persona.available ? { id: persona.id, name: persona.name, realName: persona.realName } : null
     }
     // 续跑：把此前已产出的段作为主编自己的旧产出放回会话，保持「上下文自带定调」。
     for (const row of record.stages || []) {
@@ -526,6 +569,107 @@ export async function runWorkflow({
         content: `【此前已产出 ${row.id}】\n${JSON.stringify(row.output).slice(0, 12000)}`
       })
     }
+  }
+
+  /**
+   * OS-317 人格工具：主编四把（read_persona／recall_persona／read_memory／persona_stance），
+   * 写手两把（recall_persona／read_memory）。工具只端上她会用到的东西：recall 只给摘要（≤80 字/条），
+   * read_memory 才给全文（≤450 字），persona_stance 只给判断台（立场条＋经历摘要＋先问的问题＋绝不为），
+   * 不给结论、不设闸。每次成功调用记进 personaCalls，透明包「本次召回」由它拼出。
+   */
+  const personaToolsFor = (role) => {
+    if (!persona.available || !persona.handle) return []
+    const handle = persona.handle
+    const maxLimit = role === 'writer' ? 2 : 3
+    const remember = (entry) => { personaCalls.push({ by: role, ...entry }) }
+    const recallTool = {
+      name: 'recall_persona',
+      description: role === 'writer'
+        ? '召回小满的亲身经历（两段式第一段：只给摘要，含 id/kind/title/digest/tags/use）。写具体细节或口吻前，先看看她见过的人/事/感官（如 query:"深夜 便利店 灯" → 感官条）；觉得哪条有用再用 read_memory(id) 取全文。她的记忆只供质感与眼光，不把她记忆里的人物、地点、事件写进这个故事。'
+        : '召回小满的亲身经历（两段式第一段：只给摘要，每条含 id/kind/title/digest/tags/use）。给某一拍找「她见过的」具体场景、物件或口气；有争议的题先找照得见的经历。觉得哪条有用，再用 read_memory(id) 取全文。',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: '场景词 2–4 个，空格分开（如「相亲 年龄」「深夜 便利店 灯」「医院 陪床 钱」）' },
+          kind: { type: 'string', description: '可选：原生家庭｜校园｜职场｜女性｜社会｜感官' },
+          limit: { type: 'number', description: `返回条数 1–${maxLimit}，缺省 2` }
+        },
+        required: ['query']
+      },
+      run: async (args) => {
+        const query = text(args?.query).trim()
+        const kind = text(args?.kind).trim()
+        const asked = Number(args?.limit)
+        const limit = Number.isFinite(asked) ? Math.min(maxLimit, Math.max(1, Math.trunc(asked))) : 2
+        const res = handle.recall(persona.id, query, { ...(kind ? { kind } : {}), limit })
+        if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '召回失败' }
+        remember({ tool: 'recall_persona', query: query.slice(0, 80), kind, ids: res.hits.map((hit) => hit.id) })
+        const out = { hits: res.hits.map((hit) => { const copy = { ...hit }; delete copy.score; return copy }) }
+        if (res.hint) out.hint = res.hint
+        return out
+      }
+    }
+    const memoryTool = {
+      name: 'read_memory',
+      description: '读取小满某一条经历的全文（先 recall_persona 拿到 id；≤450 字）。只借质感与眼光——不把她记忆里的人物、地点、事件当成故事事实。',
+      parameters: {
+        type: 'object',
+        properties: { id: { type: 'string', description: '记忆 id，如 m_female_4' } },
+        required: ['id']
+      },
+      run: async (args) => {
+        const mid = text(args?.id).trim()
+        const res = handle.memory(persona.id, mid)
+        if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '记忆取不到' }
+        remember({ tool: 'read_memory', id: mid })
+        const out = { ...res }
+        delete out.ok
+        delete out.chars
+        return out
+      }
+    }
+    if (role !== 'editor') return [recallTool, memoryTool]
+    return [
+      {
+        name: 'read_persona',
+        description: '展开作家人格的某一节：stance（立场六条＋每条何时用、来自哪条经历）、voice（声音卡）、taste（她的阅读/观影/游戏锚）、state（近况）、limits（她写不了什么）。核心卡常驻在系统提示里，不用读。',
+        parameters: {
+          type: 'object',
+          properties: { section: { type: 'string', enum: ['stance', 'voice', 'taste', 'state', 'limits'] } },
+          required: ['section']
+        },
+        run: async (args) => {
+          const sectionName = text(args?.section).trim()
+          const res = handle.section(persona.id, sectionName)
+          if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '人格节取不到' }
+          remember({ tool: 'read_persona', section: sectionName })
+          return { section: res.section, text: res.text }
+        }
+      },
+      recallTool,
+      memoryTool,
+      {
+        name: 'persona_stance',
+        description: '判断台（只把她的眼光端上来，不替你下结论）：拿不准该站哪、怕写偏时，给一件有争议/两难的事（question）与已知事实（facts?），返回她的立场条（≤2，带相关经历摘要）、她会先问的问题、她绝不为的三条。怎么判断由你在这一步推理里自己拿。',
+        parameters: {
+          type: 'object',
+          properties: {
+            question: { type: 'string', description: '拿不准的那件事（一句）' },
+            facts: { type: 'array', items: { type: 'string' }, description: '可选：已核实的事实/材料，每条一句' }
+          },
+          required: ['question']
+        },
+        run: async (args) => {
+          const question = text(args?.question).trim()
+          const facts = Array.isArray(args?.facts) ? args.facts.map((item) => text(item)) : []
+          const res = handle.stance(persona.id, question, facts)
+          if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '判断台取不到' }
+          const lens = Array.isArray(res.lens) ? res.lens : []
+          remember({ tool: 'persona_stance', question: question.slice(0, 80), lens: lens.map((row) => row.id) })
+          return { lens, ask: res.ask, avoid: res.avoid }
+        }
+      }
+    ]
   }
 
   const editorTools = () => [
@@ -555,14 +699,17 @@ export async function runWorkflow({
         const body = skillBodyOf(name, skills)
         return body.trim() ? { name, body: body.trim() } : { error: '技能取不到：' + name }
       }
-    }
+    },
+    ...personaToolsFor('editor')
   ]
 
   // ── OS-308 返工：写手 Agent 是主编派出的 subagent（独立持久会话＋工具链）──────
   let writerSession = null
   const WRITER_TOOL_NAMES = [
     'read_editor_order', 'read_beats', 'read_story_facts', 'read_style_reference',
-    'read_previous_sections', 'read_exemplars', 'read_craft_notes', 'check_draft', 'measure_text'
+    'read_previous_sections', 'read_exemplars', 'read_craft_notes', 'check_draft', 'measure_text',
+    // OS-317：写手两把人格工具（人格不可用时不列出，透明包不虚报）。
+    ...(persona.available ? ['recall_persona', 'read_memory'] : [])
   ]
 
   /** 写手段的改稿配置（OS-309）：true → 1 轮；对象 → {rounds:1–2, effort}；没写就是不走改稿轮。 */
@@ -602,6 +749,8 @@ export async function runWorkflow({
     ]
     const skillBlocks = skillBlocksOf(stage, '写手技能')
     if (skillBlocks.length) parts.push('【写手人设与技能】\n' + skillBlocks.join('\n\n'))
+    // OS-317：作家声音卡常驻写手（≤700 字）；经历细节仍按需召回，不进 system。
+    if (persona.available && persona.voice) parts.push(`【作家·声音卡】\n${persona.voice.trim()}`)
     parts.push([
       '【工作方式（必须照做）】',
       '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
@@ -610,7 +759,8 @@ export async function runWorkflow({
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
       '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
       '6. 不新造素材里没有的金额、人物关系或事件结果；不改素材写定的账目主语（谁垫／谁欠／还给谁）与「今天／明天」的时序——素材（拍表事实与上一节已写正文）自相矛盾时，按拍表与上一节正文为准，拿不准就保守照前一节；体裁审美听主编单，不自行改戏。',
-      '7. 主编单的 plan（谋篇单）是节奏设计图：按 plan 的 transition/close/blank 落笔——上一拍/上一段已经收住、翻篇的物象与话题不再回头点名（物象该退场就退场，余味留给读者自己回头，不是把桌上的东西再数一遍）；plan 的占比/情绪是节奏意图不是字数配额。白描/留白找手感回看 plain-painting 的正例（只给可核对的事实、最重的事用最轻一句收住）。'
+      '7. 主编单的 plan（谋篇单）是节奏设计图：按 plan 的 transition/close/blank 落笔——上一拍/上一段已经收住、翻篇的物象与话题不再回头点名（物象该退场就退场，余味留给读者自己回头，不是把桌上的东西再数一遍）；plan 的占比/情绪是节奏意图不是字数配额。白描/留白找手感回看 plain-painting 的正例（只给可核对的事实、最重的事用最轻一句收住）。',
+      ...(persona.available ? ['8. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。写具体细节或口吻前，可先 recall_persona 看看她见过的场景与感官（只给摘要），觉得有用再用 read_memory(id) 取那一条全文。'] : [])
     ].join('\n'))
     const writerRouted = routeFor(['draft', 'revise'], Array.isArray(stage.skills) ? stage.skills : [])
     writerSession = {
@@ -667,7 +817,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单（全篇 arc/voice、谋篇单 plan（节奏骨架＋逐拍占比/情绪/转场/收束翻篇/留白＋退场）、rubric 本文专属标准、motifs 要回响的物象、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
+        description: '读取主编单（intent 我为什么讲这件事 why/thesis/cuts、全篇 arc/voice、谋篇单 plan（节奏骨架＋逐拍占比/情绪/转场/收束翻篇/留白＋退场）、rubric 本文专属标准、motifs 要回响的物象、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
         parameters: { type: 'object', properties: {} },
         run: async () => ({ order: orderState(), section: { part, total, from: range?.from, to: range?.to } })
       },
@@ -775,7 +925,8 @@ export async function runWorkflow({
           required: ['text']
         },
         run: async (args) => ({ paragraphs: paragraphStats(text(args?.text)), metrics: typeof craft.textMetrics === 'function' ? craft.textMetrics(text(args?.text)) : null, texture: textureProbes(text(args?.text)) })
-      }
+      },
+      ...personaToolsFor('writer')
     ]
   }
 
@@ -1252,6 +1403,8 @@ export async function runWorkflow({
       const compact = {
         arc: rhythmObj.arc || '',
         voice: rhythmObj.voice || '',
+        // OS-317：谋意随主编单一并交给校对——校对只改 beats 的矛盾，不改 intent 与 plan。
+        intent: rhythmObj.intent && typeof rhythmObj.intent === 'object' ? rhythmObj.intent : null,
         // OS-316：谋篇单随主编单一并交给校对——plan 定了收束/翻篇与退场，beats 必须兑现（校对只改 beats 字段）。
         plan: rhythmObj.plan && typeof rhythmObj.plan === 'object' ? rhythmObj.plan : null,
         rubric: Array.isArray(rhythmObj.rubric) ? rhythmObj.rubric : [],
@@ -1275,6 +1428,7 @@ export async function runWorkflow({
         '④ 人物：note/context 里不许出现 S3 人物表之外的具名人物；需要群像就写「亲戚」「有人」。人物表：' + (cast.length ? cast.join('、') : '（素材未给）') + '。',
         '⑤ 钩子：note/context 里抛出的悬念人物或物件（如「门内一侧留一个背影」「守候者」）必须在后一拍交代或回收；没有回收就删掉或改成不悬空的写法。',
         '⑥ 谋篇单与逐拍：`plan` 里定的每拍 close（收束与翻篇）与 plan.exit（哪些物象从哪一拍起退场、全篇最后停在哪）必须被 beats 兑现——plan 已声明退场的物象，后面的拍不许再回头点名或盘点；plan 写明的翻篇点之后，后面的拍不许再把那件事翻回来（矛盾时改 beats 的 note/context，不改 plan）。',
+        '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context 五个字段，只改拍与拍之间的矛盾。若发现 beats 偏离了 intent 的 cuts（说该一笔带过的写长了、说干脆不写的又写了），改那几拍的 note/context 把它收回来。',
         '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
       ].join('\n')
       const historyBefore = editor.history.length
@@ -1335,10 +1489,12 @@ export async function runWorkflow({
       const planRows = []
       let planShape = ''
       let planExit = ''
+      // OS-317：谋意 intent 只在第 1 发产出（why 一次写完整，后三发沿用不改）；合并取首发，缺省不报错。
+      let intent = null
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
         const rangeNote = stage.role === 'editor'
-          ? '\n每发都必须带同一份全篇 arc/voice/plan.shape/plan.exit；plan.beats 与 beats 只给本区间。分开发排时须沿用上一发已经定下的账目主语与物证状态，后拍不许推翻前拍已写的结果；先过 plan 的艺术自审再落 beats。'
+          ? '\n每发都必须带同一份全篇 intent/arc/voice/plan.shape/plan.exit；intent 只在第 1 发整段写出（why 一次写完整），后三发沿用不改；plan.beats 与 beats 只给本区间。分开发排时须沿用上一发已经定下的账目主语与物证状态，后拍不许推翻前拍已写的结果；先过 plan 的艺术自审再落 beats。'
           : ''
         const rawPart = await callStage(
           stage,
@@ -1353,6 +1509,16 @@ export async function runWorkflow({
         for (const beat of parsed.beats) merged.push(beat)
         for (const [key, value] of Object.entries(parsed)) {
           if (key === 'beats' || value === undefined || value === null) continue
+          if (key === 'intent') {
+            // 只在第 1 发取；后发的 intent 一律忽略（沿用第 1 发）。
+            if (part === 1 && typeof value === 'object' && !Array.isArray(value)) {
+              const why = text(value.why).trim()
+              const thesis = text(value.thesis).trim()
+              const cuts = (Array.isArray(value.cuts) ? value.cuts : []).map((item) => text(item).trim()).filter(Boolean)
+              if (why || thesis || cuts.length) intent = { why, thesis, cuts }
+            }
+            continue
+          }
           if (key === 'plan' && typeof value === 'object' && !Array.isArray(value)) {
             if (text(value.shape).trim()) planShape = text(value.shape).trim()
             if (text(value.exit).trim()) planExit = text(value.exit).trim()
@@ -1364,6 +1530,7 @@ export async function runWorkflow({
           if (String(value).trim() !== '') meta[key] = value
         }
       }
+      if (intent) meta.intent = intent
       if (stage.id === 'S4') return { outputs: { beats: merged, innovation: meta.innovation || '' } }
       if (stage.id === 'S4.8' || stage.role === 'editor') {
         if (planShape || planExit || planRows.length) {
@@ -1768,7 +1935,8 @@ export async function runWorkflow({
         skills: editor.skills,
         routedSkills: editor.routedSkills || [],
         styleId: editor.styleId,
-        toolManifest: editor.toolManifest
+        toolManifest: editor.toolManifest,
+        persona: editor.persona || null
       } : null,
       writer: writerSession ? {
         session: 'subagent',
@@ -1839,6 +2007,16 @@ export async function runWorkflow({
     } : null
     const metricsForReport = rawOutputs.S5?.metrics || finalS5Row?.output?.metrics
       || (typeof craft.textMetrics === 'function' ? craft.textMetrics(finalText) : null)
+    // OS-317：作家人格与谋意（who / intent / 本次召回）随透明包交付，便于对照正文。
+    const personaSummary = {
+      id: persona.id,
+      name: persona.name || '',
+      realName: persona.realName || '',
+      available: persona.available,
+      voiceCard: Boolean(persona.voice),
+      intent: rhythm && rhythm.intent && typeof rhythm.intent === 'object' ? rhythm.intent : null,
+      calls: personaCalls
+    }
     transparencyMarkdown = buildTransparencyMarkdown({
       bookId,
       title: record.input?.title || bookId,
@@ -1849,12 +2027,21 @@ export async function runWorkflow({
       writer: writerSummary,
       check,
       metrics: metricsForReport,
-      process: record.process
+      process: record.process,
+      persona: personaSummary
     })
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、本次召回）。随正文另存透明交付.md。艺术读数只读不拦。',
+      persona: {
+        id: personaSummary.id,
+        name: personaSummary.name,
+        available: personaSummary.available,
+        voiceCard: personaSummary.voiceCard,
+        intent: personaSummary.intent,
+        calls: personaSummary.calls
+      },
       editor: editorSummary ? {
         session: 'persistent', stages: editorSummary.stageCount, turns: editorSummary.turns,
         toolCalls: editorSummary.toolCalls, skills: editorSummary.skills,

@@ -62,6 +62,37 @@ function serializeToolResult(value) {
   try { return JSON.stringify(value) } catch { return String(value) }
 }
 
+/**
+ * OS-317 · L2 工具结果预算（只是裁剪，不报错、不拦路）：
+ * - 单次工具结果超过 limit 字就截断加尾注（默认 1,600 字，Read 全文都能装下）；
+ * - 会话结束把「最近 keep 条以外」的 tool 消息内容折叠为一行 `[已折叠] name(args) → 摘要 80 字`
+ *   （role / tool_call_id / name 原样保留，不破坏 OpenAI 的调用配对）。
+ */
+export function truncateToolResult(value, limit = 1600) {
+  const body = str(value)
+  const max = Number(limit)
+  if (!Number.isFinite(max) || max <= 0 || body.length <= max) return { text: body, truncated: false }
+  return { text: `${body.slice(0, Math.trunc(max))}\n…（工具结果过长已截断：原长 ${body.length} 字）`, truncated: true }
+}
+
+export function foldOldToolResults(history, { keep = 6, argsById = null } = {}) {
+  if (!Array.isArray(history)) return 0
+  const indexes = []
+  for (let i = 0; i < history.length; i += 1) {
+    const message = history[i]
+    if (message && message.role === 'tool' && typeof message.content === 'string' && !message.content.startsWith('[已折叠]')) indexes.push(i)
+  }
+  const foldable = indexes.slice(0, Math.max(0, indexes.length - Math.max(0, Number(keep) || 0)))
+  for (const i of foldable) {
+    const message = history[i]
+    const flat = message.content.replace(/\s+/gu, ' ').trim()
+    if (!flat) continue
+    const args = argsById && message.tool_call_id && argsById.has(message.tool_call_id) ? `(${argsById.get(message.tool_call_id)})` : ''
+    message.content = `[已折叠] ${message.name || 'tool'}${args} → ${flat.slice(0, 80)}${flat.length > 80 ? '…' : ''}（原 ${flat.length} 字）`
+  }
+  return foldable.length
+}
+
 /** 工具调用签名：同名同参数＝同一次调用（用于重复调用去重与空转中止）。 */
 export function toolCallSignature(name, args) {
   const stable = (value) => {
@@ -94,6 +125,8 @@ export function toolCallSignature(name, args) {
  * @param {Array} opts.tools 工具列表 `{name, description, parameters, run}`
  * @param {number} [opts.maxTurns=10]
  * @param {Array} [opts.ensureTools] 交卷前最低工具要求：[{ tool?: 'name', any?: true, nudge: '...' }]
+ * @param {number} [opts.toolResultLimit=1600] OS-317：单条工具结果上限（超了截断加尾注）
+ * @param {boolean} [opts.foldOldTools=true] OS-317：会话结束把最近 6 条以外的 tool 消息折叠为一行摘要
  */
 export async function runAgentSession({
   complete,
@@ -105,8 +138,17 @@ export async function runAgentSession({
   maxTokens = 4000,
   thinkingEffort = '',
   maxTurns = 10,
-  ensureTools = []
+  ensureTools = [],
+  toolResultLimit = 1600,
+  foldOldTools = true
 }) {
+  const toolArgsById = new Map()
+  const finish = (result) => {
+    if (foldOldTools) {
+      try { foldOldToolResults(history, { keep: 6, argsById: toolArgsById }) } catch { /* 折叠失败不影响会话结果 */ }
+    }
+    return result
+  }
   const toolMap = new Map(tools.map((tool) => [tool.name, tool]))
   const schemas = tools.map((tool) => ({
     type: 'function',
@@ -155,10 +197,10 @@ export async function runAgentSession({
       if (!content.trim()) {
         emptyTurns += 1
         if (emptyTurns >= 2) {
-          return {
+          return finish({
             ok: false, content: '', trace, turns: turn, toolCalls: [], usedTools: [...usedNames], ...stats(),
             note: 'agent 连续两轮返回空内容（可能陷入长时间思考或空转），已中止'
-          }
+          })
         }
         continue
       }
@@ -180,7 +222,7 @@ export async function runAgentSession({
       }
       history.push({ role: 'assistant', content })
       final = content
-      return { ok: true, content, trace, turns: turn, toolCalls: trace.filter((t) => t.kind === 'tool_call').flatMap((t) => t.calls), usedTools: [...usedNames], ...stats() }
+      return finish({ ok: true, content, trace, turns: turn, toolCalls: trace.filter((t) => t.kind === 'tool_call').flatMap((t) => t.calls), usedTools: [...usedNames], ...stats() })
     }
     emptyTurns = 0
     const normalized = calls.map((call) => ({ ...call, rawArgs: call.args }))
@@ -223,11 +265,13 @@ export async function runAgentSession({
         freshCalls += 1
       }
       usedNames.add(call.name)
+      toolArgsById.set(call.id, preview(call.args, 80))
+      const capped = truncateToolResult(resultText, toolResultLimit)
       history.push({
         role: 'tool',
         tool_call_id: call.id,
         name: call.name,
-        content: resultText
+        content: capped.text
       })
       trace.push({
         stageId,
@@ -237,16 +281,17 @@ export async function runAgentSession({
         repeated,
         argsPreview: preview(call.args, 160),
         resultChars: resultText.length,
-        resultPreview: preview(resultText, 220)
+        ...(capped.truncated ? { truncated: true } : {}),
+        resultPreview: preview(capped.text, 220)
       })
     }
     if (freshCalls === 0) {
       stalledTurns += 1
       if (stalledTurns >= 2) {
-        return {
+        return finish({
           ok: false, content: '', trace, turns: turn, toolCalls: trace.filter((t) => t.kind === 'tool_call').flatMap((t) => t.calls), usedTools: [...usedNames], ...stats(),
           note: 'agent 连续两轮只重复相同工具调用（没有进展），已中止'
-        }
+        })
       }
       history.push({ role: 'user', content: '你重复调用了同样的工具，结果没有变化。不要再调用同一工具；请基于已有结果直接写出或交回你的结果。' })
       trace.push({ stageId, turn, kind: 'stalled', note: '本轮只有重复工具调用，已提醒停止空转' })
@@ -254,7 +299,7 @@ export async function runAgentSession({
       stalledTurns = 0
     }
   }
-  return { ok: false, content: final, trace, turns: maxTurns, toolCalls: trace.filter((t) => t.kind === 'tool_call').flatMap((t) => t.calls), usedTools: [...usedNames], ...stats(), note: 'agent 超过最大轮数仍未交卷' }
+  return finish({ ok: false, content: final, trace, turns: maxTurns, toolCalls: trace.filter((t) => t.kind === 'tool_call').flatMap((t) => t.calls), usedTools: [...usedNames], ...stats(), note: 'agent 超过最大轮数仍未交卷' })
 }
 
 /**
@@ -334,7 +379,8 @@ export function buildTransparencyMarkdown({
   writer = null,
   check = null,
   metrics = null,
-  process = null
+  process = null,
+  persona = null
 } = {}) {
   const lines = []
   lines.push(`# 透明交付 · ${title || bookId || '正文'}`)
@@ -371,6 +417,44 @@ export function buildTransparencyMarkdown({
       }
       lines.push('')
     }
+  }
+  // OS-317：作家人格与谋意（先谋意，再谋篇）——放在「全篇定调」之前：先看她是谁、想说什么，再看怎么排。
+  if (persona && (persona.available || persona.intent)) {
+    lines.push('### 作家人格与谋意（先谋意，再谋篇）')
+    const who = persona.name ? `${persona.name}${persona.realName ? `（${persona.realName}）` : ''}` : (persona.id || '—')
+    const cards = []
+    if (persona.available) {
+      cards.push('核心卡已进主编 system')
+      cards.push(persona.voiceCard ? '声音卡已交写手' : '声音卡未加载')
+    }
+    lines.push(`- **作家**：${who}${cards.length ? ' · ' + cards.join(' · ') : ''}`)
+    const intent = persona.intent && typeof persona.intent === 'object' ? persona.intent : null
+    if (intent && intent.why) {
+      lines.push('- **我为什么想讲这件事（why）**：')
+      for (const row of String(intent.why).split(/\n+/u).map((s) => s.trim()).filter(Boolean)) lines.push(`  > ${row}`)
+    }
+    if (intent && intent.thesis) lines.push(`- **我真正想说的是（thesis）**：${String(intent.thesis).replace(/\n/g, ' ')}`)
+    if (intent && Array.isArray(intent.cuts) && intent.cuts.length) {
+      lines.push(`- **这一次的取舍（cuts）**：${intent.cuts.map((cut) => String(cut || '').replace(/\n/g, ' ').trim()).filter(Boolean).join(' ／ ')}`)
+    }
+    const calls = Array.isArray(persona.calls) ? persona.calls : []
+    const recallBits = []
+    for (const call of calls) {
+      if (!call || !call.tool) continue
+      const by = call.by === 'writer' ? '写手·' : ''
+      if (call.tool === 'recall_persona') {
+        const query = `"${call.query || ''}"${call.kind ? ' [' + call.kind + ']' : ''}`
+        recallBits.push(`${by}recall_persona(${query}) → ${(call.ids || []).join('、') || '无命中'}`)
+      } else if (call.tool === 'read_memory') {
+        recallBits.push(`${by}read_memory(${call.id || ''})`)
+      } else if (call.tool === 'persona_stance') {
+        recallBits.push(`${by}persona_stance("${String(call.question || '').slice(0, 40)}") → ${(call.lens || []).join('、') || '未命中立场条'}`)
+      } else if (call.tool === 'read_persona') {
+        recallBits.push(`${by}read_persona(${call.section || ''})`)
+      }
+    }
+    lines.push(`- **本次召回**：${recallBits.length ? recallBits.join(' ｜ ') : '（本次未调用人格工具，按核心卡与声音卡判断）'}`)
+    lines.push('')
   }
   if (rhythm) {
     lines.push('### 全篇定调')

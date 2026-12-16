@@ -6,9 +6,9 @@
     "convention": "physical-lines; CRLF/LF normalized; blank and comment lines included; trailing newline not counted"
   },
   "modules": {
-    "total": 23,
+    "total": 24,
     "workbench": 12,
-    "kernel": 9,
+    "kernel": 10,
     "hostComposition": 2
   },
   "endpoints": {
@@ -18,11 +18,11 @@
     "hostDomain": 0,
     "hostDomainIds": []
   },
-  "testFiles": 197,
+  "testFiles": 198,
   "gateCount": 35,
   "tests": {
-    "total": 1647,
-    "pass": 1644,
+    "total": 1662,
+    "pass": 1659,
     "fail": 0,
     "skipped": 3,
     "ok": true,

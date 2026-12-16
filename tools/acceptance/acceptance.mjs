@@ -112,7 +112,7 @@ console.log('\n── S0 布局 ──')
 // S0.1 根目录白名单（OS-159 收紧）：根目录下的文件与目录必须落在清单里，多一个都红。
 // 入口不再放仓根垫片——`node src/host/daemon.mjs` / `node src/host/mcp.mjs` 直跑实现文件。
 const ROOT_FILES = new Set(['AGENTS.md', 'ARCHITECTURE.md', 'LICENSE', 'README.md', 'package.json', 'package-lock.json', '.gitignore'])
-const ROOT_DIRS = new Set(['src', 'public', 'test', 'tools', 'docs', 'samples', 'knowledge-packs', 'suites', 'runtimes', 'styles', 'genres', 'skills', 'design-system', '.github', '.zcode', '.ua', '.cache', 'node_modules'])
+const ROOT_DIRS = new Set(['src', 'public', 'test', 'tools', 'docs', 'samples', 'knowledge-packs', 'personas', 'suites', 'runtimes', 'styles', 'genres', 'skills', 'design-system', '.github', '.zcode', '.ua', '.cache', 'node_modules'])
 const rootEntries = readdirSync(REPO).sort()
 // 被 `.gitignore` 排除、且未被 git 跟踪的根条目＝作者/工具的本机工作区，不是仓资产（与 `.git` 同类）。
 // 判据的真源就是 `.gitignore` 本身：调 `git check-ignore` 现问，不在这里另抄一份忽略清单

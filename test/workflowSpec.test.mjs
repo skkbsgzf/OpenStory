@@ -304,6 +304,26 @@ test('OS-308：默认定义的 S4.8 是主编段（high＋全量＋文艺技能�
   assert.match(s48.prompt, /机器写的/u)
 })
 
+test('OS-317：默认定义的主编段先谋意（intent: why/thesis/cuts，只在第 1 发写出）＋收束检查两问；写手段口吻以声音卡为准、记忆只供质感', () => {
+  const checked = validateWorkflowDefinition(C.defaultWorkflow())
+  assert.equal(checked.ok, true, checked.errors.join('；'))
+  const s48 = checked.definition.stages.find((stage) => stage.id === 'S4.8')
+  assert.match(s48.prompt, /先谋意，再谋篇，再落拍（OS-317／OS-316）/u)
+  assert.match(s48.prompt, /谋意 `intent`/u)
+  assert.match(s48.prompt, /cuts 先于 plan 的 share/u)
+  assert.match(s48.prompt, /intent 只在第 1 发写出（why 一次写完整），后三发沿用不改/u)
+  assert.match(s48.prompt, /"intent":\{"why"/u)
+  assert.match(s48.prompt, /① intent 的真诚（我真正想说的）→ ② plan 的节奏 → ③ 平台手法/u)
+  assert.match(s48.prompt, /收束检查（交卷前自己问一遍，只问不卡）/u)
+  assert.match(s48.prompt, /每一拍删了，我还是我吗/u)
+  assert.match(s48.prompt, /我的 cuts 兑现了吗/u)
+  assert.deepEqual(s48.skills, ['editor-in-chief', 'rhythm-design', 'plain-painting', 'storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules'], 'OS-317 不靠堆技能：作家人格是内核件 persona.runtime@1，经核心卡/声音卡进 system')
+  const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
+  assert.match(s5.prompt, /口吻以系统里的作家声音卡为准/u)
+  assert.match(s5.prompt, /她的记忆只供质感与眼光/u)
+  assert.match(s5.prompt, /不要把她记忆里的人物、地点、事件写进这个故事/u)
+})
+
 test('OS-308：role/thinkingEffort/context/skills/order 定义字段的校验口径', () => {
   const mk = (stage) => validateWorkflowDefinition({ id: 'r1', name: 'n', stages: [{ id: 'S0', prompt: 'p', ...stage }] })
   const editor = mk({ role: 'editor', thinkingEffort: 'high', context: 'full', skills: ['a', 'a', 'b'] })

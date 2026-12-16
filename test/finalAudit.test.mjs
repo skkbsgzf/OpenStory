@@ -81,13 +81,13 @@ test('数值锚点：PUBLISHING／工单体系与 ARCHITECTURE 生成段同源',
   }
   // PUBLISHING 是发布规范（number-anchors 的 live 文档），门禁数取当前机器锚。
   assert.match(publishingDoc, new RegExp(`${numberAnchors.gateCount} 过 / 0 挂 / 0 警`, 'u'))
-  assert.match(systemDoc, /模块 \*\*23\*\*/u)
+  assert.match(systemDoc, /模块 \*\*24\*\*/u)
 })
 
 test('C6 架构规模：取消 L2，按 manifest class 分组且生成段逐字一致', () => {
   const stats = architectureStats()
-  assert.equal(stats.manifests.length, 23)
-  assert.deepEqual(stats.groups.kernel.map((item) => item.id), ['agent-runtime', 'craft', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
+  assert.equal(stats.manifests.length, 24)
+  assert.deepEqual(stats.groups.kernel.map((item) => item.id), ['agent-runtime', 'craft', 'deduce', 'fact', 'knowledge-runtime', 'media', 'persona', 'prose', 'storage', 'text'])
   assert.equal(stats.groups.workbench.length, 12)
   assert.equal(stats.groups['host-composition'].length, 2)
   assert.ok(stats.rows.every((row) => row.files.length > 0 || row.name.includes('class: suite')))
@@ -96,7 +96,7 @@ test('C6 架构规模：取消 L2，按 manifest class 分组且生成段逐字�
   // 的生成段属于本批次禁改的 docs，旧文档快照不能当新事实的判据。改为对生成器输出
   // 逐项钉死真实清单与汇总数字（逐字名单不变，不是放宽成「有就行」）。
   const block = buildArchitectureBlock()
-  assert.match(block, /^\| 内核件（class: kernel，9） \|/mu)
+  assert.match(block, /^\| 内核件（class: kernel，10） \|/mu)
   assert.match(block, /^\| 工作台（class: workbench，12） \|/mu)
   assert.match(block, /`src\/modules\/knowledge-runtime\/`/u)
   assert.match(block, /`src\/modules\/knowledge-base\/`/u)
@@ -104,7 +104,7 @@ test('C6 架构规模：取消 L2，按 manifest class 分组且生成段逐字�
   assert.deepEqual(listRows, [
     'agent-runtime', 'agentbar', 'analysis', 'artifacts', 'chapters', 'craft', 'deduce',
     'exchange', 'fact', 'habits', 'imagegen', 'knowledge', 'knowledge-base',
-    'knowledge-runtime', 'library', 'media', 'prose', 'roleplay', 'storage',
+    'knowledge-runtime', 'library', 'media', 'persona', 'prose', 'roleplay', 'storage',
     'storysource', 'text', 'workflow', 'worldbook'
   ])
   // 汇总数字一律从生成器同一份实测取，不手写——否则每加一个测试文件就要改一次测试本身。

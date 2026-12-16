@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-15T19:30:56.085Z",
+  "at": "2026-12-16T11:04:18.001Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -2364,6 +2364,122 @@
           "ok": true,
           "title": "专属测试存在",
           "detail": "2 个专属测试：agentRuntimeMedia.test.mjs、comfy-engine.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "persona",
+      "name": "作家人格内核",
+      "version": "1.0.0",
+      "kind": "kernel",
+      "builtin": "builtin",
+      "description": "作家人格包（personas/<id>/）的装载与读取：核心卡、声音卡、记忆召回、判断台与分节展开（纯读、零依赖、确定性）",
+      "pages": [],
+      "slots": [],
+      "endpoints": [],
+      "capabilities": [
+        "persona.runtime"
+      ],
+      "requires": [],
+      "tests": [
+        "test/personaRuntime.test.mjs"
+      ],
+      "ui": "n/a",
+      "lastCheck": null,
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": null,
+        "E": null,
+        "U": null,
+        "T": 1
+      },
+      "total": 100,
+      "gaps": [],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "kernel · v1.0.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 61b064ed63dc…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "0 端点 / 1 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "0 页面 / 0 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "0 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 0 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "0 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": true,
+          "title": "视图实现可解析",
+          "detail": "无 tab 槽页面"
+        },
+        {
+          "id": "F2",
+          "ok": true,
+          "title": "视图不在装配壳里",
+          "detail": "视图均在 public/views/ 或宿主白名单"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "1 个专属测试：personaRuntime.test.mjs"
         }
       ]
     },

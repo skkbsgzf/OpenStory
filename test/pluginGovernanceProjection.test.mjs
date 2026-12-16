@@ -150,13 +150,13 @@ test('OS-200·slot：带 statuses 时降级位置标记 missing，不带时健�
   assert.deepEqual(optionalOnly.slots.tab, plain.slots.tab)
 })
 
-test('OS-200·daemon 健康库：响应合法、23 件 loaded、9 个页签无降级', async () => {
+test('OS-200·daemon 健康库：响应合法、24 件 loaded、9 个页签无降级', async () => {
   await withDaemon(async ({ origin, root }) => {
     const { status, payload } = await plugins(origin, root)
     assert.equal(status, 200)
     assert.deepEqual(validateResponse('pluginsGet', payload), { ok: true, errors: [] })
     const modules = MODULE_MANIFESTS.map((manifest) => byId(payload, manifest.id))
-    assert.ok(modules.every(Boolean), '23 件模块都在清单里')
+    assert.ok(modules.every(Boolean), '24 件模块都在清单里')
     assert.ok(modules.every((item) => item.status === 'loaded'))
     assert.equal(payload.slots.tab.length, 8)
     assert.ok(payload.slots.tab.every((item) => !('degraded' in item)))

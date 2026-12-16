@@ -28,6 +28,7 @@ import { agentRuntimeCapability } from '../src/modules/agent-runtime/index.mjs'
 import { mediaCapability } from '../src/modules/media/index.mjs'
 import { deduceCapabilities } from '../src/modules/deduce/deduceCapability.mjs'
 import { knowledgeRuntimeCapability } from '../src/modules/knowledge-runtime/index.mjs'
+import { personaCapability } from '../src/modules/persona/index.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -38,14 +39,14 @@ test('host-api@2 第二套入口已退役（协议层只留能力面，不再有
 /** 登记表键清单快照（逐字对齐 capabilityImplementations.mjs 的 KERNEL_CAPABILITIES）。 */
 const SNAPSHOT = [
   'agentRuntime', 'craftWorkflow', 'deduceEngine', 'factBooks', 'factDomain', 'factEngine', 'factEnrich',
-  'factPack', 'factStore', 'factWrite', 'knowledgeRetrieval', 'mediaDescribe', 'mediaGenerate', 'projectMeta',
-  'proseCompose', 'proseRender', 'proseWrite', 'storageInventory', 'storageRoots', 'storageScaffold', 'textAnalyze'
+  'factPack', 'factStore', 'factWrite', 'knowledgeRetrieval', 'mediaDescribe', 'mediaGenerate', 'personaRuntime',
+  'projectMeta', 'proseCompose', 'proseRender', 'proseWrite', 'storageInventory', 'storageRoots', 'storageScaffold', 'textAnalyze'
 ]
 
 test('登记表键清单快照（增删句柄必须改本快照＝显式确认）', () => {
   assert.deepEqual(Object.keys(K).sort(), SNAPSHOT)
   assert.deepEqual(Object.keys(MODULE_IMPLEMENTATIONS).sort(),
-    ['agent-runtime', 'craft', 'deduce', 'fact', 'knowledge-runtime', 'media', 'prose', 'storage', 'text'])
+    ['agent-runtime', 'craft', 'deduce', 'fact', 'knowledge-runtime', 'media', 'persona', 'prose', 'storage', 'text'])
   assert.equal(Object.isFrozen(K), true)
   assert.equal(Object.isFrozen(MODULE_IMPLEMENTATIONS), true)
 })
@@ -75,7 +76,9 @@ const IMPLEMENTATION_BINDINGS = Object.freeze({
   mediaGenerate: mediaCapability['media.generate'],
   mediaDescribe: mediaCapability['media.describe'],
   deduceEngine: deduceCapabilities['deduce.engine'],
-  knowledgeRetrieval: knowledgeRuntimeCapability['knowledge.retrieval']
+  knowledgeRetrieval: knowledgeRuntimeCapability['knowledge.retrieval'],
+  // OS-317：作家人格内核（核心卡/声音卡/记忆召回/判断台）。
+  personaRuntime: personaCapability['persona.runtime']
 })
 
 test('转出不换实现：登记表每项指向模块能力面的同一对象', () => {
@@ -86,7 +89,7 @@ test('转出不换实现：登记表每项指向模块能力面的同一对象',
   }
 })
 
-test('模块实现表按 id 指向八个内核能力面（不再另立第二张表）', () => {
+test('模块实现表按 id 指向十个内核能力面（不再另立第二张表）', () => {
   assert.equal(MODULE_IMPLEMENTATIONS.fact, factCapability)
   assert.equal(MODULE_IMPLEMENTATIONS.prose, proseCapability)
   assert.equal(MODULE_IMPLEMENTATIONS.storage, storageCapability)
@@ -94,6 +97,7 @@ test('模块实现表按 id 指向八个内核能力面（不再另立第二张�
   assert.equal(MODULE_IMPLEMENTATIONS['agent-runtime'], agentRuntimeCapability)
   assert.equal(MODULE_IMPLEMENTATIONS.media, mediaCapability)
   assert.equal(MODULE_IMPLEMENTATIONS.deduce, deduceCapabilities)
+  assert.equal(MODULE_IMPLEMENTATIONS.persona, personaCapability)
 })
 
 test('冻结是真冻结：改写登记表成员静默失效（严格模式抛错）', () => {

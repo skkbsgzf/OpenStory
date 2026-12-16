@@ -18,11 +18,11 @@ OS-127 进程治理：单实例锁＋stamp＋generation＋`/api/health`）
 **习惯**（写作规矩表）/ **故事源**（fact 链可视化）/ **扮演**（主持人＋多角色，默认）/ **确定性推演**（可选）/ **剧本** / **分析**（本地引擎）/ **知识库**（跨项目储备知识，独立于作品世界书）。
 全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，167 端点）分派；
 MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据操作走 daemon HTTP 薄适配）。
-计数以 `docs/number-anchors.json` 为准（167 端点／23 份 manifest／1566 例单测／35 项门禁）；
+计数以 `docs/number-anchors.json` 为准（167 端点／24 份 manifest／1662 例单测／35 项门禁）；
 `ARCHITECTURE.md` 的分层数字只在生成段里，不手填。
 分层见 [ARCHITECTURE.md](./ARCHITECTURE.md)：OS-173/C6 起不再用 L7–L2 旧层号；按
 前端 `public/` → 契约 `src/api/` → 底座 `src/host/` → 协议 `src/protocol/`＋能力句柄 →
-`src/modules/`（九个内核件＋工作台＋宿主组合面）→ 物理写管道 `src/kernel/` → 磁盘库 描述依赖方向。
+`src/modules/`（十个内核件＋工作台＋宿主组合面）→ 物理写管道 `src/kernel/` → 磁盘库 描述依赖方向。
 `src/kernel/` 只留写管道、错误词表与身份五个文件；fact 链与 enrich 已归 `src/modules/fact/`。
 
 ## 分支模型（作者 2026-12-08 定；进仓先认这一条）
@@ -73,7 +73,7 @@ MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
 1. **内核自有、磁盘格式名冻结**：内核身份 `openstory-kernel@1`，实现只在 `src/kernel/**`
    （物理公开面 `index.mjs` 为 `KERNEL_ID/KERNEL_NAME/KERNEL_VERSION/ok/fail/writeFileAtomic`；身份 `identity.mjs`）；
-  业务能力已降为 `src/modules/` 下八个 manifest@2 kernel：storage/fact/prose/text/deduce/agent-runtime/media/knowledge-runtime。
+  业务能力已降为 `src/modules/` 下十个 manifest@2 kernel：agent-runtime/craft/deduce/fact/knowledge-runtime/media/persona/prose/storage/text（OS-317 起作家人格 `persona` 入列）。
    由 旧版库谱系 `feat/legacy-library`@`70a4f44` 于 OS-152→157 逐步转自有，旧版内核包
    0.16.0 的世界书契约转为 `src/modules/worldbook/worldbookFileContract.mjs`，
    逐文件「来源 → 现位置」见 `docs/kernel-provenance.md`。`core/`、`vendor/` 与
@@ -155,7 +155,7 @@ MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    | `src/api/` | 契约层 `contracts.mjs` ＋ `contracts/` 十分片（API 形状唯一真源） |
    | `src/protocol/` | 底座契约层（逐文件理由见 `src/protocol/README.md`）：形状/错误信封、路径安全、授权、写管道、装载协议、能力图与迁移、slots、命名取表口、旧库一次性升级、进程内事件词表，以及与工作台无关的格式/路径纯函数；零转供叶 |
    | `src/kernel/` | 自有物理内核（`openstory-kernel@1`）：公开面 `index.mjs`＋身份 `identity.mjs`，管道件 `errors.mjs`/`atomicWrite.mjs`/`fsDurability.mjs`；业务 fact/enrich 已降为模块内核，core/、vendor/ 已退役 |
-   | `src/modules/` | 23 份 `module.manifest.json`：12 个 workbench（analysis/artifacts/chapters/exchange/habits/imagegen/knowledge/knowledge-base/roleplay/storysource/workflow/worldbook；OS-247 起剧本并入 `chapters/`，OS-257 起日志页签并入「产物与版本」，OS-297～303 起创作流水线独立为 `workflow/`）、9 个 kernel（agent-runtime/craft/deduce/fact/knowledge-runtime/media/prose/storage/text）、2 个宿主组合面（agentbar/library，恒启用）；library/ 建库导入、storage/ 库骨架、deduce/ 推演、roleplay/ 扮演、worldbook/ 世界书、knowledge-base/ 独立知识库、knowledge-runtime/ HyperGraphRAG sidecar、agentbar/ Agent 存储 |
+   | `src/modules/` | 24 份 `module.manifest.json`：12 个 workbench（analysis/artifacts/chapters/exchange/habits/imagegen/knowledge/knowledge-base/roleplay/storysource/workflow/worldbook；OS-247 起剧本并入 `chapters/`，OS-257 起日志页签并入「产物与版本」，OS-297～303 起创作流水线独立为 `workflow/`）、10 个 kernel（agent-runtime/craft/deduce/fact/knowledge-runtime/media/persona/prose/storage/text）、2 个宿主组合面（agentbar/library，恒启用）；library/ 建库导入、storage/ 库骨架、deduce/ 推演、roleplay/ 扮演、worldbook/ 世界书、knowledge-base/ 独立知识库、knowledge-runtime/ HyperGraphRAG sidecar、persona/ 作家人格包（OS-317）、agentbar/ Agent 存储 |
    | `src/services/` | 底座服务与货架资源装载：货架（skills/styles/genres/runtimes/suites/stylePacks）、跨内核底座服务（systemPrompt/syncCheck）与 OS-193 遗留内核兼容叶；jobCenter/nativePicker/uiPreferences 已归 `src/host/` |
 
    实现文件不得再放仓根；仓根 `.mjs` 计数必须为零。门禁 S0.1 钉死仓根零 `.mjs`。
@@ -340,7 +340,7 @@ MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 
 20. **app.js 增量冻结（OS-143，作者立宪：活装配壳只减不增；OS-198 扩到 slot 编排）。**
     `public/app.js` 是消费壳。**「哪个工作面出现在哪里、什么顺序」只由 manifest 决定**：
-    底座 `slotPlacements()`／`slotProjection()` 从 23 份 manifest 生成投影，`GET /api/plugins`
+    底座 `slotPlacements()`／`slotProjection()` 从 24 份 manifest 生成投影，`GET /api/plugins`
     下发 `slots`（每项 `{slot,page,module,label,view}`，iframe 另带 `entry`），前端照投影渲染。
     OS-200 起同一响应还带 `modules[].requires/dependents/status/toggleCheck` 等推导字段、顶层
     `moduleGraph` 与套件货架四键；槽位降级件带 `degraded:true`＋`missing`。启停闸、快照与投影
@@ -396,7 +396,7 @@ MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 ## 改完必跑（验收线，详见 `docs/ACCEPTANCE.md`）
 
 ```bash
-npm test                                    # ① 全量单测（1647 例）
+npm test                                    # ① 全量单测（1662 例）
 node tools/acceptance/acceptance.mjs        # ② 交付标准 S0–S5 门禁（35 检查，Rea 式证据；S0=布局宪法）
 node tools/arch-stats.mjs --check           # ③ 架构统计与生成段一致
 node tools/number-anchors.mjs --check       # ③' 数字锚（测试数/门单数/端点数/app.js 上限）

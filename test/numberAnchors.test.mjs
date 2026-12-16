@@ -67,7 +67,7 @@ test('机器锚与静态实测、当前文档互相一致', () => {
   // provider）→ 10022（OS-251 右栏：容器投影/吸顶/头部/收起整段搬进 views/workbenchRail.mjs，
   // 壳只留接线与开合判据；净减 38 行）。
   assert.ok(actual.appJs.lines <= 10022, `app.js ${actual.appJs.lines} 行超过冻结基线 10022`)
-  assert.deepEqual(actual.modules, { total: 23, workbench: 12, kernel: 9, hostComposition: 2 })
+  assert.deepEqual(actual.modules, { total: 24, workbench: 12, kernel: 10, hostComposition: 2 })
   assert.deepEqual(actual.endpoints, {
     // OS-265：composeGet 让端点 142 → 143（模块独占 62）。
     // OS-266：factGraphGet 让端点 143 → 144（宿主共享读，模块独占仍 62）。
