@@ -13,7 +13,7 @@
 
 ## 8 例评测终稿（2026-12-15，回归门基线 8 例）
 
-裁判 MiniMax M4、`reasoning_effort=low`；正文由默认工作流（S4.8 主编 high＋S5 写手改稿/回批）在质量实验室隔离真跑产出。逐例正文与总评见 [`docs/samples/aql-8cases-2026-12-15.md`](../../docs/samples/aql-8cases-2026-12-15.md)。
+裁判 MiniMax M4、`reasoning_effort=low`；正文由默认工作流（S4.8 主编 high＋S5 写手改稿/回批）在质量实验室隔离真跑产出。逐例正文与总评落仓外 `output/samples/aql-8cases-2026-12-15.md`（不入库；`output/` 已进 `.gitignore`）。
 
 | 案例 | id | 均分 / overall | voice/emotion/imagery/prose/craft | 负向旗标 | 来源轮次 |
 |---|---|---|---|---|---|

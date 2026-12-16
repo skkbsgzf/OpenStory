@@ -5,7 +5,7 @@
 
 ## 一句话
 
-把 AQL 从「工作流内部的能力」变成**三方共用的公共底座**：8 例真跑主编当场写的 rubric 按体裁沉淀成库，S4.8 主编单命中同体裁时拿到参考（不照抄）；质感读数 probes 与 rubric 粗覆盖从 `workflowAgents` 搬到 `src/protocol/textProbes.mjs` 做唯一实现，经 `analyzeChapter` 进入编辑点评面板，并写进 `chapter-rewrite` 技能的改稿前自检；最后跑出 8 例离线评测终稿，回写回归门基线，并产出 [`docs/samples/aql-8cases-2026-12-15.md`](../samples/aql-8cases-2026-12-15.md) 示例成文。
+把 AQL 从「工作流内部的能力」变成**三方共用的公共底座**：8 例真跑主编当场写的 rubric 按体裁沉淀成库，S4.8 主编单命中同体裁时拿到参考（不照抄）；质感读数 probes 与 rubric 粗覆盖从 `workflowAgents` 搬到 `src/protocol/textProbes.mjs` 做唯一实现，经 `analyzeChapter` 进入编辑点评面板，并写进 `chapter-rewrite` 技能的改稿前自检；最后跑出 8 例离线评测终稿，回写回归门基线，并产出示例成文（按作者 2026-12-16 口径不入库：落在仓外 `output/samples/aql-8cases-2026-12-15.md`）。
 
 ## 架构与改动面
 
@@ -19,7 +19,7 @@
 | 改稿技能 | `skills/chapter-rewrite/SKILL.md` 升 **v0.2.0**：步骤 3 改稿前自检（`textureProbes` / `rubricCheck` / `rubricLibraryFor`，库是参考不照抄）；步骤 5 报改前→改后的质感读数 | `skills/chapter-rewrite/SKILL.md` |
 | 协议登记 | 逐字登记 `textProbes.mjs` 与 `genreRubrics.mjs`（协议目录门禁） | `src/protocol/README.md` |
 | 测试 | 新 `test/textProbes.test.mjs` **7 例**（probes 无通过/失败字段、直陈/套词计数、rubricCheck、summary/compact、8 例体裁库匹配不串、analyzeChapter texture 与直接调用一致且 rubric 为 null、面板渲染「质感读数」「rubric 1 粗覆盖」「与创作工作流同源 · 只观察不设闸」）；`test/workflowRunner.test.mjs` +1（体裁 rubric 库命中/未命中与 `process.art.rubricLibrary`）；`test/textCapability.test.mjs` 金样哈希更新为 `952956d9…`（新增 texture/rubric 两字段，旧值 `53ab65c2…`）＋ `GET /src/protocol/textProbes.mjs` 200 断言 | `test/` |
-| 评测终稿与基线 | 8 例评测拼成 `tmp/quality-lab/eval-final.json`（见下表，来源与替换关系写明）；`tools/quality-lab/gate.mjs` 8/8 过门；`tools/quality-lab/baseline.json` 登记 **7 例** average/overall/flags/source＋`tuan-gou` 进 `pendingBaseline`（原因见未闭环，只查绝对底线）；README 补 8 例结果表与 Phase 3 复用说明；示例成文落 `docs/samples/aql-8cases-2026-12-15.md` | `tools/quality-lab/baseline.json`、`tools/quality-lab/README.md`、`docs/samples/` |
+| 评测终稿与基线 | 8 例评测拼成 `tmp/quality-lab/eval-final.json`（见下表，来源与替换关系写明）；`tools/quality-lab/gate.mjs` 8/8 过门；`tools/quality-lab/baseline.json` 登记 **7 例** average/overall/flags/source＋`tuan-gou` 进 `pendingBaseline`（原因见未闭环，只查绝对底线）；README 补 8 例结果表与 Phase 3 复用说明；示例成文落仓外 `output/samples/aql-8cases-2026-12-15.md`（已按作者口径从 `docs/samples/` 移出并取消跟踪） | `tools/quality-lab/baseline.json`、`tools/quality-lab/README.md`、`output/samples/`（不入库） |
 
 ## 跨功能复用（3 处，共用同一份实现）
 
@@ -55,7 +55,7 @@
 | 老屋夹墙 | `lao-wu` | 1933 / 2 | **8.48 / 84** | 8.4 / 8.7 / 9.1 / 8.5 / 7.7 | 无 | `p3c` 主评测 |
 
 - 8 例均分均值 **8.33**；负向三旗（`slop`/`purple`/`overwrought`）0 例；全例过绝对底线（均分 ≥7.5、overall ≥75）。
-- 逐例正文与总评：[`docs/samples/aql-8cases-2026-12-15.md`](../samples/aql-8cases-2026-12-15.md)；评测 JSON `tmp/quality-lab/eval-final.json`（不入库）。
+- 逐例正文与总评：`output/samples/aql-8cases-2026-12-15.md`（仓外，不入库）；评测 JSON `tmp/quality-lab/eval-final.json`（不入库）。
 
 ### ③ 回归门
 
