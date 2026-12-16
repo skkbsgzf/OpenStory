@@ -27,7 +27,7 @@
 | 文件 | 改动 |
 |---|---|
 | `personas/xiaoman/persona.json`（新，98 行，`openstory-persona@1`） | 骨架：`id`／`name`（小满）／`realName`（周婷）／`oneLine`／`self`／`thesis`、六条立场 `stance`（s1–s6，各带 `when` 何时用与 `from` 来自哪几条记忆）、`never` 三条（带「——」后缀，输出截首句）、`limits` 三条、`infoHabit` 信息六步法、`taste` 23 部阅读锚、`voice: "voice.md"`、`state{recent, updatedAt}` |
-| `personas/xiaoman/voice.md`（新，14 行／347 字） | 声音卡：句子短形容词少／比喻一段最多一个、不用「仿佛、宛如……」／最烦：眼里的泪光、嘴角勾起一抹弧度、心里五味杂陈、金句、排比抒情、「我们都明白」／温柔藏在动作里／幽默是冷的自嘲的／第一人称「我」是克制的／语感靠山（李娟、余华、双雪涛、汪曾祺）＋三件「身体记住的事」（菜市场收摊扫帚声、医院走廊凉椅与削苹果皮、深夜关东煮白气） |
+| `personas/xiaoman/voice.md`（新，15 行／407 字；首版 14 行／347 字） | 声音卡：句子短形容词少／比喻一段最多一个、不用「仿佛、宛如……」／最烦：眼里的泪光、嘴角勾起一抹弧度、心里五味杂陈、金句、排比抒情、「我们都明白」／**一句只强调一件事（作者读稿反馈后补，见 ⑤）**／温柔藏在动作里／幽默是冷的自嘲的／第一人称「我」是克制的／语感靠山（李娟、余华、双雪涛、汪曾祺）＋三件「身体记住的事」（菜市场收摊扫帚声、医院走廊凉椅与削苹果皮、深夜关东煮白气） |
 | `personas/xiaoman/memories.json`（新，30 条） | 顶层 `{spec, items}`；原生家庭 6／校园 5／职场 6／女性 6／社会 4／感官 3（`m_sense_1..3`）；字段 `id/kind/when/title/digest(≤60)/detail(≤400)/tags(≤8)/tone/use` |
 | `src/modules/persona/module.manifest.json`（新，15 行） | `openstory-module@2`、`id:"persona"`、`class:"kernel"`、`capabilities:[{id:"persona.runtime",version:1}]`、`endpoints:[]` |
 | `src/modules/persona/index.mjs`（新，504 行，零依赖、确定性、纯读） | `loadPersonaPack`（`options.dir`／`OPENSTORY_PERSONAS_DIR`／默认相对 `import.meta.url` 的 `personas/`）、`core`／`voice`／`recall`／`memory`／`stance`／`section`／`list`、`personaCapability`、`activate(context)`；`PERSONA_LIMITS`（core 1,500／voice 700／recall 3×80／memory 450／stance 600／section 1,500）；超限截断＋「（已截断）」＋warnOnce；九码错误信封 `PERSONA_*`（非法 id／缺包／包非法／缺声音卡／空 query／未知 kind／缺记忆／未知分节／根目录缺）。`recall` 打分＝`tags 命中×3 ＋ title 二元组×2 ＋ digest×1 ＋ use×1 ＋ detail×0.5`，`kind` 硬过滤，`limit` 夹紧（主编 1–3、写手 1–2），同分按 id 升序，无命中带 `hint`；返回永不带 `detail`。`stance`＝`when` 词命中×2＋立场正文 bigram 共享×0.3 取前 2 条＋固定 5 问＋`avoid` 从 `never` 首句截 18 字；不给结论 |
@@ -59,3 +59,9 @@
 - **未真跑**：本轮只落代码＋离线守门。人格工具真实调用质量、先谋意 `intent` 的真稿稳定性、缺包降级在真跑中的表现，待后续真跑对照读稿验证。
 - **§9 演练（下一步，用真工具跑）**：A 词句练习 3 题（≤80 字，先 `recall_persona` 读 detail → 声音卡落句 → 删的检验）、B 时事点评 2 题（真实热点由助手检索并写清出处、不编造；120–150 字走信息六步法、不站队、句末无金句）、可选 C 单场景 200 字；每题四问（哪一句是她才会写的／哪一句换谁都能写／删掉哪一句反而更像她／有没有说教、总结、站队、煽情）；记录放 `output/persona/practice/`（仓外，不入库）。
 - 未设任何阈值/告警（作者口径）；`intent`／`cuts` 是主编自报的意图与取舍，不进审计。
+
+## ⑤ 作者读稿反馈（2026-12-16，§9 练习 A2 定稿）
+
+- 作者原话：「妈妈发来一条六十秒的语音，红点没点开。我把手机扣在桌上，洗碗水开得很大。回来的时候，屏幕还亮着，它又响了一声。------我不喜欢这里加一句recall，它又响了一声。从人因角度上来讲，一个句子只强调一个事情，要么就是讲屏幕亮着，要么就是过来的时候刚好响了一声，这样叠加就会显得怪，像是在堆砌。这种习惯可以记下。」
+- 处置：① 声音卡 `personas/xiaoman/voice.md` 在「最烦」之后新增第 4 条 bullet：「一句只强调一件事：屏幕亮着就写屏幕亮着，响了一声就写响了一声，不叠在一句里——人一次只接得住一个重点，叠了像堆砌。」（347→407 字，15 行，≤700 上限）；该卡常驻写手 system 并随透明包 `voiceCard:true`。② 仓外练习稿 `output/persona/practice/2026-12-16-practice.md` A2 定稿删「，它又响了一声」，改为 42 汉字（48 字含标点），四问第 3、4 条同步改写。
+- 验证：`node --test test/personaRuntime.test.mjs test/workflowSpec.test.mjs` 30/30、`test/workflowRunner.test.mjs` 48/48、全量仍 1662／1659 过／0 挂／3 跳过。
