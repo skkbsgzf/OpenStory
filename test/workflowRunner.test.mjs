@@ -816,7 +816,7 @@ test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺�
     assert.equal(process.policy.editor.thinkingEffort, 'high')
     assert.equal(process.policy.editor.session, 'persistent')
     assert.equal(process.policy.writer.stageId, 'S5')
-    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision'])
+    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing'])
     assert.equal(process.policy.writer.session, 'subagent')
     assert.ok(process.agents.blueprint.editorPersistentSession)
     assert.equal(process.agents.blueprint.writerSubagentSections, 18)
@@ -1001,6 +1001,12 @@ test('OS-309 AQL：默认写手走 draft→运行时回执→revise 同会话改
     assert.match(reviseUser, /被当众催着借钱的憋屈/u, '改稿回执要带主编 feel')
     assert.match(reviseUser, /账本每翻一页有人脸色变/u, '改稿回执要带本文 rubric')
     assert.match(reviseUser, /只作观察，不是必须凑的指标/u, '读数不得被说成硬指标')
+    // OS-314：去 AI 味自检显式进改稿回执；写手会话默认带 de-ai-writing 技能全文
+    assert.match(reviseUser, /去 AI 味自检（de-ai-writing 清单）/u)
+    assert.match(reviseUser, /套词\/套喻 \d+ 处、直陈心理 \d+ 处、句长σ/u)
+    const s5System = s5Messages[0].filter((m) => m.role === 'system').map((m) => String(m.content)).join('\n')
+    assert.match(s5System, /【写手技能·de-ai-writing】/u)
+    assert.match(s5System, /【写手技能·story-master-writer】/u)
     assert.ok(reviseCall.some((m) => m.role === 'assistant' && String(m.content).includes('她把碗放下')), '改稿轮沿用同一会话：草稿作为 assistant 历史在场')
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     const section = out.record.transparency.writer.sections[0]
@@ -1199,7 +1205,9 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
     assert.match(transparent[0].md, /参考约 \d+ 个汉字（标点、空格不计；check_draft 的 cjk 就是字数/u)
     assert.match(transparent[0].md, /改稿轮之后主编会读稿回批至多 3 条定点意见/u)
     assert.match(transparent[0].md, /一节之内不要再分小标题或二级编号/u)
-    assert.match(reviewBrief, /优先看四类硬伤/u)
+    assert.match(reviewBrief, /优先看五类硬伤/u)
+    assert.match(reviewBrief, /机器写的/u)
+    assert.match(reviewBrief, /对称连接与排比/u)
     assert.match(reviewBrief, /同一张凭证\/旧账第二次出场又重抄/u)
     assert.match(reviewBrief, /牛奶箱前在门口/u)
     const s48Prompt = DEFAULT_WORKFLOW.stages.find((item) => item.id === 'S4.8').prompt

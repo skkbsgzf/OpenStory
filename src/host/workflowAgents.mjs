@@ -411,8 +411,9 @@ export function buildTransparencyMarkdown({
     lines.push('```text')
     // OS-311：截 1600 字只够看人设与第一份技能，看不见「工作方式（必须照做）」1–5 条；
     // 放宽到 6000 字并在截断时注明原文长度，透明包才能读到实际约束。
+    // OS-314：写手技能增挂 de-ai-writing 后系统提示变长，节选上限 6000→9000，保证工作方式 1–6 条仍全文可见。
     const writerSystem = str(writer.systemPrompt || '')
-    const writerSystemShown = writerSystem.slice(0, 6000)
+    const writerSystemShown = writerSystem.slice(0, 9000)
     lines.push(writerSystemShown)
     if (writerSystem.length > writerSystemShown.length) lines.push(`…（节选前 ${writerSystemShown.length}/${writerSystem.length} 字）`)
     lines.push('```')

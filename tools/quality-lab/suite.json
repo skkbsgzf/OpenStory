@@ -1,0 +1,276 @@
+{
+  "spec": "openstory.quality-suite@1",
+  "id": "openstory-text-quality",
+  "name": "OpenStory 文字质量评测套件",
+  "description": "独立于运行时与具体模型的正文质量评测套件。检测项各自独立：可单独开关、单独配置、单独运行；需要裁判的检测项经 provider 取地址、凭据与模型，代码里不写死任何模型名、端点或裁判参数。",
+  "provider": {
+    "default": "openstory-gateway",
+    "profiles": {
+      "openstory-gateway": {
+        "type": "openstory-provider-config",
+        "label": "本机 OpenStory provider 网关（地址与密钥取自 provider-config.json；裁判模型必须另行显式指定）",
+        "configPathEnv": "QUALITY_PROVIDER_CONFIG"
+      },
+      "openai-compatible": {
+        "type": "openai-compatible",
+        "label": "任意 OpenAI 兼容 chat/completions 接口（endpoint 与 key 从环境变量读）",
+        "endpointEnv": "QUALITY_PROVIDER_ENDPOINT",
+        "apiKeyEnv": "QUALITY_PROVIDER_API_KEY",
+        "apiKeyRequired": true
+      }
+    }
+  },
+  "model": {
+    "env": "QUALITY_JUDGE_MODEL",
+    "note": "套件不设默认裁判模型：必须由 --model、QUALITY_JUDGE_MODEL 或套件/检测项的 model 字段显式给出。此前用某一家模型（minimax-m4）只是临时测试选型，不是项目级验证规范。"
+  },
+  "reasoningEffort": {
+    "env": "QUALITY_JUDGE_EFFORT",
+    "default": "",
+    "note": "空字符串＝不向 provider 发送 reasoning_effort 字段；需要时用 --effort 或环境变量显式传入。"
+  },
+  "checks": [
+    {
+      "id": "dimensions",
+      "kind": "llm-rubric",
+      "name": "分维绝对评分",
+      "description": "按配置的维度与负向旗标给单稿打分。维度、旗标、权重、提示词全部在本配置里，可增删改；权重只影响 aggregate.average。",
+      "enabled": true,
+      "mode": "single",
+      "provider": null,
+      "model": null,
+      "params": {
+        "min": 1,
+        "max": 10,
+        "overallMin": 0,
+        "overallMax": 100,
+        "maxTokens": 3000,
+        "maxRetries": 1,
+        "retryBudgetCap": 12000
+      },
+      "prompt": {
+        "system": [
+          "你是资深文学编辑与创意写作评测裁判。你不改稿，只按下面维度给一篇中文短篇正文打分。",
+          "评分只看文本本身的艺术完成度，不看它声称要写什么；克制不等于无温，具体不等于堆形容词。",
+          "严格区分「准确、清楚、稳定」与「有温度、有味道、有人味」——后者才给高分。"
+        ],
+        "contextIntro": "【本题背景（裁判参考，不是加分项）】",
+        "dimensionsIntro": "【评分维度】",
+        "flagsIntro": "【负向旗标（命中就置 true，并在理由里点出）】",
+        "outputNote": "只输出 JSON：",
+        "strongestLabel": "最打动你的一处（引用原句）",
+        "weakestLabel": "最干/最假的一处（引用原句）",
+        "rationaleLabel": "一段总评"
+      },
+      "dimensions": [
+        {
+          "key": "voice",
+          "label": "人物口吻与潜台词",
+          "desc": "人物是否像活人：对白去掉“某某说”还认不认得出是谁；有没有潜台词、有没有把话说破；态度是否是单色标签（心软手硬、心疼与怨同时成立才算复杂）；叙述者有没有自己的态度与声音。",
+          "weight": 1
+        },
+        {
+          "key": "emotion",
+          "label": "情绪落点与感染力",
+          "desc": "读者是否被戳到：情绪是否落在具体动作/物象/手的迟疑上，而不是直说“她很委屈”“他心里一松”；克制但有没有温度；转折是否赚来的、结尾温度是否与全篇一致。",
+          "weight": 1
+        },
+        {
+          "key": "imagery",
+          "label": "具体感官与意象",
+          "desc": "场景是否可感：是否只停在视觉；关键物象有没有触觉/气味/温度；意象是否新鲜、不落套喻；反复出现的物象有没有含义或情绪上的变化（母题回收）；是否具体到生活细节。",
+          "weight": 1
+        },
+        {
+          "key": "prose",
+          "label": "语言质感与节奏",
+          "desc": "句子有没有呼吸：长短快慢是否随情绪松紧变化；用词是否准确、干净；有没有堆形容词/紫色散文/过度修辞；是否干瘪得像交代材料；是否每句一个速度。",
+          "weight": 1
+        },
+        {
+          "key": "craft",
+          "label": "结构与连贯",
+          "desc": "事件衔接、时间线、人称与指代是否清楚（人物第一次出场有没有交代称呼）；段落是否是完整的节奏单位；是否按拍表推进、物证与原话是否兑现；首尾是否立得住。",
+          "weight": 1
+        }
+      ],
+      "flags": [
+        {
+          "key": "slop",
+          "label": "AI 套词/套喻",
+          "desc": "仿佛、空气中弥漫、命运的齿轮、嘴角勾起一抹等"
+        },
+        {
+          "key": "purple",
+          "label": "紫色散文/堆辞藻",
+          "desc": "形容词与比喻堆叠、用力过猛"
+        },
+        {
+          "key": "overwrought",
+          "label": "过度煽情/狗血",
+          "desc": "情绪被喊出来而不是写出来"
+        },
+        {
+          "key": "telling",
+          "label": "直陈心理/说教",
+          "desc": "她感到、她觉得、心里一松、段末升华"
+        },
+        {
+          "key": "dry",
+          "label": "干燥/像交代材料",
+          "desc": "只有信息没有发生，没有温度"
+        },
+        {
+          "key": "confusion",
+          "label": "混乱",
+          "desc": "指代不清、人物没交代、时间线或事实读不通"
+        }
+      ]
+    },
+    {
+      "id": "ai-pattern",
+      "kind": "deterministic",
+      "name": "去 AI 味读数",
+      "description": "确定性扫描，不调用 provider：套词密度、直陈心理密度、句长均匀度、段落均匀度、可配置的句式/连接词/升华句正则；按可配置阈值给旗标。只报读数，不替代裁判分。",
+      "enabled": true,
+      "mode": "single",
+      "provider": null,
+      "model": null,
+      "params": {
+        "minChars": 120,
+        "patterns": [
+          {
+            "key": "parallel",
+            "label": "对称连接/排比",
+            "regex": "不仅[^。！？\\n]{0,30}而且|既[^。！？\\n]{0,20}又[^。！？\\n]{0,20}|一方面[^。！？\\n]{0,30}另一方面|不是[^。！？\\n]{0,20}而是|从[^。！？\\n]{0,20}到[^。！？\\n]{0,20}再到|是[^。！？\\n，]{1,12}，是[^。！？\\n，]{1,12}，也是"
+          },
+          {
+            "key": "connective",
+            "label": "书面连接词",
+            "regex": "然而|因此|此外|总之|综上所述|与此同时|首先，|其次，|最后，|不仅如此|另一方面"
+          },
+          {
+            "key": "sublimation",
+            "label": "段末/文末升华",
+            "regex": "这大概就是|或许这就是|这就是[^。！？\\n]{0,12}的意义|时代的缩影|人性的[^。！？\\n]{0,8}|岁月的痕迹"
+          }
+        ],
+        "flagRules": [
+          {
+            "flag": "ai-slop",
+            "metric": "slopPer1000",
+            "op": ">=",
+            "value": 2.5,
+            "label": "套词/套喻密度偏高"
+          },
+          {
+            "flag": "ai-telling",
+            "metric": "tellingPer1000",
+            "op": ">=",
+            "value": 4,
+            "label": "直陈心理密度偏高"
+          },
+          {
+            "flag": "ai-uniform",
+            "metric": "sentenceCv",
+            "op": "<=",
+            "value": 0.22,
+            "label": "句长过于均匀（每句一个速度）"
+          },
+          {
+            "flag": "ai-parallel",
+            "metric": "parallelPer1000",
+            "op": ">=",
+            "value": 2,
+            "label": "对称连接/排比句式偏密"
+          },
+          {
+            "flag": "ai-sublimation",
+            "metric": "sublimationCount",
+            "op": ">=",
+            "value": 1,
+            "label": "出现段末/文末升华句"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pairwise",
+      "kind": "llm-pairwise",
+      "name": "双序盲评对比",
+      "description": "同一对稿正反两个顺序各问一次，对消位置偏置；同一稿两序都赢才算赢，否则记平。用于 compare 命令，不参与单稿 eval 汇总。",
+      "enabled": true,
+      "mode": "pairwise",
+      "provider": null,
+      "model": null,
+      "params": {
+        "maxTokens": 6000,
+        "maxRetries": 1,
+        "retryBudgetCap": 12000
+      },
+      "prompt": {
+        "system": [
+          "你是资深文学编辑与创意写作评测裁判。你要在两个匿名版本 X/Y 中判断哪一版作为小说正文更高级。",
+          "不要因为哪一版更长、信息更多就偏向它；只看人物口吻、潜台词、情绪落点、感官具体、句子质感、节奏与连贯。",
+          "克制不等于无温；具体不等于堆形容词；不要被辞藻骗。若两稿真的难分高下，判 tie。",
+          "推理从简：先定结论，只核对两稿的关键差异，不逐段复述原文；预算有限，结论必须写在最终 JSON 里。"
+        ],
+        "task": "两版正文写的是同一道题的不同稿。请以盲评方式判断哪一版更有艺术气息、更打动读者。",
+        "dimensionsIntro": "【评判维度】",
+        "flagsIntro": "【负向旗标（命中哪版就在 dim_winners 里判它输）】",
+        "reasonLabel": "为什么这一版更好（具体到句子/手法，不要空话）"
+      },
+      "dimensions": [
+        {
+          "key": "voice",
+          "label": "人物口吻与潜台词",
+          "desc": "对白去掉标签认不认得出是谁；潜台词；态度是否单色；叙述者有没有声音"
+        },
+        {
+          "key": "emotion",
+          "label": "情绪落点与感染力",
+          "desc": "情绪是否落在动作/物象而不是直说；克制但有温；转折是否赚来的"
+        },
+        {
+          "key": "imagery",
+          "label": "具体感官与意象",
+          "desc": "是否只有视觉；关键物象有没有触觉/气味/温度；意象是否新鲜；母题是否回收"
+        },
+        {
+          "key": "prose",
+          "label": "语言质感与节奏",
+          "desc": "长短快慢是否随情绪松紧；是否堆辞藻/紫色散文/过度修辞；是否干瘪"
+        },
+        {
+          "key": "craft",
+          "label": "结构与连贯",
+          "desc": "人称指代、时间线、段落、按拍推进、物证兑现"
+        }
+      ],
+      "flags": [
+        { "key": "slop", "label": "AI 套词/套喻", "desc": "仿佛、空气中弥漫、命运的齿轮、嘴角勾起一抹等" },
+        { "key": "purple", "label": "紫色散文/堆辞藻", "desc": "形容词与比喻堆叠、用力过猛" },
+        { "key": "overwrought", "label": "过度煽情/狗血", "desc": "情绪被喊出来而不是写出来" },
+        { "key": "telling", "label": "直陈心理/说教", "desc": "她感到、她觉得、心里一松、段末升华" },
+        { "key": "dry", "label": "干燥/像交代材料", "desc": "只有信息没有发生，没有温度" },
+        { "key": "confusion", "label": "混乱", "desc": "指代不清、人物没交代、时间线或事实读不通" }
+      ]
+    }
+  ],
+  "gate": {
+    "rules": {
+      "minAverage": 7.5,
+      "minOverall": 75,
+      "maxAverageDrop": 0.5,
+      "maxOverallDrop": 5,
+      "forbidNewFlags": ["slop", "purple", "overwrought"]
+    },
+    "checkRules": {
+      "ai-pattern": {
+        "enforce": false,
+        "forbidNewFlags": ["ai-slop", "ai-telling", "ai-uniform", "ai-parallel", "ai-sublimation"],
+        "minMetrics": {}
+      }
+    }
+  }
+}
