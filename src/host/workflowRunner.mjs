@@ -604,12 +604,13 @@ export async function runWorkflow({
     if (skillBlocks.length) parts.push('【写手人设与技能】\n' + skillBlocks.join('\n\n'))
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用工具读取素材：read_editor_order（主编单：逐拍 treatment/feel/purpose/note/context + 全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
+      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
       '2. 写完草稿后调用 check_draft 自检；check、lint 与 repeat 有问题就自己改稿，再重新 check，通过后才交：lint 尤其看人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用；repeat.crossSection 非空＝和前文写了同一动作/同一句（同一动作只写一次，删掉或换写法）。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 de-ai-writing 清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
       '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
-      '6. 不新造素材里没有的金额、人物关系或事件结果；不改素材写定的账目主语（谁垫／谁欠／还给谁）与「今天／明天」的时序——素材（拍表事实与上一节已写正文）自相矛盾时，按拍表与上一节正文为准，拿不准就保守照前一节；体裁审美听主编单，不自行改戏。'
+      '6. 不新造素材里没有的金额、人物关系或事件结果；不改素材写定的账目主语（谁垫／谁欠／还给谁）与「今天／明天」的时序——素材（拍表事实与上一节已写正文）自相矛盾时，按拍表与上一节正文为准，拿不准就保守照前一节；体裁审美听主编单，不自行改戏。',
+      '7. 主编单的 plan（谋篇单）是节奏设计图：按 plan 的 transition/close/blank 落笔——上一拍/上一段已经收住、翻篇的物象与话题不再回头点名（物象该退场就退场，余味留给读者自己回头，不是把桌上的东西再数一遍）；plan 的占比/情绪是节奏意图不是字数配额。白描/留白找手感回看 plain-painting 的正例（只给可核对的事实、最重的事用最轻一句收住）。'
     ].join('\n'))
     const writerRouted = routeFor(['draft', 'revise'], Array.isArray(stage.skills) ? stage.skills : [])
     writerSession = {
@@ -666,7 +667,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单（全篇 arc/voice、rubric 本文专属标准、motifs 要回响的物象、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
+        description: '读取主编单（全篇 arc/voice、谋篇单 plan（节奏骨架＋逐拍占比/情绪/转场/收束翻篇/留白＋退场）、rubric 本文专属标准、motifs 要回响的物象、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
         parameters: { type: 'object', properties: {} },
         run: async () => ({ order: orderState(), section: { part, total, from: range?.from, to: range?.to } })
       },
@@ -1251,6 +1252,8 @@ export async function runWorkflow({
       const compact = {
         arc: rhythmObj.arc || '',
         voice: rhythmObj.voice || '',
+        // OS-316：谋篇单随主编单一并交给校对——plan 定了收束/翻篇与退场，beats 必须兑现（校对只改 beats 字段）。
+        plan: rhythmObj.plan && typeof rhythmObj.plan === 'object' ? rhythmObj.plan : null,
         rubric: Array.isArray(rhythmObj.rubric) ? rhythmObj.rubric : [],
         motifs: Array.isArray(rhythmObj.motifs) ? rhythmObj.motifs : [],
         beats: (rhythmObj.beats || []).map((beat) => ({
@@ -1265,12 +1268,13 @@ export async function runWorkflow({
       const user = [
         `【主编单 · 全篇一致性校对】你分 ${editorStage.split} 发排出的 ${compact.beats.length} 拍已合并为下面这份完整主编单。分开发排时每发只看见自己那几拍，拍与拍之间容易留下事实矛盾。逐拍核对，只修矛盾，不重写文风、不改既定情节：`,
         JSON.stringify(compact, null, 1),
-        '只查五类矛盾：',
+        '只查六类矛盾：',
         '① 账目口径：同一笔钱的「谁垫付／谁欠／还给谁／多少／凭证」全篇必须同一个说法（不许拍 3 写「程母垫的钱」、拍 5 又写成「住院费是你垫的」）；note/context/rubric 的账目关系要与拍表 flashback/payoff 对得上。',
         '② 物证与动作状态：前一拍已经发生的结果，后一拍不许当没发生（前拍写「鱼肉夹进碗里」，后拍不能写「鱼腹还空着」）；物证位置与移动要接得上。',
         '③ 时序：今天要办的事与明天再办的事不许前后矛盾（拍 5 写「今天办完，明天我退号」，拍 6 就不能写「号我退掉了」）。',
         '④ 人物：note/context 里不许出现 S3 人物表之外的具名人物；需要群像就写「亲戚」「有人」。人物表：' + (cast.length ? cast.join('、') : '（素材未给）') + '。',
         '⑤ 钩子：note/context 里抛出的悬念人物或物件（如「门内一侧留一个背影」「守候者」）必须在后一拍交代或回收；没有回收就删掉或改成不悬空的写法。',
+        '⑥ 谋篇单与逐拍：`plan` 里定的每拍 close（收束与翻篇）与 plan.exit（哪些物象从哪一拍起退场、全篇最后停在哪）必须被 beats 兑现——plan 已声明退场的物象，后面的拍不许再回头点名或盘点；plan 写明的翻篇点之后，后面的拍不许再把那件事翻回来（矛盾时改 beats 的 note/context，不改 plan）。',
         '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
       ].join('\n')
       const historyBefore = editor.history.length
@@ -1327,10 +1331,14 @@ export async function runWorkflow({
     if (stage.split) {
       const merged = []
       const meta = {}
+      // OS-316：谋篇单 plan 与拍一样分区间产出——shape/exit 每发都带（取非空），plan.beats 合并去重按拍号排序。
+      const planRows = []
+      let planShape = ''
+      let planExit = ''
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
         const rangeNote = stage.role === 'editor'
-          ? '\n每发都必须带同一份全篇 arc/voice；beats 只给本区间。分开发排时须沿用上一发已经定下的账目主语与物证状态，后拍不许推翻前拍已写的结果。'
+          ? '\n每发都必须带同一份全篇 arc/voice/plan.shape/plan.exit；plan.beats 与 beats 只给本区间。分开发排时须沿用上一发已经定下的账目主语与物证状态，后拍不许推翻前拍已写的结果；先过 plan 的艺术自审再落 beats。'
           : ''
         const rawPart = await callStage(
           stage,
@@ -1345,11 +1353,31 @@ export async function runWorkflow({
         for (const beat of parsed.beats) merged.push(beat)
         for (const [key, value] of Object.entries(parsed)) {
           if (key === 'beats' || value === undefined || value === null) continue
+          if (key === 'plan' && typeof value === 'object' && !Array.isArray(value)) {
+            if (text(value.shape).trim()) planShape = text(value.shape).trim()
+            if (text(value.exit).trim()) planExit = text(value.exit).trim()
+            for (const row of Array.isArray(value.beats) ? value.beats : []) {
+              if (row && Number.isFinite(Number(row.i))) planRows.push(row)
+            }
+            continue
+          }
           if (String(value).trim() !== '') meta[key] = value
         }
       }
       if (stage.id === 'S4') return { outputs: { beats: merged, innovation: meta.innovation || '' } }
       if (stage.id === 'S4.8' || stage.role === 'editor') {
+        if (planShape || planExit || planRows.length) {
+          const seenPlan = new Set()
+          const planBeats = planRows
+            .filter((row) => {
+              const i = Number(row.i)
+              if (seenPlan.has(i)) return false
+              seenPlan.add(i)
+              return true
+            })
+            .sort((a, b) => Number(a.i) - Number(b.i))
+          meta.plan = { shape: planShape, exit: planExit, beats: planBeats }
+        }
         const rhythmOut = { ...meta, beats: merged }
         if (stage.role === 'editor' && editor && typeof agentComplete === 'function' && merged.length) {
           const consistency = await editorConsistencyPass(stage, rhythmOut)

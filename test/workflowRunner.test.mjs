@@ -85,6 +85,18 @@ const STAGE_JSON = {
   'S4.8': {
     arc: '前松后紧，高潮收住',
     voice: '克制的陈述',
+    plan: {
+      shape: '两口气：前三拍压着，后三拍翻过来；收在关门的动作上',
+      exit: '物证从第 10 拍起退场，全篇停在关门上，不再盘点',
+      beats: Array.from({ length: 12 }, (_, k) => ({
+        i: k + 1,
+        share: '拍 ' + (k + 1) + ' 占全文约一成',
+        mood: '拍 ' + (k + 1) + ' 的情绪：压着',
+        transition: '拍 ' + (k + 1) + ' 的转场：动作接',
+        close: '拍 ' + (k + 1) + ' 收在手上的动作；翻篇信号',
+        blank: '拍 ' + (k + 1) + ' 不写心理'
+      }))
+    },
     rubric: ['每拍都让物证先于情绪出现', '每次劝和都配一个手上动作', '结尾把账本收回抽屉'],
     motifs: [{ item: '物证', turn: '第一次只是摆在桌上，最后一次变成判决' }],
     beats: Array.from({ length: 12 }, (_, k) => ({
@@ -113,7 +125,12 @@ function stubLlm({ s5 = s5Body, throwAt = '', patch = {} } = {}) {
       if (range) {
         const from = Number(range[1])
         const to = Number(range[2])
-        return JSON.stringify({ ...row, beats: row.beats.filter((beat) => beat.i >= from && beat.i <= to) })
+        const filtered = { ...row, beats: row.beats.filter((beat) => beat.i >= from && beat.i <= to) }
+        // OS-316：真模型每发只给本区间的 plan.beats（shape/exit 每发都带），桩照此模拟合并。
+        if (row.plan && Array.isArray(row.plan.beats)) {
+          filtered.plan = { ...row.plan, beats: row.plan.beats.filter((beat) => beat.i >= from && beat.i <= to) }
+        }
+        return JSON.stringify(filtered)
       }
     }
     return JSON.stringify(row)
@@ -609,6 +626,17 @@ test('OS-306/308：文学需求进主编持久会话；S4.8 产主编单，写�
     assert.equal(rhythmStage.output.rhythm.beats.length, 12, '主编单产物挂 S4.8.rhythm')
     assert.equal(rhythmStage.output.rhythm.arc, '前松后紧，高潮收住', '分 4 发合并 arc')
     assert.equal(rhythmStage.output.rhythm.voice, '克制的陈述', '分 4 发合并 voice')
+    // OS-316：谋篇单 plan 按发合并——shape/exit 保留，plan.beats 四发各 3 拍并起来 12 条且按拍号排序
+    assert.equal(rhythmStage.output.rhythm.plan.shape, '两口气：前三拍压着，后三拍翻过来；收在关门的动作上')
+    assert.equal(rhythmStage.output.rhythm.plan.exit, '物证从第 10 拍起退场，全篇停在关门上，不再盘点')
+    assert.equal(rhythmStage.output.rhythm.plan.beats.length, 12, '谋篇单逐拍五格四发合并为 12 条')
+    assert.deepEqual(rhythmStage.output.rhythm.plan.beats.map((row) => row.i), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'plan.beats 按拍号排序')
+    assert.equal(rhythmStage.output.rhythm.plan.beats[0].share, '拍 1 占全文约一成')
+    assert.equal(rhythmStage.output.rhythm.plan.beats[11].blank, '拍 12 不写心理')
+    assert.match(s48Prompt, /【主编技能·rhythm-design】/u, 'OS-316：谋篇技能全文注入主编会话')
+    assert.match(s48Prompt, /【主编技能·plain-painting】/u, 'OS-316：白描正例注入主编会话')
+    assert.match(s48Prompt, /谋定而后动/u)
+    assert.match(s48Prompts[1], /plan\.shape\/plan\.exit/u, '分 4 发时每发都带同一份全篇 plan.shape/exit')
     assert.equal(rhythmStage.score.scored, false, '主编单不打分（不是阈值闸）')
     const s5Prompts = prompts.filter((p) => p.stageId === 'S5').map((p) => p.prompt)
     assert.equal(s5Prompts.length, 18)
@@ -728,7 +756,7 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
         if (!usedState) {
           return { content: '', toolCalls: [{ id: 'e1', name: 'read_story_state', arguments: '{}' }] }
         }
-        return { content: JSON.stringify({ arc: '先松后紧', voice: '第一人称克制', rubric: ['物证先于情绪', '手上动作替台词', '末尾收在碗沿'], beats: [{ i: 1, treatment: '陈述', feel: '她把委屈落在擦围裙的动作上', purpose: '立住她的沉默', note: '只写手上动作', context: '给下一拍留钩子' }] }), toolCalls: [] }
+        return { content: JSON.stringify({ arc: '先松后紧', voice: '第一人称克制', plan: { shape: '一口气收住：不铺垫，直接收在动作上', exit: '不再回头点围裙', beats: [{ i: 1, share: '约一成', mood: '压着', transition: '动作接', close: '收在擦围裙上；翻页', blank: '不写心理' }] }, rubric: ['物证先于情绪', '手上动作替台词', '末尾收在碗沿'], beats: [{ i: 1, treatment: '陈述', feel: '她把委屈落在擦围裙的动作上', purpose: '立住她的沉默', note: '只写手上动作', context: '给下一拍留钩子' }] }), toolCalls: [] }
       }
       if (stageId === 'S5') {
         const toolMsgs = messages.filter((m) => m.role === 'tool')
@@ -776,6 +804,11 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
     assert.match(transparent[0].md, /check_draft/u)
     assert.match(transparent[0].md, /各段字数/u)
     assert.match(transparent[0].md, /可读性 lint/u)
+    // OS-316：透明包展示谋篇单（先谋后落：占比/情绪/转场/收束翻篇/留白＋退场）
+    assert.match(transparent[0].md, /谋篇单（先谋后落：占比·情绪·转场·收束翻篇·留白）/u)
+    assert.match(transparent[0].md, /一口气收住：不铺垫，直接收在动作上/u)
+    assert.match(transparent[0].md, /不再回头点围裙/u)
+    assert.match(transparent[0].md, /\| 1 \| 约一成 \| 压着 \| 动作接 \| 收在擦围裙上；翻页 \| 不写心理 \|/u)
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     assert.match(s5.output.textPreview, /她把碗放下，手背在围裙上擦了一下/u)
   })
@@ -816,7 +849,7 @@ test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺�
     assert.equal(process.policy.editor.thinkingEffort, 'high')
     assert.equal(process.policy.editor.session, 'persistent')
     assert.equal(process.policy.writer.stageId, 'S5')
-    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing'])
+    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing', 'plain-painting'])
     assert.equal(process.policy.writer.session, 'subagent')
     assert.ok(process.agents.blueprint.editorPersistentSession)
     assert.equal(process.agents.blueprint.writerSubagentSections, 18)
@@ -1465,7 +1498,7 @@ test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修�
             context: i === 3 ? '程家替她垫了三万，条件是她离开程砚' : '承接前拍'
           })
         }
-        return { content: JSON.stringify({ arc: '松到紧', voice: '克制', rubric: ['账目逐条能对上', '物证先于情绪', '结尾收住'], motifs: [{ item: '银行卡', turn: '先装信封最后推回桌面' }], beats }), toolCalls: [] }
+        return { content: JSON.stringify({ arc: '松到紧', voice: '克制', plan: { shape: '松到紧，停在推卡的动作上', exit: '银行卡推回桌面后不再点名', beats: [{ i: 12, share: '约一成', mood: '收住', transition: '动作接', close: '停在银行卡推回桌面', blank: '不写心理' }] }, rubric: ['账目逐条能对上', '物证先于情绪', '结尾收住'], motifs: [{ item: '银行卡', turn: '先装信封最后推回桌面' }], beats }), toolCalls: [] }
       }
       if (stageId === 'S4.8.check') {
         checkCalls.push(structuredClone(messages))
@@ -1507,6 +1540,10 @@ test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修�
     assert.match(checkUser, /住院费是你垫的/u)
     assert.match(checkUser, /① 账目口径/u)
     assert.match(checkUser, /⑤ 钩子/u)
+    // OS-316：谋篇单一并交给校对——plan 随主编单进校对上下文，第 ⑥ 类查「plan 的收束/退场有没有被 beats 兑现」
+    assert.match(checkUser, /⑥ 谋篇单与逐拍/u)
+    assert.match(checkUser, /停在银行卡推回桌面的动作上|停在推卡的动作上/u)
+    assert.match(checkUser, /"plan"/u)
     assert.ok(checkCalls[0].some((m) => m.role === 'assistant'), '校对沿用主编同一持久会话（带上自己前面几发的产出）')
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.equal(rhythm.beats.length, 12)
@@ -1611,5 +1648,57 @@ test('OS-315 主编回批看得见前文与拍表事实：第 2 节回批带前�
     assert.match(second, /读过的前文：\n1、\n\n/u, '前文摘录保留小节号，便于主编定位')
     const section2 = out.record.transparency.writer.sections[1]
     assert.equal(section2.repeat.crossSection.length, 2, '透明包记终稿跨节重复读数（同一句拆成两个小句）')
+  })
+})
+
+test('OS-316：先谋篇后落拍——S4.8 每发带谋篇单 plan（四发合并）、写手正例常驻、透明包展示谋篇单、缺 plan 不报错', async () => {
+  await withRoot(async (root) => {
+    const transparent = []
+    const prompts = []
+    const base = stubLlm()
+    const llm = async (prompt, stageId, maxTokens) => {
+      prompts.push({ stageId, prompt: String(prompt) })
+      return base(prompt, stageId, maxTokens)
+    }
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const out = await runWorkflow({ root, bookId: 'os316', input: { idea: '撤离' }, llm, craft, writers, thresholds: { maxRounds: 1, maxAttempts: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    // 1）主编每次发问都要求「先谋篇、过艺术自审，再落逐拍 detail」；每发都带同一份 plan.shape/exit
+    const s48 = prompts.filter((p) => p.stageId === 'S4.8').map((p) => p.prompt)
+    assert.equal(s48.length, 4)
+    for (const p of s48) {
+      assert.match(p, /谋定而后动（OS-316）：先谋篇、过艺术自审，再落逐拍 detail/u)
+      assert.match(p, /plan\.shape\/plan\.exit/u, '分 4 发每发都带同一份全篇 plan.shape/plan.exit')
+      assert.match(p, /艺术自审四问/u)
+    }
+    // 2）写手系统提示常驻白描正例技能（plain-painting），工作方式第 7 条要求按 plan 的 transition/close/blank 落笔、翻篇不回头
+    const s5Prompt = prompts.find((p) => p.stageId === 'S5').prompt
+    assert.match(s5Prompt, /【写手技能·plain-painting】/u, '白描正例教学随写手常驻')
+    assert.match(s5Prompt, /照着这些正例的样子/u)
+    assert.match(s5Prompt, /千山鸟飞绝/u)
+    assert.match(s5Prompt, /主编单的 plan（谋篇单）是节奏设计图/u)
+    // 3）透明包展示谋篇单（占比/情绪/转场/收束翻篇/留白＋退场），并与逐拍主编单分开
+    const md = transparent[0].md
+    assert.match(md, /谋篇单（先谋后落：占比·情绪·转场·收束翻篇·留白）/u)
+    assert.match(md, /节奏骨架（shape）/u)
+    assert.match(md, /退场与收束（exit）/u)
+    assert.match(md, /\| 1 \| 拍 1 占全文约一成 \| 拍 1 的情绪：压着 \| 拍 1 的转场：动作接 \| 拍 1 收在手上的动作；翻篇信号 \| 拍 1 不写心理 \|/u)
+    assert.match(md, /逐拍主编单（为什么这样设计）/u)
+    assert.ok(md.indexOf('谋篇单（先谋后落') < md.indexOf('逐拍主编单（为什么这样设计）'), '透明包里谋篇单排在逐拍主编单之前（先谋后落）')
+  })
+
+  // 4）旧定义/旧回复没有 plan 时不报错：主编单照常产出（plan 可缺省）
+  await withRoot(async (root) => {
+    const noPlan = { ...STAGE_JSON['S4.8'] }
+    delete noPlan.plan
+    const out = await runWorkflow({ root, bookId: 'os316-no-plan', input: { idea: '撤离' }, llm: stubLlm({ patch: { 'S4.8': noPlan } }), craft, thresholds: { maxRounds: 1, maxAttempts: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.equal(rhythm.plan, undefined, '没有 plan 时保持缺省，不造空壳')
+    assert.equal(rhythm.beats.length, 12)
   })
 })

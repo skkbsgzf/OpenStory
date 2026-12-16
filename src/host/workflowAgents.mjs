@@ -384,6 +384,24 @@ export function buildTransparencyMarkdown({
       lines.push(`- **全篇一致性校对（OS-315，分发改稿合并后由主编复核）**：${c.checked ? `已校对，改 ${c.applied?.length || 0} 处${fixed}` : `未完成（${String(c.error || '未返回可解析结果').replace(/\n/g, ' ')}）`}`)
     }
     lines.push('')
+    // OS-316：谋篇单（先谋篇后落拍）——占比/情绪/转场/收束翻篇/留白，透明包直接展示，便于对照正文。
+    if (rhythm.plan && typeof rhythm.plan === 'object') {
+      const plan = rhythm.plan
+      lines.push('### 谋篇单（先谋后落：占比·情绪·转场·收束翻篇·留白）')
+      lines.push('')
+      if (plan.shape) lines.push(`- **节奏骨架（shape）**：${String(plan.shape).replace(/\n/g, ' ')}`)
+      if (Array.isArray(plan.beats) && plan.beats.length) {
+        lines.push('')
+        lines.push('| 拍 | 占比 | 情绪 | 转场效果 | 收束与翻篇 | 留白落点 |')
+        lines.push('|---|---|---|---|---|---|')
+        for (const row of plan.beats) {
+          const cell = (v) => String(v || '').replace(/\|/g, '/').replace(/\n/g, ' ')
+          lines.push(`| ${row.i} | ${cell(row.share)} | ${cell(row.mood)} | ${cell(row.transition)} | ${cell(row.close)} | ${cell(row.blank)} |`)
+        }
+      }
+      if (plan.exit) lines.push('', `- **退场与收束（exit）**：${String(plan.exit).replace(/\n/g, ' ')}`)
+      lines.push('')
+    }
     lines.push('### 逐拍主编单（为什么这样设计）')
     lines.push('')
     lines.push('| 拍 | treatment | feel（情绪落点） | purpose（塑造意义） | note（写法指令） | context（上下文配合） |')
