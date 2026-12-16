@@ -18,11 +18,11 @@
     "hostDomain": 0,
     "hostDomainIds": []
   },
-  "testFiles": 196,
+  "testFiles": 197,
   "gateCount": 35,
   "tests": {
-    "total": 1622,
-    "pass": 1619,
+    "total": 1642,
+    "pass": 1639,
     "fail": 0,
     "skipped": 3,
     "ok": true,
