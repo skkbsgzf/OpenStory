@@ -1004,6 +1004,11 @@ test('OS-309 AQL：默认写手走 draft→运行时回执→revise 同会话改
     // OS-314：去 AI 味自检显式进改稿回执；写手会话默认带 de-ai-writing 技能全文
     assert.match(reviseUser, /去 AI 味自检（de-ai-writing 清单）/u)
     assert.match(reviseUser, /套词\/套喻 \d+ 处、直陈心理 \d+ 处、句长σ/u)
+    // OS-315：改稿轮要求等量改写（不是扩写）＋重复读数进回执，改稿后不许越改越长
+    assert.match(reviseUser, /这是等量改写，不是扩写/u)
+    assert.match(reviseUser, /改后汉字数只能与草稿持平或更少/u)
+    assert.match(reviseUser, /重复（必须处理，OS-315）：跨节重复 \d+ 处；节内复读 \d+ 处/u)
+    assert.ok(reviseCall.some((m) => m.role === 'tool' && m.name === 'check_draft' && String(m.content).includes('repeat')), 'check_draft 结果要带 repeat 重复探针')
     const s5System = s5Messages[0].filter((m) => m.role === 'system').map((m) => String(m.content)).join('\n')
     assert.match(s5System, /【写手技能·de-ai-writing】/u)
     assert.match(s5System, /【写手技能·story-master-writer】/u)
@@ -1183,7 +1188,7 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
     assert.match(fixBrief, /【主编读稿回批 · 第 1\/1 节（定点修改，只改下面这几处）】/u)
     assert.match(fixBrief, /位置：她把碗放下/u)
     assert.match(fixBrief, /改法：加一个擦碗沿的动作/u)
-    assert.match(fixBrief, /不动事实、不加情节、不换人称/u)
+    assert.match(fixBrief, /不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称/u)
     assert.ok(fixCalls[0].messages.some((m) => m.role === 'assistant' && String(m.content).includes('她把碗放下')), '定点修改沿用写手同一会话历史')
     const section = out.record.transparency.writer.sections[0]
     assert.equal(out.record.transparency.version, 3)
@@ -1205,11 +1210,16 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
     assert.match(transparent[0].md, /参考约 \d+ 个汉字（标点、空格不计；check_draft 的 cjk 就是字数/u)
     assert.match(transparent[0].md, /改稿轮之后主编会读稿回批至多 3 条定点意见/u)
     assert.match(transparent[0].md, /一节之内不要再分小标题或二级编号/u)
-    assert.match(reviewBrief, /优先看五类硬伤/u)
+    assert.match(reviewBrief, /优先看六类硬伤/u)
     assert.match(reviewBrief, /机器写的/u)
     assert.match(reviewBrief, /对称连接与排比/u)
     assert.match(reviewBrief, /同一张凭证\/旧账第二次出场又重抄/u)
     assert.match(reviewBrief, /牛奶箱前在门口/u)
+    // OS-315：回批补拍表事实、前文摘录、自动重复读数与第 ⑥ 类硬伤（重复/复读）
+    assert.match(reviewBrief, /本区间拍表事实（账目、债主、物证、时序以它为准/u)
+    assert.match(reviewBrief, /读过的前文：\n（这是第 1 节，无前文）/u)
+    assert.match(reviewBrief, /自动重复读数（供参考，不是让你照抄）/u)
+    assert.match(reviewBrief, /⑥ 重复（复读）/u)
     const s48Prompt = DEFAULT_WORKFLOW.stages.find((item) => item.id === 'S4.8').prompt
     assert.match(s48Prompt, /同一张凭证（借条／收据／账本）第二次出场只写人物反应与物证位置/u)
     assert.match(s48Prompt, /改口前必须有一拍可见触发/u)
@@ -1421,5 +1431,185 @@ test('OS-311 写手节内自造二级小节号（「5、」「6、」独立成�
     assert.match(body, /3、5万元不是编号，要留着。/u, '「3、5万」这类数字顿号不是小节号，不误伤')
     const s5Stage = out.record.stages.find((s) => s.id === 'S5')
     assert.equal((s5Stage.score?.notes || []).some((note) => /小节数/u.test(note)), false, '小节数不再超目标')
+  })
+})
+
+/* ── OS-315：事实一致性修补（S4.8 全篇校对 / 回批见前文与拍表 / 改稿等量改写） ── */
+
+test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修拍间矛盾；校对失败保留原主编单', async () => {
+  const build = (checkReply) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'os315-consistency',
+      name: '全篇一致性校对',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', split: 4, prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+      ]
+    }
+    const checkCalls = []
+    const agentComplete = async ({ stageId, messages }) => {
+      if (stageId === 'S4.8') {
+        const current = [...messages].reverse().find((m) => m.role === 'user')
+        const range = String(current?.content || '').match(/只给第 (\d+)–(\d+) 拍/u)
+        const from = range ? Number(range[1]) : 1
+        const to = range ? Number(range[2]) : 12
+        const beats = []
+        for (let i = from; i <= to; i += 1) {
+          beats.push({
+            i,
+            treatment: '陈述',
+            feel: '拍 ' + i + ' 的憋屈',
+            purpose: '推进旧账',
+            note: i === 3 ? '程母把银行卡递过来，住院费就刷在那张卡上' : (i === 5 ? '住院费是你垫的。卡还你。' : '拍 ' + i + ' 写具体动作'),
+            context: i === 3 ? '程家替她垫了三万，条件是她离开程砚' : '承接前拍'
+          })
+        }
+        return { content: JSON.stringify({ arc: '松到紧', voice: '克制', rubric: ['账目逐条能对上', '物证先于情绪', '结尾收住'], motifs: [{ item: '银行卡', turn: '先装信封最后推回桌面' }], beats }), toolCalls: [] }
+      }
+      if (stageId === 'S4.8.check') {
+        checkCalls.push(structuredClone(messages))
+        if (checkReply instanceof Error) throw checkReply
+        return { content: checkReply, toolCalls: [] }
+      }
+      if (stageId === 'S5') {
+        const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+        if (!toolsUsed.includes('read_editor_order')) {
+          return { content: '', toolCalls: [
+            { id: 'w1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'w2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把卡推回去。' }) }
+          ] }
+        }
+        return { content: '1、\n\n她把卡推回去。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    return { definition, agentComplete, checkCalls }
+  }
+
+  await withRoot(async (root) => {
+    const { definition, agentComplete, checkCalls } = build(JSON.stringify({
+      fixes: [{ i: 5, field: 'note', why: '拍 3 写程母垫钱，拍 5 写成程砚垫钱，账目主语矛盾', to: '住院费是程母垫的。卡还你。' }],
+      summary: '统一债主为程母'
+    }))
+    const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
+    const out = await runWorkflow({
+      root, bookId: 'os315-ok', input: { idea: '复诊' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    assert.equal(checkCalls.length, 1, '分 4 发合并后恰好一次全篇一致性校对')
+    const checkUser = checkCalls[0].filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
+    assert.match(checkUser, /全篇一致性校对/u)
+    assert.match(checkUser, /"i": 3,/u, '校对要看到合并后的全篇 12 拍（含拍 3）')
+    assert.match(checkUser, /"i": 12,/u)
+    assert.match(checkUser, /住院费是你垫的/u)
+    assert.match(checkUser, /① 账目口径/u)
+    assert.match(checkUser, /⑤ 钩子/u)
+    assert.ok(checkCalls[0].some((m) => m.role === 'assistant'), '校对沿用主编同一持久会话（带上自己前面几发的产出）')
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.equal(rhythm.beats.length, 12)
+    assert.equal(rhythm.beats.find((b) => b.i === 5).note, '住院费是程母垫的。卡还你。')
+    assert.equal(rhythm.beats.find((b) => b.i === 3).note, '程母把银行卡递过来，住院费就刷在那张卡上', '没点的拍不动')
+    assert.equal(rhythm.consistency.checked, true)
+    assert.equal(rhythm.consistency.applied.length, 1)
+    assert.equal(rhythm.consistency.applied[0].i, 5)
+    assert.equal(rhythm.consistency.applied[0].field, 'note')
+    assert.ok((out.record.events || []).some((e) => /全篇一致性校对：改 1 处/u.test(String(e.detail))), '校对改了要留痕')
+  })
+
+  await withRoot(async (root) => {
+    const { definition, agentComplete } = build(new Error('校对网络瞬断'))
+    const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
+    const out = await runWorkflow({
+      root, bookId: 'os315-fail', input: { idea: '复诊' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.equal(rhythm.beats.find((b) => b.i === 5).note, '住院费是你垫的。卡还你。', '校对失败保留原主编单')
+    assert.equal(rhythm.consistency.checked, false)
+    assert.ok((out.record.events || []).some((e) => e.kind === 'warn' && /全篇一致性校对失败（保留原主编单）/u.test(e.detail)))
+  })
+})
+
+test('OS-315 主编回批看得见前文与拍表事实：第 2 节回批带前文摘录、拍表 flashback/payoff 与跨节重复读数', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'os315-review-context',
+      name: '回批带前文与拍表',
+      stages: [
+        { id: 'S3', label: '人物', score: 'none', prompt: '只输出 JSON' },
+        { id: 'S4', label: '拍表', score: 'none', prompt: '只输出 JSON' },
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['story-master-writer'], review: { annotations: 3, effort: 'high' }, prompt: '写' }
+      ]
+    }
+    const S1_TEXT = '她把住院缴费单压回病历夹，纸角已经卷了边。'
+    // 有主编段时 S3/S4 也走主编持久会话（非写手段一律由主编 Agent 产出），桩放在 agentComplete 里。
+    const llm = async () => '{}'
+    const reviewCalls = []
+    const agentComplete = async ({ stageId, messages }) => {
+      if (stageId === 'S3') return { content: JSON.stringify({ cast: [{ name: '许知意' }, { name: '程砚' }], antagonist: { name: '程母' }, relations: [] }), toolCalls: [] }
+      if (stageId === 'S4') {
+        return { content: JSON.stringify({
+          beats: [
+            { i: 1, prop: '住院缴费单', function: '她挂号进诊室' },
+            { i: 2, prop: '银行卡', flashback: { debt: '三年前程母塞卡让她离开程砚', amount: '三万', prop: '银行卡与住院缴费单' }, payoff: { kind: '当众退回银行卡并摊出旧账', loss: '程母私下劝退被儿子看见', exit: '她起身离开' } }
+          ],
+          innovation: ''
+        }), toolCalls: [] }
+      }
+      if (stageId === 'S4.8') {
+        return { content: JSON.stringify({ arc: '先压后松', voice: '克制', rubric: ['账目逐条能对上', '物证先于情绪', '结尾收住'], motifs: [{ item: '银行卡', turn: '压进信封最后推回桌面' }], beats: [{ i: 1, treatment: '陈述', feel: '难堪', purpose: '铺旧账', note: '写缴费单', context: '接前文' }, { i: 2, treatment: '深入', feel: '解气', purpose: '摊旧账', note: '退卡', context: '收尾' }] }), toolCalls: [] }
+      }
+      if (stageId === 'S5') {
+        const current = String([...messages].reverse().find((m) => m.role === 'user')?.content || '')
+        const part = /第 2\/2 节/u.test(current) ? 2 : 1
+        const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
+        if (!toolsUsed.includes('read_editor_order')) {
+          return { content: '', toolCalls: [
+            { id: 't' + part, name: 'read_editor_order', arguments: '{}' },
+            { id: 'c' + part, name: 'check_draft', arguments: JSON.stringify({ text: S1_TEXT }) }
+          ] }
+        }
+        return { content: part === 1 ? '1、\n\n' + S1_TEXT : '2、\n\n' + S1_TEXT + '\n\n住院费是你垫的。卡还你。', toolCalls: [] }
+      }
+      if (stageId === 'S5.review') {
+        reviewCalls.push(structuredClone(messages))
+        return { content: JSON.stringify({ notes: [] }), toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
+    const out = await runWorkflow({
+      root, bookId: 'os315-review', input: { idea: '复诊' },
+      llm, agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    assert.equal(reviewCalls.length, 2, '两节各一次主编读稿回批')
+    // 回批沿用主编持久会话：messages 里带着更早的 user 提示（含第 1 节的回批），只看本次最后一条 user。
+    const lastUser = (call) => String([...call].reverse().find((m) => m.role === 'user')?.content || '')
+    const first = lastUser(reviewCalls[0])
+    const second = lastUser(reviewCalls[1])
+    assert.match(first, /读过的前文：\n（这是第 1 节，无前文）/u)
+    assert.match(first, /"prop": "住院缴费单"/u, '第 1 节要看到拍 1 的拍表事实')
+    assert.match(second, /【主编读稿回批 · 第 2\/2 节】/u)
+    assert.ok(second.includes(S1_TEXT), '第 2 节回批要带上第 1 节已写正文，跨节矛盾才看得见')
+    assert.match(second, /三年前程母塞卡让她离开程砚/u, '第 2 节回批要带拍 2 的 flashback 旧账')
+    assert.match(second, /当众退回银行卡并摊出旧账/u, '第 2 节回批要带拍 2 的 payoff')
+    assert.match(second, /"amount": "三万"/u)
+    assert.match(second, /自动重复读数（供参考，不是让你照抄）：跨节重复 2 处/u)
+    assert.match(second, /她把住院缴费单压回病历夹/u, '重复读数要给出原句')
+    assert.match(second, /纸角已经卷了边/u)
+    assert.match(second, /⑥ 重复（复读）/u)
+    assert.match(second, /③ 账目关系/u)
+    assert.match(second, /读过的前文：\n1、\n\n/u, '前文摘录保留小节号，便于主编定位')
+    const section2 = out.record.transparency.writer.sections[1]
+    assert.equal(section2.repeat.crossSection.length, 2, '透明包记终稿跨节重复读数（同一句拆成两个小句）')
   })
 })

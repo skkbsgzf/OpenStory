@@ -153,6 +153,103 @@ export function textureSummary(texture) {
   ].join('；')
 }
 
+/* ── OS-315：重复/复读探针（纯确定性、只观察不判定）────────────────────────────
+ * 真跑两例暴露：改稿轮把「情绪落到具体动作」执行成「再加一句动作」，结果同一句
+ * 「妈伸出去夹菜的手停在半路」在第 1、2 节各写一遍，第 2 节里「鱼眼」「牛奶」打卡式复读，
+ * 而 check_draft 的 lint / texture / rubric 都看不见这类复读。
+ * 这里只做一件事：把「近乎原样再出现的小句（≥6 汉字）」数出来，交给写手/主编判断改不改。
+ *   · crossSection：与 priorText（前文）4-gram 覆盖 ≥ 0.6 的小句；
+ *   · inSection：本节内两处 4-gram 覆盖 ≥ 0.75 的小句（后者记为 of 前者）；
+ *   · hotBigrams：本节出现 ≥ 4 次的二字词（剔除常用虚词/高频搭配），提示物象被反复点名。
+ * 不返回 ok/pass：指标一旦当闸就会被凑（上一轮 lint 段均 22→51 的教训）。
+ */
+const REPEAT_HOT_STOP = new Set([
+  '一个', '一下', '一声', '一眼', '一点', '一只', '一样', '一边', '一半', '一句', '一层', '一阵', '一把', '一条', '一片', '一头',
+  '没有', '什么', '自己', '起来', '出来', '下来', '上来', '过来', '过去', '时候', '知道', '看见', '听见', '不是', '就是',
+  '还是', '只是', '已经', '可以', '不得', '不了', '那个', '这个', '那一', '这一', '了一', '也没', '都没', '也不', '都不',
+  '还不', '又没', '似的', '两个', '两下', '三下', '上面', '下面', '里面', '外面', '前面', '后面', '一边', '会儿'
+])
+
+function hanOnly(value) {
+  return str(value).replace(/[^\u4e00-\u9fa5]/gu, '')
+}
+
+function ngramSet(han, n) {
+  const set = new Set()
+  for (let i = 0; i + n <= han.length; i += 1) set.add(han.slice(i, i + n))
+  return set
+}
+
+function clauseList(input) {
+  return str(input)
+    .replace(/^\s*\d+、\s*/gmu, '')
+    .split(/[\n\r。！？!?…，,；;：:]+/u)
+    .map((raw) => raw.replace(/^[\s“”"'「」]+|[\s“”"'「」]+$/gu, '').trim())
+    .map((raw) => ({ raw, han: hanOnly(raw) }))
+    .filter((item) => item.han.length >= 6)
+}
+
+function clipClause(raw, max = 32) {
+  return raw.length > max ? raw.slice(0, max) + '…' : raw
+}
+
+export function repetitionProbe(input, priorText = '') {
+  const body = str(input)
+  const clauses = clauseList(body)
+  const priorHan = hanOnly(priorText)
+  const priorGrams = ngramSet(priorHan, 4)
+
+  const crossSection = []
+  const seenCross = new Set()
+  if (priorGrams.size) {
+    for (const clause of clauses) {
+      if (clause.han.length < 6) continue
+      const grams = ngramSet(clause.han, 4)
+      let hit = 0
+      for (const gram of grams) if (priorGrams.has(gram)) hit += 1
+      const ratio = grams.size ? hit / grams.size : 0
+      if (ratio < 0.6) continue
+      const key = clause.han.slice(0, 8)
+      if (seenCross.has(key)) continue
+      seenCross.add(key)
+      crossSection.push({ text: clipClause(clause.raw), ratio: +ratio.toFixed(2) })
+      if (crossSection.length >= 8) break
+    }
+  }
+
+  const inSection = []
+  const clauseGrams = clauses.map((clause) => ngramSet(clause.han, 4))
+  for (let j = 1; j < clauses.length; j += 1) {
+    const b = clauseGrams[j]
+    if (!b.size) continue
+    for (let i = 0; i < j; i += 1) {
+      const a = clauseGrams[i]
+      if (!a.size) continue
+      let shared = 0
+      for (const gram of b) if (a.has(gram)) shared += 1
+      const ratio = shared / Math.min(a.size, b.size)
+      if (ratio < 0.75) continue
+      inSection.push({ text: clipClause(clauses[j].raw), of: clipClause(clauses[i].raw), ratio: +ratio.toFixed(2) })
+      break
+    }
+    if (inSection.length >= 8) break
+  }
+
+  const han = hanOnly(body.replace(/^\s*\d+、\s*/gmu, ''))
+  const counts = new Map()
+  for (let i = 0; i + 2 <= han.length; i += 1) {
+    const word = han.slice(i, i + 2)
+    counts.set(word, (counts.get(word) || 0) + 1)
+  }
+  const hotBigrams = [...counts.entries()]
+    .filter(([word, count]) => count >= 4 && !REPEAT_HOT_STOP.has(word))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 8)
+    .map(([word, count]) => ({ word, count }))
+
+  return { crossSection, inSection, hotBigrams }
+}
+
 /** 本文专属 rubric 的粗覆盖读数（仅供参考，最终由写手/主编判断）。 */
 export function rubricCheck(input, rubric = []) {
   const body = str(input).replace(/\s+/gu, '')

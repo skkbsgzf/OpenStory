@@ -8,8 +8,9 @@
  *   · 硬停止只有三种：tokenBudget 用尽、deadlineMs 到达、作者 cancel；
  *   · 每段最多 maxAttempts 次自修，整链最多 maxRounds 轮，用尽带 degraded 前进。
  *
- * 本文件纯函数零 I/O：不读盘、不发请求、不 import 其他模块。
+ * 本文件纯函数零 I/O：不读盘、不发请求；只 import 协议层纯函数 `textProbes.repetitionProbe`（OS-315）。
  */
+import { repetitionProbe } from '../../protocol/textProbes.mjs'
 
 export const WORKFLOW_VERSION = 1
 
@@ -562,6 +563,42 @@ export function auditProcess({ rhythm = null, beats = [], text = '', planSteps =
   if (suspicionAmounts.length) {
     add('fail', 'SUSPICIOUS_AMOUNT', `正文出现素材里没有的金额：${suspicionAmounts.map((a) => a.raw || a).join('、')}（回主编核对事实交代）`)
   }
+  // OS-315：复读属「蓝图有没有被照做」的确定性事实（不是文学质量）——同一动作/同一句在两节各写一遍，
+  // 或一节之内原样复读，都是可测的；只 warn 不 fail（不设文学硬闸），进 findings 让主编与作者看见。
+  // 跨节判定要先按小节标记拆开，再逐节拿前文当 priorText（repetitionProbe 一次只比 input 与 priorText）。
+  const sectionBlocks = bodyText
+    .split(/^[ \t]*(?:第[一二三四五六七八九十百]{1,3}章|\d{1,2}、)[ \t]*$/mu)
+    .map((block) => block.trim())
+    .filter(Boolean)
+  const repeat = { crossSection: [], inSection: [], hotBigrams: [] }
+  const seenCross = new Set()
+  const seenIn = new Set()
+  let priorBlock = ''
+  for (const block of (sectionBlocks.length ? sectionBlocks : (bodyText.trim() ? [bodyText] : []))) {
+    const probe = repetitionProbe(block, priorBlock)
+    for (const row of probe.crossSection) {
+      if (seenCross.has(row.text)) continue
+      seenCross.add(row.text)
+      repeat.crossSection.push(row)
+    }
+    for (const row of probe.inSection) {
+      const key = row.text + '｜' + row.of
+      if (seenIn.has(key)) continue
+      seenIn.add(key)
+      repeat.inSection.push(row)
+    }
+    priorBlock += (priorBlock ? '\n\n' : '') + block
+  }
+  repeat.crossSection = repeat.crossSection.slice(0, 8)
+  repeat.inSection = repeat.inSection.slice(0, 8)
+  repeat.hotBigrams = repetitionProbe(bodyText).hotBigrams
+  const repeatSample = (list) => list.slice(0, 3).map((row) => `「${row.text}」`).join('、')
+  if (repeat.crossSection.length) {
+    add('warn', 'REPEAT_ACROSS_SECTIONS', `不同小节写了近乎同一的动作/句子（${repeatSample(repeat.crossSection)}）：同一动作只写一次，读者会当成作者忘性`)
+  }
+  if (repeat.inSection.length) {
+    add('warn', 'REPEAT_IN_SECTION', `同一节内复读（${repeatSample(repeat.inSection)}）：换写法或删掉，别把同一个动作写两遍`)
+  }
   if (!bodyText.trim()) {
     add('fail', 'NO_BODY', '没有正文：写手未产出')
   } else if (!markerOk) {
@@ -571,7 +608,7 @@ export function auditProcess({ rhythm = null, beats = [], text = '', planSteps =
   const failCount = findings.filter((f) => f.level === 'fail').length
   return {
     judgment: 'heuristic',
-    note: '流程遵循度审计：只判主编单完整性、写手单兑现与事实一致，不判文学质量；所有问题归主编维度复核（retryTarget:S4.8）。',
+    note: '流程遵循度审计：只判主编单完整性、写手单兑现、事实与重复一致性（OS-315），不判文学质量；所有问题归主编维度复核（retryTarget:S4.8）。',
     ok: failCount === 0,
     director: {
       complete: directorComplete,
@@ -597,7 +634,12 @@ export function auditProcess({ rhythm = null, beats = [], text = '', planSteps =
       markerOk,
       orderAnchored: orderLandedRatio,
       planLanded: planLandedRatio,
-      suspiciousAmounts: suspicionAmounts.length
+      suspiciousAmounts: suspicionAmounts.length,
+      repeat: {
+        crossSection: repeat.crossSection.length,
+        inSection: repeat.inSection.length,
+        hotBigrams: repeat.hotBigrams.slice(0, 6)
+      }
     },
     findings,
     diagnosis: { owner: 'editor', retryTarget: 'S4.8', fails: failCount }

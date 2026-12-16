@@ -27,7 +27,7 @@ import { text } from '../protocol/rootPath.mjs'
 import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
 import {
   runAgentSession, flattenMessages, paragraphStats, readabilityLint,
-  textureProbes, compactTexture, textureSummary, rubricCheck, exemplarSectionOf,
+  textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, exemplarSectionOf,
   buildTransparencyMarkdown
 } from './workflowAgents.mjs'
 import { rubricLibraryFor, rubricLibraryDigest } from '../protocol/genreRubrics.mjs'
@@ -246,6 +246,26 @@ function slimOutput(outputs) {
     out[key] = value
   }
   return out
+}
+
+/** OS-315：重复读数的单行摘要（改稿回执、主编回批共用同一口径）。 */
+function repeatSummary(repeat) {
+  const r = repeat || {}
+  const cross = Array.isArray(r.crossSection) ? r.crossSection : []
+  const inside = Array.isArray(r.inSection) ? r.inSection : []
+  const parts = [
+    '跨节重复 ' + cross.length + ' 处' + (cross.length ? '（' + cross.slice(0, 3).map((row) => '「' + row.text + '」').join('；') + '）' : ''),
+    '节内复读 ' + inside.length + ' 处' + (inside.length ? '（' + inside.slice(0, 3).map((row) => '「' + row.text + '」').join('；') + '）' : '')
+  ]
+  if (Array.isArray(r.hotBigrams) && r.hotBigrams.length) parts.push('高频二字词 ' + r.hotBigrams.slice(0, 5).map((row) => row.word + '×' + row.count).join('、'))
+  return parts.join('；')
+}
+
+/** OS-315：给提示词引用的前文摘录——过长只留尾部（最近的文字最可能被复读或被后文推翻）。 */
+function excerptTail(value, max = 3600) {
+  const body = String(value || '').trim()
+  if (!body) return ''
+  return body.length > max ? '…（前文过长，只截最后 ' + max + ' 字）\n' + body.slice(-max) : body
 }
 
 /** 提示词段的 JSON → 各段的产物形状（与 craft 打分的取值键一一对应）。 */
@@ -585,11 +605,11 @@ export async function runWorkflow({
     parts.push([
       '【工作方式（必须照做）】',
       '1. 落笔前用工具读取素材：read_editor_order（主编单：逐拍 treatment/feel/purpose/note/context + 全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
-      '2. 写完草稿后调用 check_draft 自检；check 与 lint 有问题（尤其人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用）就自己改稿，再重新 check，通过后才交。',
-      '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint 与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 de-ai-writing 清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。**不动事实、不加情节、不换人称**。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
-      '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节），整节正文照旧交回；没有批注就无需再动。',
+      '2. 写完草稿后调用 check_draft 自检；check、lint 与 repeat 有问题就自己改稿，再重新 check，通过后才交：lint 尤其看人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用；repeat.crossSection 非空＝和前文写了同一动作/同一句（同一动作只写一次，删掉或换写法）。',
+      '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 de-ai-writing 清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
+      '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
       '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
-      '6. 不新造素材里没有的金额、人物关系或事件结果；体裁审美听主编单，不自行改戏。'
+      '6. 不新造素材里没有的金额、人物关系或事件结果；不改素材写定的账目主语（谁垫／谁欠／还给谁）与「今天／明天」的时序——素材（拍表事实与上一节已写正文）自相矛盾时，按拍表与上一节正文为准，拿不准就保守照前一节；体裁审美听主编单，不自行改戏。'
     ].join('\n'))
     const writerRouted = routeFor(['draft', 'revise'], Array.isArray(stage.skills) ? stage.skills : [])
     writerSession = {
@@ -725,7 +745,7 @@ export async function runWorkflow({
       },
       {
         name: 'check_draft',
-        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数、段落统计、可读性 lint（人物首次出场是否先交代称呼、是否一句一段碎段、引号是否统一），以及质感读数 texture（引号对话占比/感官通道/套词/直陈心理/句长波动）与本文 rubric 粗覆盖。lint.warnings 非空必须改稿；texture/rubric 只是观察读数，不是必须凑的指标。',
+        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数、段落统计、可读性 lint（人物首次出场是否先交代称呼、是否一句一段碎段、引号是否统一）、重复探针 repeat（与前一节/前文重复的动作或句子 crossSection、本节内复读 inSection、高频二字词 hotBigrams），以及质感读数 texture（引号对话占比/感官通道/套词/直陈心理/句长波动）与本文 rubric 粗覆盖。lint.warnings 非空或 repeat.crossSection 非空必须改稿（同一动作/同一句前文写过就删改，不要两节各写一遍）；texture/rubric 只是观察读数，不是必须凑的指标——rubric 里的物象名词不是让你反复写进正文打卡的词表。',
         parameters: {
           type: 'object',
           properties: { text: { type: 'string', description: '要自检的正文草稿' } },
@@ -736,11 +756,13 @@ export async function runWorkflow({
           checkedDrafts.push(draft)
           const check = activeContract ? await checkBody(activeContract, draft) : null
           const metrics = typeof craft.textMetrics === 'function' ? craft.textMetrics(draft) : null
-          const lint = readabilityLint(draft, { cast: castLabels(), priorText: text(previousText) })
+          const prior = text(previousText)
+          const lint = readabilityLint(draft, { cast: castLabels(), priorText: prior })
           const texture = textureProbes(draft)
+          const repeat = repetitionProbe(draft, prior)
           const guide = reviewSample()
           const rubric = rubricCheck(draft, guide.rubric)
-          return { paragraphs: paragraphStats(draft), metrics, check, lint, texture, rubric, section: guide }
+          return { paragraphs: paragraphStats(draft), metrics, check, lint, texture, repeat, rubric, section: guide }
         }
       },
       {
@@ -836,6 +858,7 @@ export async function runWorkflow({
       const makeReview = (body) => ({
         lint: readabilityLint(body, { cast: castLabels(), priorText: text(scope.previousText) }),
         texture: textureProbes(body),
+        repeat: repetitionProbe(body, text(scope.previousText)),
         rubric: rubricCheck(body, rubricList)
       })
       // 草稿的自动审稿读数（OS-309 AQL「评判」）：只作观察与改稿回执，不设通过/失败门槛。
@@ -869,18 +892,19 @@ export async function runWorkflow({
             ? reviewNow.rubric.items.map((item, index) => `${index + 1}) ${Math.round((item.coverage || 0) * 100)}%`).join(' ')
             : '—'
           const reviseBrief = [
-            `【改稿轮（第 ${round}/${reviseCfg.rounds} 轮）· 第 ${part}/${total} 节】上面是你的草稿。只动语言质感，不动事实、不加情节、不换人称、不改对白信息。`,
+            `【改稿轮（第 ${round}/${reviseCfg.rounds} 轮）· 第 ${part}/${total} 节】上面是你的草稿。只动语言质感，不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称、不改对白信息。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白；改后汉字数只能与草稿持平或更少，不许越改越长。`,
             '先读主编单这一节的 feel 与本文 rubric：找出最干、最像「交代」而不是「发生」的两三处，把情绪落到具体动作、物象、触感或潜台词上；可调用 read_exemplars 看声音样例校准语感，可用 check_draft 复检，也可读 read_craft_notes 里的改稿方法。',
             '本节情绪落点（feel）：\n' + (feels.join('\n') || '（无）'),
             '本文专属好看标准（rubric）：\n' + rubricLines,
             '草稿读数（**只作观察，不是必须凑的指标；没有可改就原样交回**）：\n- 可读性 lint：' + lintLine
+              + '\n- 重复（必须处理，OS-315）：' + repeatSummary(reviewNow.repeat) + '。与前文或本节内重复的动作、句子一律删掉或换写法；rubric 是味道标准，不是让你把 rubric 里的名词（鱼眼、牛奶箱、半拍之类）每段反复写进正文打卡；同一物象点到即止。'
               + '\n- 质感：' + textureSummary(reviewNow.texture)
               + (reviewNow.texture.observations.length ? '\n- 观察：' + reviewNow.texture.observations.join('；') : '')
               + '\n- rubric 粗覆盖（关键词读数）：' + rubricLine
               + '\n- 去 AI 味自检（de-ai-writing 清单）：套词/套喻 ' + (reviewNow.texture.slop?.total ?? 0) + ' 处、直陈心理 ' + (reviewNow.texture.telling?.total ?? 0) + ' 处、句长σ ' + (reviewNow.texture.sentence?.std ?? 0)
               + '。对照清单逐条查：套词/套喻、对称连接与排比（不仅…而且／不是…而是）、三连排比、段末/文末升华（人性的…／时代的缩影）、每句一样长或每段一样多（全篇一个速度）、抽象名词壳与虚化副词；'
               + '命中就改成具体动作、物象或人话（不靠堆形容词、不靠机械拆句凑「不均匀」）；没命中就原样交回。',
-            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么；若已无可改，原样交回。`
+            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么；若已无可改，原样交回。交稿前用 check_draft 复检：repeat.crossSection 为空、lint 通过再把正文交回来。`
           ].join('\n')
           const reviseRes = await runAgentSession({
             complete: agentModel,
@@ -931,10 +955,32 @@ export async function runWorkflow({
         const rubricLines = rubricList.length
           ? rubricList.map((item, index) => `${index + 1}. ${item}`).join('\n')
           : '（未给 rubric）'
+        // OS-315：回批过去只给「本节正文 + feel + rubric」，主编看不见前文、也看不见拍表事实，
+        // 于是「第 2 节说『住院费是你垫的』与第 1 节矛盾」「两节各写一遍『手停在半路』」
+        // 这类跨节/跨表矛盾在结构上就不可见。补：拍表事实（账目/物证/时序）、前文摘录、自动重复读数。
+        const sourceBeats = (Array.isArray(stageOutputOf('S4')?.beats) && stageOutputOf('S4').beats.length)
+          ? stageOutputOf('S4').beats
+          : findBeats(record)
+        const rangeBeats = (Array.isArray(sourceBeats) ? sourceBeats : [])
+          .filter((beat) => Number(beat?.i) >= Number(range.from) && Number(beat?.i) <= Number(range.to))
+        const beatFacts = rangeBeats.map((beat) => {
+          const row = { i: beat.i }
+          for (const key of ['function', 'who', 'prop', 'lines', 'flashback', 'payoff', 'cost']) {
+            const value = beat[key]
+            if (value === undefined || value === null || value === '') continue
+            row[key] = value
+          }
+          return row
+        })
+        const priorExcerpt = excerptTail(scope.previousText)
+        const repeatReading = repetitionProbe(finalContent, text(scope.previousText))
         const reviewBrief = [
           `【主编读稿回批 · 第 ${part}/${total} 节】这是写手交上来的第 ${part} 节终稿（${finalContent.length} 字）。你是主编：读完这一节，只挑**最影响阅读体验的至多 ${reviewCfg.annotations} 处**，每条必须能定位（引用原句或点明段/拍）并给出具体改法。`,
           '只批注、不重写全文；不要夸、不要泛泛说「可以更细」；不要改事实、不要要求加情节；如果这一节已达到 feel 与本文 rubric，就返回空 notes。',
-          '读稿时优先看五类硬伤，有就列：① 同一张凭证/旧账第二次出场又重抄面额、日期或内容（应只写人物反应与物证位置）；② 人物立场/态度转变没有可见触发或过渡拍；③ 账目关系（谁欠谁、每笔多少、凭证是什么、今天要办的新事）交代不清；④ 同一件物证/人物位置前后接不上（如牛奶箱前在门口、后文却出现在桌边），或位置移动缺动作交接；⑤ 读起来像「机器写的」的指纹：AI 套词/套喻（仿佛、空气中弥漫、命运的齿轮、嘴角勾起一抹）、对称连接与排比（不仅……而且、不是……而是、三连排比）、段末/文末升华（「人性的……」「时代的缩影」）、全篇每句一样长或每段一样多（一个速度）——命中就指出具体句子，要求改成具体动作、物象或人话。',
+          '读稿时优先看六类硬伤，有就列：① 同一张凭证/旧账第二次出场又重抄面额、日期或内容（应只写人物反应与物证位置）；② 人物立场/态度转变没有可见触发或过渡拍；③ 账目关系（谁欠谁、每笔多少、凭证是什么、今天要办的新事）交代不清，或与下面「本区间拍表事实」/「读过的前文」不是同一个口径（前文说程母垫的钱、本节写成「住院费是你垫的」；前文说「今天办完，明天退号」，本节不能变成「号已经退掉了」）；④ 同一件物证/人物位置前后接不上（如牛奶箱前在门口、后文却出现在桌边），或位置移动缺动作交接；也看开篇或前文抛出的悬念人物（如「门内一侧靠墙坐着一个背影」）到这一节有没有交代、会不会被晾着不管；⑤ 读起来像「机器写的」的指纹：AI 套词/套喻（仿佛、空气中弥漫、命运的齿轮、嘴角勾起一抹）、对称连接与排比（不仅……而且、不是……而是、三连排比）、段末/文末升华（「人性的……」「时代的缩影」）、全篇每句一样长或每段一样多（一个速度）——命中就指出具体句子，要求改成具体动作、物象或人话；⑥ 重复（复读）：同一动作、同一句式或同一物象描写在本节里写了两遍，或与前一节/前文重复（如「妈伸出去夹菜的手停在半路」两节各写一遍），以及同一物象词（鱼眼、牛奶箱、半拍）在短篇幅里打卡式反复出现——对照下面的自动重复读数与前面已写正文，指出原句并要求删掉或换写法。',
+          '本区间拍表事实（账目、债主、物证、时序以它为准；若主编单 note 与拍表冲突，指出来，让写手按拍表与前文已写正文为准）：\n' + (beatFacts.length ? JSON.stringify(beatFacts, null, 1) : '（拍表无本区间条目）'),
+          '读过的前文：\n' + (priorExcerpt ? priorExcerpt : '（这是第 1 节，无前文）'),
+          '自动重复读数（供参考，不是让你照抄）：' + repeatSummary(repeatReading) + (repeatReading.crossSection.length ? '。跨节重复的原句已在上面「读过的前文」里可以对照。' : '。'),
           '本节情绪落点（feel）：\n' + (feels.join('\n') || '（无）'),
           '本文专属好看标准（rubric）：\n' + rubricLines,
           '交稿正文（原文如下）：\n' + finalContent,
@@ -974,8 +1020,8 @@ export async function runWorkflow({
           const fixBrief = [
             `【主编读稿回批 · 第 ${part}/${total} 节（定点修改，只改下面这几处）】`,
             fixes,
-            '只按批注改这几处，其余原样保留；不动事实、不加情节、不换人称、不改对白信息；某条若无法不改事实地落实，就保留原样。',
-            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么。`
+            '只按批注改这几处，其余原样保留；不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称、不改对白信息；不新增与本节前面或前文重复的动作/句子；某条若无法不改事实地落实，就保留原样——批注与拍表事实或上一节已写正文冲突时，保留原样。',
+            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么。改完可用 check_draft 复检：repeat.crossSection 必须为空。`
           ].join('\n')
           const fixRes = await runAgentSession({
             complete: agentModel,
@@ -1023,9 +1069,11 @@ export async function runWorkflow({
         draftChars: draftContent.length,
         finalChars: finalContent.length,
         lint: readabilityLint(finalContent, { cast: castLabels(), priorText: text(scope.previousText) }),
+        repeat: repetitionProbe(finalContent, text(scope.previousText)),
         review: {
           lint: draftReview.lint,
           texture: compactTexture(draftReview.texture),
+          repeat: draftReview.repeat,
           rubric: draftReview.rubric
         },
         revise: reviseInfo,
@@ -1193,13 +1241,96 @@ export async function runWorkflow({
       return { outputs }
     }
 
+    // OS-315：主编单分 4 发时，每发只见自己那几拍（拍 1–3 / 4–6 / …）。真跑两例暴露了分发的盲区：
+    // 拍 2「鱼肉夹进碗里」与拍 5 note「鱼腹还空着」矛盾；拍 3 context「程家替她垫了三万」与
+    // 拍 5 note「住院费是你垫的」主语打架；拍 5「明天我退号」与拍 6「号我退掉了」时序相反；
+    // 拍 1 埋的「门内一侧靠窗坐着一个背影」后无拍回收；note 里冒出 S3 人物表外的「二姨／大舅」。
+    // 合并后让同一主编会话做一次「全篇一致性校对」：只修拍与拍之间的矛盾，不改文风；失败/解析不了保留原样。
+    const editorConsistencyPass = async (editorStage, rhythmObj) => {
+      const cast = castLabels()
+      const compact = {
+        arc: rhythmObj.arc || '',
+        voice: rhythmObj.voice || '',
+        rubric: Array.isArray(rhythmObj.rubric) ? rhythmObj.rubric : [],
+        motifs: Array.isArray(rhythmObj.motifs) ? rhythmObj.motifs : [],
+        beats: (rhythmObj.beats || []).map((beat) => ({
+          i: beat.i,
+          treatment: beat.treatment || '',
+          feel: beat.feel || '',
+          purpose: beat.purpose || '',
+          note: beat.note || '',
+          context: beat.context || ''
+        }))
+      }
+      const user = [
+        `【主编单 · 全篇一致性校对】你分 ${editorStage.split} 发排出的 ${compact.beats.length} 拍已合并为下面这份完整主编单。分开发排时每发只看见自己那几拍，拍与拍之间容易留下事实矛盾。逐拍核对，只修矛盾，不重写文风、不改既定情节：`,
+        JSON.stringify(compact, null, 1),
+        '只查五类矛盾：',
+        '① 账目口径：同一笔钱的「谁垫付／谁欠／还给谁／多少／凭证」全篇必须同一个说法（不许拍 3 写「程母垫的钱」、拍 5 又写成「住院费是你垫的」）；note/context/rubric 的账目关系要与拍表 flashback/payoff 对得上。',
+        '② 物证与动作状态：前一拍已经发生的结果，后一拍不许当没发生（前拍写「鱼肉夹进碗里」，后拍不能写「鱼腹还空着」）；物证位置与移动要接得上。',
+        '③ 时序：今天要办的事与明天再办的事不许前后矛盾（拍 5 写「今天办完，明天我退号」，拍 6 就不能写「号我退掉了」）。',
+        '④ 人物：note/context 里不许出现 S3 人物表之外的具名人物；需要群像就写「亲戚」「有人」。人物表：' + (cast.length ? cast.join('、') : '（素材未给）') + '。',
+        '⑤ 钩子：note/context 里抛出的悬念人物或物件（如「门内一侧留一个背影」「守候者」）必须在后一拍交代或回收；没有回收就删掉或改成不悬空的写法。',
+        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
+      ].join('\n')
+      const historyBefore = editor.history.length
+      try {
+        const res = await runAgentSession({
+          complete: agentModel,
+          stageId: editorStage.id + '.check',
+          system: editor.system,
+          history: editor.history,
+          user,
+          tools: editorTools(),
+          maxTokens: 3000,
+          thinkingEffort: text(editorStage.thinkingEffort).trim() || 'high',
+          maxTurns: 4,
+          ensureTools: []
+        })
+        const toolEvents = res.trace.filter((t) => t.kind === 'tool_result')
+        editor.turns += res.turns || 0
+        editor.toolCallCount += toolEvents.length
+        editor.traces.push({
+          stageId: editorStage.id + '.check',
+          turns: res.turns || 0,
+          toolNames: [...new Set(toolEvents.map((t) => t.tool))],
+          outputPreview: String(res.content || '').replace(/\s+/gu, ' ').trim().slice(0, 160)
+        })
+        if (!res.ok) return { checked: false, applied: [], error: res.note || '一致性校对未交回' }
+        const parsed = parseJsonLoose(res.content)
+        const fixes = Array.isArray(parsed?.fixes) ? parsed.fixes : []
+        const applied = []
+        for (const fix of fixes) {
+          const i = Number(fix?.i)
+          const field = ['treatment', 'feel', 'purpose', 'note', 'context'].includes(fix?.field) ? fix.field : ''
+          const to = text(fix?.to).trim()
+          if (!Number.isFinite(i) || !field || !to) continue
+          const target = (rhythmObj.beats || []).find((beat) => Number(beat?.i) === i)
+          if (!target || text(target[field]).trim() === to) continue
+          if (applied.some((row) => row.i === i && row.field === field)) continue
+          applied.push({ i, field, from: text(target[field]).slice(0, 80), to: to.slice(0, 80), why: text(fix?.why).slice(0, 80) })
+          target[field] = to
+        }
+        if (applied.length) {
+          pushEvent(record, 'stage', editorStage.id + ' 全篇一致性校对：改 ' + applied.length + ' 处（' + applied.map((row) => '拍' + row.i + '·' + row.field).join('、') + '）')
+        }
+        return { checked: true, applied, summary: text(parsed?.summary).slice(0, 160) }
+      } catch (error) {
+        // 调用中途抛错：把这次半截对话从主编持久会话里摘掉，别给后续回批留下一条没有回答的 user 提示。
+        if (editor.history.length > historyBefore) editor.history.length = historyBefore
+        const reason = String(error && (error.message || error)).slice(0, 120)
+        pushEvent(record, 'warn', editorStage.id + ' 全篇一致性校对失败（保留原主编单）：' + reason.slice(0, 80))
+        return { checked: false, applied: [], error: reason }
+      }
+    }
+
     if (stage.split) {
       const merged = []
       const meta = {}
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
         const rangeNote = stage.role === 'editor'
-          ? '\n每发都必须带同一份全篇 arc/voice；beats 只给本区间。'
+          ? '\n每发都必须带同一份全篇 arc/voice；beats 只给本区间。分开发排时须沿用上一发已经定下的账目主语与物证状态，后拍不许推翻前拍已写的结果。'
           : ''
         const rawPart = await callStage(
           stage,
@@ -1218,7 +1349,14 @@ export async function runWorkflow({
         }
       }
       if (stage.id === 'S4') return { outputs: { beats: merged, innovation: meta.innovation || '' } }
-      if (stage.id === 'S4.8' || stage.role === 'editor') return { outputs: { rhythm: { ...meta, beats: merged } } }
+      if (stage.id === 'S4.8' || stage.role === 'editor') {
+        const rhythmOut = { ...meta, beats: merged }
+        if (stage.role === 'editor' && editor && typeof agentComplete === 'function' && merged.length) {
+          const consistency = await editorConsistencyPass(stage, rhythmOut)
+          if (consistency) rhythmOut.consistency = consistency
+        }
+        return { outputs: { rhythm: rhythmOut } }
+      }
       return { outputs: shapeOutputs(stage.id, { ...meta, beats: merged }) }
     }
 
@@ -1703,8 +1841,8 @@ export async function runWorkflow({
           part: section.part, total: section.total, from: section.from, to: section.to,
           delegation: section.delegation, turns: section.turns, checks: section.checks,
           revisedAfterCheck: section.revisedAfterCheck, stats: section.stats,
-          draftStats: section.draftStats, review: section.review, revise: section.revise,
-          editorReview: section.editorReview,
+          draftStats: section.draftStats, review: section.review, repeat: section.repeat,
+          revise: section.revise, editorReview: section.editorReview,
           toolCalls: section.toolCalls
         }))
       } : null,

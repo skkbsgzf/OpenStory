@@ -163,6 +163,27 @@ test('OS-308：auditProcess 判主编单四字段、写手物证/计划兑现与
   assert.ok(bad.findings.every((f) => f.owner === 'editor' && f.retryTarget === 'S4.8'), '所有问题归主编维度复核')
 })
 
+test('OS-315：auditProcess 把跨节复读记成 warn finding（只提醒不把审计打成 fail）', () => {
+  const rhythm = {
+    arc: '松到紧',
+    voice: '克制陈述',
+    rubric: ['物证先于情绪', '动作替台词', '结尾收住'],
+    beats: [{ i: 1, treatment: '陈述', feel: '难堪', purpose: '铺旧账', note: '写动作', context: '承接' }]
+  }
+  const text = '1、\n\n妈伸出去夹菜的手停在半路，眼睛落在那张纸的角上。\n\n2、\n\n妈伸出去夹菜的手停在半路，眼睛在那张纸的角上落了一下。'
+  const out = C.auditProcess({
+    rhythm,
+    beats: [{ i: 1, prop: '那张纸' }],
+    text,
+    expectedSections: 2
+  })
+  const codes = out.findings.map((f) => f.code)
+  assert.ok(codes.includes('REPEAT_ACROSS_SECTIONS'), codes.join(','))
+  assert.equal(out.ok, true, '复读只记 warn，不设文学硬闸')
+  assert.equal(out.writer.repeat.crossSection, 1)
+  assert.ok(out.findings.every((f) => f.owner === 'editor' && f.retryTarget === 'S4.8'))
+})
+
 test('OS-308：S5 craft 分不再把「素材用到 N%」塞回 score.notes（避免回灌成写手提示）', () => {
   const out = C.scoreStage('S5', {
     text: '1、\n她走了。',

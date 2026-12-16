@@ -10,7 +10,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { textureProbes, rubricCheck, textureSummary, compactTexture, paragraphStats } from '../src/protocol/textProbes.mjs'
+import { textureProbes, rubricCheck, textureSummary, compactTexture, paragraphStats, repetitionProbe } from '../src/protocol/textProbes.mjs'
 import { GENRE_RUBRIC_LIBRARY, rubricLibraryFor, rubricLibraryDigest } from '../src/protocol/genreRubrics.mjs'
 import { analyzeChapter } from '../src/modules/text/index.mjs'
 import { moduleById } from '../public/analysisModules.mjs'
@@ -37,6 +37,21 @@ test('textureProbes：直陈心理与套词可被数出来', () => {
   assert.ok(read.slop.total >= 2)
   assert.ok(read.telling.total >= 2)
   assert.ok(read.observations.some((line) => line.includes('直陈心理')))
+})
+
+test('OS-315 repetitionProbe：跨节复读、节内复读与高频二字词只报读数（无 ok/pass）', () => {
+  const first = '1、\n\n妈伸出去夹菜的手停在半路，眼睛落在那张纸的角上，过一会儿才收回去。\n\n鱼腹上那块最嫩的肉被她挑干净了细刺，夹进我碗里。'
+  const second = '2、\n\n妈伸出去夹菜的手停在半路，眼睛在那张纸的角上落了一下，收回去，没吭声。\n\n鱼眼白了一层，鱼眼又亮了一下，鱼眼不动了。'
+  const read = repetitionProbe(second, first)
+  assert.ok(read.crossSection.some((row) => row.text.includes('妈伸出去夹菜的手停在半路')), JSON.stringify(read.crossSection))
+  assert.equal('ok' in read, false, '只观察，不返回通过/失败')
+  assert.equal('pass' in read, false)
+  const inside = repetitionProbe('2、\n\n她把牛奶箱挪到门边。牛奶箱的角上落了灰。牛奶箱还搁在那儿。牛奶箱的角上落了灰。', '')
+  assert.ok(inside.inSection.some((row) => row.text.includes('牛奶箱的角上落了灰')), JSON.stringify(inside.inSection))
+  assert.ok(inside.hotBigrams.some((row) => row.word === '牛奶' && row.count >= 4), JSON.stringify(inside.hotBigrams))
+  const clean = repetitionProbe('2、\n\n她把伞靠在门边，回头看了一眼院子里的雨。', first)
+  assert.equal(clean.crossSection.length, 0)
+  assert.equal(clean.inSection.length, 0)
 })
 
 test('rubricCheck：给出逐条粗覆盖（命中/未命中都保留）', () => {

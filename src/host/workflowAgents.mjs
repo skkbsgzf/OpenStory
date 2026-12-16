@@ -15,11 +15,12 @@
  * 编排器 workflowRunner 只提供工具实现与阶段调度，不拼「假 agent 的大提示词」。
  */
 
-import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck } from '../protocol/textProbes.mjs'
+import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe } from '../protocol/textProbes.mjs'
 
 // OS-312（AQL Phase 3）：probes/rubric 共享真源搬到 `src/protocol/textProbes.mjs`，
 // 工作流、文本分析（编辑点评面板）与 chapter-rewrite 技能用同一套算法；这里只转供，不复制第二份。
-export { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck }
+// OS-315：repetitionProbe（重复/复读探针）同源，供 check_draft、改稿回执、主编回批与 auditProcess 共用。
+export { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe }
 
 function str(value) {
   return value === undefined || value === null ? '' : String(value)
@@ -375,6 +376,13 @@ export function buildTransparencyMarkdown({
     lines.push('### 全篇定调')
     lines.push(`- **arc（节奏弧线）**：${rhythm.arc || '—'}`)
     lines.push(`- **voice（叙述基调）**：${rhythm.voice || '—'}`)
+    if (rhythm.consistency) {
+      const c = rhythm.consistency
+      const fixed = Array.isArray(c.applied) && c.applied.length
+        ? '：' + c.applied.map((fix) => `拍${fix.i}·${fix.field}${fix.why ? '（' + String(fix.why).replace(/\n/g, ' ') + '）' : ''}`).join('；')
+        : ''
+      lines.push(`- **全篇一致性校对（OS-315，分发改稿合并后由主编复核）**：${c.checked ? `已校对，改 ${c.applied?.length || 0} 处${fixed}` : `未完成（${String(c.error || '未返回可解析结果').replace(/\n/g, ' ')}）`}`)
+    }
     lines.push('')
     lines.push('### 逐拍主编单（为什么这样设计）')
     lines.push('')
@@ -452,6 +460,19 @@ export function buildTransparencyMarkdown({
         lines.push(section.lint.ok
           ? '可读性 lint（终稿）：通过（人物先交代再代词／无碎段／引号统一）。'
           : '可读性 lint（终稿）：**未通过**——' + (section.lint.warnings || []).map((w) => w.message).join('；'))
+      }
+      if (section.repeat) {
+        const rp = section.repeat
+        const cross = rp.crossSection?.length
+          ? `跨节重复 ${rp.crossSection.length} 处（${rp.crossSection.slice(0, 3).map((row) => '「' + row.text + '」').join('；')}）`
+          : '跨节重复 0 处'
+        const inside = rp.inSection?.length
+          ? `节内复读 ${rp.inSection.length} 处（${rp.inSection.slice(0, 3).map((row) => '「' + row.text + '」').join('；')}）`
+          : '节内复读 0 处'
+        const hot = rp.hotBigrams?.length
+          ? `；高频二字词 ${rp.hotBigrams.slice(0, 5).map((row) => row.word + '×' + row.count).join('、')}`
+          : ''
+        lines.push(`重复检查（终稿，OS-315 只观察）：${cross}；${inside}${hot}。`)
       }
       if (section.toolCalls?.length) {
         lines.push('')
