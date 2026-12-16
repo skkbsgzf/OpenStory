@@ -65,9 +65,12 @@ function serializeToolResult(value) {
 /**
  * OS-317 · L2 工具结果预算（只是裁剪，不报错、不拦路）：
  * - 单次工具结果超过 limit 字就截断加尾注（默认 1,600 字，Read 全文都能装下）；
- * - 会话结束把「最近 keep 条以外」的 tool 消息内容折叠为一行 `[已折叠] name(args) → 摘要 80 字`
+ * - 会话结束把「最近 keep 条以外」的 tool 消息内容折叠为一行
+ *   `（前面翻过的，只记得这些）name(args) → 摘要 80 字（原 N 字）`——物理裁剪，用她的口吻记着
  *   （role / tool_call_id / name 原样保留，不破坏 OpenAI 的调用配对）。
  */
+const FOLD_PREFIX = '（前面翻过的，只记得这些）'
+
 export function truncateToolResult(value, limit = 1600) {
   const body = str(value)
   const max = Number(limit)
@@ -80,7 +83,7 @@ export function foldOldToolResults(history, { keep = 6, argsById = null } = {}) 
   const indexes = []
   for (let i = 0; i < history.length; i += 1) {
     const message = history[i]
-    if (message && message.role === 'tool' && typeof message.content === 'string' && !message.content.startsWith('[已折叠]')) indexes.push(i)
+    if (message && message.role === 'tool' && typeof message.content === 'string' && !message.content.startsWith(FOLD_PREFIX)) indexes.push(i)
   }
   const foldable = indexes.slice(0, Math.max(0, indexes.length - Math.max(0, Number(keep) || 0)))
   for (const i of foldable) {
@@ -88,7 +91,7 @@ export function foldOldToolResults(history, { keep = 6, argsById = null } = {}) 
     const flat = message.content.replace(/\s+/gu, ' ').trim()
     if (!flat) continue
     const args = argsById && message.tool_call_id && argsById.has(message.tool_call_id) ? `(${argsById.get(message.tool_call_id)})` : ''
-    message.content = `[已折叠] ${message.name || 'tool'}${args} → ${flat.slice(0, 80)}${flat.length > 80 ? '…' : ''}（原 ${flat.length} 字）`
+    message.content = `${FOLD_PREFIX}${message.name || 'tool'}${args} → ${flat.slice(0, 80)}${flat.length > 80 ? '…' : ''}（原 ${flat.length} 字）`
   }
   return foldable.length
 }
@@ -425,9 +428,14 @@ export function buildTransparencyMarkdown({
     const cards = []
     if (persona.available) {
       cards.push('核心卡已进主编 system')
+      if (persona.habitCard) cards.push('习惯卡已进主编与写手')
       cards.push(persona.voiceCard ? '声音卡已交写手' : '声音卡未加载')
     }
     lines.push(`- **作家**：${who}${cards.length ? ' · ' + cards.join(' · ') : ''}`)
+    if (persona.habits) {
+      lines.push('- **她的习惯（常驻习惯卡）**：')
+      for (const row of String(persona.habits).split(/\n+/u).map((line) => line.trim()).filter(Boolean)) lines.push(`  > ${row}`)
+    }
     const intent = persona.intent && typeof persona.intent === 'object' ? persona.intent : null
     if (intent && intent.why) {
       lines.push('- **我为什么想讲这件事（why）**：')
@@ -444,16 +452,16 @@ export function buildTransparencyMarkdown({
       const by = call.by === 'writer' ? '写手·' : ''
       if (call.tool === 'recall_persona') {
         const query = `"${call.query || ''}"${call.kind ? ' [' + call.kind + ']' : ''}`
-        recallBits.push(`${by}recall_persona(${query}) → ${(call.ids || []).join('、') || '无命中'}`)
+        recallBits.push(`${by}想起(${query}) → ${(call.ids || []).join('、') || '没想起来'}`)
       } else if (call.tool === 'read_memory') {
-        recallBits.push(`${by}read_memory(${call.id || ''})`)
+        recallBits.push(`${by}翻(${call.id || ''})`)
       } else if (call.tool === 'persona_stance') {
-        recallBits.push(`${by}persona_stance("${String(call.question || '').slice(0, 40)}") → ${(call.lens || []).join('、') || '未命中立场条'}`)
+        recallBits.push(`${by}问自己("${String(call.question || '').slice(0, 40)}") → ${(call.lens || []).join('、') || '没想起哪条立场'}`)
       } else if (call.tool === 'read_persona') {
-        recallBits.push(`${by}read_persona(${call.section || ''})`)
+        recallBits.push(`${by}展开(${call.section || ''})`)
       }
     }
-    lines.push(`- **本次召回**：${recallBits.length ? recallBits.join(' ｜ ') : '（本次未调用人格工具，按核心卡与声音卡判断）'}`)
+    lines.push(`- **她怎么想的**：${recallBits.length ? recallBits.join(' ｜ ') : '（这次没有翻记忆，按核心卡、声音卡与习惯卡判断）'}`)
     lines.push('')
   }
   if (rhythm) {

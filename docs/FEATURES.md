@@ -49,7 +49,7 @@
 | `media.generate`／`media.describe` | `media` | 生图与识图适配 |
 | `knowledge.retrieval` | `knowledge-runtime` | 语义检索 sidecar 的句柄 |
 | `craft.workflow` | `craft` | 创作 workflow 的阶段定义、形式/创作双维打分、自修判据与 stale 判定（纯函数，零 I/O） |
-| `persona.runtime` | `persona` | 作家人格包（核心卡／声音卡／记忆／立场／分节）的装载与召回；供创作流水线按需取用 |
+| `persona.runtime` | `persona` | 作家人格包（核心卡／声音卡／习惯卡／记忆／立场／分节）的装载与召回；习惯（开工、想起事情的方式、问立场的时机、改稿）与工具习惯（缺省条数、没想起时的话）一起由人格包驱动，供创作流水线按需取用 |
 
 ## 三、宿主组合面（2 个，恒启用）
 

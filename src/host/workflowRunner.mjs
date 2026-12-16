@@ -461,13 +461,14 @@ export async function runWorkflow({
   }
 
   // ── OS-317 作家人格（独立内核件 persona.runtime@1）────────────────────────────
-  // 身份常驻、记忆按需：主编 system 常驻核心卡（≤1,500 字）、写手 system 常驻声音卡（≤700 字）；
+  // 身份常驻、记忆按需：主编 system 常驻核心卡（≤1,500 字），写手 system 常驻声音卡（≤700 字）；
+  // 两边都常驻习惯卡（≤700 字：她怎么开工、怎么想起事情、什么时候问立场、怎么改稿）；
   // 经历库不进 system，由主编/写手用 recall_persona → read_memory 按需召回（两段式）。
   // 缺包/句柄不可用：记 warn 一次、不注入、不抛，流水线照旧。
   const personaId = text(record.input?.persona).trim() || 'xiaoman'
   const personaCalls = []
   const EDITOR_PERSONA_TOOL_NAMES = ['read_persona', 'recall_persona', 'read_memory', 'persona_stance']
-  const persona = { id: personaId, available: false, core: '', voice: '', name: '', realName: '', handle: null, message: '' }
+  const persona = { id: personaId, available: false, core: '', voice: '', habits: '', name: '', realName: '', handle: null, message: '' }
   let personaLoaded = false
   const loadPersona = async () => {
     if (personaLoaded) return persona
@@ -495,6 +496,8 @@ export async function runWorkflow({
     persona.realName = coreRes.realName || ''
     const voiceRes = typeof handle.voice === 'function' ? handle.voice(persona.id) : null
     persona.voice = voiceRes && voiceRes.ok ? text(voiceRes.text).trim() : ''
+    const habitsRes = typeof handle.habits === 'function' ? handle.habits(persona.id) : null
+    persona.habits = habitsRes && habitsRes.ok ? text(habitsRes.text).trim() : ''
     return persona
   }
   const personaEnabled = editorEnabled || def.stages.some((stage) => stage.role === 'writer')
@@ -536,6 +539,8 @@ export async function runWorkflow({
     if (rubricLibEntry) systemParts.push('【' + rubricLibraryDigest(rubricLibEntry) + '】')
     // OS-317：作家核心卡在 6 份主编技能之前注入——她是谁、信什么，先于技法。
     if (persona.available && persona.core) systemParts.push(`【作家·核心卡】\n${persona.core}`)
+    // OS-317 追加：习惯卡（她干活时的样子：先想起一件具体的事、翻两三条就够、什么时候问立场、怎么改稿）。
+    if (persona.available && persona.habits) systemParts.push(`【作家·习惯卡】\n${persona.habits}`)
     for (const name of editorSkillNames) {
       const body = skillBodyOf(name, skills)
       if (body.trim()) systemParts.push(`【主编技能·${name}】\n${body.trim()}`)
@@ -580,19 +585,21 @@ export async function runWorkflow({
   const personaToolsFor = (role) => {
     if (!persona.available || !persona.handle) return []
     const handle = persona.handle
-    const maxLimit = role === 'writer' ? 2 : 3
     const remember = (entry) => { personaCalls.push({ by: role, ...entry }) }
+    // OS-317 追加：工具是「她的东西」——描述按她的习惯说（只写两三个看得见的词、翻两三条就够），
+    // 不再是流程步骤（「先 recall 再 read」）或阈值（「1–3 条」）；缺省与空命中提示由人格包 habitTools 给，
+    // 1–3 的物理上限留在模块内部，不出现在描述里。
     const recallTool = {
       name: 'recall_persona',
       description: role === 'writer'
-        ? '召回小满的亲身经历（两段式第一段：只给摘要，含 id/kind/title/digest/tags/use）。写具体细节或口吻前，先看看她见过的人/事/感官（如 query:"深夜 便利店 灯" → 感官条）；觉得哪条有用再用 read_memory(id) 取全文。她的记忆只供质感与眼光，不把她记忆里的人物、地点、事件写进这个故事。'
-        : '召回小满的亲身经历（两段式第一段：只给摘要，每条含 id/kind/title/digest/tags/use）。给某一拍找「她见过的」具体场景、物件或口气；有争议的题先找照得见的经历。觉得哪条有用，再用 read_memory(id) 取全文。',
+        ? '想起小满见过的事（先只记起摘要：id/kind/title/digest/tags/use）。她想起一件事只写两三个看得见的词（如「深夜 便利店 灯」），不写一整句；翻到两三条就够，哪条让你想细看，可以 read_memory(id) 看全文。记忆只供质感与眼光——不把她记忆里的人物、地点、事件写进这个故事。'
+        : '想起小满见过的事（先只记起摘要：id/kind/title/digest/tags/use）。给某一拍找「她见过的」具体场景、物件或口气；她想起一件事只写两三个看得见的词，翻到两三条就够，想细看哪条可以 read_memory(id) 看全文。',
       parameters: {
         type: 'object',
         properties: {
-          query: { type: 'string', description: '场景词 2–4 个，空格分开（如「相亲 年龄」「深夜 便利店 灯」「医院 陪床 钱」）' },
-          kind: { type: 'string', description: '可选：原生家庭｜校园｜职场｜女性｜社会｜感官' },
-          limit: { type: 'number', description: `返回条数 1–${maxLimit}，缺省 2` }
+          query: { type: 'string', description: '两三个看得见的名词，空格分开（如「深夜 便利店 灯」「相亲 年龄」「医院 陪床 钱」）' },
+          kind: { type: 'string', description: '可选：原生家庭｜校园｜职场｜女性｜社会｜感官｜手艺' },
+          limit: { type: 'number', description: '翻几条；不写就按她平时的习惯来（两三条）' }
         },
         required: ['query']
       },
@@ -600,9 +607,10 @@ export async function runWorkflow({
         const query = text(args?.query).trim()
         const kind = text(args?.kind).trim()
         const asked = Number(args?.limit)
-        const limit = Number.isFinite(asked) ? Math.min(maxLimit, Math.max(1, Math.trunc(asked))) : 2
-        const res = handle.recall(persona.id, query, { ...(kind ? { kind } : {}), limit })
-        if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '召回失败' }
+        const opts = { ...(kind ? { kind } : {}) }
+        if (Number.isFinite(asked)) opts.limit = Math.trunc(asked)
+        const res = handle.recall(persona.id, query, opts)
+        if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '没想起来' }
         remember({ tool: 'recall_persona', query: query.slice(0, 80), kind, ids: res.hits.map((hit) => hit.id) })
         const out = { hits: res.hits.map((hit) => { const copy = { ...hit }; delete copy.score; return copy }) }
         if (res.hint) out.hint = res.hint
@@ -611,7 +619,7 @@ export async function runWorkflow({
     }
     const memoryTool = {
       name: 'read_memory',
-      description: '读取小满某一条经历的全文（先 recall_persona 拿到 id；≤450 字）。只借质感与眼光——不把她记忆里的人物、地点、事件当成故事事实。',
+      description: '看小满一条记忆的全文（先有 recall_persona 记起的 id；≤450 字）。只借质感与眼光——不把她记忆里的人物、地点、事件当成故事事实。',
       parameters: {
         type: 'object',
         properties: { id: { type: 'string', description: '记忆 id，如 m_female_4' } },
@@ -632,10 +640,10 @@ export async function runWorkflow({
     return [
       {
         name: 'read_persona',
-        description: '展开作家人格的某一节：stance（立场六条＋每条何时用、来自哪条经历）、voice（声音卡）、taste（她的阅读/观影/游戏锚）、state（近况）、limits（她写不了什么）。核心卡常驻在系统提示里，不用读。',
+        description: '展开作家人格的某一节：stance（立场六条＋每条何时用、来自哪条经历）、habits（她干活的习惯：开工、想起事情的方式、什么时候问立场、改稿、不想被打扰的，带来自哪条经历）、voice（声音卡）、taste（她的阅读/观影/游戏锚）、state（近况）、limits（她写不了什么）。核心卡与习惯卡常驻在系统提示里，不用读。',
         parameters: {
           type: 'object',
-          properties: { section: { type: 'string', enum: ['stance', 'voice', 'taste', 'state', 'limits'] } },
+          properties: { section: { type: 'string', enum: ['stance', 'habits', 'voice', 'taste', 'state', 'limits'] } },
           required: ['section']
         },
         run: async (args) => {
@@ -650,7 +658,7 @@ export async function runWorkflow({
       memoryTool,
       {
         name: 'persona_stance',
-        description: '判断台（只把她的眼光端上来，不替你下结论）：拿不准该站哪、怕写偏时，给一件有争议/两难的事（question）与已知事实（facts?），返回她的立场条（≤2，带相关经历摘要）、她会先问的问题、她绝不为的三条。怎么判断由你在这一步推理里自己拿。',
+        description: '她的判断台（只端上眼光，不替你下结论）：她只在写到一个人要做选择、两边又都说得通时，才拿这件事问自己。给一件两难的事（question）与已知事实（facts?），返回她的立场条（≤2，带相关经历摘要）、她会先问的问题、她绝不为的三条；怎么判断由你在这一步推理里自己拿。',
         parameters: {
           type: 'object',
           properties: {
@@ -751,6 +759,8 @@ export async function runWorkflow({
     if (skillBlocks.length) parts.push('【写手人设与技能】\n' + skillBlocks.join('\n\n'))
     // OS-317：作家声音卡常驻写手（≤700 字）；经历细节仍按需召回，不进 system。
     if (persona.available && persona.voice) parts.push(`【作家·声音卡】\n${persona.voice.trim()}`)
+    // OS-317 追加：习惯卡常驻写手——工具怎么用由她的习惯带着走（不写进「必须照做」）。
+    if (persona.available && persona.habits) parts.push(`【作家·习惯卡】\n${persona.habits}`)
     parts.push([
       '【工作方式（必须照做）】',
       '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
@@ -760,7 +770,7 @@ export async function runWorkflow({
       '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
       '6. 不新造素材里没有的金额、人物关系或事件结果；不改素材写定的账目主语（谁垫／谁欠／还给谁）与「今天／明天」的时序——素材（拍表事实与上一节已写正文）自相矛盾时，按拍表与上一节正文为准，拿不准就保守照前一节；体裁审美听主编单，不自行改戏。',
       '7. 主编单的 plan（谋篇单）是节奏设计图：按 plan 的 transition/close/blank 落笔——上一拍/上一段已经收住、翻篇的物象与话题不再回头点名（物象该退场就退场，余味留给读者自己回头，不是把桌上的东西再数一遍）；plan 的占比/情绪是节奏意图不是字数配额。白描/留白找手感回看 plain-painting 的正例（只给可核对的事实、最重的事用最轻一句收住）。',
-      ...(persona.available ? ['8. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。写具体细节或口吻前，可先 recall_persona 看看她见过的场景与感官（只给摘要），觉得有用再用 read_memory(id) 取那一条全文。'] : [])
+      ...(persona.available ? ['8. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。'] : [])
     ].join('\n'))
     const writerRouted = routeFor(['draft', 'revise'], Array.isArray(stage.skills) ? stage.skills : [])
     writerSession = {
@@ -2007,13 +2017,15 @@ export async function runWorkflow({
     } : null
     const metricsForReport = rawOutputs.S5?.metrics || finalS5Row?.output?.metrics
       || (typeof craft.textMetrics === 'function' ? craft.textMetrics(finalText) : null)
-    // OS-317：作家人格与谋意（who / intent / 本次召回）随透明包交付，便于对照正文。
+    // OS-317：作家人格与谋意（who / intent / 她怎么想的）随透明包交付，便于对照正文。
     const personaSummary = {
       id: persona.id,
       name: persona.name || '',
       realName: persona.realName || '',
       available: persona.available,
       voiceCard: Boolean(persona.voice),
+      habitCard: Boolean(persona.habits),
+      habits: persona.habits || '',
       intent: rhythm && rhythm.intent && typeof rhythm.intent === 'object' ? rhythm.intent : null,
       calls: personaCalls
     }
@@ -2033,12 +2045,14 @@ export async function runWorkflow({
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、本次召回）。随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）。随正文另存透明交付.md。艺术读数只读不拦。',
       persona: {
         id: personaSummary.id,
         name: personaSummary.name,
         available: personaSummary.available,
         voiceCard: personaSummary.voiceCard,
+        habitCard: personaSummary.habitCard,
+        habits: personaSummary.habits,
         intent: personaSummary.intent,
         calls: personaSummary.calls
       },

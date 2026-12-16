@@ -4,8 +4,10 @@
  * 数据货架：仓根 `personas/<id>/`（persona.json ＋ memories.json ＋ voice.md）。
  * 设计口径（output/persona/2026-12-16-writer-persona-architecture.md）：
  * - 身份常驻、记忆按需：core() ≤1,500 字常驻主编 system；voice() ≤700 字常驻写手 system；
- * - recall() 只给摘要（≤80 字/条，缺省 2 条、上限 3 条），memory() 才给全文（≤450 字）；
- * - stance() 只给判断台（立场条＋经历摘要＋先问的问题＋绝不为），不给结论；
+ * - habits() ≤700 字（常驻习惯卡：开工、想起事情的方式、什么时候问立场、改稿、不想被打扰的；
+ *   每条 ≤60 字、带 from 指回真实记忆；section('habits') 展开时附「来自：…」）；
+ * - recall() 只给摘要（≤80 字/条，缺省与空命中提示来自人格包的 habitTools，缺省 2 条、物理上限 3 条）；
+ *   memory() 才给全文（≤450 字）；stance() 只给判断台（立场条＋经历摘要＋先问的问题＋绝不为），不给结论；
  * - 一切超限只截断并告警，不抛（缺包时返回 error 信封，流水线照旧）。
  */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
@@ -17,6 +19,8 @@ export const PERSONA_MEMORIES_SPEC = 'openstory-persona-memories@1'
 export const PERSONA_LIMITS = Object.freeze({
   core: 1500,
   voice: 700,
+  habits: 700,
+  habit: 60,
   recallHit: 80,
   recallDefault: 2,
   recallMin: 1,
@@ -29,8 +33,8 @@ export const PERSONA_LIMITS = Object.freeze({
   tags: 4
 })
 
-const KINDS = Object.freeze(['原生家庭', '校园', '职场', '女性', '社会', '感官'])
-const SECTIONS = Object.freeze(['stance', 'voice', 'taste', 'state', 'limits'])
+const KINDS = Object.freeze(['原生家庭', '校园', '职场', '女性', '社会', '感官', '手艺'])
+const SECTIONS = Object.freeze(['stance', 'habits', 'voice', 'taste', 'state', 'limits'])
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/u
 const DEFAULT_ROOT = resolve(fileURLToPath(new URL('../../../personas/', import.meta.url)))
 
@@ -139,7 +143,7 @@ export function loadPersonaPack(id, options = {}) {
     memories: items,
     voiceText,
     byId,
-    counts: { memories: items.length, stance: Array.isArray(persona.stance) ? persona.stance.length : 0, taste: Array.isArray(persona.taste) ? persona.taste.length : 0 }
+    counts: { memories: items.length, stance: Array.isArray(persona.stance) ? persona.stance.length : 0, taste: Array.isArray(persona.taste) ? persona.taste.length : 0, habits: Array.isArray(persona.habits) ? persona.habits.length : 0 }
   }
 }
 
@@ -212,6 +216,52 @@ export function voice(id, options = {}) {
   return { ok: true, id: pack.id, text, chars: chars(text) }
 }
 
+/* ─────────────── 习惯卡（她干活时的样子，≤700 字；每条 ≤60 字、来自记忆） ─────────────── */
+
+function habitItems(pack) {
+  const raw = pack.persona.habits
+  const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : [])
+  return list
+    .map((item) => (item && typeof item === 'object' ? {
+      id: String(item.id ?? '').trim(),
+      group: String(item.group ?? '').trim() || '习惯',
+      text: String(item.text ?? '').trim(),
+      from: Array.isArray(item.from) ? item.from.map((mid) => String(mid ?? '').trim()).filter(Boolean) : []
+    } : null))
+    .filter((item) => item && item.text)
+}
+
+function renderHabits(pack, { withFrom = false } = {}) {
+  const items = habitItems(pack)
+  if (!items.length) return ''
+  const order = []
+  const groups = new Map()
+  for (const item of items) {
+    if (!groups.has(item.group)) {
+      groups.set(item.group, [])
+      order.push(item.group)
+    }
+    let line = `- ${cut(item.text, PERSONA_LIMITS.habit)}`
+    if (withFrom && item.from.length) {
+      const from = item.from.map((mid) => `${mid}（${memoryTitle(pack, mid)}）`).join('、')
+      line += `（来自：${from}）`
+    }
+    groups.get(item.group).push(line)
+  }
+  return order.map((group) => `${group}\n${groups.get(group).join('\n')}`).join('\n')
+}
+
+export function habits(id, options = {}) {
+  const pack = loadOrError(id, options)
+  if (!pack.ok) return pack
+  let text = renderHabits(pack, { withFrom: false }).trim()
+  if (chars(text) > PERSONA_LIMITS.habits) {
+    warnOnce(`habits:${pack.id}`, `习惯卡 ${chars(text)} 字超过上限 ${PERSONA_LIMITS.habits}，已截断（persona=${pack.id}）`)
+    text = `${cut(text, PERSONA_LIMITS.habits - 6)}（已截断）`
+  }
+  return { ok: true, id: pack.id, text, chars: chars(text) }
+}
+
 /* ─────────────── 记忆召回（两段式第一段：只给摘要） ─────────────── */
 
 function norm(value) {
@@ -260,17 +310,24 @@ function scoreMemory(item, joined, terms, grams) {
 
 function clampLimit(limit, fallback = PERSONA_LIMITS.recallDefault, max = PERSONA_LIMITS.recallMax) {
   const n = Number(limit)
-  if (!Number.isFinite(n)) return fallback
-  const int = Math.trunc(n)
+  const base = Number.isFinite(n) ? Math.trunc(n) : Math.trunc(Number(fallback))
+  const int = Number.isFinite(base) ? base : PERSONA_LIMITS.recallDefault
   if (int < PERSONA_LIMITS.recallMin) return PERSONA_LIMITS.recallMin
   if (int > max) return max
   return int
+}
+
+function habitToolsOf(pack) {
+  const cfg = pack.persona.habitTools
+  return cfg && typeof cfg === 'object' ? cfg : {}
 }
 
 /**
  * recall(id, query, { kind?, limit? }, options?)
  * 打分：tags 命中 ×3 ＋ title 二元组 ×2 ＋ digest 二元组 ×1 ＋ use 二元组 ×1 ＋ detail 二元组 ×0.5；
  * kind 给了硬过滤；同分按 id 升序；确定性、零依赖、不联网。
+ * 缺省条数与空命中提示来自人格包的 habitTools（她平时翻两三条就够、没想起来就先不找）；
+ * 1–3 只是物理上限（防上下文爆），不在提示里对人设说。
  */
 export function recall(id, query, opts = {}, options = {}) {
   const pack = loadOrError(id, options)
@@ -288,7 +345,8 @@ export function recall(id, query, opts = {}, options = {}) {
       return envelopeError('PERSONA_KIND_UNKNOWN', `kind 只能是：${KINDS.join('、')}`, { id: pack.id, kind })
     }
   }
-  const limit = clampLimit(safeOpts.limit)
+  const habitTools = habitToolsOf(pack)
+  const limit = clampLimit(safeOpts.limit, habitTools.recallDefault)
   const joined = norm(text)
   const grams = queryGrams(terms)
   const pool = kind ? pack.memories.filter((item) => item.kind === kind) : pack.memories
@@ -312,7 +370,8 @@ export function recall(id, query, opts = {}, options = {}) {
     }))
   const payload = { ok: true, id: pack.id, query: text, kind, limit, hits: ranked }
   if (!ranked.length) {
-    payload.hint = kind ? `「${kind}」里没有直接命中：换个更具体的词，或去掉 kind 再试` : '没有直接命中：换成更具体的场景词（如「相亲」「加班」「租房」「菜市场」）再试'
+    const miss = typeof habitTools.recallMiss === 'string' ? habitTools.recallMiss.trim() : ''
+    payload.hint = miss || (kind ? `「${kind}」里没有直接命中：换个更具体的词，或去掉 kind 再试` : '没有直接命中：换成更具体的场景词（如「相亲」「加班」「租房」「菜市场」）再试')
   }
   payload.chars = chars(JSON.stringify({ hits: ranked.map(({ score, ...hit }) => hit) }))
   return payload
@@ -442,6 +501,9 @@ function renderSection(pack, name) {
   if (name === 'voice') {
     return pack.voiceText === null ? '' : pack.voiceText.trim()
   }
+  if (name === 'habits') {
+    return renderHabits(pack, { withFrom: true }).trim()
+  }
   return ''
 }
 
@@ -490,6 +552,7 @@ export const personaCapability = Object.freeze({
   'persona.runtime': Object.freeze({
     core,
     voice,
+    habits,
     recall,
     memory,
     stance,

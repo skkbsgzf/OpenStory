@@ -1743,16 +1743,21 @@ test('OS-317：作家人格常驻（主编核心卡／写手声音卡）＋先�
     for (const p of s48) {
       assert.match(p, /【作家·核心卡】/u)
       assert.match(p, /我是小满（周婷），写东西的人/u)
+      assert.match(p, /【作家·习惯卡】/u)
+      assert.match(p, /想起一件事只写两三个看得见的名词/u)
       assert.match(p, /先谋意，再谋篇，再落拍（OS-317／OS-316）/u)
       assert.match(p, /intent 只在第 1 发整段写出（why 一次写完整）/u)
-      assert.doesNotMatch(p, /m_family_|m_female_|m_sense_/u, '经历库不进 system（两段式：靠 recall_persona 召回）')
+      assert.doesNotMatch(p, /m_family_|m_female_|m_sense_|m_craft_/u, '经历库不进 system（两段式：靠 recall_persona 召回）')
     }
-    // 2）写手：system 常驻声音卡＋工作方式第 8 条（记忆只供质感与眼光）
+    // 2）写手：system 常驻声音卡＋习惯卡＋工作方式第 8 条（只留事实边界；工具怎么用由习惯卡与工具说法带）
     const s5 = prompts.filter((p) => p.stageId === 'S5').map((p) => p.prompt)
     assert.ok(s5.length >= 1)
     assert.match(s5[0], /【作家·声音卡】/u)
     assert.match(s5[0], /# 小满的声音卡/u)
-    assert.match(s5[0], /8\. 人格记忆只供质感与眼光/u)
+    assert.match(s5[0], /【作家·习惯卡】/u)
+    assert.match(s5[0], /一句里塞了两件事，就删掉一件/u)
+    assert.match(s5[0], /8\. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。/u)
+    assert.doesNotMatch(s5[0], /可先 recall_persona/u, '工具步骤不再写进工作方式')
     // 3）intent 只在第 1 发产出并合并（后 3 发另写的 intent 一律忽略）；缺省 intent 不报错
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.deepEqual(rhythm.intent, OS317_INTENT)
@@ -1764,6 +1769,8 @@ test('OS-317：作家人格常驻（主编核心卡／写手声音卡）＋先�
     assert.equal(tp.name, '小满')
     assert.equal(tp.available, true)
     assert.equal(tp.voiceCard, true)
+    assert.equal(tp.habitCard, true)
+    assert.ok(String(tp.habits || '').includes('开工'))
     assert.deepEqual(tp.calls, [])
     assert.deepEqual(tp.intent, OS317_INTENT)
     const md = transparent[0].md
@@ -1771,15 +1778,17 @@ test('OS-317：作家人格常驻（主编核心卡／写手声音卡）＋先�
     const atTone = md.indexOf('### 全篇定调')
     assert.ok(atPersona > 0, '透明包要有作家人格与谋意一节')
     assert.ok(atTone > 0 && atPersona < atTone, '作家人格与谋意排在「全篇定调」之前')
-    assert.match(md, /- \*\*作家\*\*：小满（周婷） · 核心卡已进主编 system · 声音卡已交写手/u)
+    assert.match(md, /- \*\*作家\*\*：小满（周婷） · 核心卡已进主编 system · 习惯卡已进主编与写手 · 声音卡已交写手/u)
+    assert.match(md, /- \*\*她的习惯（常驻习惯卡）\*\*：\n  > 开工\n  > - 动笔前先想起一件自己见过的具体的事/u)
+    assert.match(md, /  > - 写到一半不想被问「这句想表达什么」/u)
     assert.match(md, /- \*\*我为什么想讲这件事（why）\*\*：\n  > 那天在菜市场收摊，我看见一个女人把零钱一张张抹平。\n  > 我想写一个人怎么在离开的时候还想体面。/u)
     assert.match(md, /- \*\*我真正想说的是（thesis）\*\*：走的时候还想体面，是普通人最后的自尊。/u)
     assert.match(md, /- \*\*这一次的取舍（cuts）\*\*：房租与押金的具体数目可以一笔带过 ／ 不写她为什么分手 ／ 深写她把屋子擦干净的三处手部动作/u)
-    assert.match(md, /- \*\*本次召回\*\*：（本次未调用人格工具，按核心卡与声音卡判断）/u)
+    assert.match(md, /- \*\*她怎么想的\*\*：（这次没有翻记忆，按核心卡、声音卡与习惯卡判断）/u)
   })
 })
 
-test('OS-317：人格工具——主编四把／写手两把，两段式 recall→read_memory、判断台只给眼光不给结论；intent 首发合并与校对；透明包「本次召回」如实记', async () => {
+test('OS-317：人格工具——主编四把／写手两把，工具说法按她的习惯（不写步骤与阈值），两段式 recall→read_memory、判断台只给眼光不给结论；intent 首发合并与校对；透明包「她怎么想的」如实记', async () => {
   await withRoot(async (root) => {
     const definition = {
       spec: 'openstory.workflow-def@1',
@@ -1812,19 +1821,22 @@ test('OS-317：人格工具——主编四把／写手两把，两段式 recall�
       if (stageId === 'S4.8') {
         seen.editorSystem = system
         seen.editorTools = (tools || []).map((t) => t.function.name)
+        seen.editorSchemas = tools || []
         const ranges = [...lastUser.matchAll(/只给第 (\d+)–(\d+) 拍/gu)]
         const range = ranges.length ? { from: Number(ranges[ranges.length - 1][1]), to: Number(ranges[ranges.length - 1][2]) } : { from: 1, to: 12 }
         if (!toolNames.includes('recall_persona')) {
           return { content: '', toolCalls: [
             { id: 'e1', name: 'recall_persona', arguments: JSON.stringify({ query: '彩礼 订婚 饭桌', limit: 2 }) },
             { id: 'e2', name: 'persona_stance', arguments: JSON.stringify({ question: '彩礼谈不拢，女方该不该让步？' }) },
-            { id: 'e3', name: 'read_persona', arguments: JSON.stringify({ section: 'taste' }) }
+            { id: 'e3', name: 'read_persona', arguments: JSON.stringify({ section: 'taste' }) },
+            { id: 'e3b', name: 'read_persona', arguments: JSON.stringify({ section: 'habits' }) }
           ] }
         }
         if (!seen.editorRecall) {
           seen.editorRecall = JSON.parse(toolMsgs.find((m) => m.name === 'recall_persona').content)
           seen.editorStance = JSON.parse(toolMsgs.find((m) => m.name === 'persona_stance').content)
           seen.editorTaste = JSON.parse(toolMsgs.find((m) => m.name === 'read_persona').content)
+          seen.editorHabits = JSON.parse(toolMsgs.filter((m) => m.name === 'read_persona')[1].content)
         }
         if (!toolNames.includes('read_memory')) {
           return { content: '', toolCalls: [{ id: 'e4', name: 'read_memory', arguments: JSON.stringify({ id: 'm_female_4' }) }] }
@@ -1846,6 +1858,7 @@ test('OS-317：人格工具——主编四把／写手两把，两段式 recall�
       if (stageId === 'S5') {
         seen.writerSystem = system
         seen.writerTools = (tools || []).map((t) => t.function.name)
+        seen.writerSchemas = tools || []
         if (!toolNames.includes('recall_persona')) {
           return { content: '', toolCalls: [
             { id: 'w1', name: 'read_editor_order', arguments: '{}' },
@@ -1874,12 +1887,27 @@ test('OS-317：人格工具——主编四把／写手两把，两段式 recall�
       thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
     })
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
-    // 1）主编：system 常驻核心卡；工具清单含四把人格工具
+    // 1）主编：system 常驻核心卡＋习惯卡；工具清单含四把人格工具；工具描述是她的说法（不写步骤、不写 1–3 阈值）
     assert.match(seen.editorSystem, /【作家·核心卡】/u)
     assert.match(seen.editorSystem, /我是小满（周婷），写东西的人/u)
+    assert.match(seen.editorSystem, /【作家·习惯卡】/u)
+    assert.match(seen.editorSystem, /想起一件事只写两三个看得见的名词/u)
     for (const name of ['read_persona', 'recall_persona', 'read_memory', 'persona_stance']) {
       assert.ok(seen.editorTools.includes(name), '主编工具清单缺 ' + name + '：' + seen.editorTools.join(','))
     }
+    const editorFn = (name) => seen.editorSchemas.find((t) => t.function.name === name).function
+    const recallFn = editorFn('recall_persona')
+    assert.match(recallFn.description, /两三个看得见的词/u)
+    assert.match(recallFn.description, /翻到两三条就够/u)
+    assert.equal(/1–3|缺省 2|先 recall_persona/u.test(recallFn.description), false, '工具描述不写步骤与硬阈值')
+    assert.match(recallFn.parameters.properties.query.description, /两三个看得见的名词/u)
+    assert.equal(recallFn.parameters.properties.limit.description.includes('1–'), false, 'limit 描述不写硬区间')
+    assert.match(recallFn.parameters.properties.kind.description, /手艺/u)
+    assert.match(editorFn('persona_stance').description, /只在写到一个人要做选择、两边又都说得通时/u)
+    assert.ok(editorFn('read_persona').parameters.properties.section.enum.includes('habits'), 'read_persona 可展开 habits')
+    const writerRecallFn = seen.writerSchemas.find((t) => t.function.name === 'recall_persona').function
+    assert.match(writerRecallFn.description, /翻到两三条就够/u)
+    assert.equal(/1–3|缺省 2/.test(writerRecallFn.description), false)
     // 2）两段式召回：recall 只给摘要（无 detail、无 score）；判断台只给立场条＋先问的问题＋绝不为（不给结论）；read_persona 分节
     const recallHit = seen.editorRecall.hits[0]
     assert.equal(recallHit.id, 'm_family_4')
@@ -1893,12 +1921,17 @@ test('OS-317：人格工具——主编四把／写手两把，两段式 recall�
     assert.equal('answer' in seen.editorStance, false, '判断台不给结论')
     assert.equal(seen.editorTaste.section, 'taste')
     assert.match(seen.editorTaste.text, /《/u)
+    assert.equal(seen.editorHabits.section, 'habits')
+    assert.match(seen.editorHabits.text, /来自：m_craft_1（红笔圈掉后半句）/u, 'habits 展开带来源记忆')
     assert.equal(seen.editorMemory.id, 'm_female_4')
     assert.ok(seen.editorMemory.detail && seen.editorMemory.detail.length <= 450)
-    // 3）写手：system 常驻声音卡＋第 8 条；只给两把人格工具（没有判断台/分节）
+    // 3）写手：system 常驻声音卡＋习惯卡＋第 8 条（只留事实边界）；只给两把人格工具（没有判断台/分节）
     assert.match(seen.writerSystem, /【作家·声音卡】/u)
     assert.match(seen.writerSystem, /# 小满的声音卡/u)
-    assert.match(seen.writerSystem, /8\. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事/u)
+    assert.match(seen.writerSystem, /【作家·习惯卡】/u)
+    assert.match(seen.writerSystem, /翻到两三条就够/u)
+    assert.match(seen.writerSystem, /8\. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。/u)
+    assert.doesNotMatch(seen.writerSystem, /可先 recall_persona/u, '工具步骤不写进工作方式')
     assert.ok(seen.writerTools.includes('recall_persona') && seen.writerTools.includes('read_memory'), '写手有两把人格工具')
     assert.equal(seen.writerTools.includes('persona_stance'), false, '写手没有判断台')
     assert.equal(seen.writerTools.includes('read_persona'), false, '分节只有主编能读')
@@ -1915,25 +1948,30 @@ test('OS-317：人格工具——主编四把／写手两把，两段式 recall�
     assert.match(seen.checkPrompt, /"thesis": "走的时候还想体面，是普通人最后的自尊。"/u)
     assert.match(seen.checkPrompt, /⑥ 谋篇单与逐拍/u)
     assert.equal(rhythm.consistency.checked, true)
-    // 5）透明包「本次召回」如实记录主编与写手的每次调用；record.transparency.persona 带 intent 与 calls
+    // 5）透明包「她怎么想的」如实记录主编与写手的每次调用；record.transparency.persona 带 intent、习惯卡与 calls
     const tp = out.record.transparency.persona
     assert.equal(tp.available, true)
     assert.equal(tp.voiceCard, true)
+    assert.equal(tp.habitCard, true)
+    assert.ok(String(tp.habits || '').includes('翻到两三条就够'))
     assert.deepEqual(tp.intent, OS317_INTENT)
     const calls = tp.calls
     assert.ok(calls.some((c) => c.by === 'editor' && c.tool === 'recall_persona' && c.query === '彩礼 订婚 饭桌' && c.ids.includes('m_family_4')), '主编召回要记')
     assert.ok(calls.some((c) => c.by === 'editor' && c.tool === 'persona_stance' && c.lens.includes('s4')))
     assert.ok(calls.some((c) => c.by === 'editor' && c.tool === 'read_persona' && c.section === 'taste'))
+    assert.ok(calls.some((c) => c.by === 'editor' && c.tool === 'read_persona' && c.section === 'habits'))
     assert.ok(calls.some((c) => c.by === 'editor' && c.tool === 'read_memory' && c.id === 'm_female_4'))
     assert.ok(calls.some((c) => c.by === 'writer' && c.tool === 'recall_persona' && c.query === '深夜 便利店 灯' && c.ids.includes('m_sense_3')))
     assert.ok(calls.some((c) => c.by === 'writer' && c.tool === 'read_memory' && c.id === 'm_sense_3'))
     const md = transparent[0].md
-    assert.match(md, /- \*\*本次召回\*\*：.*recall_persona\("彩礼 订婚 饭桌"\) → m_family_4/u)
-    assert.match(md, /persona_stance\("彩礼谈不拢，女方该不该让步？"\) → s4/u)
-    assert.match(md, /read_persona\(taste\)/u)
-    assert.match(md, /写手·recall_persona\("深夜 便利店 灯"\) → m_sense_3/u)
-    assert.match(md, /写手·read_memory\(m_sense_3\)/u)
-    assert.ok(md.indexOf('recall_persona("彩礼 订婚 饭桌")') < md.indexOf('写手·recall_persona("深夜 便利店 灯")'), '本次召回按调用先后记')
+    assert.match(md, /- \*\*作家\*\*：小满（周婷） · 核心卡已进主编 system · 习惯卡已进主编与写手 · 声音卡已交写手/u)
+    assert.match(md, /- \*\*她怎么想的\*\*：.*想起\("彩礼 订婚 饭桌"\) → m_family_4/u)
+    assert.match(md, /问自己\("彩礼谈不拢，女方该不该让步？"\) → s4/u)
+    assert.match(md, /展开\(taste\)/u)
+    assert.match(md, /展开\(habits\)/u)
+    assert.match(md, /写手·想起\("深夜 便利店 灯"\) → m_sense_3/u)
+    assert.match(md, /写手·翻\(m_sense_3\)/u)
+    assert.ok(md.indexOf('想起("彩礼 订婚 饭桌")') < md.indexOf('写手·想起("深夜 便利店 灯")'), '她怎么想的按调用先后记')
     // 6）审计留痕：主编 persona 身份与工具清单
     const editorAudit = out.record.process.agents.editor
     assert.deepEqual(editorAudit.persona, { id: 'xiaoman', name: '小满', realName: '周婷' })
@@ -1961,14 +1999,15 @@ test('OS-317：人格包缺失降级——warn 一次、不注入核心卡/声�
     assert.equal(warns.length, 1, '缺包只 warn 一次')
     const s48 = prompts.filter((p) => p.stageId === 'S4.8').map((p) => p.prompt)
     assert.ok(s48.length === 4)
-    assert.ok(s48.every((p) => !p.includes('【作家·核心卡】')), '缺包不注入核心卡')
+    assert.ok(s48.every((p) => !p.includes('【作家·核心卡】') && !p.includes('【作家·习惯卡】')), '缺包不注入核心卡/习惯卡')
     const s5 = prompts.filter((p) => p.stageId === 'S5').map((p) => p.prompt)
     assert.ok(s5.length >= 1)
-    assert.ok(s5.every((p) => !p.includes('【作家·声音卡】') && !p.includes('人格记忆只供质感与眼光')), '缺包不注入声音卡与第 8 条')
+    assert.ok(s5.every((p) => !p.includes('【作家·声音卡】') && !p.includes('【作家·习惯卡】') && !p.includes('人格记忆只供质感与眼光')), '缺包不注入声音卡/习惯卡与第 8 条')
     const tp = out.record.transparency.persona
     assert.equal(tp.available, false)
     assert.equal(tp.id, 'nobody')
     assert.equal(tp.voiceCard, false)
+    assert.equal(tp.habitCard, false)
     assert.equal(tp.intent, null)
     assert.equal(tp.calls.length, 0)
     assert.equal(transparent[0].md.includes('### 作家人格与谋意'), false, '缺包且无 intent 时不写人格节')
@@ -1993,13 +2032,13 @@ test('OS-317 L2：工具结果单条上限截断（尾注＋trace 记 truncated�
   const argsById = new Map(Array.from({ length: 8 }, (_, i) => ['c' + i, JSON.stringify({ i })]))
   assert.equal(foldOldToolResults(history, { keep: 6, argsById }), 2, '最近 6 条以外的 2 条被折叠')
   const toolMsgs = history.filter((m) => m.role === 'tool')
-  assert.match(toolMsgs[0].content, /^\[已折叠\] echo\(\{"i":0\}\) → 结果/u)
+  assert.match(toolMsgs[0].content, /^（前面翻过的，只记得这些）echo\(\{"i":0\}\) → 结果/u)
   assert.match(toolMsgs[0].content, /（原 \d+ 字）$/u)
   assert.equal(toolMsgs[0].role, 'tool')
   assert.equal(toolMsgs[0].tool_call_id, 'c0')
   assert.equal(toolMsgs[0].name, 'echo')
-  assert.equal(toolMsgs[1].content.startsWith('[已折叠]'), true)
-  assert.equal(toolMsgs[2].content.startsWith('[已折叠]'), false, '最近 6 条不折')
+  assert.equal(toolMsgs[1].content.startsWith('（前面翻过的，只记得这些）'), true)
+  assert.equal(toolMsgs[2].content.startsWith('（前面翻过的，只记得这些）'), false, '最近 6 条不折')
   assert.equal(toolMsgs[7].content, '结果'.repeat(30) + '7')
   assert.equal(foldOldToolResults(history, { keep: 6, argsById }), 0, '已折叠的不再重复折叠')
   assert.equal(history[history.length - 1].content, '最后一句', '非 tool 消息不动')
@@ -2027,8 +2066,8 @@ test('OS-317 L2：工具结果单条上限截断（尾注＋trace 记 truncated�
   assert.ok(bigTrace.every((t) => t.truncated === true), 'trace 记 truncated')
   const toolMsgs2 = history2.filter((m) => m.role === 'tool')
   assert.equal(toolMsgs2.length, 7)
-  assert.match(toolMsgs2[0].content, /^\[已折叠\] echo\(.*\) → \{"value":"回显-1-长/u, '会话结束折叠最近 6 条以外的旧工具结果')
-  assert.equal(toolMsgs2[1].content.startsWith('[已折叠]'), false)
-  assert.equal(toolMsgs2[6].content.startsWith('[已折叠]'), false)
+  assert.match(toolMsgs2[0].content, /^（前面翻过的，只记得这些）echo\(.*\) → \{"value":"回显-1-长/u, '会话结束折叠最近 6 条以外的旧工具结果')
+  assert.equal(toolMsgs2[1].content.startsWith('（前面翻过的，只记得这些）'), false)
+  assert.equal(toolMsgs2[6].content.startsWith('（前面翻过的，只记得这些）'), false)
   assert.ok(toolMsgs2[6].content.startsWith('{"value":"回显-7-长'), '最近 6 条保留原结果（已截断）')
 })

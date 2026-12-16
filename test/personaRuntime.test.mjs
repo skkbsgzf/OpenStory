@@ -10,6 +10,7 @@ import {
   loadPersonaPack,
   core,
   voice,
+  habits,
   recall,
   memory,
   stance,
@@ -20,13 +21,13 @@ import {
 const ID = 'xiaoman'
 const charLen = (value) => Array.from(String(value ?? '')).length
 
-test('OS-317 装载：personas/xiaoman 三文件齐、30 条记忆与字段硬约束', () => {
+test('OS-317 装载：personas/xiaoman 三文件齐、34 条记忆（30 经历＋4 手艺）与字段硬约束', () => {
   const pack = loadPersonaPack(ID)
   assert.equal(pack.ok, true, pack.message)
   assert.equal(pack.persona.spec, 'openstory-persona@1')
   assert.equal(pack.persona.name, '小满')
   assert.equal(pack.persona.realName, '周婷')
-  assert.equal(pack.memories.length, 30)
+  assert.equal(pack.memories.length, 34)
   assert.equal(pack.persona.stance.length, 6)
   assert.equal(pack.persona.taste.length, 23)
 
@@ -43,7 +44,7 @@ test('OS-317 装载：personas/xiaoman 三文件齐、30 条记忆与字段硬�
     assert.ok(String(item.title || '').trim(), `${item.id} 缺 title`)
     assert.ok(String(item.tone || '').trim(), `${item.id} 缺 tone`)
   }
-  assert.deepEqual(kinds, { 原生家庭: 6, 校园: 5, 职场: 6, 女性: 6, 社会: 4, 感官: 3 })
+  assert.deepEqual(kinds, { 原生家庭: 6, 校园: 5, 职场: 6, 女性: 6, 社会: 4, 感官: 3, 手艺: 4 })
 
   for (const item of pack.persona.stance) {
     assert.ok(Array.isArray(item.when) && item.when.length >= 1, `${item.id} 缺 when`)
@@ -53,6 +54,19 @@ test('OS-317 装载：personas/xiaoman 三文件齐、30 条记忆与字段硬�
   assert.ok(Array.isArray(pack.persona.never) && pack.persona.never.length === 3)
   assert.ok(Array.isArray(pack.persona.infoHabit) && pack.persona.infoHabit.length === 6)
   assert.ok(pack.voiceText && charLen(pack.voiceText.trim()) <= 650, '声音卡需 ≤650 字')
+  // OS-317 追加：工作习惯（五组十条，每条 ≤60 字、from 指回真实记忆）与工具习惯（缺省条数、没想起时的话）
+  assert.equal(pack.persona.habits.length, 10)
+  const habitIds = new Set()
+  for (const item of pack.persona.habits) {
+    assert.ok(item.id && !habitIds.has(item.id), `习惯 id 重复或缺失：${item.id}`)
+    habitIds.add(item.id)
+    assert.ok(String(item.group || '').trim(), `${item.id} 缺 group`)
+    assert.ok(charLen(item.text) <= PERSONA_LIMITS.habit, `${item.id}.text 超过 ${PERSONA_LIMITS.habit} 字`)
+    assert.ok(Array.isArray(item.from) && item.from.length >= 1, `${item.id} 缺 from`)
+    for (const mid of item.from) assert.ok(ids.has(mid), `${item.id}.from 指向不存在的记忆：${mid}`)
+  }
+  assert.equal(pack.persona.habitTools.recallDefault, 2)
+  assert.ok(String(pack.persona.habitTools.recallMiss || '').includes('写我眼前看见的'))
 })
 
 test('core：核心卡 ≤1,500 字，只放身份/立场/表达欲/绝不为/信息习惯，不放记忆与阅读表', () => {
@@ -78,6 +92,22 @@ test('voice：声音卡 ≤700 字，含白描取样的三件身体记住的事'
   assert.ok(res.chars <= PERSONA_LIMITS.voice)
   assert.ok(res.text.includes('句子短'))
   assert.ok(res.text.includes('关东煮'))
+})
+
+test('habits：习惯卡 ≤700 字（五组十条），常驻卡不带记忆 id；section(habits) 展开带「来自」', () => {
+  const res = habits(ID)
+  assert.equal(res.ok, true)
+  assert.ok(res.chars <= PERSONA_LIMITS.habits && res.chars > 200)
+  for (const group of ['开工', '想起事情的方式', '什么时候问自己立场', '改稿', '不想被打扰的']) {
+    assert.ok(res.text.includes(group), `习惯卡缺组：${group}`)
+  }
+  assert.ok(res.text.includes('想起一件事只写两三个看得见的名词'))
+  assert.ok(res.text.includes('一句里塞了两件事，就删掉一件'))
+  assert.equal(/m_[a-z]+_\d/u.test(res.text), false, '常驻习惯卡不带记忆 id')
+  const sec = section(ID, 'habits')
+  assert.equal(sec.ok, true)
+  assert.ok(sec.chars <= PERSONA_LIMITS.section)
+  assert.ok(sec.text.includes('m_craft_1（红笔圈掉后半句）'))
 })
 
 test('recall：确定性打分、limit 夹紧 1–3（缺省 2）、kind 硬过滤、只给摘要不给 detail', () => {
@@ -118,7 +148,12 @@ test('recall：确定性打分、limit 夹紧 1–3（缺省 2）、kind 硬过�
   const none = recall(ID, '量子 火箭 发动机')
   assert.equal(none.ok, true)
   assert.deepEqual(none.hits, [])
-  assert.ok(String(none.hint || '').length > 0, '无命中给换词提示')
+  assert.equal(none.hint, '没想起来。先不找了，写我眼前看见的。', '没想起时说她自己的话（habitTools.recallMiss）')
+
+  const craft = recall(ID, '改稿 删句 堆砌')
+  assert.equal(craft.hits[0].kind, '手艺', '手艺记忆可被想起')
+  const onlyCraft = recall(ID, '改稿 删句 堆砌', { kind: '手艺' })
+  assert.ok(onlyCraft.hits.every((hit) => hit.kind === '手艺'))
 })
 
 test('memory：单条全文 ≤450 字；不存在的 id 回 error 信封不抛', () => {
@@ -160,8 +195,8 @@ test('stance：判断台形状（lens ≤2 带经历摘要、ask 3–5 问、avo
   assert.equal(empty.error, 'PERSONA_QUERY_EMPTY')
 })
 
-test('section：五节各自 ≤1,500 字，core 不收，未知节回 error', () => {
-  for (const name of ['stance', 'voice', 'taste', 'state', 'limits']) {
+test('section：六节各自 ≤1,500 字，core 不收，未知节回 error', () => {
+  for (const name of ['stance', 'habits', 'voice', 'taste', 'state', 'limits']) {
     const res = section(ID, name)
     assert.equal(res.ok, true, `${name}: ${res.message}`)
     assert.equal(res.section, name)
@@ -189,7 +224,53 @@ test('缺包降级不抛：不存在的 id／非法 id／空货架都回 error �
 
   const listed = list()
   assert.equal(listed.ok, true)
-  assert.ok(listed.personas.some((row) => row.id === ID && row.name === '小满' && row.memories === 30))
+  assert.ok(listed.personas.some((row) => row.id === ID && row.name === '小满' && row.memories === 34))
+})
+
+test('工具习惯来自人格包：habitTools 覆写 recall 缺省条数与没想起时的话；习惯卡超限截断告警', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'persona-habit-'))
+  const originalWarn = console.warn
+  const warnings = []
+  console.warn = (...args) => { warnings.push(args.join(' ')) }
+  try {
+    const dir = join(base, 'custom')
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'persona.json'), JSON.stringify({
+      spec: 'openstory-persona@1',
+      id: 'custom',
+      name: '甲',
+      oneLine: '一句',
+      habits: [
+        { id: 'h1', group: '开工', text: '习'.repeat(900), from: ['m1'] },
+        ...Array.from({ length: 11 }, (_, k) => ({ id: 'h' + (k + 2), group: '想起事情的方式', text: '想'.repeat(60), from: ['m1'] }))
+      ],
+      habitTools: { recallDefault: 3, recallMiss: '没想起来就先不找了' },
+      voice: 'voice.md'
+    }), 'utf-8')
+    const item = (id, title) => ({ id, kind: '感官', when: '某天', title, digest: '摘要', detail: '细节', tags: ['事'], tone: '平', use: '写事' })
+    await writeFile(join(dir, 'memories.json'), JSON.stringify({
+      spec: 'openstory-persona-memories@1',
+      items: [item('m1', '一件事'), item('m2', '两件事'), item('m3', '三件事'), item('m4', '四件事')]
+    }), 'utf-8')
+    await writeFile(join(dir, 'voice.md'), '声音', 'utf-8')
+
+    const opts = { dir: base }
+    const r = recall('custom', '事', {}, opts)
+    assert.equal(r.ok, true)
+    assert.equal(r.limit, 3, '缺省条数读她的习惯（habitTools.recallDefault）')
+    assert.equal(r.hits.length, 3)
+    const none = recall('custom', '量子 火箭', {}, opts)
+    assert.equal(none.hint, '没想起来就先不找了')
+    const card = habits('custom', opts)
+    assert.equal(card.ok, true)
+    assert.ok(card.chars <= PERSONA_LIMITS.habits)
+    assert.ok(card.text.includes(`- ${'习'.repeat(59)}…`), '单条习惯超 60 字先裁短')
+    assert.ok(card.text.endsWith('（已截断）'))
+    assert.ok(warnings.some((line) => line.includes('[persona]') && line.includes('习惯卡')))
+  } finally {
+    console.warn = originalWarn
+    await rm(base, { recursive: true, force: true })
+  }
 })
 
 test('超限只截断并告警、不抛：核心卡 ≤1,500、声音卡 ≤700、section ≤1,500、detail ≤450', async () => {
@@ -249,11 +330,11 @@ test('超限只截断并告警、不抛：核心卡 ≤1,500、声音卡 ≤700�
   }
 })
 
-test('能力句柄：persona.runtime@1 冻结，六个方法齐，activate 返回同一对象', async () => {
+test('能力句柄：persona.runtime@1 冻结，七个方法齐，activate 返回同一对象', async () => {
   const handle = personaCapability['persona.runtime']
   assert.equal(Object.isFrozen(personaCapability), true)
   assert.equal(Object.isFrozen(handle), true)
-  for (const name of ['core', 'voice', 'recall', 'memory', 'stance', 'section']) {
+  for (const name of ['core', 'voice', 'habits', 'recall', 'memory', 'stance', 'section']) {
     assert.equal(typeof handle[name], 'function', `缺方法 ${name}`)
   }
   assert.equal(handle.core(ID).text, core(ID).text)
