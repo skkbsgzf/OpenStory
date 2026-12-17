@@ -88,8 +88,8 @@ node tools/verify/verify-page-report.mjs /tmp/openstory-page-smoke
 ## 当前交付基线
 
 - 全量单测：单测门禁（1664 例，0 失败；跳过 2–3 例随平台）。
-- 验收门禁：34 项。
-- 契约端点：152；`app.js`：9,154 行（上限 10,500）。
+- 验收门禁：35 项。
+- 契约端点：167；`app.js`：9,240 行（上限 10,500）。
 - 真源为 `docs/number-anchors.json`；本段由当前交付批次回写。
 
 ## 白名单与豁免（改架构时同步这里）
