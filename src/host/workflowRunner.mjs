@@ -495,11 +495,17 @@ export async function runWorkflow({
   // 缺包/句柄不可用：记 warn 一次、不注入、不抛，流水线照旧。
   const personaId = text(record.input?.persona).trim() || 'xiaoman'
   const personaCalls = []
+  // OS-319c：本次 run 写出的 study 笔记（透明包「她写过什么笔记」用），与 personaCalls 同生共死。
+  const studyNotes = []
+  let studyNoteSeq = 0
   // OS-319b：工具归属翻译的入参与告警（透明包如实呈现）；书架句柄供人格/知识库工具共用同一 owner 抽象。
   const toolWarnings = { editor: [], writer: [] }
   let personaDeclaredTools = []
   let shelfHandle = null
-  const EDITOR_PERSONA_TOOL_NAMES = ['read_persona', 'recall_persona', 'read_memory', 'persona_stance']
+  // OS-319c：study 笔记写口经 persona.store 能力句柄取用，不在宿主自写文件（R-b／作者立宪）。
+  let storeHandle = null
+  let personaLimits = null
+  const EDITOR_PERSONA_TOOL_NAMES = ['read_persona', 'recall_persona', 'read_memory', 'persona_stance', 'write_study_note']
   const persona = { id: personaId, available: false, core: '', voice: '', habits: '', name: '', realName: '', handle: null, message: '' }
   let personaLoaded = false
   const loadPersona = async () => {
@@ -526,6 +532,8 @@ export async function runWorkflow({
     persona.core = text(coreRes.text)
     persona.name = coreRes.name || persona.id
     persona.realName = coreRes.realName || ''
+    // OS-319c：限幅真源经句柄下发（R-b：宿主不静态 import 模块内部）。
+    personaLimits = typeof handle.limits === 'function' ? handle.limits() : null
     // OS-319b：人格声明的工具习惯（tools[]）是清单的唯一新增来源；缺声明＝空，逐字不动基座。
     const pack = typeof handle.load === 'function' ? handle.load(persona.id) : null
     personaDeclaredTools = Array.isArray(pack?.persona?.tools) ? pack.persona.tools : []
@@ -533,6 +541,11 @@ export async function runWorkflow({
       const shelfResolved = await resolveCapability(root, 'persona.shelf', { min: 1 })
       shelfHandle = shelfResolved && shelfResolved.ok ? shelfResolved.capability : null
     } catch { shelfHandle = null }
+    // OS-319c：study 笔记唯一写口——经 persona.store 句柄取 put，宿主绝不自己拼路径写盘。
+    try {
+      const storeResolved = await resolveCapability(root, 'persona.store', { min: 1 })
+      storeHandle = storeResolved && storeResolved.ok ? storeResolved.capability : null
+    } catch { storeHandle = null }
     const voiceRes = typeof handle.voice === 'function' ? handle.voice(persona.id) : null
     persona.voice = voiceRes && voiceRes.ok ? text(voiceRes.text).trim() : ''
     const habitsRes = typeof handle.habits === 'function' ? handle.habits(persona.id) : null
@@ -769,24 +782,66 @@ export async function runWorkflow({
         const query = text(args?.query).trim()
         const kind = text(args?.kind).trim()
         const asked = Number(args?.limit)
-        const opts = { ...(kind ? { kind } : {}) }
-        if (Number.isFinite(asked)) opts.limit = Math.trunc(asked)
-        // OS-319b：人格与知识库共用 persona.shelf.query 的 owner 过滤抽象；
-        // 人格库缺省 owner=persona:<id>，跨 owner 篇目不进结果。
+        const isStudy = kind === 'study'
+        if (!query) return { error: 'recall_persona 需要 query（两三个看得见的词）' }
+        // 限幅全部取自 PERSONA_LIMITS（经 persona.runtime.limits() 句柄下发），宿主不另立阈值。
+        const limits = personaLimits
+        // OS-319b 原路径照旧：shelf 取本 owner 命中，legacy 记忆按 id 过滤（persona 域 kind 由 shelf 校验，
+        // 校验不过则不过滤——保持 319a/319b 既有命中不变）。
         let ownedIds = null
-        if (shelfHandle) {
+        if (shelfHandle && !isStudy) {
           try {
-            const shelfRes = await shelfHandle.query({ root, id: persona.id, owner: `persona:${persona.id}`, kind, q: query, limit: 10 })
-            if (shelfRes && shelfRes.ok && shelfRes.counts?.total > 0) ownedIds = new Set(shelfRes.hits.map((hit) => hit.id))
+            const shelfRes = await shelfHandle.query({ root, id: persona.id, owner: `persona:${persona.id}`, kind, q: query, limit: 50 })
+            if (shelfRes && shelfRes.ok && shelfRes.counts?.total > 0) ownedIds = new Set(shelfRes.hits.map((hit) => text(hit.id)))
           } catch { ownedIds = null }
         }
-        const res = handle.recall(persona.id, query, opts)
-        if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '没想起来' }
-        const hits = ownedIds && ownedIds.size ? res.hits.filter((hit) => ownedIds.has(hit.id)) : res.hits
+        // OS-319c：study 笔记经 persona.shelf 召回——kind='study' 硬过滤、owner=persona:<id> 隔离，
+        // 跨 owner 不泄漏由 shelf 保证；这是同 run 内 write_study_note 写后能再想起来的回流口。
+        let studyHits = []
+        if (shelfHandle) {
+          try {
+            const studyRes = await shelfHandle.query({ root, id: persona.id, owner: `persona:${persona.id}`, kind: 'study', q: query, limit: 50 })
+            if (studyRes && studyRes.ok) studyHits = (Array.isArray(studyRes.hits) ? studyRes.hits : []).filter((hit) => text(hit?.kind) === 'study')
+          } catch { studyHits = [] }
+        }
+        // 原 handle.recall 命中照旧保留。kind='study' 是 persona.store 的 kind，persona 域 recall 不认，
+        // 故只把 study 交给 shelf，不塞给 handle.recall（避免 PERSONA_KIND_UNKNOWN）。
+        let legacyHits = []
+        let hint = ''
+        if (!isStudy) {
+          const opts = { ...(kind ? { kind } : {}) }
+          if (Number.isFinite(asked)) opts.limit = Math.trunc(asked)
+          const res = handle.recall(persona.id, query, opts)
+          if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '没想起来' }
+          hint = text(res.hint)
+          legacyHits = ownedIds && ownedIds.size ? res.hits.filter((hit) => ownedIds.has(text(hit.id))) : res.hits
+        }
+        // 合并：去重、按既有字段形状裁剪（digest ≤ PERSONA_LIMITS.recallHit、tags ≤ tags）、score 只用于排序不暴露给模型。
+        const seen = new Set(legacyHits.map((hit) => text(hit?.id)))
+        const merged = legacyHits.map((hit) => ({ ...hit }))
+        for (const hit of studyHits) {
+          const id = text(hit?.id)
+          if (!id || seen.has(id)) continue
+          seen.add(id)
+          merged.push({
+            id,
+            kind: 'study',
+            title: text(hit?.title),
+            digest: text(hit?.digest ?? hit?.body ?? hit?.detail).slice(0, limits.recallHit),
+            tags: Array.isArray(hit?.tags) ? hit.tags.slice(0, limits.tags) : [],
+            use: text(hit?.use),
+            score: Number(hit?.score) || 0
+          })
+        }
+        merged.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))
+        const cap = Math.min(limits.recallMax, Math.max(limits.recallMin,
+          Number.isFinite(asked) ? Math.trunc(asked) : limits.recallDefault))
+        const hits = merged.slice(0, cap).map((hit) => { const copy = { ...hit }; delete copy.score; return copy })
         const receipt = { source: `persona:${persona.id}`, access: 'read', from: 'recall_persona' }
         remember({ ...receipt, tool: 'recall_persona', query: query.slice(0, 80), kind, ids: hits.map((hit) => hit.id) })
-        const out = { hits: hits.map((hit) => { const copy = { ...hit }; delete copy.score; return copy }), ...receipt }
-        if (res.hint) out.hint = res.hint
+        const out = { hits, ...receipt }
+        if (hint && !hits.length) out.hint = hint
+        if (isStudy && !hits.length) out.hint = '这次还没写过笔记；把读到的、想清楚的记下来，我下次就能想起来。'
         return out
       }
     }
@@ -808,6 +863,67 @@ export async function runWorkflow({
         delete out.ok
         delete out.chars
         return out
+      }
+    }
+    // OS-319c（只给主编）：把读到的、看到的、想清楚的记录下来。写口经 persona.store 能力句柄，
+    // 正文上限复用 PERSONA_LIMITS.section（经 handle.limits 下发，不在宿主另立阈值）。
+    const writeStudyNoteTool = {
+      name: 'write_study_note',
+      description: '把读到的、看到的、想清楚的记下来（读书笔记／赏析／一点理论），存进我自己的书桌；写下它从哪篇书或哪条记忆来的（from），这次写作里就还能想起来。kind 只分笔记／赏析／理论，不必写数值或字数。',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: '这篇笔记的标题，一句看得见的话' },
+          body: { type: 'string', description: '真正记下来的正文：读到什么、为什么记住、能用在哪一场戏' },
+          kind: { type: 'string', enum: ['note', 'appreciation', 'theory'], description: '笔记／赏析／理论；不写就按笔记' },
+          tags: { type: 'array', items: { type: 'string' }, description: '两三个看得见的词，方便以后想起' },
+          from: { type: 'array', items: { type: 'string' }, description: '从哪篇书或哪条记忆来的 id；不写就接这次翻过的' }
+        },
+        required: ['title', 'body']
+      },
+      run: async (args) => {
+        if (!storeHandle || typeof storeHandle.put !== 'function' || !personaLimits) {
+          return { error: 'persona.store 不可用，笔记没写成（流水线照常）' }
+        }
+        const title = text(args?.title).trim()
+        const rawBody = text(args?.body).trim()
+        if (!title || !rawBody) return { error: 'title 与 body 必填：先写清楚记的是什么' }
+        const subKind = ['note', 'appreciation', 'theory'].includes(text(args?.kind).trim()) ? text(args?.kind).trim() : 'note'
+        const chars = Array.from(rawBody)
+        const max = personaLimits.section
+        const truncated = chars.length > max
+        const body = truncated ? chars.slice(0, max - 1).join('') + '…' : rawBody
+        // from 缺省接本次 run 已翻过的篇目/记忆 id，保证「指回所读」而不靠猜。
+        const from = Array.isArray(args?.from) ? args.from.map(text).filter(Boolean)
+          : personaCalls.filter((call) => call && (call.tool === 'recall_persona' || call.tool === 'read_memory'))
+            .flatMap((call) => (Array.isArray(call.ids) ? call.ids : (call.id ? [call.id] : [])))
+        const tags = Array.isArray(args?.tags) ? args.tags.map(text).filter(Boolean).slice(0, personaLimits.tags) : []
+        // docId 稳定合法：runId 片段 + 本次 run 内递增序号，多次写不互相覆盖。
+        const runTag = text(record.runId).replace(/[^A-Za-z0-9_-]/gu, '').slice(-10) || 'r'
+        const docId = `study_${runTag}_${String(++studyNoteSeq).padStart(3, '0')}`
+        const saved = await storeHandle.put(root, {
+          id: persona.id, docId, kind: 'study',
+          owner: `persona:${persona.id}`, declaredOwner: `persona:${persona.id}`,
+          title, body, tags, from,
+          runId: text(record.runId), source: 'write_study_note'
+        })
+        if (!saved || !saved.ok) return { error: (saved && (saved.message || saved.code)) || '笔记没写成' }
+        const receipt = { source: `persona:${persona.id}`, access: 'write' }
+        const result = {
+          ok: true,
+          file: saved.file,
+          id: docId,
+          kind: subKind,
+          title,
+          from,
+          tags,
+          revision: saved.revision,
+          ...receipt,
+          ...(truncated ? { truncated: true } : {})
+        }
+        studyNotes.push({ id: docId, title, kind: subKind, tags, from, revision: saved.revision, file: saved.file })
+        remember({ ...receipt, from: 'write_study_note', tool: 'write_study_note', id: docId, title, revision: saved.revision })
+        return result
       }
     }
     if (role !== 'editor') return [recallTool, memoryTool]
@@ -852,7 +968,8 @@ export async function runWorkflow({
           remember({ ...receipt, tool: 'persona_stance', question: question.slice(0, 80), lens: lens.map((row) => row.id) })
           return { lens, ask: res.ask, avoid: res.avoid, ...receipt }
         }
-      }
+      },
+      writeStudyNoteTool
     ]
   }
 
@@ -2260,6 +2377,8 @@ export async function runWorkflow({
       process: record.process,
       persona: personaSummary,
       knowledge: knowledgeSummary,
+      // OS-319c：本次写过的笔记（标题＋from／要点），透明包单列「她写过什么笔记」一节。
+      studyNotes,
       toolBelonging: toolWarnings
     })
     record.transparency = {
@@ -2281,6 +2400,8 @@ export async function runWorkflow({
         calls: knowledgeSummary.calls,
         notes: knowledgeSummary.notes
       },
+      // OS-319c：本次写过的笔记（{id,title,kind,tags,from,revision,file}[]），无笔记时省略。
+      ...(studyNotes.length ? { studyNotes } : {}),
       // OS-319b：工具归属翻译告警（人格声明的宿主没有／宿主有但人格没声明），随透明包如实交付。
       toolBelonging: {
         editor: (toolWarnings.editor || []).map((item) => item.message),

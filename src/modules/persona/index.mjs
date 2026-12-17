@@ -563,7 +563,11 @@ export const personaCapability = Object.freeze({
     stance,
     section,
     list,
-    load: loadPersonaPack
+    load: loadPersonaPack,
+    // OS-319c：限幅真源经能力句柄下发（解析器只转发函数属性，故用函数形态）——
+    // 宿主不静态 import 模块实现（R-b），也不另立游离于 PERSONA_LIMITS 之外的新阈值常量。
+    // write_study_note 的正文上限复用 section，study 笔记的召回摘要复用 recallHit（≤80 字）。
+    limits: () => PERSONA_LIMITS
   }),
   ...personaStoreCapability,
   ...shelfCapability

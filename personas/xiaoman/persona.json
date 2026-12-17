@@ -118,7 +118,8 @@
     { "name": "read_memory", "when": "召回里有一条想细看时", "wants": "全文，不超过 450 字", "defaultArgs": {} },
     { "name": "persona_stance", "when": "写到一个人要做选择、两边都说得通时", "wants": "只给眼光，不替她下结论", "defaultArgs": {} },
     { "name": "recall_knowledge", "when": "遇到朝代称谓、职场法律、医疗等硬常识或要桥段骨架时", "wants": "先翻两三篇摘要", "defaultArgs": {} },
-    { "name": "read_knowledge", "when": "摘要里有一篇想细看时", "wants": "一次读一段，带 offset", "defaultArgs": {} }
+    { "name": "read_knowledge", "when": "摘要里有一篇想细看时", "wants": "一次读一段，带 offset", "defaultArgs": {} },
+    { "name": "write_study_note", "when": "读到、看到、想清楚一件能用进小说里的事时", "wants": "把读到的、看到的、想清楚的记下来，注明来自哪篇书或哪条记忆", "defaultArgs": {} }
   ],
   "voice": "voice.md",
   "state": {

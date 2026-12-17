@@ -276,3 +276,23 @@
 2. **命名表 logModule 缺口**：`collab`（「协同」）与 `workflow`/`workflowDefinitions`（「创作流水线」）在 `NAMING_TABLE` 无 logModule 行，施工方用了模块级字面量常量（`COLLAB_LOG_MODULE`／`WORKFLOW_RECORD_LOG_MODULE`／`WORKFLOW_LOG_MODULE`）。`test/naming.test.mjs` 的 `module: '中文名'` 扫描未命中（字面量不在 `module:` 键位）且门禁绿；属既有命名表未覆盖的模块，**记为已知小账**，319d/319e 或后续补 `NAMING_TABLE` 行并改引 `LOG_MODULES`。
 3. 生成物回写（`ARCHITECTURE.md`、`docs/number-anchors.json`（1692/202 文件）、`docs/API.md`、`docs/api.json`、`docs/ACCEPTANCE.md`、`docs/PUBLISHING.md`、`README.md`、`AGENTS.md`、`docs/ARCH-MAP.md`/`html`/`json`）由收尾脚本产生，已核一致，予以接收。
 4. `persona.graph`／`persona.domain` 仍无生产调用方（graph 归 319d 投影、domain 由 `personaStore.put` 内部消费 `:150`）；`persona.shelf.query` 的 `owner:null` 匹配 `null/undefined/workflow:*` 的语义已由单测钉住。
+
+---
+
+## 11. 验收记录 · OS-319c（主 agent，2026-12-17）
+
+**结论：通过。** 施工方＝CodeBuddy CLI `hy4flash`（`tmp/dispatch-OS-319c.out.log`）。
+
+| 验收点 | 结论 | 证据 |
+|---|---|---|
+| 1. 工具边界 | 通过 | `test/workflowStudyNote.test.mjs` 断言主编 `tools` 与 `toolManifest` 均含 `write_study_note`、写手两者都不含；`EDITOR_PERSONA_TOOL_NAMES` 加 `write_study_note`（`workflowRunner.mjs:508`）、writeStudyNoteTool 在 `personaToolsFor('editor')` 返回（`:871`，写手分支 `if (role !== 'editor') return [recallTool, memoryTool]` 不受影响）；工具描述按人格口吻、无硬阈值 |
+| 2. 落盘 | 通过 | `workflowRunner.mjs:904` 经 `resolveCapability(root,'persona.store')` 句柄调 `put`（resolve 在 `:543`），不自写文件；测试读回 `.openstory/persona/xiaoman/study/study_<runTag>_001.md`，front matter 含 `owner: persona:xiaoman`/`kind: study`/`runId`/`from: [...]`/`revision: 1`；`.openstory/log/人格/` 有 `recordChange`（`"module":"人格"`） |
+| 3. 回流召回 | 通过 | `workflowRunner.mjs:803` 用 `shelfHandle.query({owner:'persona:<id>', kind:'study', q, limit:50})` 取 study 命中，`:822-834` 合并去重、摘要裁到 `PERSONA_LIMITS.recallHit`（经 `handle.limits()` 句柄下发 `persona/index.mjs:570`）、去 `score`；同 run 第二次 `recall_persona` 命中刚写的 study id；`kind:'study'` 硬过滤生效；跨 owner 不泄漏（shelf 已保证）；原 `handle.recall` 命中照旧保留、`persona/index.mjs` 的 `recall` 签名未动 |
+| 4. 透明包 | 通过 | `workflowAgents.mjs:494-501` 新增「### 她写过什么笔记」节（标题｜kind｜id｜rev｜file｜来自）；测试断言三节顺序：`她翻过什么书 < 她写过什么笔记 < 全篇定调`；`record.transparency.studyNotes` 汇总 `{id,title,kind,tags,from,revision,file}`（`workflowRunner.mjs:2404`） |
+| 5. 限幅 | 通过 | 阈值全部复用 `PERSONA_LIMITS`（无宿主游离常量）：正文超 `PERSONA_LIMITS.section` 截断并返回 `truncated: true`、落盘正文 ≤ section 且带 `…` 尾注；摘要 ≤ `recallHit`；tags ≤ `tags`；条数 `recallMin/recallMax/recallDefault`；docId `study_<runId片段>_<序号>` 合法且同 run 两次写各自落盘未覆盖 |
+| 6. 门禁 | 通过 | `node --test test/workflowStudyNote.test.mjs` 1/1；相关联测 73/73；`npm test` **1693 / 1690 过 / 0 挂 / 3 跳过**；验收 **35/0/0**；arch-stats ✓；number-anchors ✓（1693/35/167/203 文件）；arch-map:check ✓；branch:check ✓；`git diff public/app.js` 为空 |
+
+**复核备注（如实）**：
+1. 写手侧 `toolBelonging` 告警：`persona.json` 的 `tools[]` 加 `write_study_note` 后，写手（无此工具）的透明包「工具归属」节会多一条 `DECLARED_NOT_AVAILABLE: write_study_note` 告警（与 319b 中写手对 `read_persona`/`persona_stance`/`recall_knowledge`/`read_knowledge` 的既有告警同一机制、同一措辞「宿主没有」）。不阻塞、如实呈现；属 319b 翻译层对「角色可用集不同」与「宿主有无」共用同一条告警文案的粗糙处——后续可细分，不在本单改。
+2. `resume` 复用同一 `record.runId` 时 `studyNoteSeq` 从 001 重新计数，会覆盖同名 docId 旧笔记（revision 递增、写前 `.history` 备份，不丢数据）——本单验收点只要求「同 run 多次写不互相覆盖」，已满足；跨 resume 的续写序号留后续优化。
+3. 生成物回写（ARCHITECTURE/数字锚 1693·203/API.md·api.json/ACCEPTANCE/PUBLISHING/README/AGENTS/ARCH-MAP.*）由收尾脚本产生，已核一致，予以接收。

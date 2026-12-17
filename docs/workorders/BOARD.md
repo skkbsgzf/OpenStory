@@ -10,14 +10,14 @@
 
 | 项 | 实况 |
 |---|---|
-| 数字锚（`docs/number-anchors.json`） | 测试 **1692** 例（1689 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 24（12 workbench＋10 kernel＋2 宿主组合面）· 测试文件 **202** · 内置技能 41 |
+| 数字锚（`docs/number-anchors.json`） | 测试 **1693** 例（1690 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 24（12 workbench＋10 kernel＋2 宿主组合面）· 测试文件 **203** · 内置技能 41 |
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `5bbe517` OS-317 人格驱动工具习惯 · `751ef63` OS-317 作家人格＋谋意一体化 · `4ffa943` OS-316 谋篇与白描教学 · `9eaa87a` OS-315 事实一致性修补 · `785ddf1` OS-314 质量评测套件 · `5dcfc36` OS-311/312 AQL 收口与 Phase 3 · `b4fd959` OS-310 AQL Phase 2 · `3c24ff2` OS-309 AQL · `c589fc6` OS-308 真 Agent 分工 · `32080e9` OS-307 文学需求优先 · `876b48b` OS-306 文学需求与节奏单 · `b1cb055` OS-305 fact 作素材 · `7d7aeaf` OS-304 人机协同 · `0d92658` OS-303 双线叙事闸 · `4ad95b6` OS-301/302 v4 十段与定义编辑器 · `78dcdb2` OS-290～299 workflow 全链 |
 | 已验收 | OS-290～317 全部（2026-12-17 清账归档，见 [`archive/`](archive/)）：OS-290 渲染契约 · OS-291 拍表生产者 · OS-297～299 workflow 定义/落点/自跑 · OS-301～302 v4 十段/定义编辑器 · OS-303 双线叙事闸 · OS-304 人机协同 · OS-305 fact 作素材 · OS-306 文学需求 · OS-307 文学优先 · OS-308 主编/写手分工 · OS-309～312 AQL 三阶段 · OS-314 质量评测套件 · OS-315 一致性修补 · OS-316 谋篇/白描 · OS-317 作家人格；另有 OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施 |
-| 排在前面 | **OS-319 批次**（[`active/OS-319-persona-fact-parity-batch.md`](active/OS-319-persona-fact-parity-batch.md)）：**a、b 已验收**；c～e 待开工（规划底稿 [`docs/plan/persona-fact-parity-batch.md`](../plan/persona-fact-parity-batch.md)）。**待验收 1 张**：[`awaiting/agentic/OS-318-workflow-knowledge-bridge.md`](awaiting/agentic/OS-318-workflow-knowledge-bridge.md)。已验收单 21 张已归档 [`archive/`](archive/) |
+| 排在前面 | **OS-319 批次**（[`active/OS-319-persona-fact-parity-batch.md`](active/OS-319-persona-fact-parity-batch.md)）：**a、b、c 已验收**；d、e 待开工（规划底稿 [`docs/plan/persona-fact-parity-batch.md`](../plan/persona-fact-parity-batch.md)）。**待验收 1 张**：[`awaiting/agentic/OS-318-workflow-knowledge-bridge.md`](awaiting/agentic/OS-318-workflow-knowledge-bridge.md)。已验收单 21 张已归档 [`archive/`](archive/) |
 | 待派 | 无（缺口不再以工单记账，见 `KNOWN-GAPS.md`） |
 | 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4／G7~G11 能力缺口、V1~V5 验证缺口。缺口修好即删行，不排单到看板 |
-| 已知未闭环 | **OS-319 批次：a、b 已验收，c–e 待开工**；待验收 1 张（OS-318）；缺口转 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)（G 能力缺口／V 验证缺口）；已收口项保留在 2026-12-07 与 12-17 记录里 |
+| 已知未闭环 | **OS-319 批次：a、b、c 已验收，d–e 待开工**；待验收 1 张（OS-318）；缺口转 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)（G 能力缺口／V 验证缺口）；已收口项保留在 2026-12-07 与 12-17 记录里 |
 
 ## OS-319 · 人格域升格为与事实域平级的超级公民（批次总单，2026-12-17）
 
@@ -27,7 +27,7 @@
 |---|---|---|
 | [OS-319a](active/OS-319-persona-fact-parity-batch.md) | 人格域数据层：`persona.store@1`（Markdown 篇目＋`.history`＋`recordChange`＋revision）、`<库>/.openstory/persona/<id>/`、旧 JSON 双读＋一次性迁移、`knowledgeLibraryStore` 增 `owner` | **已验收**（2026-12-17，主 agent 复核；记录见 OS-319 总单 §9） |
 | [OS-319b](active/OS-319-persona-fact-parity-batch.md) | 人格书架与工具归属：`persona.shelf@1`、人格 `tools[]` 声明→实际 tools 翻译、`read_story_facts` 走 `fact.pack`、Fact 绕过收口（B1–B11）、`factGuard` 接入 | **已验收**（2026-12-17，主 agent 复核；记录见 OS-319 总单 §10） |
-| [OS-319c](active/OS-319-persona-fact-parity-batch.md) | 读书笔记／赏析／理论：`write_study_note`（主编 agentic 主动写）、笔记可被 `recall_persona` 召回、透明包记录 | 待开工（依赖 a、b） |
+| [OS-319c](active/OS-319-persona-fact-parity-batch.md) | 读书笔记／赏析／理论：`write_study_note`（主编 agentic 主动写）、笔记可被 `recall_persona` 召回、透明包记录 | **已验收**（2026-12-17，主 agent 复核；记录见 OS-319 总单 §11） |
 | [OS-319d](active/OS-319-persona-fact-parity-batch.md) | 作家书桌投影：知识库工作台视图（按 kind 分组、读篇目、写笔记入口、675/420 自查） | 待开工（依赖 a） |
 | [OS-319e](active/OS-319-persona-fact-parity-batch.md) | 收尾：ARCH-MAP 消费者填实、FEATURES/README/AGENTS 同步、数字锚回写、工单归档 | 待开工（依赖 a–d） |
 

@@ -385,6 +385,7 @@ export function buildTransparencyMarkdown({
   process = null,
   persona = null,
   knowledge = null,
+  studyNotes = null,
   toolBelonging = null
 } = {}) {
   const lines = []
@@ -486,6 +487,17 @@ export function buildTransparencyMarkdown({
         lines.push(`  - ${note.title || note.documentRef}（${note.libraryId} › ${note.documentRef}${note.revision ? ' · rev ' + note.revision : ''}）`)
         for (const point of note.points || []) lines.push(`    > ${String(point).replace(/\n/g, ' ')}`)
       }
+    }
+    lines.push('')
+  }
+  // OS-319c：她写过什么笔记（主编写下的 study 篇目：标题＋from／要点），紧接「她翻过什么书」之后。
+  if (Array.isArray(studyNotes) && studyNotes.length) {
+    lines.push('### 她写过什么笔记')
+    for (const note of studyNotes) {
+      if (!note || !str(note.title).trim()) continue
+      const from = Array.isArray(note.from) ? note.from.map((item) => str(item)).filter(Boolean).join('、') : ''
+      lines.push(`- **${String(note.title).replace(/\n/g, ' ')}**（${str(note.kind || 'note')}｜${str(note.id || '')}｜rev ${note.revision ?? '—'}）：${str(note.file || '')}${from ? '；来自 ' + from : ''}`)
+      if (Array.isArray(note.tags) && note.tags.length) lines.push(`  > 要点：${note.tags.map((tag) => str(tag)).join('、')}`)
     }
     lines.push('')
   }

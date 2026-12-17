@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-17T14:16:16.805Z",
+  "at": "2026-12-17T14:39:23.668Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -774,7 +774,8 @@
         "test/workflowDefinitions.test.mjs",
         "test/workflowKnowledge.test.mjs",
         "test/workflowRunner.test.mjs",
-        "test/workflowSpec.test.mjs"
+        "test/workflowSpec.test.mjs",
+        "test/workflowStudyNote.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": null,
@@ -871,7 +872,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "8 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、plotGates.test.mjs"
+          "detail": "9 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、plotGates.test.mjs"
         }
       ]
     },
@@ -2392,7 +2393,8 @@
       "requires": [],
       "tests": [
         "test/personaRuntime.test.mjs",
-        "test/personaStore.test.mjs"
+        "test/personaStore.test.mjs",
+        "test/workflowStudyNote.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": null,
@@ -2489,7 +2491,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "2 个专属测试：personaRuntime.test.mjs、personaStore.test.mjs"
+          "detail": "3 个专属测试：personaRuntime.test.mjs、personaStore.test.mjs、workflowStudyNote.test.mjs"
         }
       ]
     },
@@ -3382,7 +3384,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "9 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowKnowledge.test.mjs"
+          "detail": "10 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowKnowledge.test.mjs"
         }
       ]
     },
