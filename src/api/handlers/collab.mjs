@@ -9,7 +9,7 @@
  * 数据放 `.openstory/collab/` 而不是故事源：答案与批注是**过程数据**（人怎么说、怎么改的），
  * 不是作品事实；故事源只收「书里成立的东西」（fact.data/v3 一层不乱塞）。
  */
-import { readFile, mkdir } from 'node:fs/promises'
+import { readFile, mkdir, copyFile } from 'node:fs/promises'
 import { join, resolve, relative } from 'node:path'
 import { API_ERROR_CODES } from '../contracts.mjs'
 import { sendError, sendJson, text } from '../../host/http.mjs'
@@ -17,9 +17,11 @@ import { authorizeRoot } from '../../host/authorize.mjs'
 import { resolveCapability } from '../../host/capabilityBindings.mjs'
 import { runTextOnce } from '../../host/providerTasks.mjs'
 import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
-import { writeChapterWithBackup } from './workflow.mjs'
+import { recordChange } from '../../protocol/changelog.mjs'
 
 const COLLAB_DIR = ['.openstory', 'collab']
+const COLLAB_LOG_MODULE = '协同'
+const collabRel = (name) => [...COLLAB_DIR, name].join('/')
 
 /** 取 craft.workflow@1：协同规则（提问卡／批注／改稿指令）的唯一来源。 */
 async function craftOf(root) {
@@ -36,10 +38,34 @@ async function loadJson(root, name, fallback) {
   } catch { return fallback }
 }
 
+/** OS-319b 收 B8：过程数据也走规范写通道——写前 .history 备份＋写后 recordChange（形状不变）。 */
 async function saveJson(root, name, value) {
   const dir = join(root, ...COLLAB_DIR)
   await mkdir(dir, { recursive: true })
-  await atomicWriteFile(join(dir, name), JSON.stringify(value, null, 2) + '\n')
+  const file = join(dir, name)
+  let before = ''
+  let backup = ''
+  try {
+    before = await readFile(file, 'utf-8')
+    const stamp = new Date().toISOString().replace(/[:.]/gu, '-')
+    const bakName = `${name}.bak-${stamp}`
+    await mkdir(join(dir, '.history'), { recursive: true })
+    await copyFile(file, join(dir, '.history', bakName))
+    backup = `${COLLAB_DIR.join('/')}/.history/${bakName}`
+  } catch { /* 首次写没有旧档可备份 */ }
+  const after = JSON.stringify(value, null, 2) + '\n'
+  await atomicWriteFile(file, after)
+  await recordChange({
+    root, module: COLLAB_LOG_MODULE, file: collabRel(name),
+    op: before ? 'update' : 'create', before, after, actor: 'author', backup
+  })
+}
+
+/** OS-319b 收 B7：批注改稿复用 prose.write 规范通道，与 workflow 写正文同一实现。 */
+async function writeProse(root, file, content) {
+  const prose = await resolveCapability(root, 'prose.write', { min: 1 })
+  if (!prose || !prose.ok) throw new Error(prose?.message || 'prose.write 不可用')
+  return prose.capability.writeChapterWithBackup(root, file, content, { actor: 'workflow' })
 }
 
 function joinRoot(root, rel) {
@@ -191,7 +217,7 @@ async function collabRevise(ctx) {
   const checked = craft.craft.checkReviseOutput(raw, { original: body })
   if (!checked.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, checked.errors.join('；'), { errors: checked.errors })
 
-  await writeChapterWithBackup(authorized.root, chapterFile, checked.output)
+  await writeProse(authorized.root, chapterFile, checked.output)
   const revisionId = uid('rev')
   const now = new Date().toISOString()
   const annotations = all.map((item) => (open.some((row) => row.id === item.id)

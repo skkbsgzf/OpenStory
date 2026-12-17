@@ -58,5 +58,7 @@ export const KERNEL_CAPABILITIES = Object.freeze({
   // OS-319a：人格自有库 Markdown 篇目读写（persona.store/domain/graph）。
   personaStore: personaCapability['persona.store'],
   personaDomain: personaCapability['persona.domain'],
-  personaGraph: personaCapability['persona.graph']
+  personaGraph: personaCapability['persona.graph'],
+  // OS-319b：人格书架（统一 owner 过滤的召回抽象）。
+  personaShelf: personaCapability['persona.shelf']
 })

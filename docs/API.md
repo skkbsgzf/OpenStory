@@ -5,7 +5,7 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-17T12:56:23.379Z
+- 生成时间：2026-12-17T14:15:30.559Z
 - 规模：24 个模块（12 工作台 / 10 内核件 / 2 宿主组合面）· 167 个契约端点（模块独占 64 ＋ 宿主 103）
 - 测试覆盖：154/167 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
@@ -324,7 +324,7 @@ _内核件不提供端点——能力经 `context.resolve()` 句柄消费。_
 作家人格包（personas/<id>/）的装载与读取：核心卡、声音卡、记忆召回、判断台与分节展开（纯读、零依赖、确定性）。不占端点或页签；由创作 workflow 经 persona.runtime@1 消费。
 
 - 角色：kernel
-- 提供能力：`persona.runtime@1`、`persona.store@1`、`persona.domain@1`、`persona.graph@1`
+- 提供能力：`persona.runtime@1`、`persona.store@1`、`persona.domain@1`、`persona.graph@1`、`persona.shelf@1`
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
 _内核件不提供端点——能力经 `context.resolve()` 句柄消费。_

@@ -384,7 +384,8 @@ export function buildTransparencyMarkdown({
   metrics = null,
   process = null,
   persona = null,
-  knowledge = null
+  knowledge = null,
+  toolBelonging = null
 } = {}) {
   const lines = []
   lines.push(`# 透明交付 · ${title || bookId || '正文'}`)
@@ -485,6 +486,15 @@ export function buildTransparencyMarkdown({
         lines.push(`  - ${note.title || note.documentRef}（${note.libraryId} › ${note.documentRef}${note.revision ? ' · rev ' + note.revision : ''}）`)
         for (const point of note.points || []) lines.push(`    > ${String(point).replace(/\n/g, ' ')}`)
       }
+    }
+    lines.push('')
+  }
+  // OS-319b：工具归属翻译如实呈现——人格声明与宿主可用的差额，一行一条，不藏着。
+  if (toolBelonging && ((Array.isArray(toolBelonging.editor) && toolBelonging.editor.length) || (Array.isArray(toolBelonging.writer) && toolBelonging.writer.length))) {
+    lines.push('### 工具归属（人格声明 ∩ 宿主可用）')
+    for (const role of ['editor', 'writer']) {
+      const items = Array.isArray(toolBelonging[role]) ? toolBelonging[role] : []
+      for (const message of items) lines.push(`- ${role === 'editor' ? '主编' : '写手'}：${String(message).replace(/\n/g, ' ')}`)
     }
     lines.push('')
   }

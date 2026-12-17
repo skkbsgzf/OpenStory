@@ -1,7 +1,7 @@
 /** ADR 0004：workflow 编排器——死线不阻塞、预算硬停、resume 跳过、degraded 记录。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, readFile } from 'node:fs/promises'
+import { mkdtemp, rm, readFile, mkdir, writeFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -13,6 +13,12 @@ import {
 } from '../src/host/workflowAgents.mjs'
 import { DEFAULT_WORKFLOW } from '../src/modules/craft/defaultWorkflow.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
+import { proseCapability } from '../src/modules/prose/index.mjs'
+import { factCapability } from '../src/modules/fact/index.mjs'
+import { nextChapterFile, latestChapterBody } from '../src/api/handlers/workflow.mjs'
+import { writeWorkflowDefinition } from '../src/host/workflowDefinitions.mjs'
+import { writeFactEntries } from '../src/modules/fact/fact/importWrite.mjs'
+import { stableEntryId } from '../src/modules/fact/fact/domain/stableId.js'
 
 const craft = craftCapability['craft.workflow']
 
@@ -2074,4 +2080,136 @@ test('OS-317 L2：工具结果单条上限截断（尾注＋trace 记 truncated�
   assert.equal(toolMsgs2[1].content.startsWith('（前面翻过的，只记得这些）'), false)
   assert.equal(toolMsgs2[6].content.startsWith('（前面翻过的，只记得这些）'), false)
   assert.ok(toolMsgs2[6].content.startsWith('{"value":"回显-7-长'), '最近 6 条保留原结果（已截断）')
+})
+
+/* ── OS-319b：工具归属／Fact 绕过收口／factGuard 读链 ────────────────────────── */
+
+test('OS-319b B4：透明交付包用形态甲点前缀，latestChapterBody 读正文、nextChapterFile 出下一章', async () => {
+  await withRoot(async (root) => {
+    await mkdir(join(root, '正文'), { recursive: true })
+    await writeFile(join(root, '正文', '001-甲.md'), '第一章正文：甲。\n', 'utf8')
+    await writeFile(join(root, '正文', '.001-甲.透明交付.md'), '# 透明交付\n\n不是正文\n', 'utf8')
+    const body = await latestChapterBody(root)
+    assert.match(body, /第一章正文：甲/u, '读回最新章正文，不是透明包')
+    assert.equal(body.includes('透明交付'), false, '透明包不混进正文')
+    assert.match(await nextChapterFile(root, '未命名'), /^正文\/002-/u, '透明包不计入章号')
+    // 形态甲走 prose.write 规范写通道：.history 备份＋recordChange（writeTransparency 用同一调用）
+    const saved = await proseCapability['prose.write'].writeChapterWithBackup(
+      root, '正文/.001-甲.透明交付.md', '# 透明交付（规范写）\n',
+      { module: '正文', actor: 'workflow:b4', meta: { kind: 'transparency' } }
+    )
+    assert.equal(saved.ok, true, saved.message)
+    assert.ok(saved.backup, '透明包写前有 .history 备份')
+    const logDir = join(root, '.openstory', 'log', '正文')
+    const raw = await readFile(join(logDir, (await readdir(logDir))[0]), 'utf8')
+    assert.match(raw, /\.001-甲\.透明交付\.md/u, '透明包有 changelog 记录')
+    assert.match(raw, /workflow:b4/u, 'actor 不再写死 author')
+  })
+})
+
+test('OS-319b B6：降级读正文经 allowProseDirectRead 闸，并在 .openstory/log/正文/ 留持久记录', async () => {
+  await withRoot(async (root) => {
+    await mkdir(join(root, '正文'), { recursive: true })
+    await writeFile(join(root, '正文', '001-甲.md'), '第一章正文：甲。\n', 'utf8')
+    await latestChapterBody(root)
+    const logDir = join(root, '.openstory', 'log', '正文')
+    const files = await readdir(logDir)
+    assert.ok(files.length > 0, '降级读正文必须落日志')
+    const raw = await readFile(join(logDir, files[0]), 'utf8')
+    assert.match(raw, /prose-direct-read/u, '日志里要有 allowProseDirectRead 的放行记录')
+    assert.match(raw, /workflow\.latestChapterBody/u, '记录要带调用方')
+  })
+})
+
+test('OS-319b B9：工作流定义写入补 .history＋recordChange', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1', id: 'os319b-def', name: 'OS319B 定义', version: 1,
+      stages: [{ id: 'S0', label: '起', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '起' }]
+    }
+    const saved = await writeWorkflowDefinition({ root, id: 'os319b-def', definition })
+    assert.equal(saved.ok, true, saved.message)
+    const logDir = join(root, '.openstory', 'log', '创作流水线')
+    const raw = await readFile(join(logDir, (await readdir(logDir))[0]), 'utf8')
+    assert.match(raw, /os319b-def\.json/u, 'diff 要指向写过的文件')
+    assert.match(raw, /"op":"create"/u)
+  })
+})
+
+test('OS-319b B11：writeFactEntries 的 actor 可由调用方传入（缺省仍是 author）', async () => {
+  await withRoot(async (root) => {
+    const entries = [{
+      schema: 'fact.data/v3', id: stableEntryId({ layer: 'plot', domain: '测试', slot: '', name: '测试事实' }),
+      layer: 'plot', name: '测试事实', domain: '测试', status: 'adopted',
+      provenance: { book: '测试', book_id: 'b11', mode: 'analyze', extractor: 'fact-chain/v1', chapters: [1], scenes: [] },
+      fingerprint: { vec: null, metrics: {} }, who: ['甲'],
+      events: [{ index: 1, who: '甲', channel: 'perceive', content: '门开了', segments: [{ index: 1, chars: 3 }] }],
+      validity: { from: 1, to: 1 }
+    }]
+    const written = await writeFactEntries({ root, bookId: 'b11', entries, actor: 'workflow:b11-S4' })
+    assert.equal(written.ok, true, written.message)
+    const logDir = join(root, '.openstory', 'log', '故事源')
+    const raw = await readFile(join(logDir, (await readdir(logDir))[0]), 'utf8')
+    assert.match(raw, /workflow:b11-S4/u, 'workflow 代写不再记成 author')
+  })
+})
+
+test('OS-319b 验收点 2/3：主编清单含四把人格＋知识库、写手无知识库；read_story_facts 走 fact.pack 投影并带收据', async () => {
+  await withRoot(async (root) => {
+    // factGuard 句柄注入（与 test/factGuard.test.mjs 同一路径），确保 buildFactPackView 真被消费。
+    proseCapability['prose.write'].setFactGuardHandles({ store: factCapability['fact.store'], pack: factCapability['fact.pack'] })
+    await mkdir(join(root, '故事源'), { recursive: true })
+    await writeFile(join(root, '故事源', 'os319b-pack.json'), JSON.stringify({
+      book: { id: 'os319b-pack', title: '测试' },
+      entries: [{ schema: 'fact.data/v3', id: 'plot-1', layer: 'plot', name: '开门', domain: '测试', status: 'fact', validity: { from: 1, to: 1 }, events: [] }]
+    }), 'utf8')
+    const definition = {
+      spec: 'openstory.workflow-def@1', id: 'os319b-pack', name: 'fact.pack', version: 1,
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', prompt: '定调' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, prompt: '写' }
+      ]
+    }
+    const toolSeen = {}
+    const agentComplete = async ({ stageId, messages }) => {
+      const toolMsgs = messages.filter((m) => m.role === 'tool')
+      const names = toolMsgs.map((m) => m.name)
+      if (stageId === 'S4.8') {
+        if (!names.includes('read_story_state')) return { content: '', toolCalls: [{ id: 'e0', name: 'read_story_state', arguments: '{}' }] }
+        return { content: JSON.stringify({ arc: '收住', voice: '克制', rubric: ['一'], motifs: [], beats: [{ i: 1, treatment: '陈述', feel: '感受', purpose: '立人', note: '写', context: '承接' }] }), toolCalls: [] }
+      }
+      if (stageId === 'S5') {
+        if (!names.includes('read_story_facts')) return { content: '', toolCalls: [{ id: 'w0', name: 'read_story_facts', arguments: '{}' }] }
+        toolSeen.facts = JSON.parse(toolMsgs.find((m) => m.name === 'read_story_facts').content)
+        return { content: '1、\n\n她把门打开。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }), writeTransparency: async () => ({ ref: '001-未命名.透明交付.md' }) }
+    const knowledge = {
+      libraries: async () => ({ ok: true, libraries: [{ id: 'k', enabled: true }] }),
+      documents: async () => ({ ok: true, items: [] }),
+      read: async () => ({ ok: true, document: {} })
+    }
+    const out = await runWorkflow({ root, bookId: 'os319b-pack', input: { idea: '开门' }, llm: async () => '{}', agentComplete, craft, definition, writers, knowledge, thresholds: { maxRounds: 1, maxAttempts: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const editorManifest = out.record.process.agents.editor.toolManifest
+    for (const name of ['read_persona', 'recall_persona', 'read_memory', 'persona_stance', 'recall_knowledge', 'read_knowledge']) {
+      assert.ok(editorManifest.includes(name), '主编清单缺 ' + name)
+    }
+    const writerManifest = out.record.process.agents.writer.toolManifest
+    assert.equal(writerManifest.includes('recall_knowledge'), false, '写手没有知识库工具')
+    assert.equal(writerManifest.includes('read_knowledge'), false, '写手没有知识库工具')
+    assert.ok(writerManifest.includes('read_story_facts'), '写手基座不被缩')
+    assert.ok(toolSeen.facts, 'read_story_facts 真的被调用')
+    assert.equal(toolSeen.facts.source, 'fact.pack')
+    assert.equal(toolSeen.facts.access, 'read')
+    assert.equal(toolSeen.facts.from, 'read_story_facts')
+    assert.ok(toolSeen.facts.factPack && toolSeen.facts.factPack.counts.entries >= 1, '投影来自 buildFactPackView')
+    assert.ok(toolSeen.facts.facts.every((entry) => entry.source === 'fact.pack' && entry.access === 'read'), '每条带收据')
+    // B5：每次 writeRecord 都补了 changelog（不再裸 atomicWriteFile）
+    const logDir = join(root, '.openstory', 'log', '创作流水线')
+    const raw = await readFile(join(logDir, (await readdir(logDir))[0]), 'utf8')
+    assert.match(raw, /os319b-pack\.json/u, '编排态写入也有 recordChange')
+  })
 })

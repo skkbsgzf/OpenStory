@@ -103,14 +103,16 @@ export async function snapshotKnowledgeLibraries(path, env = process.env, operat
   return backup
 }
 
-export async function appendKnowledgeLog(env, entry) {
+/** OS-319b 收 B10：actor 可由调用方传入（缺省仍是 'author'，旧调用不变）。 */
+export async function appendKnowledgeLog(env, entry, { actor = 'author' } = {}) {
   const dir = knowledgeLogDir(env)
   await mkdir(dir, { recursive: true })
   const file = `${dir}/${now().slice(0, 7)}.jsonl`
-  await writeFile(file, `${JSON.stringify({ at: now(), actor: 'author', ...entry })}\n`, { flag: 'a' })
+  const who = text(entry?.actor || actor || 'author')
+  await writeFile(file, `${JSON.stringify({ at: now(), ...entry, actor: who })}\n`, { flag: 'a' })
 }
 
-export async function writeKnowledgeLibraries(next, env = process.env, { operationId = randomUUID() } = {}) {
+export async function writeKnowledgeLibraries(next, env = process.env, { operationId = randomUUID(), actor = 'author' } = {}) {
   const normalized = normalizeKnowledgeLibraries(next)
   if (!normalized.ok) return normalized
   const path = knowledgeLibrariesPath(env)
@@ -119,7 +121,7 @@ export async function writeKnowledgeLibraries(next, env = process.env, { operati
   await snapshotKnowledgeLibraries(path, env, operationId)
   await mkdir(dirname(path), { recursive: true })
   await atomicWriteFile(path, `${JSON.stringify(normalized.table, null, 2)}\n`)
-  await appendKnowledgeLog(env, { op: 'write', operationId, activeLibraryId: normalized.table.activeLibraryId, libraries: normalized.table.libraries.map((item) => item.id) })
+  await appendKnowledgeLog(env, { op: 'write', operationId, activeLibraryId: normalized.table.activeLibraryId, libraries: normalized.table.libraries.map((item) => item.id) }, { actor })
   return { ok: true, path, table: normalized.table, operationId }
 }
 

@@ -20,9 +20,10 @@
  * OS-300：落盘只留分数／引用／hash／度量／前 200 字预览，**不再复制正文**（ADR ⑤）。
  */
 import { createHash } from 'node:crypto'
-import { readFile, mkdir } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { readFile, mkdir, copyFile } from 'node:fs/promises'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
+import { recordChange } from '../protocol/changelog.mjs'
 import { text } from '../protocol/rootPath.mjs'
 import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
 import {
@@ -33,6 +34,7 @@ import {
 import { rubricLibraryFor, rubricLibraryDigest } from '../protocol/genreRubrics.mjs'
 import { builtinSkillsDir, loadSkills, routeSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
+import { translateToolBelonging } from './workflowToolBelonging.mjs'
 import { runSteps } from './workflowSteps.mjs'
 import { rankKnowledgeItems, sliceKnowledgeText, normalizeKnowledgeNotes, mergeKnowledgeNotes, pickGenreLibraries } from './workflowKnowledge.mjs'
 
@@ -84,11 +86,35 @@ export async function readRecord(root, bookId) {
   }
 }
 
+/** OS-319b 收 B5：编排态也走「.history 备份＋recordChange」写通道，形状仍是不变的 craft-workflow@1。 */
+const WORKFLOW_RECORD_LOG_MODULE = '创作流水线'
+
+async function backupBeforeWrite(root, target, before) {
+  if (before === null) return ''
+  const stamp = new Date().toISOString().replace(/[:.]/gu, '-')
+  const name = basename(target)
+  const backupAbs = join(dirname(target), '.history', `${name}.bak-${stamp}`)
+  await mkdir(dirname(backupAbs), { recursive: true })
+  await copyFile(target, backupAbs)
+  const rel = relative(root, backupAbs).split(sep).join('/')
+  return rel
+}
+
 export async function writeRecord(root, bookId, record) {
   const target = recordPath(root, bookId)
+  const rel = relative(root, target).split(sep).join('/')
   await mkdir(dirname(target), { recursive: true })
+  let before = null
+  try { before = await readFile(target, 'utf-8') } catch { /* 首写无旧档 */ }
+  const backup = await backupBeforeWrite(root, target, before)
   const next = { ...record, updatedAt: new Date().toISOString() }
-  await atomicWriteFile(target, JSON.stringify(next, null, 2) + '\n')
+  const after = JSON.stringify(next, null, 2) + '\n'
+  await atomicWriteFile(target, after)
+  await recordChange({
+    root, module: WORKFLOW_RECORD_LOG_MODULE, file: rel,
+    op: before === null ? 'create' : 'update', before: before ?? '', after,
+    actor: text(next?.actor) || 'workflow', backup
+  })
   return { ok: true, record: next, path: target }
 }
 
@@ -469,6 +495,10 @@ export async function runWorkflow({
   // 缺包/句柄不可用：记 warn 一次、不注入、不抛，流水线照旧。
   const personaId = text(record.input?.persona).trim() || 'xiaoman'
   const personaCalls = []
+  // OS-319b：工具归属翻译的入参与告警（透明包如实呈现）；书架句柄供人格/知识库工具共用同一 owner 抽象。
+  const toolWarnings = { editor: [], writer: [] }
+  let personaDeclaredTools = []
+  let shelfHandle = null
   const EDITOR_PERSONA_TOOL_NAMES = ['read_persona', 'recall_persona', 'read_memory', 'persona_stance']
   const persona = { id: personaId, available: false, core: '', voice: '', habits: '', name: '', realName: '', handle: null, message: '' }
   let personaLoaded = false
@@ -496,6 +526,13 @@ export async function runWorkflow({
     persona.core = text(coreRes.text)
     persona.name = coreRes.name || persona.id
     persona.realName = coreRes.realName || ''
+    // OS-319b：人格声明的工具习惯（tools[]）是清单的唯一新增来源；缺声明＝空，逐字不动基座。
+    const pack = typeof handle.load === 'function' ? handle.load(persona.id) : null
+    personaDeclaredTools = Array.isArray(pack?.persona?.tools) ? pack.persona.tools : []
+    try {
+      const shelfResolved = await resolveCapability(root, 'persona.shelf', { min: 1 })
+      shelfHandle = shelfResolved && shelfResolved.ok ? shelfResolved.capability : null
+    } catch { shelfHandle = null }
     const voiceRes = typeof handle.voice === 'function' ? handle.voice(persona.id) : null
     persona.voice = voiceRes && voiceRes.ok ? text(voiceRes.text).trim() : ''
     const habitsRes = typeof handle.habits === 'function' ? handle.habits(persona.id) : null
@@ -555,14 +592,22 @@ export async function runWorkflow({
           if (!query) return { error: 'query 必填（两三个看得见的词）' }
           const items = await loadKnowledgeCatalog()
           const libraryId = text(args?.libraryId).trim()
-          const pool = libraryId ? items.filter((item) => text(item?.libraryId) === libraryId) : items
+          let pool = libraryId ? items.filter((item) => text(item?.libraryId) === libraryId) : items
           const limit = Number.isFinite(Number(args?.limit)) ? Math.trunc(Number(args.limit)) : undefined
-          const hits = rankKnowledgeItems(pool, query, limit ? { limit } : undefined).map(({ score, ...hit }) => hit)
-          remember({ tool: 'recall_knowledge', query: query.slice(0, 80), libraryId, ids: hits.map((hit) => `${hit.libraryId}:${hit.documentRef}`) })
-          if (!hits.length) {
-            return { hits: [], hint: pool.length ? '没有直接命中：换更具体的词（如「保守治疗」「竞业协议」），或去掉 libraryId' : '书架是空的：本机没有提供篇目的知识库（只有已登记的库才可翻）' }
+          // OS-319b：与 recall_persona 同一个 shelf.query 抽象；知识库缺省 owner=null（全局库／workflow 域）。
+          if (shelfHandle) {
+            try {
+              const shelfRes = await shelfHandle.query({ owner: null, items: pool, q: query, limit: 50 })
+              if (shelfRes && shelfRes.ok && shelfRes.counts?.total > 0) pool = shelfRes.items
+            } catch { /* 书架不可用时沿用原目录 */ }
           }
-          return { hits }
+          const hits = rankKnowledgeItems(pool, query, limit ? { limit } : undefined).map(({ score, ...hit }) => hit)
+          const receipt = { source: `knowledge:${libraryId || 'global'}`, access: 'read', from: 'recall_knowledge' }
+          remember({ ...receipt, tool: 'recall_knowledge', query: query.slice(0, 80), libraryId, ids: hits.map((hit) => `${hit.libraryId}:${hit.documentRef}`) })
+          if (!hits.length) {
+            return { hits: [], hint: pool.length ? '没有直接命中：换更具体的词（如「保守治疗」「竞业协议」），或去掉 libraryId' : '书架是空的：本机没有提供篇目的知识库（只有已登记的库才可翻）', ...receipt }
+          }
+          return { hits, ...receipt }
         }
       },
       {
@@ -591,9 +636,11 @@ export async function runWorkflow({
           const doc = res.document && typeof res.document === 'object' ? res.document : {}
           const body = text(doc.text ?? doc.body ?? '')
           const slice = sliceKnowledgeText(body, { offset: Number(args?.offset), maxChars: Number(args?.maxChars) })
-          remember({ tool: 'read_knowledge', libraryId, documentRef, title: text(doc.title || documentRef), offset: slice.offset })
+          const receipt = { source: `knowledge:${libraryId}:${documentRef}`, access: 'read', from: 'read_knowledge' }
+          remember({ ...receipt, tool: 'read_knowledge', libraryId, documentRef, title: text(doc.title || documentRef), offset: slice.offset })
           // 元信息放前面：L2 工具结果截断（1600 字）从尾部切，hasMore/nextOffset 必须留在前面才看得到。
           return {
+            ...receipt,
             libraryId,
             documentRef,
             title: text(doc.title || documentRef),
@@ -670,7 +717,15 @@ export async function runWorkflow({
       routedReasons: editorRouted.reasons,
       styleId: styleId || '',
       rubricLibrary: rubricLibEntry ? { id: rubricLibEntry.id, title: rubricLibEntry.title } : null,
-      toolManifest: ['read_story_state', 'read_skill', ...(persona.available ? EDITOR_PERSONA_TOOL_NAMES : []), ...(knowledgeReady ? EDITOR_KNOWLEDGE_TOOL_NAMES : [])],
+      // OS-319b：清单由「角色基座 ∪ 人格声明 ∩ 宿主可用」翻译而来，不再手写死名单。
+      toolManifest: (() => {
+        const editorBase = ['read_story_state', 'read_skill',
+          ...(persona.available ? EDITOR_PERSONA_TOOL_NAMES : []),
+          ...(knowledgeReady ? EDITOR_KNOWLEDGE_TOOL_NAMES : [])]
+        const translated = translateToolBelonging({ roleBase: editorBase, declared: personaDeclaredTools, available: editorBase })
+        toolWarnings.editor = translated.warnings
+        return translated.manifest
+      })(),
       persona: persona.available ? { id: persona.id, name: persona.name, realName: persona.realName } : null
     }
     // 续跑：把此前已产出的段作为主编自己的旧产出放回会话，保持「上下文自带定调」。
@@ -716,10 +771,21 @@ export async function runWorkflow({
         const asked = Number(args?.limit)
         const opts = { ...(kind ? { kind } : {}) }
         if (Number.isFinite(asked)) opts.limit = Math.trunc(asked)
+        // OS-319b：人格与知识库共用 persona.shelf.query 的 owner 过滤抽象；
+        // 人格库缺省 owner=persona:<id>，跨 owner 篇目不进结果。
+        let ownedIds = null
+        if (shelfHandle) {
+          try {
+            const shelfRes = await shelfHandle.query({ root, id: persona.id, owner: `persona:${persona.id}`, kind, q: query, limit: 10 })
+            if (shelfRes && shelfRes.ok && shelfRes.counts?.total > 0) ownedIds = new Set(shelfRes.hits.map((hit) => hit.id))
+          } catch { ownedIds = null }
+        }
         const res = handle.recall(persona.id, query, opts)
         if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '没想起来' }
-        remember({ tool: 'recall_persona', query: query.slice(0, 80), kind, ids: res.hits.map((hit) => hit.id) })
-        const out = { hits: res.hits.map((hit) => { const copy = { ...hit }; delete copy.score; return copy }) }
+        const hits = ownedIds && ownedIds.size ? res.hits.filter((hit) => ownedIds.has(hit.id)) : res.hits
+        const receipt = { source: `persona:${persona.id}`, access: 'read', from: 'recall_persona' }
+        remember({ ...receipt, tool: 'recall_persona', query: query.slice(0, 80), kind, ids: hits.map((hit) => hit.id) })
+        const out = { hits: hits.map((hit) => { const copy = { ...hit }; delete copy.score; return copy }), ...receipt }
         if (res.hint) out.hint = res.hint
         return out
       }
@@ -736,8 +802,9 @@ export async function runWorkflow({
         const mid = text(args?.id).trim()
         const res = handle.memory(persona.id, mid)
         if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '记忆取不到' }
-        remember({ tool: 'read_memory', id: mid })
-        const out = { ...res }
+        const receipt = { source: `persona:${persona.id}`, access: 'read', from: 'read_memory' }
+        remember({ ...receipt, tool: 'read_memory', id: mid })
+        const out = { ...res, ...receipt }
         delete out.ok
         delete out.chars
         return out
@@ -757,8 +824,9 @@ export async function runWorkflow({
           const sectionName = text(args?.section).trim()
           const res = handle.section(persona.id, sectionName)
           if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '人格节取不到' }
-          remember({ tool: 'read_persona', section: sectionName })
-          return { section: res.section, text: res.text }
+          const receipt = { source: `persona:${persona.id}`, access: 'read', from: 'read_persona' }
+          remember({ ...receipt, tool: 'read_persona', section: sectionName })
+          return { section: res.section, text: res.text, ...receipt }
         }
       },
       recallTool,
@@ -780,8 +848,9 @@ export async function runWorkflow({
           const res = handle.stance(persona.id, question, facts)
           if (!res || !res.ok) return { error: (res && (res.message || res.error)) || '判断台取不到' }
           const lens = Array.isArray(res.lens) ? res.lens : []
-          remember({ tool: 'persona_stance', question: question.slice(0, 80), lens: lens.map((row) => row.id) })
-          return { lens, ask: res.ask, avoid: res.avoid }
+          const receipt = { source: `persona:${persona.id}`, access: 'read', from: 'persona_stance' }
+          remember({ ...receipt, tool: 'persona_stance', question: question.slice(0, 80), lens: lens.map((row) => row.id) })
+          return { lens, ask: res.ask, avoid: res.avoid, ...receipt }
         }
       }
     ]
@@ -890,7 +959,12 @@ export async function runWorkflow({
       totalToolCalls: 0,
       routedSkills: writerRouted.skills,
       routedReasons: writerRouted.reasons,
-      toolManifest: WRITER_TOOL_NAMES
+      // OS-319b：写手基座（含人格两把）永不被声明缩掉；宿主没给写手的知识库工具即便被声明也忽略。
+      toolManifest: (() => {
+        const translated = translateToolBelonging({ roleBase: WRITER_TOOL_NAMES, declared: personaDeclaredTools, available: WRITER_TOOL_NAMES })
+        toolWarnings.writer = translated.warnings
+        return translated.manifest
+      })()
     }
     return writerSession
   }
@@ -960,19 +1034,40 @@ export async function runWorkflow({
       },
       {
         name: 'read_story_facts',
-        description: '读取故事源与上游事实：人物（selfLie/hisLogic）、视角/称呼映射/信息差/伏笔 tricks/计划表 planSteps、拍表，以及已落盘的故事源 fact 条目。',
+        description: '读取故事源与上游事实：人物（selfLie/hisLogic）、视角/称呼映射/信息差/伏笔 tricks/计划表 planSteps、拍表，以及经 fact.pack 投影的故事源 fact 条目（每条带 source/access 收据）。',
         parameters: { type: 'object', properties: {} },
         run: async () => {
-          let storySource = null
-          if (typeof writers.readStorySource === 'function') {
-            try { storySource = await writers.readStorySource() } catch { storySource = null }
-          }
+          // OS-319b 收 B3：不再经 writers 的旧故事源直读口——统一走 fact.store 句柄取条目、
+          // prose.write 的 buildFactPackView（factGuard 投影口）取值，结果带来源与访问方式收据。
+          let pack = null
+          let source = 'fact.pack'
+          try {
+            const storeResolved = await resolveCapability(root, 'fact.store', { min: 3 })
+            const entries = storeResolved && storeResolved.ok
+              ? ((await storeResolved.capability.createFactFileStore({ root }).list({}))?.entries ?? [])
+              : []
+            const proseResolved = await resolveCapability(root, 'prose.write', { min: 1 })
+            if (proseResolved && proseResolved.ok && typeof proseResolved.capability.buildFactPackView === 'function') {
+              pack = proseResolved.capability.buildFactPackView(entries, {})
+            } else {
+              const packResolved = await resolveCapability(root, 'fact.pack', { min: 1 })
+              if (packResolved && packResolved.ok) pack = packResolved.capability.buildFactPack(entries, {})
+              source = 'fact.store'
+            }
+          } catch { pack = null; source = 'fact.store' }
+          const receipt = { source, access: 'read', from: 'read_story_facts' }
+          const facts = Array.isArray(pack?.effective)
+            ? pack.effective.map((entry) => ({ ...entry, source, access: 'read' }))
+            : []
           return {
             characters: stageOutputOf('S3') || null,
             perspective: stageOutputOf('S3.5') || null,
             beats: stageOutputOf('S4') || null,
             literary: literary || null,
-            storySource
+            factPack: pack ? { ...pack, ...receipt } : null,
+            storySource: pack ? { ...pack, ...receipt } : null,
+            facts,
+            ...receipt
           }
         }
       },
@@ -2164,7 +2259,8 @@ export async function runWorkflow({
       metrics: metricsForReport,
       process: record.process,
       persona: personaSummary,
-      knowledge: knowledgeSummary
+      knowledge: knowledgeSummary,
+      toolBelonging: toolWarnings
     })
     record.transparency = {
       version: 3,
@@ -2184,6 +2280,11 @@ export async function runWorkflow({
         available: knowledgeSummary.available,
         calls: knowledgeSummary.calls,
         notes: knowledgeSummary.notes
+      },
+      // OS-319b：工具归属翻译告警（人格声明的宿主没有／宿主有但人格没声明），随透明包如实交付。
+      toolBelonging: {
+        editor: (toolWarnings.editor || []).map((item) => item.message),
+        writer: (toolWarnings.writer || []).map((item) => item.message)
       },
       editor: editorSummary ? {
         session: 'persistent', stages: editorSummary.stageCount, turns: editorSummary.turns,

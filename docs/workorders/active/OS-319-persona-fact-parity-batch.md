@@ -254,3 +254,25 @@
 - `persona.store.list`／`persona.graph` 已实现＋单测覆盖，尚无生产调用方（按分工 319b／319d 接线）；`put` 的生产调用方＝迁移脚本（`migrateLegacy.mjs:65`）与单测。319a 验收点不要求读口接线。
 - `normalizeOwner` 只认 `persona:<id>`，其余（如 `work:<bookId>`）归一为 null——319b 若需 `work:<bookId>` 归属需按需放宽并补测。
 - 施工方 LIMITATIONS 称 `arch:map:check` 曾红：主 agent 已跑 `npm run arch:map` 重算并核对 `arch:map:check` ✓。
+
+---
+
+## 10. 验收记录 · OS-319b（主 agent，2026-12-17）
+
+**结论：通过。** 施工方＝CodeBuddy CLI `hy4flash`（`tmp/dispatch-OS-319b.out.log`）。
+
+| 验收点 | 结论 | 证据 |
+|---|---|---|
+| 1. 工具归属翻译 | 通过 | `node --test test/workflowToolBelonging.test.mjs` 5/5；纯函数 `src/host/workflowToolBelonging.mjs:36 translateToolBelonging`（交集＋告警两类码 `DECLARED_NOT_AVAILABLE`/`AVAILABLE_NOT_DECLARED`，基座先行永不被缩）；生产调用 `workflowRunner.mjs:725`（主编）、`:960`（写手）；告警进透明包 `workflowAgents.mjs`「工具归属」节＋`record.transparency.toolBelonging` |
+| 2. 角色边界 | 通过 | `test/workflowRunner.test.mjs` 新例：主编清单含 `read_persona/recall_persona/read_memory/persona_stance/recall_knowledge/read_knowledge`；写手清单不含 `recall_knowledge`/`read_knowledge`、`read_story_facts` 在 |
+| 3. `read_story_facts` 走 `fact.pack` | 通过 | `workflowRunner.mjs:1040-1070`：`fact.store` 句柄取 entries → `prose.write.buildFactPackView`（`workflowRunner.mjs:1051`）→ 返回 `{source:'fact.pack', access:'read', from:'read_story_facts', factPack, facts[]}`，每条 `facts` 带 `source/access`；`grep -n readStorySource src/host/workflowRunner.mjs` = 0 行（仅 `workflow.mjs:444` 保留经 `fact.store` 句柄的兼容读口，不再盘直读） |
+| 4. Fact 绕过收口 | 通过 | B1/B7：`workflow.mjs:72-83` 本地实现已删→转调 `prose.write` 能力面 `writeChapterWithBackup`；`collab.mjs:65-69 writeProse` 同通道，`:220` 调用；B4：选**形态甲** `正文/.<base>.透明交付.md`（`workflow.mjs:462`）走 `prose.write`（:466），`test/workflowRunner.test.mjs` 回归断言 `latestChapterBody` 读 `001-甲.md` 正文、`nextChapterFile` 出 `002-`、`.history`＋`recordChange` 在透明包文件上；B5 `workflowRunner.mjs:103/113` writeRecord 备份＋recordChange；B8 `collab.mjs:42/58` saveJson 备份＋recordChange；B9 `workflowDefinitions.mjs:171`；B10 `knowledgeLibraryStore.mjs:107/115` actor 可传；B11 `importWrite.mjs:73` actor 可传（workflow.mjs:188/260 传 `workflow:<bookId>-S3/-S4`） |
+| 5. `factGuard` 接入读链 | 通过（附注） | 生产调用：`workflow.mjs:223` `loadFactContext`、`workflow.mjs:93` `allowProseDirectRead`（经 `prose.write` 句柄）；降级后 `workflow.mjs:85-102 auditProseDirectRead` 追加 `.openstory/log/正文/` 持久记录（`prose-direct-read`＋caller），新例断言命中；`PROSE_DIRECT_READS` 本身仍为内存数组（见复核备注 1） |
+| 6. 书架统一 | 通过 | `src/modules/persona/shelf.mjs` `query({owner,kind,q,limit})` 登记 `persona.shelf@1`（manifest＋`capabilityImplementations.mjs:62`）；`recall_knowledge` 调 `shelfHandle.query({owner:null, items:pool})`（`workflowRunner.mjs:600`），`recall_persona` 调 `shelfHandle.query({root,id,owner:'persona:<id>',...})`（`:777`）后过滤 own 命中；`test/personaRuntime.test.mjs` 新增 2 例（跨 owner 不泄漏／真实库 Markdown 篇目可召回） |
+| 7. 门禁 | 通过 | `npm test` **1692 / 1689 过 / 0 挂 / 3 跳过**；验收 **35/0/0**；arch-stats ✓；number-anchors ✓；arch-map:check ✓；branch:check ✓；`git diff public/app.js` 为空；`api:doc --check` ✓（24 模块/167 端点） |
+
+**复核备注（如实）**：
+1. **规格冲突的处置**：派单 allow 面未列 `src/modules/prose/factGuard.mjs`，而验收点 5 原意是把 `PROSE_DIRECT_READS` 扩成持久队列。施工方选择未动 `factGuard.mjs`，在允许面内的 `workflow.mjs` 生产调用方把放行记录追加到 `.openstory/log/正文/`（append-only，新例断言）。**主 agent 裁定：接受**——「调用后可查到持久记录」的判据已满足，且事实记录在日志里可审计；`factGuard` 自身持久队列作为后续改进（不阻塞本单）。
+2. **命名表 logModule 缺口**：`collab`（「协同」）与 `workflow`/`workflowDefinitions`（「创作流水线」）在 `NAMING_TABLE` 无 logModule 行，施工方用了模块级字面量常量（`COLLAB_LOG_MODULE`／`WORKFLOW_RECORD_LOG_MODULE`／`WORKFLOW_LOG_MODULE`）。`test/naming.test.mjs` 的 `module: '中文名'` 扫描未命中（字面量不在 `module:` 键位）且门禁绿；属既有命名表未覆盖的模块，**记为已知小账**，319d/319e 或后续补 `NAMING_TABLE` 行并改引 `LOG_MODULES`。
+3. 生成物回写（`ARCHITECTURE.md`、`docs/number-anchors.json`（1692/202 文件）、`docs/API.md`、`docs/api.json`、`docs/ACCEPTANCE.md`、`docs/PUBLISHING.md`、`README.md`、`AGENTS.md`、`docs/ARCH-MAP.md`/`html`/`json`）由收尾脚本产生，已核一致，予以接收。
+4. `persona.graph`／`persona.domain` 仍无生产调用方（graph 归 319d 投影、domain 由 `personaStore.put` 内部消费 `:150`）；`persona.shelf.query` 的 `owner:null` 匹配 `null/undefined/workflow:*` 的语义已由单测钉住。

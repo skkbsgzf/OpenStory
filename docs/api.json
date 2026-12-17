@@ -1,6 +1,6 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-17T12:56:23.379Z",
+  "at": "2026-12-17T14:15:30.559Z",
   "stats": {
     "modules": 24,
     "workbench": 12,
@@ -633,7 +633,8 @@
         "persona.runtime@1",
         "persona.store@1",
         "persona.domain@1",
-        "persona.graph@1"
+        "persona.graph@1",
+        "persona.shelf@1"
       ],
       "requires": [],
       "optionalRequires": [],

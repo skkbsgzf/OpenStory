@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-17T13:04:27.750Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-17T14:16:16.805Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -93,15 +93,15 @@
 | `agent.runtime` | agent-runtime | agentbar、deduce、knowledge、worldbook | 能力句柄 | 9 个文件 | 100% |
 | `craft.workflow` | craft | workflow | 能力句柄 | 8 个文件 | 100% |
 | `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 21 个文件 | 100% |
-| `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook | 能力句柄 | 31 个文件 | 100% |
-| `fact.pack` | fact | deduce、prose | 能力句柄 | 31 个文件 | 100% |
-| `fact.enrich` | fact | storysource | 能力句柄 | 31 个文件 | 100% |
-| `fact.engine` | fact | — | 能力句柄 | 31 个文件 | 100% |
-| `fact.books` | fact | — | 能力句柄 | 31 个文件 | 100% |
-| `fact.write` | fact | — | 能力句柄 | 31 个文件 | 100% |
-| `fact.domain` | fact | exchange | 能力句柄 | 31 个文件 | 100% |
-| `fact.increment` | fact | — | 能力句柄 | 31 个文件 | 100% |
-| `fact.design` | fact | — | 能力句柄 | 31 个文件 | 100% |
+| `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook | 能力句柄 | 32 个文件 | 100% |
+| `fact.pack` | fact | deduce、prose | 能力句柄 | 32 个文件 | 100% |
+| `fact.enrich` | fact | storysource | 能力句柄 | 32 个文件 | 100% |
+| `fact.engine` | fact | — | 能力句柄 | 32 个文件 | 100% |
+| `fact.books` | fact | — | 能力句柄 | 32 个文件 | 100% |
+| `fact.write` | fact | — | 能力句柄 | 32 个文件 | 100% |
+| `fact.domain` | fact | exchange | 能力句柄 | 32 个文件 | 100% |
+| `fact.increment` | fact | — | 能力句柄 | 32 个文件 | 100% |
+| `fact.design` | fact | — | 能力句柄 | 32 个文件 | 100% |
 | `knowledge.retrieval` | knowledge-runtime | — | 能力句柄 | 1 个文件 | 100% |
 | `media.generate` | media | imagegen、worldbook | 能力句柄 | 2 个文件 | 100% |
 | `media.describe` | media | imagegen | 能力句柄 | 2 个文件 | 100% |
@@ -109,9 +109,10 @@
 | `persona.store` | persona | — | 能力句柄 | 2 个文件 | 100% |
 | `persona.domain` | persona | — | 能力句柄 | 2 个文件 | 100% |
 | `persona.graph` | persona | — | 能力句柄 | 2 个文件 | 100% |
-| `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 6 个文件 | 100% |
-| `prose.compose` | prose | chapters | 能力句柄 | 6 个文件 | 100% |
-| `prose.render` | prose | chapters | 能力句柄 | 6 个文件 | 100% |
+| `persona.shelf` | persona | — | 能力句柄 | 2 个文件 | 100% |
+| `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 7 个文件 | 100% |
+| `prose.compose` | prose | chapters | 能力句柄 | 7 个文件 | 100% |
+| `prose.render` | prose | chapters | 能力句柄 | 7 个文件 | 100% |
 | `storage.roots` | storage | agentbar、artifacts、exchange、library | 能力句柄 | 8 个文件 | 100% |
 | `library.list` | storage | library | 能力句柄 | 8 个文件 | 100% |
 | `storage.scaffold` | storage | library | 能力句柄 | 8 个文件 | 100% |

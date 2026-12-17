@@ -16,6 +16,8 @@ import { fileURLToPath } from 'node:url'
 // OS-319a：人格自有库（persona.store/domain/graph）经本模块统一暴露，
 // 与 persona.runtime 一起由 capabilityImplementations.mjs 登记（R-a 单一静态入口）。
 import { personaStoreCapability } from './personaStore.mjs'
+// OS-319b：人格书架（persona.shelf@1）与 store/domain/graph 一起由本模块统一暴露。
+import { shelfCapability } from './shelf.mjs'
 
 export const PERSONA_SPEC = 'openstory-persona@1'
 export const PERSONA_MEMORIES_SPEC = 'openstory-persona-memories@1'
@@ -563,7 +565,8 @@ export const personaCapability = Object.freeze({
     list,
     load: loadPersonaPack
   }),
-  ...personaStoreCapability
+  ...personaStoreCapability,
+  ...shelfCapability
 })
 
 export async function activate(context) {

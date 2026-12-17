@@ -24,10 +24,10 @@ function text(value) { return String(value ?? '') }
 
 /**
  * 写 fact 条目（唯一实现）。
- * @param {object} input { root, bookId, entries, title?, wiki?, operationId? }
+ * @param {object} input { root, bookId, entries, title?, wiki?, operationId?, actor? }
  * @returns {Promise<{ok:boolean, code?:string, message?:string, details?:object, bookId?, entries?, revision?, duplicate?, backup?, logError?, wikiError?}>}
  */
-export async function writeFactEntries({ root, bookId, entries, title = '', wiki = null, operationId = '', factStore = defaultFactStore } = {}) {
+export async function writeFactEntries({ root, bookId, entries, title = '', wiki = null, operationId = '', actor = 'author', factStore = defaultFactStore } = {}) {
   const id = text(bookId).trim()
   if (!id) return { ok: false, code: 'INVALID_ENTRY', message: 'bookId 必填' }
   const list = Array.isArray(entries) ? entries : null
@@ -70,7 +70,7 @@ export async function writeFactEntries({ root, bookId, entries, title = '', wiki
       const logged = await recordChange({
         root, module: LOG_MODULES.storysource, file: `${FACT_DIR}/${id}.json`,
         op: documentExisted ? 'update' : 'create',
-        before: beforeFactRaw, after: afterFactRaw, actor: 'author',
+        before: beforeFactRaw, after: afterFactRaw, actor: text(actor) || 'author',
         meta: {
           bookId: id, operationId: opId, entryCount: list.length,
           ...(wiki && typeof wiki === 'object' ? { wikiTouched: true } : {}),

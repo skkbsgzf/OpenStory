@@ -4,7 +4,7 @@
  * 为什么不在工作台：S0–S2 要写 brief、S3/S4 要写故事源、S5 要写正文，这三处都是宿主写协议；
  * 工作台按边界规则（R-a/R-b）碰不到。阶段判定仍在内核件 craft.workflow@1（纯函数）。
  */
-import { readFile, readdir, mkdir, copyFile } from 'node:fs/promises'
+import { readFile, readdir, mkdir, appendFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { API_ERROR_CODES } from '../contracts.mjs'
@@ -13,7 +13,8 @@ import { authorizeRoot } from '../../host/authorize.mjs'
 import { submitJob, cancelJob } from '../../host/jobCenter.mjs'
 import { resolveCapability } from '../../host/capabilityBindings.mjs'
 import { runTextOnce } from '../../host/providerTasks.mjs'
-import { atomicWriteFile } from '../../protocol/hostWrite.mjs'
+import { logFilePath } from '../../protocol/changelog.mjs'
+import { logModuleForDir } from '../../protocol/naming.mjs'
 import { runWorkflow, readRecord, writeRecord, recordPath, sha256 } from '../../host/workflowRunner.mjs'
 import { loadSkills, suiteSkillDirs } from '../../services/skills.mjs'
 // 注意：不要 import services/systemPrompt.mjs（它经 moduleHooks 反引 handlerTable → api/registry，
@@ -27,10 +28,8 @@ import { HOST_TOOLS } from '../../host/hostTools.mjs'
 const CODE_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 /** 默认定义 id 的兜底值；真源在内核句柄 craft.workflow.defaultWorkflowId()。 */
 const FALLBACK_WORKFLOW_ID = 'craft-default'
-
-function stamp() {
-  return new Date().toISOString().replace(/[:.]/g, '-')
-}
+/** 正文日志模块名从命名真源取（不另抄一份字面量）。 */
+const PROSE_LOG_MODULE = logModuleForDir('正文') || '正文'
 
 /**
  * OS-311：模型请求的瞬时上游故障——单发 120s 超时中止（AbortError / DOMException code 20）、
@@ -65,19 +64,40 @@ export function transientModelRetryMs(error, attempt = 1) {
 
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
 
-/** 正文落盘：原子写＋.history 备份（与既有写协议同语义，不新开通道）。OS-304 起改稿复用。 */
-export async function writeChapterWithBackup(root, file, content) {
-  const abs = join(root, file)
-  await mkdir(dirname(abs), { recursive: true })
+/**
+ * 正文落盘的宿主薄适配（OS-319b 收 B1/B7）：本地实现已删，唯一通道＝prose.write 能力面。
+ * `writeChapterWithBackup` 内含 .history 备份＋recordChange＋pruneHistoryForFile，
+ * 这里只保留「缺尾换行补齐」的旧调用语义与错误信封转换，不复制第二份写实现。
+ */
+export async function writeChapterWithBackup(root, file, content, logOptions = {}) {
+  const prose = await resolveCapability(root, 'prose.write', { min: 1 })
+  if (!prose || !prose.ok) {
+    return { ok: false, code: prose?.code || 'PLUGIN_DEGRADED', message: prose?.message || 'prose.write 不可用' }
+  }
+  const body = String(content ?? '')
+  return prose.capability.writeChapterWithBackup(root, file, body.endsWith('\n') ? body : body + '\n', {
+    actor: 'workflow',
+    ...logOptions
+  })
+}
+
+/**
+ * FACT-FIRST 读侧留痕（OS-319b 收 B2/B6）：allowProseDirectRead 只是内存闸门，
+ * 作者立宪要求决定也要落本地——这里把放行记录同步追加到 `.openstory/log/正文/`。
+ * 内存队列上限 200 的语义由 factGuard 自己保留；磁盘账 append-only，不设上限。
+ */
+async function auditProseDirectRead(root, caller, reason) {
   try {
-    const old = await readFile(abs, 'utf-8')
-    const backupDir = join(dirname(abs), '.history')
-    await mkdir(backupDir, { recursive: true })
-    await copyFile(abs, join(backupDir, file.split(/[\\/]/).pop() + '.bak-' + stamp()))
-    void old
-  } catch { /* 新文件无需备份 */ }
-  await atomicWriteFile(abs, content.endsWith('\n') ? content : content + '\n')
-  return file
+    const prose = await resolveCapability(root, 'prose.write', { min: 1 })
+    if (!prose || !prose.ok) return
+    const decision = prose.capability.allowProseDirectRead({ caller, reason })
+    if (!decision.allowed) return
+    const record = { at: new Date().toISOString(), kind: 'prose-direct-read', caller, reason, actor: 'workflow' }
+    const rel = logFilePath(PROSE_LOG_MODULE)
+    const abs = join(root, ...rel.split('/'))
+    await mkdir(dirname(abs), { recursive: true })
+    await appendFile(abs, `${JSON.stringify(record)}\n`, 'utf8')
+  } catch { /* 审计失败不反噬写作 */ }
 }
 
 function thresholdsOf(request) {
@@ -164,17 +184,22 @@ async function writeCharacters(root, bookId, outputs) {
     bookId,
     entries: [...byId.values()],
     title: bookId,
-    operationId: 'workflow-' + bookId + '-S3'
+    operationId: 'workflow-' + bookId + '-S3',
+    actor: 'workflow:' + bookId + '-S3'
   })
   if (!written || !written.ok) return null
   return { ref: '故事源/' + bookId + '.json', hash: sha256(JSON.stringify(built)) }
 }
 
+/** 透明交付包（形态甲＝正文/.<base>.透明交付.md）不当章文件：点前缀＋透明交付字样都排除。 */
+const isTransparencyFile = (name) => String(name).startsWith('.') || String(name).includes('.透明交付.')
+
 /** 正文目录里下一个空闲章号：001-<名字>.md 起，接在最大值之后（同库多次跑不互相覆盖）。 */
-async function nextChapterFile(root, title) {
+export async function nextChapterFile(root, title) {
   let top = 0
   try {
     for (const name of await readdir(join(root, '正文'))) {
+      if (isTransparencyFile(name)) continue
       const hit = String(name).match(/^(\d{3,})-/u)
       if (hit) top = Math.max(top, Number(hit[1]))
     }
@@ -190,10 +215,20 @@ async function nextChapterFile(root, title) {
  * 时全文还在 `rawOutputs` 里，续跑就不在了——那时若不从盘上读，五道闸只能记「闸未跑」。
  * 「可复跑」是闸的立身之本，所以这里给编排器补一条只读通道（写入仍只走既有协议）。
  */
-async function latestChapterBody(root) {
+export async function latestChapterBody(root) {
+  // B2/B6：读侧先过 factGuard 闸——事实链有就走事实，降级读正文必须过 allowProseDirectRead 并落盘留痕。
+  try {
+    const prose = await resolveCapability(root, 'prose.write', { min: 1 })
+    if (prose && prose.ok) {
+      const context = await prose.capability.loadFactContext({ root })
+      if (context && (context.source === 'prose-fallback' || context.source === 'empty' || context.degraded)) {
+        await auditProseDirectRead(root, 'workflow.latestChapterBody', '续跑闸要正文全文：事实链为空或未覆盖本章')
+      }
+    }
+  } catch { /* 句柄不可用不阻断既有读回语义 */ }
   try {
     const dir = join(root, '正文')
-    const files = (await readdir(dir)).filter((name) => name.endsWith('.md'))
+    const files = (await readdir(dir)).filter((name) => name.endsWith('.md') && !isTransparencyFile(name))
     if (!files.length) return ''
     const withNo = files.map((name) => ({ name, no: Number(String(name).match(/^(\d{3,})-/u)?.[1] || 0) }))
     withNo.sort((a, b) => b.no - a.no)
@@ -221,7 +256,8 @@ async function writeEntries(root, bookId, entries, operationId) {
     bookId,
     entries: [...byId.values()],
     title: bookId,
-    operationId
+    operationId,
+    actor: 'workflow:' + bookId + '-' + String(operationId).split('-').pop()
   })
   if (!written || !written.ok) return null
   return { ref: '故事源/' + bookId + '.json', hash: sha256(JSON.stringify(entries)) }
@@ -403,19 +439,30 @@ async function workflowStart(ctx) {
         },
         // 自定义定义的 `fact.write` 步骤走这里：条目由步骤给（通常来自 fact.plan）。
         writeFactEntries: async (entries, into) => await writeEntries(root, bookId, entries, 'workflow-' + bookId + '-' + String(into || 'step')),
-        // 写手子 agent 的 read_story_facts 工具：读已落盘的故事源（可能还没有，返回 null）。
+        // 写手子 agent 的 read_story_facts 工具：经 fact.store 句柄读故事源，不再盘直读（OS-319b 收 B3）。
+        // 生产消费方已改走 writers 层之上的 fact.pack 投影；这里保留句柄读口给其它调用方复用。
         readStorySource: async () => {
           try {
-            return JSON.parse(await readFile(join(root, '故事源', bookId + '.json'), 'utf-8'))
+            const storeResolved = await resolveCapability(root, 'fact.store', { min: 3 })
+            if (!storeResolved || !storeResolved.ok) return null
+            const store = storeResolved.capability.createFactFileStore({ root })
+            const listed = await store.list({})
+            return { ...listed, source: 'fact.store', access: 'read' }
           } catch { return null }
         },
-        // OS-308 透明交付包：跟正文放同一目录，随稿件一起交给作者。
+        // OS-319b 透明交付包：形态甲＝正文/.<base>.透明交付.md（点前缀避开章号正则）；
+        // 写走 prose.write 规范通道（.history＋recordChange），不再直接 atomicWriteFile。
         writeTransparency: async (ref, markdown) => {
           const base = String(ref || bookId).replace(/\.md$/u, '').split(/[\\/]/).pop() || bookId
-          const file = '正文/' + base + '.透明交付.md'
-          await mkdir(join(root, '正文'), { recursive: true })
-          await atomicWriteFile(join(root, file), String(markdown || '').endsWith('\n') ? markdown : markdown + '\n')
-          return { ref: file }
+          const file = '正文/.' + base + '.透明交付.md'
+          const prose = await resolveCapability(root, 'prose.write', { min: 1 })
+          if (!prose || !prose.ok) return { ref: file, error: prose?.message || 'prose.write 不可用' }
+          const saved = await prose.capability.writeChapterWithBackup(
+            root, file,
+            String(markdown || '').endsWith('\n') ? markdown : markdown + '\n',
+            { module: PROSE_LOG_MODULE, actor: 'workflow:' + bookId, meta: { kind: 'transparency', bookId } }
+          )
+          return { ref: file, ...(saved.ok ? {} : { error: saved.message }) }
         }
       }
       try {

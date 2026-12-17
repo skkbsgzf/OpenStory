@@ -11,11 +11,15 @@
  * 这类「静默降级」比直接报错危险得多（OS-290 的教训）。
  */
 import { readFile, readdir, mkdir, copyFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { text } from '../protocol/rootPath.mjs'
 import { validateWorkflowDefinition, validWorkflowId } from '../protocol/workflowSpec.mjs'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
+import { recordChange } from '../protocol/changelog.mjs'
 import { workflowStorage, definitionPath } from './workflowStorage.mjs'
+
+/** OS-319b 收 B9：库内定义的 changelog 模块名（命名表 workflow 行无 logModule，取显示名作兜底）。 */
+const WORKFLOW_LOG_MODULE = '创作流水线'
 
 function builtinList(craft) {
   if (!craft) return []
@@ -145,17 +149,25 @@ export async function writeWorkflowDefinition({ root, id, definition, craft = nu
   if (!storage.ok) return { ok: false, code: storage.code, message: storage.message }
 
   const file = definitionPath(storage, wanted)
+  const rel = relative(root, file).split(sep).join('/')
   await mkdir(storage.definitions, { recursive: true })
   let replaced = false
+  let before = ''
+  let backup = ''
   try {
     // 覆盖作者手写定义不可逆：先确认旧文件读得到，再建 .history 并留一份再写。
-    await readFile(file)
+    before = await readFile(file, 'utf-8')
     const historyDir = join(storage.definitions, '.history')
     await mkdir(historyDir, { recursive: true })
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-    await copyFile(file, join(historyDir, `${wanted}.json.bak-${stamp}`))
+    const stamp = new Date().toISOString().replace(/[:.]/gu, '-')
+    const bakRel = `${rel.split('/').slice(0, -1).join('/')}/.history/${wanted}.json.bak-${stamp}`
+    await copyFile(file, join(root, ...bakRel.split('/')))
+    backup = bakRel
     replaced = true
   } catch { /* 首次写入没有备份可留 */ }
-  await atomicWriteFile(file, JSON.stringify(checked.definition, null, 2) + '\n')
+  const after = JSON.stringify(checked.definition, null, 2) + '\n'
+  await atomicWriteFile(file, after)
+  // OS-319b 收 B9：备份之外补 diff 日志（写通道三件套的最后一件）。
+  await recordChange({ root, module: WORKFLOW_LOG_MODULE, file: rel, op: before ? 'update' : 'create', before, after, actor: 'author', backup })
   return { ok: true, id: wanted, path: file, replaced, source: 'library' }
 }

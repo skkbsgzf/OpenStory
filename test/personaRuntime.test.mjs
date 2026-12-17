@@ -331,6 +331,53 @@ test('超限只截断并告警、不抛：核心卡 ≤1,500、声音卡 ≤700�
   }
 })
 
+test('OS-319b persona.shelf@1：query 收同一 owner 过滤抽象，跨 owner 不泄漏', async () => {
+  const shelf = personaCapability['persona.shelf']
+  const store = personaCapability['persona.store']
+  assert.ok(shelf && typeof shelf.query === 'function', 'persona.shelf.query 必须已登记')
+  const pool = [
+    { id: 'p1', kind: 'memory', title: '小满的饭桌', tags: ['饭桌'], body: '写饭桌上的关心', owner: 'persona:xiaoman' },
+    { id: 'p2', kind: 'memory', title: '别人的饭桌', tags: ['饭桌'], body: '写饭桌上的关心', owner: 'persona:other' },
+    { id: 'k1', kind: 'memory', title: '全局常识', tags: ['饭桌'], body: '写饭桌上的关心', owner: null },
+    { id: 'k2', kind: 'memory', title: '本作引用', tags: ['饭桌'], body: '写饭桌上的关心', owner: 'workflow:b1' }
+  ]
+  // 精确 owner：只回自己那一格，跨 owner 连更高分的别人都不泄漏。
+  const mine = await shelf.query({ items: pool, owner: 'persona:xiaoman', q: '饭桌' })
+  assert.equal(mine.ok, true)
+  assert.deepEqual(mine.hits.map((hit) => hit.id), ['p1'])
+  const theirs = await shelf.query({ items: pool, owner: 'persona:other', q: '饭桌' })
+  assert.deepEqual(theirs.hits.map((hit) => hit.id), ['p2'])
+  // 知识库缺省 owner=null：全局库（owner=null）与 workflow:<bookId> 可见，人格库不可见。
+  const global = await shelf.query({ items: pool, owner: null, q: '饭桌' })
+  assert.deepEqual(global.hits.map((hit) => hit.id).sort(), ['k1', 'k2'])
+  // 不传 owner＝不限（供纯函数复用）；limit 与 kind 硬过滤生效。
+  const all = await shelf.query({ items: pool, q: '饭桌', limit: 2 })
+  assert.equal(all.hits.length, 2)
+  assert.equal(all.counts.total, 4)
+  const kindMiss = await shelf.query({ items: pool, owner: 'persona:xiaoman', kind: 'stance', q: '饭桌' })
+  assert.deepEqual(kindMiss.hits, [])
+})
+
+test('OS-319b persona.shelf 读真实库：Markdown 篇目按 owner 过滤并可召回', async () => {
+  const shelf = personaCapability['persona.shelf']
+  const store = personaCapability['persona.store']
+  const root = await mkdtemp(join(tmpdir(), 'persona-shelf-'))
+  try {
+    const put = (id, docId, body) => store.put(root, {
+      id, docId, kind: 'memory', owner: `persona:${id}`, declaredOwner: `persona:${id}`,
+      title: body, body
+    })
+    assert.equal((await put('xiaoman', 'm_shelf_1', '深夜便利店灯下写字')).ok, true)
+    assert.equal((await put('other', 'm_shelf_2', '深夜便利店灯下写字')).ok, true)
+    const hit = await shelf.query({ root, id: 'xiaoman', owner: 'persona:xiaoman', q: '便利店 灯', limit: 50 })
+    assert.equal(hit.ok, true)
+    assert.ok(hit.hits.some((row) => row.id === 'm_shelf_1'), '人格库 Markdown 篇目可被召回')
+    assert.equal(hit.hits.some((row) => row.id === 'm_shelf_2'), false, '别的 owner 不泄漏')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('能力句柄：persona.runtime@1 冻结，七个方法齐，activate 返回同一对象', async () => {
   const handle = personaCapability['persona.runtime']
   assert.equal(Object.isFrozen(personaCapability), true)
