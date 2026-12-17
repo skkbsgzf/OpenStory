@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-17T06:42:56.980Z",
+  "at": "2026-12-17T12:33:17.367Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -3559,6 +3559,11 @@
     }
   ],
   "pending": [
+    {
+      "file": "active/OS-319-persona-fact-parity-batch.md",
+      "title": "· 人格域升格为与事实域平级的超级公民（批次总单）",
+      "status": "施工中"
+    },
     {
       "file": "awaiting/agentic/OS-318-workflow-knowledge-bridge.md",
       "title": "· 创作流水线的知识库桥：主编备资料，写手只读",

@@ -1,0 +1,232 @@
+# OS-319 · 人格域升格为与事实域平级的超级公民（批次总单）
+
+**状态：施工中**（批次总单；子单 OS-319a～e 待开工；验收面按各子单标 agentic/ux/both）
+> 本行只用于待办统计，施工与验收结论由各子单按 [COMMON-RULES.md](../COMMON-RULES.md) 落，不在本单写验收结论。
+
+来源：作者 2026-12-17 口径（规划底稿 [docs/plan/persona-fact-parity-batch.md](../../plan/persona-fact-parity-batch.md) §0 逐字引用）——
+> 「Agent 人格本身可以挂载一个自己的知识库，等同于把一部分人格信息卸载下来，和知识库融合，设定好记忆归属、人格偏好，以及整体的工具调用，让模块耦合更密切」
+> 「Agent 不只是一个浮于表面的 md，而是一个具备独立审美人格、有真实观点的人类艺术家人格」
+> 「让 Agent 成为能够和 Fact 平级的超级公民」
+> 痛点：「Fact 虽是超级公民，但主 Agent 有时直接读工具、绕过 Fact 直接成文；注入人格后应有更强的工具归属、知道自己想干嘛、按需调工具。」
+> 作者已拍板：人格记忆迁移采用「以 Markdown 为源，旧 memories.json／taste／stance 保留只读兼容层（双读），先做加法」；本批范围＝**workflow ＋ knowledge-base 两面**；agentbar 对话 Agent 挂人格**留到下一批**。
+
+一句话：把 Persona 从纯读注入卡升格为有数据域／写闭环／投影／图谱的一等域，并把工具归属从写死名单改为按人格声明翻译，收口主 Agent 绕过 Fact 直读直写的点。
+
+---
+
+## 0. 范围与边界
+
+- 本单是批次总单，OS-319a～e 五张子单的施工内容、允许改动面、依赖、验收点与「不做」全部写在本文件；实际施工按子单依次在 `docs/workorders/active/` 各自回报，不另开平行总单。
+- 数字锚一律以 `docs/number-anchors.json` 为准（本稿核对时：测试 1670 例／端点 167／manifest 24／门禁 35／app.js 现 9,240 行、上限 10,500），不在生成段手填。
+- 所有行号为本单撰写前对 `develop` 工作树的实读结果（`grep -n`／`sed` 抽查），施工时如因前序子单位移，以符号名为准、行号只作定位参考。
+
+---
+
+## 1. 改造盘点表（绕过点 → 子单 → 改法）
+
+来源：规划底稿 §1.2 的 B1～B11；本次撰写逐条 `grep -n` 复核了 `workflow.mjs`、`collab.mjs`、`workflowRunner.mjs`、`factGuard.mjs`、`chapterWrite.mjs` 的定位行。
+
+| # | 位置（文件:行） | 现状 | 归属子单 | 改法（收口到哪里） |
+|---|---|---|---|---|
+| B1 | `src/api/handlers/workflow.mjs:69-81` `writeChapterWithBackup` | 本地 `mkdir`＋`.history` `copyFile`＋`atomicWriteFile`，不走规范通道 | OS-319b | 删本地实现，改调 `src/modules/prose/chapterWrite.mjs:265` 的 `writeChapterWithBackup`（带 `assertCarrierWrite`／`moduleOfPath:256`／`recordChange:298`／`pruneHistoryForFile`）；调用点 `workflow.mjs:385` 随之改 |
+| B7 | `src/api/handlers/collab.mjs:20` import、`:194` 调用 | 批注改稿复用 B1 | OS-319b | 改调 `prose.write`／`chapterWrite.mjs:265` 的规范通道，与 B1 同一收口，不保留双份 |
+| B2 | `src/api/handlers/workflow.mjs:193-202` `latestChapterBody` | `readdir(正文)` 按 `/^(\d{3,})-/` 取最大章号直读全文，不调 `loadFactContext`／`allowProseDirectRead` | OS-319b | `workflowRunner.mjs:380` 的 `readChapter` 改经 `factGuard.loadFactContext` 读侧闸；降级须 `allowProseDirectRead`（`factGuard.mjs:271`）并落盘留痕；读完后不再把 `*.透明交付.md` 当章文件 |
+| B3 | `src/api/handlers/workflow.mjs:407-411` `readStorySource` | 直接 `readFile(join(root,'故事源',bookId+'.json'))`＋`JSON.parse` | OS-319b | 改为经 `fact.pack` 投影（`factGuard.buildFactPackView`，`factGuard.mjs:257`）／`fact.store` 句柄取，不再盘直读；写手 `read_story_facts`（`workflowRunner.mjs:962-977`）返回值带 `{source, access}` 收据 |
+| B4 | `src/api/handlers/workflow.mjs:413-419` `writeTransparency` | `正文/<base>.透明交付.md` 直接 `atomicWriteFile`，无 `.history`／无 `recordChange`／不过 `assertCarrierWrite`；且文件名命中 `/^(\d{3,})-/` 被 `latestChapterBody:193` 与 `nextChapterFile:174` 计入 | OS-319b | 透明包二选一落盘（施工方择一并在回报写明）：甲＝`正文/.<base>.透明交付.md`（点前缀避开章号正则），乙＝`透明交付/<base>.md`（移出 `正文/`）；两种形态判据见 §3 验收点 4 B4；写入均走规范写通道，有 `.history` 与 `recordChange`；同步给 `latestChapterBody`／`nextChapterFile` 加排除与回归用例（断言落 `test/workflowRunner.test.mjs`，已在 allow） |
+| B5 | `src/host/workflowRunner.mjs:68-93` `writeRecord` | 直接 `atomicWriteFile` 写 `.openstory/workflow/<bookId>.json`，无备份、无 changelog；调用点含 `:361/464/476/538/1844/1863/1870/1874/1893/1896/1954/2230` | OS-319b | 纳入规范写通道：写前快照／`.history` 备份＋`recordChange`（模块名按命名表），`atomicWriteFile` 只经协议层；不改变 `openstory.craft-workflow@1` 形状 |
+| B6 | `src/modules/prose/factGuard.mjs` 整件 | 生产调用方为零（仅 `src/modules/prose/index.mjs:4` 转出与 `test/factGuard.test.mjs` 使用）；`PROSE_DIRECT_READS` 为内存数组（`:262`，上限 200） | OS-319b | 接入 workflow 读／写链：读侧 `loadFactContext`、降级 `allowProseDirectRead`；`PROSE_DIRECT_READS` 改持久队列落 `.openstory/log/正文/`（保留上限语义）；「已实现」判据以真实请求路径调用点为准（`grep` 可查） |
+| B8 | `src/api/handlers/collab.mjs:39-43` `saveJson` | 直接 `mkdir`＋`atomicWriteFile` 写 `.openstory/collab/*.json`（asks/annotations/revisions/freezes），无 `.history`、无 `recordChange`；调用点 `:80/112/155/200/202/235` | OS-319b | 同 B5 收口：走规范写通道，`.history` 备份＋`recordChange`，保持原有文件形状 |
+| B9 | `src/host/workflowDefinitions.mjs:156-159` | 写库内工作流定义有 `.history` 备份，但无 `recordChange`／changelog（`workflowDefinitionSave`，`workflow.mjs:570-586`） | OS-319b | 补 `recordChange`，与 B5／B8 同一写通道；`openstory-craft-workflow` 定义形状不动 |
+| B10 | `src/modules/knowledge-base/knowledgeLibraryStore.mjs:46-74/99-110` | 机器级清单写前快照到 `knowledge/history/<opId>/`＋`atomicWriteFile`＋`knowledge/log/<yyyy-mm>.jsonl`；`normalizeKnowledgeLibraries` 按固定字段重建、未知字段一律丢（`:60-69`），无 `owner` 扩展口；`appendKnowledgeLog` 的 `actor` 硬编码 `'author'`（`:96`） | OS-319a（`owner` 字段）＋ OS-319b（`actor` 失真） | `knowledgeLibraries` 条目增可选 `owner`（缺省 `null`，`persona:<id>` 或 `workflow:<bookId>`），`normalizeKnowledgeLibraries` 保留 `owner`、其余未知字段照旧丢；`owner` 非 `persona:` 的库一律只读；`appendKnowledgeLog` 的 `actor` 允许由调用方传入（缺省仍 `'author'`）。全局参考库仍只读，不经此写路径写正文 |
+| B11 | `src/modules/fact/fact/importWrite.mjs:73` | 不是绕过（有 `recordChange`），但 `actor` 硬编码 `'author'`，workflow 代写也记成 `'author'` | OS-319b | 允许调用方传入 `actor`（workflow 代写记 `workflow:<bookId>`／`workflow:<bookId>-S4` 等），缺省保持 `'author'`；不改 `fact.data/v3` 形状 |
+| P1 | `src/host/workflowRunner.mjs:472/515/824` | 工具清单硬编码三数组（主编人格四把、主编知识库两把、写手工具面），人格不声明自己能调什么工具 | OS-319b | 新增 `persona.json` `tools[]`（`{name, defaultArgs, when, wants}`）＋纯函数 `src/host/workflowToolBelonging.mjs`：`角色基座 ∪ (人格声明 ∩ 宿主可用)`，交集外忽略并写透明包一行告警；写手基座不可被声明缩掉、写手仍无知识库工具 |
+| P2 | `src/host/workflowRunner.mjs:480/537/692/962/2146/2152` | `persona.runtime` 为唯一读口，`personaCalls`／`knowledgeCalls` 只进内存 `record.transparency`，不落 changelog；`read_story_facts` 直读 `writers.readStorySource()`（B3） | OS-319a（读口）＋ OS-319b（收据＋落日志） | 读改经 `persona.shelf@1`（`query({owner, kind, q, limit})`），`recall_persona`／`recall_knowledge` 收同一 owner 过滤抽象；工具结果带 `{source, access, from}` 收据进 `calls` 并写 `recordChange`；`read_story_facts` 走 `fact.pack` 投影 |
+| P3 | `personas/xiaoman/`（`persona.json`／`memories.json` 34 条／`voice.md`） | 仓根只读包，无写闭环、无库内位置、无 UI 投影、`NAMING_TABLE` 无 persona 行 | OS-319a（数据层）／OS-319d（投影） | L1 人格库落 `<库>/.openstory/persona/<id>/`（`memories/`、`taste/`、`stance/`、`study/`、`habits/` 下的 `.md`，front matter 为 `openstory-persona-doc@1`）；写只经 `persona.store@1`；旧 JSON 双读＋一次性迁移脚本；`NAMING_TABLE` 新增 `persona` 行；知识库工作台加「作家书桌」视图 |
+| P4 | `src/host/workflowRunner.mjs:868-895`、`src/modules/craft/defaultWorkflow.mjs` | 写手与主编读完资料没有「她写过什么笔记」的落盘与透明包节 | OS-319c | `write_study_note` 工具只给主编面；写 `kind: study` 篇目（`owner: persona:<id>`、`runId`、`from` 指回所读篇目）；同 run 内可被 `recall_persona` 命中；透明包加「她写过什么笔记」节 |
+
+### 1.1 人格域 vs 事实域对标表（目标态）
+
+| 面 | Fact 域（现状） | Persona 域（本批之后） | 落地子单 |
+|---|---|---|---|
+| 能力声明 | `fact.store`／`fact.pack`／`fact.write`／`fact.domain`（`src/modules/fact/index.mjs:31-50`） | `persona.runtime@1`（保留）＋ `persona.store@1`／`persona.shelf@1`／`persona.domain`／`persona.graph` | 319a／319b |
+| 写闭环 | `writeFactEntries`（`importWrite.mjs:30-93`）→ `writeFactFile`＋读回前后 `recordChange` | `src/modules/persona/personaStore.mjs`（新）：Markdown 篇目原子写＋`.history` 备份＋`recordChange`＋`revision` 递增 | 319a |
+| 数据位置 | `<库>/故事源/<bookId>.json`（`fact.data/v3`）＋ `*.wiki.json` | `<库>/.openstory/persona/<id>/`（库内人格库）＋ 仓根 `personas/<id>/`（只读兜底） | 319a |
+| 写通道 / 协议归属 | `factFileStore.writeFactFile`；`hostWrite.mjs` 唯一入口 | `persona.store` 经 `hostWrite`／`changelog` 协议层；`R-a` 只经 `src/protocol/capabilityImplementations.mjs` 登记 | 319a |
+| 域句柄 | `fact.domain` | `persona.domain`：L0 身份区＋kind 目录＋归属（`owner`）校验 | 319a |
+| 打包供给 | `fact.pack`（`buildFactPack`；`factGuard.buildFactPackView:257`） | `persona.shelf@1`：常驻卡＋按问召回＋按 owner 过滤 | 319b |
+| 引擎 / 图谱 | `fact.engine`／`fact.enrich`；`factGraph` | `persona.runtime`（保留）／`persona.graph`：记忆↔立场↔习惯（`from`／`tags`）关联图 | 319a（graph 数据面）／319b（图谱读取） |
+| 投影 | 故事源工作台 | 知识库工作台「作家书桌」视图（不新造第二套工作台） | 319d |
+| 日志 | `.openstory/log/故事源/<yyyy-mm>.jsonl` | `.openstory/log/人格/<yyyy-mm>.jsonl`（模块名经 `LOG_MODULES`／`NAMING_TABLE`） | 319a |
+| 历史 | `.history/<file>.bak-<stamp>`（每文件配额 50，`pruneHistoryForFile`） | 同机制复用 `pruneHistoryForFile` | 319a |
+| 消费者 | workflow／prose／deduce／分析 | workflow 主编／写手（shelf）、知识库工作台（作家书桌）、备课包（只读）、透明包；对话 Agent 下一批 | 319b／319c／319d／319e |
+
+---
+
+## 2. 子单 OS-319a · 人格域数据层（验收面：agentic）
+
+依赖：无。
+
+允许改动面（allow）：
+- `src/modules/persona/*`（新增 `personaStore.mjs`、迁移脚本、`index.mjs` 导出，只增不改 `openstory-persona@1` 原字段）
+- `src/protocol/capabilityImplementations.mjs`（登记 `persona.store`／`persona.domain`／`persona.graph`；若新增协议层文件须登记 `src/protocol/README.md`）
+- `src/modules/knowledge-base/knowledgeLibraryStore.mjs`（`owner` 字段，缺省 `null`）
+- `public/views/registry.mjs`（`NAMING_TABLE` 新增 `persona` 行：`dir`／`logModule`／`contract`／`mcpPrefix`；manifest 显示名为权威）
+- `test/personaStore.test.mjs`（新）、`test/knowledgeLibraryStore.test.mjs`（如有）
+- `docs/ARCHITECTURE.md`、`docs/number-anchors.json`（收尾脚本回写面）
+
+验收点（逐条可执行）：
+1. 运行 `node --test test/personaStore.test.mjs` 全过，用例覆盖：写入一篇 `.md` 后 `.openstory/log/人格/<yyyy-mm>.jsonl` 出现一条 `recordChange` 记录；同文件 `.history` 有 `.bak-*` 备份；`revision` 递增；`owner` 与操作者声明不一致的写被拒收（返回错误码，不落盘）；缺 `owner` 或 `kind` 越界的篇目拒收。判据：该命令退出码 0 且 ≥ 上述 5 类断言各 1 例。
+2. 旧数据双读：人格库未建／未迁移时，`persona.store.list` 能读到 `personas/xiaoman/memories.json` 的 34 条，且 `persona.json` 的 `taste[]`／`stance[]` 在书架读取时可见。判据：单测断言条目数 ＝ 34（＋ taste／stance 条数）。
+3. 迁移一次性：跑迁移脚本后，Markdown 篇目数 ＝ 34 ＋ 原 `taste` 条数 ＋ 原 `stance` 条数；每条 front matter 含 `owner`／`kind`／`source`；旧文件改名为 `.legacy.json` 留档（原文件不删）；重复运行脚本幂等（第二次不新增篇目）。判据：单测跑两次脚本对目录计数。
+4. 兼容：`normalizeKnowledgeLibraries` 对无 `owner` 字段的旧清单不报错且 `owner` 缺省为 `null`；带 `owner: 'persona:<id>'` 的条目保留；`owner` 非 `persona:` 前缀的库写路径仍拒收。判据：`test/knowledgeLibraryStore.test.mjs` 对应用例全过。
+5. 门禁不回归：`npm test` 全绿（0 挂；跳过数与基线一致），`node tools/acceptance/acceptance.mjs` 35/0/0；协议归属门禁 S2.1／S2.4'／S2.7／S2.11 不红（新能力只经 `capabilityImplementations.mjs` 登记，无模块直引内核，`src/protocol/` 零转供叶）。判据：命令退出码与输出计数。
+6. 迁移双读优先级：Markdown 已命中同 id 时以 Markdown 为准、旧 JSON 不再合并；仅「Markdown 无此 id」时补读旧条目。判据：单测构造同 id 两源返回 Markdown 版本。
+
+不做：
+- 不做 `shelf.query` 与工具归属翻译（归 319b）；不做 `write_study_note`（319c）；不做 UI 视图（319d）。
+- 不改 `openstory-project@4`／`fact.data/v3`／`openstory-wiki-derived@2`／`.openstory-tmp-` 前缀；原 `openstory-persona@1` 字段不动，新格式只用新名 `openstory-persona-doc@1`／`openstory-persona-store@1`。
+- 不删旧 `memories.json`／`persona.json`；不把全局参考知识库改成可写。
+
+---
+
+## 3. 子单 OS-319b · 人格书架、工具归属与 Fact 绕过收口（验收面：agentic）
+
+依赖：319a。
+
+允许改动面（allow）：
+- `src/modules/persona/index.mjs`（shelf 读口、graph 读口）
+- `src/host/workflowRunner.mjs`、`src/host/workflowToolBelonging.mjs`（新，纯函数翻译层）
+- `src/api/handlers/workflow.mjs`、`src/api/handlers/collab.mjs`（改调用，收 B1／B7／B2／B3／B4 调用点）
+- `src/host/workflowAgents.mjs`（透明包收据节；不新建「她翻过什么书」节——该节已存在，见 `:470`）
+- `src/host/workflowDefinitions.mjs`（B9 补 `recordChange`）
+- `src/modules/fact/fact/importWrite.mjs`（B11 可选 `actor`）
+- `src/modules/knowledge-base/knowledgeLibraryStore.mjs`（B10 `actor` 可传）
+- `personas/xiaoman/persona.json`（增 `shelf.*`、`tools[]`；`taste[i].when` 可选）
+- `test/personaRuntime.test.mjs`、`test/workflowRunner.test.mjs`、`test/factGuard.test.mjs`、`test/workflowToolBelonging.test.mjs`（新）
+
+验收点（逐条可执行）：
+1. 工具归属翻译：`node --test test/workflowToolBelonging.test.mjs` 全过，覆盖：人格 `tools[]` 与宿主可用工具取交集生成 `toolManifest`；声明了宿主没有的工具被忽略并写透明包告警一行；宿主可用但声明里没有的工具加入告警不加进清单（除角色基座）；`WRITER_TOOL_NAMES` 不被 `tools[]` 缩掉。判据：命令退出码 0 且 ≥ 4 例。
+2. 角色边界：`runWorkflow`（既有 `test/workflowRunner.test.mjs` 夹具下）主编 `toolManifest` 含 `recall_knowledge`、`read_knowledge`、`recall_persona`、`read_memory`；写手 `toolManifest` 不含任何知识库工具（`recall_knowledge`／`read_knowledge` 均不在）。判据：单测断言。
+3. `read_story_facts` 改走 `fact.pack` 投影：单测断言返回结构来自 `buildFactPackView`（`src/modules/prose/factGuard.mjs:257`），且每条带 `{source, access}` 收据；代码中不再经 `writers.readStorySource()` 盘直读（`grep` 该符号在 `workflowRunner.mjs` 的生产调用为 0，或该函数本身改为经 `fact.store` 句柄）。判据：单测＋`grep -n` 输出贴回报。
+4. Fact 绕过收口：
+   - B1／B7：`src/api/handlers/workflow.mjs:69` 本地 `writeChapterWithBackup` 已删或改为直接调 `src/modules/prose/chapterWrite.mjs:265`；`collab.mjs:194` 走同一通道。`grep -n "function writeChapterWithBackup" src/api/handlers/workflow.mjs` 无本地实现（或只剩转调一行）。
+   - B4：透明包写入后 `.history` 有 `.bak-*` 且 `.openstory/log/` 有 `recordChange`（diff 非空）。落盘形态由施工方在下列两种中择一，判据各写死：
+     - 甲 `正文/.<base>.透明交付.md`（点前缀）：`test/workflowRunner.test.mjs` 夹具同时含 `正文/001-甲.md` 与 `正文/.001-甲.透明交付.md` 时，`latestChapterBody` 返回 `001-甲.md` 正文而非透明包，`nextChapterFile` 返回 `002-…`（透明包不计入章号）；`.history`／`recordChange` 落在 `正文/.001-甲.透明交付.md` 上。
+     - 乙 `透明交付/<base>.md`（独立目录）：`正文/` 下无透明包文件；同夹具下 `latestChapterBody` 返回 `001-甲.md` 正文，`nextChapterFile` 返回 `002-…`；且 `.history`／`recordChange` 落在透明包对应文件上。
+     两种形态都须在 `node --test test/workflowRunner.test.mjs` 有上述回归断言（断言文件已在 allow），并在回报 `CHANGED` 写明所选形态（甲或乙）。
+   - B5／B8／B9：`writeRecord`、`collab.saveJson`、`workflowDefinitionSave` 后均可在对应日志目录查到 `recordChange` 记录，且写前有备份。
+   - B10／B11：`appendKnowledgeLog` 与 `writeFactEntries` 的 `actor` 可由调用方传入；workflow 代写记录里 `actor` 不再写死 `'author'`。
+   判据：`node --test test/workflowRunner.test.mjs test/factGuard.test.mjs` 全过＋贴出每条 `grep`／日志断言证据。
+5. `factGuard` 接入读链：`src/modules/prose/factGuard.mjs` 的 `loadFactContext`／`allowProseDirectRead` 在 `src/host/workflowRunner.mjs` 或 `src/api/handlers/workflow.mjs` 有生产调用点（贴 `文件:行`）；调用 `allowProseDirectRead` 后 `.openstory/log/正文/` 可查到持久记录（非仅内存 `PROSE_DIRECT_READS`）。判据：单测＋贴调用点。
+6. 书架统一：`recall_persona` 与 `recall_knowledge` 经同一 `persona.shelf@1` 的 `query({owner, kind, q, limit})` 抽象，缺省 owner 分别为 `persona:<id>` 与已启用全局库（`owner` 为 `null` 或 `workflow:<bookId>`）；`recall_persona` 结果按 owner 过滤，跨 owner 不泄漏。判据：`test/personaRuntime.test.mjs` 新用例全过。
+7. 门禁：`npm test` 全绿、`node tools/acceptance/acceptance.mjs` 35/0/0；无 `public/app.js` 改动（本单不改前端）。判据：命令输出。
+
+不做：
+- 不给写手知识库工具；不做 `write_study_note`（319c）；不做 UI（319d）。
+- 不自动给主编的 `recall_knowledge` 收窄题材库（G1 本作引用仍待立单，沿用 OS-318 遗留口径）。
+- 不改 `.openstory/workflow/<bookId>.json` 的 `openstory.craft-workflow@1` 形状、不改 `collab` 文件形状、不改 `.openstory/persona/<id>/` 的 `openstory-persona-doc@1` 字段集。
+- 不删既有 `workflowRunner`／`factGuard` 断言；行为变化以等价加强或显式说明处理（COMMON-RULES §2.1）。
+
+---
+
+## 4. 子单 OS-319c · 读书笔记／赏析／理论（`write_study_note`）（验收面：agentic）
+
+依赖：319a、319b。
+
+允许改动面（allow）：
+- `src/modules/persona/index.mjs`（`study` kind 写口经 `persona.store`）
+- `src/host/workflowRunner.mjs`（主编工具面加入 `write_study_note`、透明包笔记节）
+- `src/host/workflowAgents.mjs`（透明包「她写过什么笔记」）
+- `test/workflowStudyNote.test.mjs`（新）
+
+验收点（逐条可执行）：
+1. 工具边界：主编 `toolManifest` 含 `write_study_note`，写手 `toolManifest` 不含。判据：`test/workflowStudyNote.test.mjs` 断言。
+2. 落盘：一次 run 内调用 `write_study_note` 后，`.openstory/persona/<id>/study/` 出现 `.md`，front matter 含 `owner: persona:<id>`、`kind: study`、`runId`、`from`（指向所读篇目/记忆 id）、`revision`；`.openstory/log/人格/` 有 `recordChange`。判据：单测断言。
+3. 回流召回：同 run 内下一次 `recall_persona` 能命中该笔记（按 `kind: study` 或 `tags`）。判据：单测断言命中 id。
+4. 透明包：`buildTransparencyMarkdown`（`src/host/workflowAgents.mjs:375`）产出含「她写过什么笔记」节（列标题＋`from`／要点）；排在「她翻过什么书」之后。判据：单测断言节标题与顺序。节的存在性分两种情况写死：
+   - 「她翻过什么书」节在 `src/host/workflowAgents.mjs:470` 已存在（标题为 `### 她翻过什么书（知识库：主编查好书交给写手）`，紧跟「她怎么想的」之后），本单以该既有节为准定位插入点，不新造同名节；
+   - 若 319b 施工后该节被改名或移位，则以 319b 落盘标题为准（319b 回报 `CHANGED` 写明）；若到本单开工时 `workflowAgents.mjs` 中该节不在（例如 319b 未合并），本单允许在 `workflowAgents.mjs`（已在 allow）自带该节的占位/降级渲染，并在回报里说明。不以前序子单是否建成该节作为验收阻塞条件。
+5. 限幅：`write_study_note` 单次写有长度上限（正文截断并返回 `truncated: true` 或等价），`recall_persona` 返回摘要不超过既有 `PERSONA_LIMITS` 上限（不引入新阈值常量游离于 `PERSONA_LIMITS` 外）。判据：单测断言。
+6. 门禁：`node --test test/workflowStudyNote.test.mjs` 全过；`npm test` 全绿。
+
+不做：
+- 不给写手 `write_study_note`；不做 `ask_knowledge` 类问答工具。
+- 不自动建索引／装库；笔记只落 Markdown，不做向量化。
+- 不做 UI 写笔记入口（319d 的「写笔记入口」只做既有 `persona.store` 调用壳）。
+
+---
+
+## 5. 子单 OS-319d · 作家书桌投影（验收面：both）
+
+依赖：319a（读侧）＋ 319c（可选，视写笔记入口是否同批上）。
+
+允许改动面（allow）：
+- `public/views/knowledgeBaseViews.mjs` 或新 `public/views/personaDeskViews.mjs`
+- `public/views/registry.mjs`（行为表登记 `TAB_REGISTRY`；`NAMING_TABLE` 若需补列）
+- `public/views/knowledgeBaseController.mjs`
+- `test/knowledgeBase*.test.mjs`／视图测试（`test/**` 内对应文件）
+- `docs/ARCHITECTURE.md`、`docs/number-anchors.json`（若回写）
+
+验收点（逐条可执行）：
+1. `app.js` 零增长：`git diff public/app.js` 为空（行数增长为 0）；视图经 `TAB_REGISTRY`／manifest 投影进入。判据：命令输出。
+2. 目录呈现：视图列出小满人格库篇目（迁移后 34 条 memory ＋ taste／stance 条数），按 `kind` 分组，每条显示 `owner` 与 `from` 来源。判据：视图单测或页面测试断言条数与分组。
+3. 读一篇：点开篇目能读到 Markdown 正文（前 front matter 解析后的 body）。
+4. 写笔记入口：调 `persona.store` 经端点写入 `study` kind（不直调 `store` 模块内部），写入后回到列表可见。
+5. 窄栏自查：675px 与 420px 两档宽度无裁切、页签可横滚、正文不压成一字一行；截图留档（按 AGENTS 硬规则 19，用 `docs/UI-KIT.md` 与既有 `design-system` 令牌，只用 `--ui-fs-*`／`--ui-gap-*`，无裸 px、无 `--doc-*` 混用）。判据：截图＋自述档位。
+6. 门禁：`node tools/acceptance/acceptance.mjs` 35/0/0（含 S2.12 前端无第二份页签清单）；`node --test` 相关视图测试全过。
+
+不做：
+- 不新造第二套知识库工作台、不另起清单文件；不把全局参考库做成可写。
+- 不往 `localStorage`／`sessionStorage`／IndexedDB 存任何状态（AGENTS 硬规则 9）。
+- 不做 agentbar 对话 Agent 的人格面板（下一批）。
+
+---
+
+## 6. 子单 OS-319e · 收尾与文档同步（验收面：agentic）
+
+依赖：319a–319d。
+
+允许改动面（allow）：
+- 生成物：`docs/ARCH-MAP.md`、`docs/arch-map.html`、`docs/arch-map.json`（由 `npm run arch:map` 重算）
+- 文档：`docs/FEATURES.md`、`README.md`、`AGENTS.md`（模块清单／能力句柄／日志模块名）、`docs/ARCHITECTURE.md`（由 `npm run arch:stats` 回写）
+- `docs/number-anchors.json`、`docs/number-anchors` 相关回写命令产出
+- `docs/workorders/BOARD.md`、`docs/workorders/HANDOFF.md` 及 `docs/workorders/active/` 下子单归档位（按验收面移 `awaiting/`／`archive/`）
+
+验收点（逐条可执行）：
+1. `npm test` 全绿（0 挂）。
+2. `node tools/acceptance/acceptance.mjs` 35/0/0。
+3. `node tools/arch-stats.mjs --check` 通过。
+4. `node tools/number-anchors.mjs --check` 通过（若数字变动，先 `npm run arch:stats` 再 `node tools/number-anchors.mjs --write-docs`）。
+5. `npm run arch:map:check` 通过；`docs/ARCH-MAP.md` 中 `persona` 消费者行不再显示「—」，待办计数与各子单归档状态一致。
+6. `npm run branch:check` 通过。
+7. `node tools/verify/verify-os172-e2e.mjs` 通过（隔离临时 daemon／库）。
+8. `AGENTS.md` 模块清单与 `docs/ARCHITECTURE.md` 分层数字均由脚本回写、未手填；`docs/KNOWN-GAPS.md` 若仍有缺口如实列入。
+
+不做：
+- 不手填生成段数字；不删 `docs/plan/persona-fact-parity-batch.md`（规划快照不动）。
+- 不把 `docs/workorders/` 带入 `main`（合并配方照 `AGENTS.md` 分支模型）。
+
+---
+
+## 7. 统一纪律（沿用 COMMON-RULES，全子单适用）
+
+1. 测试一律用临时夹具库与临时 `LOCALAPPDATA` 注入；绝不碰作者真库（禁止任何本机盘符绝对路径进代码与测试）、不读真实用户目录、不连接／重启／杀掉 8807 上的常驻 daemon。
+2. 不执行 git 写操作（提交由编排器做）；不动 `.zcode/`；临时探针用完必删。
+3. 零 npm 依赖、零构建；不改 `package.json`（除非工单明确允许 `scripts`，本批不涉及）。
+4. `public/app.js` 只减不增（行数上限锚 `docs/number-anchors.json` `appJs.maxLines`）；渲染函数一律进 `public/views/`。
+5. 磁盘冻结格式不动：`openstory-project@4`、`fact.data/v3`、`openstory-wiki-derived@2`、`.openstory-tmp-` 前缀；人格新格式只用新名（`openstory-persona-doc@1`／`openstory-persona-store@1`）。
+6. 边界四条与 `R-a`～`R-d`：内核实现只经 `src/protocol/capabilityImplementations.mjs` 登记；模块不直引内核；`src/protocol/` 零转供叶（新增文件须登记 `src/protocol/README.md`）；`src/services/` 不新增业务实现。
+7. 命名与显示名单一真源：新增「人格」概念先改 `public/views/registry.mjs` 的 `NAMING_TABLE`；工单、日志模块名、库内目录名、显示名一致；清洁门禁（`tools/acceptance/cleanGates.mjs`）所查的带盘符绝对路径与谱系旧名不得写入文档。
+8. 不在任何子单正文自行下验收结论；回报只用 `CHANGED / VERIFIED / LIMITATIONS`，「已实现」必须贴生产调用点 `文件:行`。
+9. 收尾按序跑：`npm run arch:stats` → `node tools/number-anchors.mjs --write-docs`（或 `--check`）→ `node tools/acceptance/acceptance.mjs` → `npm run arch:map`；再跑 `git diff` 核对生成物。
+10. 既有断言只许新增或等价加强；确需改断言须在回报中逐处说明理由。
+
+---
+
+## 8. 遗留（如实记）
+
+1. **真跑未做**：本批次规划与工单撰写阶段未执行 `npm test`、`node tools/acceptance/acceptance.mjs`、`arch:stats --check`、`number-anchors --check`、`arch:map:check`、`branch:check`、隔离 E2E 与浏览器冒烟；数字来自既有 `docs/number-anchors.json` 台账。真模型下人格是否真按 `tools[]` 声明「想用才用」、笔记是否具体有用，待子单施工后真跑读稿（与 V12 人格真跑一并看）。
+2. **agentbar 对话 Agent 挂人格**留到下一批（作者已拍板）；本批不动 `src/modules/agentbar/` 与对话 Agent 提示词。
+3. **迁移双读的长期收敛待定**：旧 `memories.json`／`persona.json` 的 `taste`／`stance` 保留只读兼容层（双读），什么时候停读、旧文件何时可弃、双读冲突规则是否需要进一步收紧，本批不做结论；本批只确定「Markdown 为源、旧 JSON 只读不写、缺 id 时补读不合并」。
+4. `docs/plan/persona-fact-parity-batch.md` 曾记载的 `docs/KNOWN-GAPS.md:44` 中「本作引用尚未实现」文案在源码中未见（规划稿复核更正 5），G1 本作引用仍待立单，不并入本批。
+5. 规划稿提到的 `persona.graph`／`knowledge-packs` 题材包借阅等周边：本批只落 319a 的数据面与 319b 的读口，UI 图谱渲染与题材包挂接不在本单验收点内，如有需要另立后续单（不重复提单，一个根因只挂一张单）。
