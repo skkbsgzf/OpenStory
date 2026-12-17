@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-17T16:15:31.308Z",
+  "at": "2026-12-17T17:02:23.914Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -23,6 +23,7 @@
         "base.write",
         "base.contract"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/agent.test.mjs",
         "test/agentRuntimeMedia.test.mjs",
@@ -156,6 +157,7 @@
         "storage.roots",
         "fact.store"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/agent.test.mjs",
         "test/dshBridge.test.mjs",
@@ -286,6 +288,7 @@
       "requires": [
         "text.analyze"
       ],
+      "optionalRequires": [],
       "tests": [],
       "ui": "n/a",
       "lastCheck": {
@@ -430,6 +433,7 @@
         "storage.roots",
         "storage.inventory"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/artifacts.test.mjs",
         "test/artifactsModule.test.mjs",
@@ -623,6 +627,7 @@
         "prose.render",
         "fact.store"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/chapters.test.mjs",
         "test/e2eFactFirst.test.mjs",
@@ -766,6 +771,7 @@
         "craft.workflow"
       ],
       "requires": [],
+      "optionalRequires": [],
       "tests": [
         "test/collab.test.mjs",
         "test/craftWorkflow.test.mjs",
@@ -895,6 +901,7 @@
         "fact.pack",
         "agent.runtime"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/capabilityResolver.test.mjs",
         "test/decoupleStep3.test.mjs",
@@ -1056,6 +1063,7 @@
         "storage.roots",
         "prose.write"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/exchange.test.mjs",
         "test/pediaAdapter.test.mjs"
@@ -1191,6 +1199,7 @@
         "base.write",
         "base.naming"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/decoupleStep3.test.mjs",
         "test/deduceDeterminism.test.mjs",
@@ -1360,6 +1369,7 @@
       "requires": [
         "text.analyze"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/capabilityMigrationWiring.test.mjs",
         "test/habitsModule.test.mjs",
@@ -1505,6 +1515,7 @@
         "media.generate",
         "media.describe"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/agentRuntimeMedia.test.mjs"
       ],
@@ -1653,6 +1664,7 @@
       "requires": [
         "agent.runtime"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/hypergraphSidecar.test.mjs",
         "test/kb-health.test.mjs",
@@ -1880,6 +1892,10 @@
       "requires": [
         "base.write"
       ],
+      "optionalRequires": [
+        "knowledge.retrieval",
+        "persona.store"
+      ],
       "tests": [
         "test/knowledgeAndWorldbookEndpoints.test.mjs",
         "test/knowledgeConsumers.test.mjs",
@@ -2020,6 +2036,7 @@
         "knowledge.retrieval"
       ],
       "requires": [],
+      "optionalRequires": [],
       "tests": [
         "test/hypergraphSidecar.test.mjs"
       ],
@@ -2146,6 +2163,7 @@
         "storage.scaffold",
         "fact.store"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/decoupleStep1.test.mjs",
         "test/decoupleStep3.test.mjs",
@@ -2275,6 +2293,7 @@
       "requires": [
         "base.contract"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/agentRuntimeMedia.test.mjs",
         "test/comfy-engine.test.mjs"
@@ -2403,6 +2422,7 @@
         "persona.shelf"
       ],
       "requires": [],
+      "optionalRequires": [],
       "tests": [
         "test/personaRuntime.test.mjs",
         "test/personaStore.test.mjs",
@@ -2528,6 +2548,7 @@
         "fact.store",
         "fact.pack"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/chapters.test.mjs",
         "test/factGuard.test.mjs",
@@ -2755,6 +2776,7 @@
         "prose.write",
         "text.analyze"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/capabilityResolver.test.mjs",
         "test/deduceAssets.test.mjs",
@@ -2905,6 +2927,7 @@
         "base.write",
         "base.naming"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/artifacts.test.mjs",
         "test/decoupleStep2.test.mjs",
@@ -3040,6 +3063,7 @@
         "fact.store",
         "fact.enrich"
       ],
+      "optionalRequires": [],
       "tests": [],
       "ui": "仅冒烟",
       "lastCheck": {
@@ -3166,6 +3190,7 @@
       "requires": [
         "base.naming"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/analysis.test.mjs",
         "test/kb-router.test.mjs",
@@ -3297,6 +3322,7 @@
       "requires": [
         "craft.workflow"
       ],
+      "optionalRequires": [],
       "tests": [],
       "ui": "仅冒烟",
       "lastCheck": null,
@@ -3461,6 +3487,7 @@
         "media.generate",
         "agent.runtime"
       ],
+      "optionalRequires": [],
       "tests": [
         "test/agentRuntimeMedia.test.mjs",
         "test/analysisHubState.test.mjs",

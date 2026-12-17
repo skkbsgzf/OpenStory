@@ -162,7 +162,7 @@ kernel 能力声明：agent.runtime@1 / craft.workflow@1 / deduce.engine@1 / fac
 
 ## 契约 `src/api/`
 
-- `contracts.mjs` 聚合 library/chapters/fact/reference/agent/plugins/system/exchange/script/knowledgeBase 十分片，
+- `contracts.mjs` 聚合 library/chapters/fact/reference/agent/plugins/system/exchange/script/workflow/knowledgeBase 十一分片，
   是 API 形状唯一真源；端点数取 `ENDPOINTS` 键数，与 S2.3 同口径。
 - `registry.mjs` 以 endpointId 登记 handler；`handlers/` 提供各域业务实现。
 - 契约壳拥有 endpoint id/path、HTTP 映射和统一错误信封，不拥有插件内部实现。

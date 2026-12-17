@@ -16,9 +16,9 @@ node:http 手写路由，127.0.0.1:8807；
 OS-127 进程治理：单实例锁＋stamp＋generation＋`/api/health`）
 + `public/` 原生 JS 前端。模块：**小说**（纯净写作面）/ **世界书**（世界书笔记＋故事源词条只读层）/
 **习惯**（写作规矩表）/ **故事源**（fact 链可视化）/ **扮演**（主持人＋多角色，默认）/ **确定性推演**（可选）/ **剧本** / **分析**（本地引擎）/ **知识库**（跨项目储备知识，独立于作品世界书）。
-全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，167 端点）分派；
+全部经契约层（`src/api/contracts.mjs` 聚合 `src/api/contracts/` 分片，169 端点）分派；
 MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据操作走 daemon HTTP 薄适配）。
-计数以 `docs/number-anchors.json` 为准（167 端点／24 份 manifest／1670 例单测／35 项门禁）；
+计数以 `docs/number-anchors.json` 为准（169 端点／24 份 manifest／1697 例单测／35 项门禁）；
 `ARCHITECTURE.md` 的分层数字只在生成段里，不手填。
 分层见 [ARCHITECTURE.md](./ARCHITECTURE.md)：OS-173/C6 起不再用 L7–L2 旧层号；按
 前端 `public/` → 契约 `src/api/` → 底座 `src/host/` → 协议 `src/protocol/`＋能力句柄 →
@@ -154,11 +154,11 @@ MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
    | 目录 | 内容 |
    |---|---|
    | `src/host/` | daemon/mcp 实现（组合根：路由、进程治理、路径解析） |
-   | `src/api/` | 契约层 `contracts.mjs` ＋ `contracts/` 十分片（API 形状唯一真源） |
+   | `src/api/` | 契约层 `contracts.mjs` ＋ `contracts/` 十一分片（API 形状唯一真源） |
    | `src/protocol/` | 底座契约层（逐文件理由见 `src/protocol/README.md`）：形状/错误信封、路径安全、授权、写管道、装载协议、能力图与迁移、slots、命名取表口、旧库一次性升级、进程内事件词表，以及与工作台无关的格式/路径纯函数；零转供叶 |
    | `src/kernel/` | 自有物理内核（`openstory-kernel@1`）：公开面 `index.mjs`＋身份 `identity.mjs`，管道件 `errors.mjs`/`atomicWrite.mjs`/`fsDurability.mjs`；业务 fact/enrich 已降为模块内核，core/、vendor/ 已退役 |
    | `src/modules/` | 24 份 `module.manifest.json`：12 个 workbench（analysis/artifacts/chapters/exchange/habits/imagegen/knowledge/knowledge-base/roleplay/storysource/workflow/worldbook；OS-247 起剧本并入 `chapters/`，OS-257 起日志页签并入「产物与版本」，OS-297～303 起创作流水线独立为 `workflow/`）、10 个 kernel（agent-runtime/craft/deduce/fact/knowledge-runtime/media/persona/prose/storage/text）、2 个宿主组合面（agentbar/library，恒启用）；library/ 建库导入、storage/ 库骨架、deduce/ 推演、roleplay/ 扮演、worldbook/ 世界书、knowledge-base/ 独立知识库、knowledge-runtime/ HyperGraphRAG sidecar、persona/ 作家人格包（OS-317）、agentbar/ Agent 存储 |
-   | `src/services/` | 底座服务与货架资源装载：货架（skills/styles/genres/runtimes/suites/stylePacks）、跨内核底座服务（systemPrompt/syncCheck）与 OS-193 遗留内核兼容叶；jobCenter/nativePicker/uiPreferences 已归 `src/host/` |
+   | `src/services/` | 底座服务与货架资源装载：货架（skills/styles/genres/runtimes/suites/stylePacks）＋跨内核底座服务（systemPrompt/syncCheck）；OS-193 的十个内核兼容叶已删，一律经能力句柄取用；jobCenter/nativePicker/uiPreferences 已归 `src/host/` |
 
    实现文件不得再放仓根；仓根 `.mjs` 计数必须为零。门禁 S0.1 钉死仓根零 `.mjs`。
 8. **前端令牌单一真源**：颜色进 `public/index.html` 的 `:root`（同步 `design-system/tokens.css`）；
@@ -466,8 +466,8 @@ node tools/plugin-test/run.mjs --changed --attest <file.md>   # 只验改动影�
 ## 仓内地图
 
 - 启动入口：`src/host/daemon.mjs` / `src/host/mcp.mjs`（OS-159 直跑，仓根零垫片）
-- 契约层：`src/api/contracts.mjs` 聚合器 ＋ `src/api/contracts/` 十分片（library/chapters/fact/reference/
-  agent/plugins/system/exchange/script/knowledgeBase，167 端点）→ `src/api/handlers/` 域 handler ＋ `src/api/registry.mjs` 注册表（OS-141，键＝endpointId）
+- 契约层：`src/api/contracts.mjs` 聚合器 ＋ `src/api/contracts/` 十一分片（library/chapters/fact/reference/
+  agent/plugins/system/exchange/script/workflow/knowledgeBase，169 端点）→ `src/api/handlers/` 域 handler ＋ `src/api/registry.mjs` 注册表（OS-141，键＝endpointId）
   → `src/host/daemon.mjs` 路由分派（endpointFor → validateRequest → 取 handler → 调用）＋ 共享管线 `src/host/{http,authorize,sse}.mjs`
 - 自有物理内核：`src/kernel/index.mjs`（身份常量＋ok/fail/writeFileAtomic）＋ `identity.mjs`（`openstory-kernel@1`）；
   业务内核能力由 `src/protocol/capabilityImplementations.mjs` 统一注册（含 `knowledge.retrieval@1`），经 `src/host/capabilityBindings.mjs` 按库快照解析。

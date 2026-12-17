@@ -5,7 +5,7 @@
 > - **缺口**＝能力没做、或做了没验证。产品**不得暗示它可用**。
 > - **缺陷**＝声称可用而实际不通，或记录与事实不符。**必须为 0**。
 >
-> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 0 张；2026-12-17 清账：OS-290～317 共 21 张已验收并全部归档到 `archive/`；历史全部在 `archive/`）。
+> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单：2026-12-17 清账时 OS-290～317 共 21 张已验收并全部归档到 `archive/`；此后新增在役 = `awaiting/agentic/OS-318-workflow-knowledge-bridge.md`（待验收）＋ `active/OS-319-persona-fact-parity-batch.md`（OS-319a～d 已验收、OS-319e 收尾中；验收结论与归档由主 agent 写）；更早历史全部在 `archive/`。
 > 新增缺口先登记本表，再谈排期；缺口修好后删行，并把结论写进对应验收记录。
 >
 > **2026-12-11 OS-290 已收口两条**（按口径删行）：G5 `agent-picks` 无 MCP 写入口 → 已加 `openstory_agent_picks_get/set`；
@@ -54,6 +54,7 @@
 | G13 | chapters · craft | **三向转换收尾（OS-249／OS-250，至今未施工）**：`/api/script/to-fact`、`/api/script/from-fact` 两个互转已在；缺「小说↔短篇↔剧本」官方转换端点（确定性骨架已有 `tools/samples/prose-to-script-dryrun.mjs` 10 章→10 幕 29 场） | 面板与 MCP 都没有「转成剧本／转成短篇」入口；只认内容识别 | 无（用户可见缺口：形态互转暂无官方路径） | 待立单 |
 | G14 | analysis · quality | **`quality-lab` 回归基线未收尾**：`tuan-gou` 仍是 `pendingBaseline`（残篇 8.0/82，两节稿 7.44/74 低于底线）；`SUSPICIOUS_AMOUNT` 对「合价」（写手按素材单价自算）误报未修 | `tools/quality-lab/baseline.json` 仍把 `tuan-gou` 放 pending；`gate.mjs` 报「基线未登记（只查底线）」；audit 输出 `process.ok=false` | 无（读数可见） | 待立单 |
 | G15 | craft · workflow | **OS-258 B3/B4 两项前端走查遗留**：B3「DocumentWorkspace 抽象，剧本/短篇接入同一 Header/Rail/StatusBar」已部分完成（剧本、短篇已进 `chapters` 壳），B4「批注 gutter ↔ 修改卡互链、章节列表字数口径统一」仍未做 | 右栏批注卡 `data-annotation-id` 已在，但正文 gutter 与卡片之间没有互跳；`dir-chars`/`chapter-chars` 两处口径分算 | 无（用户可见：卡片点了不跳到正文位置） | 待立单 |
+| G16 | persona | `persona.graph` 图谱投影尚无生产消费者：数据面 `build`／`load`、能力登记与单测已有；知识库「作家书桌」暂只列篇目与写 study 笔记，不渲染人物记忆图 | `docs/ARCH-MAP.md` 的 `persona.graph` 消费者列为「—」 | 无（已如实感知为「—」，不伪造消费者） | 待立单 |
 
 ## 二、验证缺口（做了但没验到位，不许冒充通过）
 
@@ -69,6 +70,7 @@
 | V6 | knowledge-base · test | `os264KnowledgeAsk` 的端到端用例（空命中回 `noEvidence`、任务球回 jobId 可查）在**全量并行**下偶发失败 | 2026-12-12 处置 OS-290 遗留项时，`number-anchors --check` 的内部全量跑出现 1 挂（632.8ms）；单跑 8/8 必绿，同一提交下 `npm test` 连跑两次 1441/1438/0 挂——判为测试时序抖动（与 V5 同类），非产品缺陷，未改该用例 |
 | V11 | workflow · 磁盘格式 | **OS-300 的编排态瘦身改了 `record.stages[].output` 的形状**：正文不再存 `output.text` 全文，改为 `output.textPreview`（前 200 字）＋`output.textChars`。历史 record 里仍有 `output.text`，读侧没有统一兼容口 | 已核：面板只读 `score`，MCP 不读 `output.text`，`summarizeRun` 只数阶段——当前**没有消费方**读全文，所以不构成缺陷；但任何「事后从编排态取正文」的脚本都会拿到 `undefined`。真要取正文请读 `正文/` | 待裁定（要么一次性兼容读 `output.text ?? output.textPreview`，要么就这样往前看）。OS-303 复核：新加的闸读正文走的是 `writers.readChapter` 读盘，**没有**去翻 `output.text`，该兼容口仍无消费方 |
 | V12 | workflow · 真跑 | **人格驱动工具习惯未真跑闭环**：OS-317 交付后（habits 卡＋工具习惯）的两例真跑（`tmp/quality-lab/runs/20261216163633-jia-yan-xm1217`、`20261216171316-fu-zhen-xm1217`）均 `done`，`audit ok:true`，`intent`/`plan`/`persona` 都进了透明包，但**没有读稿结论**，也没验证「她是否真按习惯卡调工具（而非查表）」 | 两例 run 产出：家宴 2057 字（form 100/craft 83/score 84.7）、复诊 1717 字（form 66/craft 77/score 75.9，字数 1404 低于 1600–2000）。质量结论待作者读稿 |
+| V13 | workflow · knowledge-base · persona | **OS-318／OS-319 知识库桥与人格工具归属未真跑模型读稿**：单测／桩已过（`workflowKnowledge.test.mjs`、`workflowStudyNote.test.mjs`、`knowledgeDesk.test.mjs`）；真模型下主编是否真翻书、是否真写 study 笔记、写手是否真按主编单写，待与 V12 一并真跑 | 上述三份单测全过；真跑结论待作者读稿（与 V12 同批） |
 
 ## 三、缺陷（必须为 0）
 
@@ -80,11 +82,11 @@
 
 **当前缺陷计数：0**（D1 于 2026-12-10 处置；D2 于 2026-12-12 处置，台账口径要求缺陷恒为 0）。
 
-判定依据（2026-12-17 实跑，均在 `develop`）：
+判定依据（本单收尾 2026-12-18 实跑，均在 `develop`；代码级扫描沿用 2026-12-17 结论，本单未改 `src/`／`public/`）：
 
 - 代码级扫描：`src/**`＋`public/**` 零 `TODO`／`FIXME`／`占位实现`／`暂不支持`
-- `npm test`：1664 例 / 1661 过 / 0 挂 / 3 跳过
-- `npm run plugin:test`：24 模块 × 18 标准全过
+- `npm test`：1697 例 / 1694 过 / 0 挂 / 3 跳过
+- `npm run plugin:test`：24 模块 × 18 标准全过（注册告知 6/6；标准验收 7～9/12，其余为本机无真 daemon／Chromium 的明示跳过）
 - `node tools/acceptance/acceptance.mjs`：35 过 / 0 挂 / 0 警
 
 ## 四、与「明确不做」的边界

@@ -36,6 +36,32 @@ const checkOnly = process.argv.includes('--check')
 const kindOf = (manifest) => (isHostComposition(manifest.id) ? 'host' : manifest.class || 'unknown')
 const list = (value) => (Array.isArray(value) ? value : [])
 
+/**
+ * 宿主侧能力消费者静态扫描：只读 src/host/*.mjs 与 src/api/handlers/*.mjs 的直接子文件，
+ * 逐行取 resolve*Capability(..., '<cap.id>') 的静态字面量，不执行代码、不记具体文件名
+ * （避免行号／文件改名变成文档噪声）。只把这些 id 喂给声明了该能力的 kernel。
+ */
+const HOST_RESOLVE_PATTERNS = [
+  /resolve[A-Za-z]*Capability\([^)]*?['"]([a-z][a-zA-Z0-9]*\.[a-zA-Z0-9.]+)['"]/gu,
+  /resolveCapability\([^)]*?['"]([a-z][a-zA-Z0-9]*\.[a-zA-Z0-9.]+)['"]/gu
+]
+function hostResolvedCapabilities() {
+  const ids = new Set()
+  for (const dir of [join(REPO, 'src', 'host'), join(REPO, 'src', 'api', 'handlers')]) {
+    if (!existsSync(dir)) continue
+    for (const name of readdirSync(dir)) {
+      if (!name.endsWith('.mjs')) continue
+      const text = readFileSync(join(dir, name), 'utf-8')
+      for (const line of text.split(/\r?\n/u)) {
+        for (const pattern of HOST_RESOLVE_PATTERNS) {
+          for (const match of line.matchAll(pattern)) ids.add(match[1])
+        }
+      }
+    }
+  }
+  return ids
+}
+
 /** 五项全局目标：写在图上，供接手的人第一眼对上「为什么这么分层」。 */
 const GOALS = [
   ['数据真相在磁盘', '库＝文件夹；运行态只有 `<库>/.openstory/`；浏览器只做内存视图', 'AGENTS.md 规则 9/10'],
@@ -120,6 +146,7 @@ async function computeModel() {
       endpoints,
       capabilities: list(manifest.capabilities).map((capability) => capability.id),
       requires: list(manifest.requires).map((item) => item.id),
+      optionalRequires: list(manifest.optionalRequires).map((item) => item.id),
       tests: tests.map((item) => item.file),
       ui: uiState,
       lastCheck: record ? { at: record.at, mode: record.mode, verdict: record.verdict } : null,
@@ -130,10 +157,18 @@ async function computeModel() {
     })
   }
   const consumers = new Map()
+  const addConsumer = (capability, consumer) => {
+    const users = consumers.get(capability) ?? []
+    if (!users.includes(consumer)) users.push(consumer)
+    consumers.set(capability, users)
+  }
   for (const module of modules) {
-    for (const capability of module.requires) {
-      consumers.set(capability, [...(consumers.get(capability) ?? []), module.id])
-    }
+    for (const capability of module.requires) addConsumer(capability, module.id)
+    for (const capability of module.optionalRequires) addConsumer(capability, module.id)
+  }
+  const kernelCapabilities = new Set(modules.filter((module) => module.kind === 'kernel').flatMap((module) => module.capabilities))
+  for (const capability of hostResolvedCapabilities()) {
+    if (kernelCapabilities.has(capability)) addConsumer(capability, '宿主')
   }
   return { at: new Date().toISOString(), modules, consumers }
 }
@@ -192,7 +227,7 @@ function layerModel(model) {
     {
       id: 'api', title: 'L5 契约层', path: 'src/api/',
       role: `形状唯一真源：${endpointCount} 端点；双端校验 validateRequest / validateResponse`,
-      items: ['contracts.mjs 聚合', 'contracts/ 10 分片', 'handlers/ 域 handler', 'registry.mjs'],
+      items: ['contracts.mjs 聚合', 'contracts/ 11 分片', 'handlers/ 域 handler', 'registry.mjs'],
       modules: []
     },
     {
@@ -203,13 +238,13 @@ function layerModel(model) {
     },
     {
       id: 'workbench', title: 'L3 工作台插件', path: 'src/modules/<workbench>/',
-      role: '13 个工作台：页签 / 右栏 / 设置区 / 宿主动作；停用即页签、端点、钩子一起消失；只能经能力句柄与端点分派取别家东西',
+      role: '12 个工作台：页签 / 右栏 / 设置区 / 宿主动作；停用即页签、端点、钩子一起消失；只能经能力句柄与端点分派取别家东西',
       items: workbench.map(chip),
       modules: workbench
     },
     {
       id: 'kernel', title: 'L2 底座能力（kernel 模块）', path: 'src/modules/<kernel>/',
-      role: '8 个内核件：能力句柄供全仓，零端点零页面；插件「依附」的工作面在这里',
+      role: '10 个内核件：能力句柄供全仓，零端点零页面；插件「依附」的工作面在这里',
       items: kernels.map(chip),
       modules: kernels
     },
@@ -300,7 +335,8 @@ function markdown(model) {
   lines.push('## 底座能力（插件依附面）', '', '| 能力 | 提供者 | 消费者 | 实现/端点 | 测试 | 完备度 |', '|---|---|---|---|---|---|')
   for (const module of kernels) {
     for (const capability of module.capabilities) {
-      const users = (model.consumers.get(capability) ?? []).filter((id) => id !== module.id)
+      const users = [...new Set((model.consumers.get(capability) ?? []).filter((id) => id !== module.id))]
+        .sort((a, b) => (a === '宿主' ? 1 : b === '宿主' ? -1 : a < b ? -1 : a > b ? 1 : 0))
       lines.push(`| \`${capability}\` | ${module.id} | ${users.length ? users.join('、') : '—'} | 能力句柄 | ${module.tests.length} 个文件 | ${module.total}% |`)
     }
   }

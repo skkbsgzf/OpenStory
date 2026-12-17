@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-17T16:15:31.308Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-17T17:02:23.914Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -34,7 +34,7 @@
 └────────────────────────────────────────────────────────────────┘
         ▲  依赖方向：上层只经「能力句柄 / 端点分派 / 契约」取下层，不许反向 import
 ┌─ L5 契约层　src/api/ ──────────────────────────────────────────┐
-│ contracts.mjs 聚合　·　contracts/ 10 分片　·　handlers/ 域 handler
+│ contracts.mjs 聚合　·　contracts/ 11 分片　·　handlers/ 域 handler
 │ registry.mjs
 └────────────────────────────────────────────────────────────────┘
         ▲  依赖方向：上层只经「能力句柄 / 端点分派 / 契约」取下层，不许反向 import
@@ -80,8 +80,8 @@
 | L6 前端工作台 | `public/` | 装配壳只减不增；视图在 views/；颜色/字号/间距只走令牌；窄面板 675/420 双档自查 | 不许在页面里写死字号/颜色/页签名单 |
 | L5 契约层 | `src/api/` | 形状唯一真源：169 端点；双端校验 validateRequest / validateResponse | 不许绕过契约直连 handler |
 | L4 宿主 | `src/host/` | node:http 手写路由 127.0.0.1:8807；MCP stdio；单实例锁＋stamp＋generation；本机模块四道门 | 不许私接模块内部实现 |
-| L3 工作台插件 | `src/modules/<workbench>/` | 13 个工作台：页签 / 右栏 / 设置区 / 宿主动作；停用即页签、端点、钩子一起消失；只能经能力句柄与端点分派取别家东西 | 不许 import 别的工作台内部；不许直引内核 |
-| L2 底座能力（kernel 模块） | `src/modules/<kernel>/` | 8 个内核件：能力句柄供全仓，零端点零页面；插件「依附」的工作面在这里 | 不许有端点/页面/设置项 |
+| L3 工作台插件 | `src/modules/<workbench>/` | 12 个工作台：页签 / 右栏 / 设置区 / 宿主动作；停用即页签、端点、钩子一起消失；只能经能力句柄与端点分派取别家东西 | 不许 import 别的工作台内部；不许直引内核 |
+| L2 底座能力（kernel 模块） | `src/modules/<kernel>/` | 10 个内核件：能力句柄供全仓，零端点零页面；插件「依附」的工作面在这里 | 不许有端点/页面/设置项 |
 | L1 底座契约 | `src/protocol/` | 纯函数/只读契约；I/O 只许登记例外；零转供叶；命名/能力图/写协议/spBots 都在这层 | 不许做 I/O（登记例外除外）、不许转供模块实现 |
 | L0 物理内核 | `src/kernel/` | openstory-kernel@1：写管道、错误词表、身份（5 个文件，别处不许复制） | 不许复制 writeFileAtomic |
 | 数据面（真相） | `<库>/.openstory/ ＋ %LOCALAPPDATA%/OpenStory/` | 文件即真相：稿件 .md / fact.data/v3 / 扮演 / 日志 / 草稿 / ui-state；机器级院子只放凭据与信任表 | 不许把内容留在浏览器存储 |
@@ -90,34 +90,34 @@
 
 | 能力 | 提供者 | 消费者 | 实现/端点 | 测试 | 完备度 |
 |---|---|---|---|---|---|
-| `agent.runtime` | agent-runtime | agentbar、deduce、knowledge、worldbook | 能力句柄 | 9 个文件 | 100% |
-| `craft.workflow` | craft | workflow | 能力句柄 | 9 个文件 | 100% |
-| `deduce.engine` | deduce | imagegen、roleplay | 能力句柄 | 21 个文件 | 100% |
-| `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook | 能力句柄 | 32 个文件 | 100% |
-| `fact.pack` | fact | deduce、prose | 能力句柄 | 32 个文件 | 100% |
+| `agent.runtime` | agent-runtime | agentbar、deduce、knowledge、worldbook、宿主 | 能力句柄 | 9 个文件 | 100% |
+| `craft.workflow` | craft | workflow、宿主 | 能力句柄 | 9 个文件 | 100% |
+| `deduce.engine` | deduce | imagegen、roleplay、宿主 | 能力句柄 | 21 个文件 | 100% |
+| `fact.store` | fact | agentbar、chapters、deduce、exchange、library、prose、roleplay、storysource、worldbook、宿主 | 能力句柄 | 32 个文件 | 100% |
+| `fact.pack` | fact | deduce、prose、宿主 | 能力句柄 | 32 个文件 | 100% |
 | `fact.enrich` | fact | storysource | 能力句柄 | 32 个文件 | 100% |
 | `fact.engine` | fact | — | 能力句柄 | 32 个文件 | 100% |
-| `fact.books` | fact | — | 能力句柄 | 32 个文件 | 100% |
-| `fact.write` | fact | — | 能力句柄 | 32 个文件 | 100% |
-| `fact.domain` | fact | exchange | 能力句柄 | 32 个文件 | 100% |
-| `fact.increment` | fact | — | 能力句柄 | 32 个文件 | 100% |
+| `fact.books` | fact | 宿主 | 能力句柄 | 32 个文件 | 100% |
+| `fact.write` | fact | 宿主 | 能力句柄 | 32 个文件 | 100% |
+| `fact.domain` | fact | exchange、宿主 | 能力句柄 | 32 个文件 | 100% |
+| `fact.increment` | fact | 宿主 | 能力句柄 | 32 个文件 | 100% |
 | `fact.design` | fact | — | 能力句柄 | 32 个文件 | 100% |
-| `knowledge.retrieval` | knowledge-runtime | — | 能力句柄 | 1 个文件 | 100% |
+| `knowledge.retrieval` | knowledge-runtime | knowledge-base | 能力句柄 | 1 个文件 | 100% |
 | `media.generate` | media | imagegen、worldbook | 能力句柄 | 2 个文件 | 100% |
 | `media.describe` | media | imagegen | 能力句柄 | 2 个文件 | 100% |
-| `persona.runtime` | persona | — | 能力句柄 | 3 个文件 | 100% |
-| `persona.store` | persona | — | 能力句柄 | 3 个文件 | 100% |
+| `persona.runtime` | persona | 宿主 | 能力句柄 | 3 个文件 | 100% |
+| `persona.store` | persona | knowledge-base、宿主 | 能力句柄 | 3 个文件 | 100% |
 | `persona.domain` | persona | — | 能力句柄 | 3 个文件 | 100% |
 | `persona.graph` | persona | — | 能力句柄 | 3 个文件 | 100% |
-| `persona.shelf` | persona | — | 能力句柄 | 3 个文件 | 100% |
-| `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 7 个文件 | 100% |
-| `prose.compose` | prose | chapters | 能力句柄 | 7 个文件 | 100% |
-| `prose.render` | prose | chapters | 能力句柄 | 7 个文件 | 100% |
+| `persona.shelf` | persona | 宿主 | 能力句柄 | 3 个文件 | 100% |
+| `prose.write` | prose | chapters、exchange、roleplay、宿主 | 能力句柄 | 7 个文件 | 100% |
+| `prose.compose` | prose | chapters、宿主 | 能力句柄 | 7 个文件 | 100% |
+| `prose.render` | prose | chapters、宿主 | 能力句柄 | 7 个文件 | 100% |
 | `storage.roots` | storage | agentbar、artifacts、exchange、library | 能力句柄 | 8 个文件 | 100% |
-| `library.list` | storage | library | 能力句柄 | 8 个文件 | 100% |
-| `storage.scaffold` | storage | library | 能力句柄 | 8 个文件 | 100% |
-| `storage.inventory` | storage | artifacts | 能力句柄 | 8 个文件 | 100% |
-| `text.analyze` | text | analysis、habits、roleplay | 能力句柄 | 5 个文件 | 100% |
+| `library.list` | storage | library、宿主 | 能力句柄 | 8 个文件 | 100% |
+| `storage.scaffold` | storage | library、宿主 | 能力句柄 | 8 个文件 | 100% |
+| `storage.inventory` | storage | artifacts、宿主 | 能力句柄 | 8 个文件 | 100% |
+| `text.analyze` | text | analysis、habits、roleplay、宿主 | 能力句柄 | 5 个文件 | 100% |
 
 ## 工作台插件（依附在底座之上）
 
