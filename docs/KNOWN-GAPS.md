@@ -5,7 +5,7 @@
 > - **缺口**＝能力没做、或做了没验证。产品**不得暗示它可用**。
 > - **缺陷**＝声称可用而实际不通，或记录与事实不符。**必须为 0**。
 >
-> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单：2026-12-17 清账时 OS-290～317 共 21 张已验收并全部归档到 `archive/`；此后新增在役 = `awaiting/agentic/OS-318-workflow-knowledge-bridge.md`（待验收）＋ `active/OS-319-persona-fact-parity-batch.md`（OS-319a～d 已验收、OS-319e 收尾中；验收结论与归档由主 agent 写）；更早历史全部在 `archive/`。
+> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 0 张；2026-12-17 清账：OS-290～317 共 21 张已验收并全部归档到 `archive/`；2026-12-18：OS-318 与 OS-319 批次 a–e 全部验收并归档到 `archive/`）；更早历史全部在 `archive/`。
 > 新增缺口先登记本表，再谈排期；缺口修好后删行，并把结论写进对应验收记录。
 >
 > **2026-12-11 OS-290 已收口两条**（按口径删行）：G5 `agent-picks` 无 MCP 写入口 → 已加 `openstory_agent_picks_get/set`；

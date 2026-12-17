@@ -1,6 +1,6 @@
 # OS-319 · 人格域升格为与事实域平级的超级公民（批次总单）
 
-**状态：施工中**（批次总单；子单 OS-319a～e 待开工；验收面按各子单标 agentic/ux/both）
+**状态：已验收**（批次总单；子单 OS-319a～e 全部验收通过，验收面按各子单标 agentic/ux/both；2026-12-18 主 agent 复核）
 > 本行只用于待办统计，施工与验收结论由各子单按 [COMMON-RULES.md](../COMMON-RULES.md) 落，不在本单写验收结论。
 
 来源：作者 2026-12-17 口径（规划底稿 [docs/plan/persona-fact-parity-batch.md](../../plan/persona-fact-parity-batch.md) §0 逐字引用）——
@@ -317,3 +317,26 @@
 2. **窄栏实测口径**：AGENTS 硬规则 19 的窄面板指 DSH 右栏嵌入态（675/420）。嵌入态 675/420 两档布局干净；**独立浏览器**（非嵌入）在 675/420 时左侧 Agent 栏 228px 不自动收起（既有产品设计、全站所有页一致，非 319d 引入），文档元素无横向溢出、`#view` 宽度 447/192px，但桌面独立窗口窄于 ~700px 不是本产品承诺的窄面板场景——如实记录，不在本单改全局 Agent 栏行为。
 3. **persona 专属错误码 HTTP 状态**：`PERSONA_DOC_ID_INVALID`／`PERSONA_KIND_INVALID`／`PERSONA_OWNER_MISMATCH`／`PERSONA_WRITE_FAILED` 未登记在 `src/host/http.mjs` 的 `STATUS_BY_CODE`（本单 allow 面外），落到 daemon 时 HTTP 500、错误信封与 code 正确；属既有码表缺口，记为已知小账（与 319b 的 `协同`／`创作流水线` 命名表小账同列，不阻塞）。
 4. 生成物回写（ARCHITECTURE/数字锚 1697·204·169/API.md·api.json/ACCEPTANCE/PUBLISHING/README/AGENTS/ARCH-MAP.*/LEGACY-ITEMS）由收尾脚本产生，已核一致，予以接收。
+
+---
+
+## 13. 验收记录 · OS-319e（主 agent，2026-12-18）
+
+**结论：通过。** 施工方＝CodeBuddy CLI `hy4flash`（`tmp/dispatch-OS-319e.out.log`）。
+
+| 验收点 | 结论 | 证据 |
+|---|---|---|
+| 1. `npm test` 全绿 | 通过 | `npm test` → tests 1697 / pass 1694 / fail 0 / skipped 3（exit 0，主 agent 独立复跑） |
+| 2. 验收门禁 35/0/0 | 通过 | `node tools/acceptance/acceptance.mjs` → 35 过 / 0 挂 / 0 警（S0 布局 · S1 Agentic · S2 可插拔 · S3 前端一致性 · S4 UX 层级 · S5 分发清洁） |
+| 3. `arch-stats --check` | 通过 | `✓ ARCHITECTURE.md 生成段与实测一致（54 行数据）`；生成段未手填 |
+| 4. `number-anchors --check` | 通过 | `✓ 数字锚一致：1697 例／门禁 35／端点 169／宿主域 0／app.js 9240≤10500 行` |
+| 5. `arch:map:check` ＋ 消费者列 | 通过 | `✓ ARCH-MAP 与真源一致`；`docs/ARCH-MAP.md` 消费者列：`persona.runtime`=宿主；`persona.store`=knowledge-base、宿主；`persona.shelf`=宿主；`knowledge.retrieval`=knowledge-base；`persona.domain`=—、`persona.graph`=—（如实，未伪造）；另 `fact.store`/`prose.write`/`text.analyze` 等宿主实际 resolve 的能力均增「宿主」。两次重算逐字一致（消费者列稳定性由 `tools/arch-map/build.mjs:39-63` 的 `hostResolvedCapabilities` 静态扫描＋`:157-171` 的 `addConsumer` 去重保证） |
+| 6. `branch:check` | 通过 | `✓ 特性目录覆盖模块清单（24/24 个 manifest id 登记）`／`✓ develop ⊃ main：工单与遗留台账只在这一侧` |
+| 7. 隔离 E2E | 通过 | `node tools/verify/verify-os172-e2e.mjs` → 水浒 10/10＋新建/半成品 13/13，临时目录已清理（主 agent 独立复跑 exit 0） |
+| 8. 文档同步＋缺口如实 | 通过 | `AGENTS.md` 169 端点／1697 例、十一分片＋workflow、`src/services/` 行与 R-d 一致；`README.md` 24 份 manifest（12/10/2）＋persona/、workflow/、十一分片；`docs/FEATURES.md` chapters 11、knowledge-base 16（补作家书桌）、persona 三行；`ARCHITECTURE.md` 手写段十一分片＋workflow；`docs/KNOWN-GAPS.md` 新增 G16（`persona.graph` 无生产消费者）、V13（真跑读稿未做），判定依据数字回写 1697；`docs/plan/persona-fact-parity-batch.md` 未动 |
+
+**复核备注（如实）**：
+1. **`tools/arch-map/build.mjs` 是本单唯一代码改动**（allow 面内）：消费者列从「只收 `requires`」改为「`requires` ∪ `optionalRequires` ∪ 宿主对 kernel 能力的静态 `resolve*Capability` 扫描」；`layerModel()` 的陈旧文案 `13 个工作台／8 个内核件／10 分片` 校正为 `12／10／11`。不执行模块代码、不写具体文件名（只写「宿主」），避免行号/改名噪声。
+2. `persona.domain` 与 `persona.graph` 仍显示「—」是事实：`persona.domain` 由同内核 `personaStore.put` 内部消费（不跨模块）；`persona.graph` 尚无生产消费方——已登记 G16，不伪造消费者。
+3. `tools/plugin-test/README.md:8` 仍写「13 个工作台」、`README.md` 顶部「内置技能 41＋套件 2」与货架行「31＋套件 2」不一致——两处为既有文案，不在本单 allow 面，未动，记已知小账。
+4. 生成物回写（`docs/ARCH-MAP.md`/`arch-map.html`/`arch-map.json`）由 `npm run arch:map` 产生，已核一致，予以接收。

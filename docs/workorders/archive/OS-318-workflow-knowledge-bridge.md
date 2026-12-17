@@ -1,6 +1,6 @@
 # OS-318 · 创作流水线的知识库桥：主编备资料，写手只读
 
-**状态：待验收**（验收面：agentic）
+**状态：已验收**（验收面：agentic；2026-12-18 主 agent 复核通过；记录见 §⑦）
 来源：作者 2026-12-17 讨论定稿——
 > 「了解一下 agent 创作人格这个新的模块，它的好处很明显，而且可以很好解决之前我们设计的知识库接入不丝滑的问题，你看下怎么让这两个模块完美配合」
 > 「主编把知识准备好发给写手，不必写手去查资料，写手无需查资料」
@@ -57,3 +57,24 @@
 - 真跑未做：`workflowKnowledge.test.mjs` 用桩 `agentComplete` 与假知识库适配验证；真模型下主编是否真的去翻书、要点写得是否具体，待真跑读稿（与 V12 人格真跑一并看）。
 - `knowledge-pack-router` 技能仍写 MCP 工具名（`openstory_knowledge_*`）：它是聊天 Agent 通用技能，本单未改措辞；workflow 主编靠工具描述与 S4.8 prompt 里的口径（`recall_knowledge`／`read_knowledge`），技能正文里的 MCP 名会指到主编手里没有的工具——留待下一轮统一（要么按「两套工具面」分节写，要么路由时不给主编挂）。
 - 知识库「按题材挑库」的 `pickGenreLibraries` 纯函数已写、单测覆盖，但本单未在主编工具里自动收窄库（`recall_knowledge` 缺省翻全部已启用库）——等 G1 本作引用一起接线。
+
+---
+
+## ⑦ 验收记录 · OS-318（主 agent，2026-12-18）
+
+**结论：通过。** 施工/交付＝OS-318 实现已随本批提交（`8d4d0dc`）；主 agent 逐条复核验收点 1–7。
+
+| 验收点 | 结论 | 证据 |
+|---|---|---|
+| 1. 主编有书架工具、写手没有 | 通过 | `test/workflowKnowledge.test.mjs` 6/6：`seen.editorTools` 含 `recall_knowledge`/`read_knowledge`，`seen.writerTools` 两者皆无；`record.process.agents.editor.toolManifest` 含两把；生产调用 `workflowRunner.mjs:565`（`EDITOR_KNOWLEDGE_TOOL_NAMES`）、`:587`（`knowledgeToolsFor`）、`:737`（`knowledgeReady` 时进主编清单）、`:1005`（`...knowledgeToolsFor()`）；写手工具面 `WRITER_TOOL_NAMES` 未加知识库工具 |
+| 2. 两段式召回 | 通过 | 同文件第 1、2、3 例：`recall_knowledge` 命中无 `text` 有 `excerpt`；`read_knowledge` 返回原文并带 `hasMore`/`nextOffset`，`sliceKnowledgeText` 分段回拼等于原文（`workflowKnowledge.mjs:115`，`:11` 限幅）。生产工具定义 `workflowRunner.mjs:592` / `:627` |
+| 3. 知识要点进主编单、写手只读 | 通过 | `mergeKnowledgeNotes`（`workflowKnowledge.mjs:153`）四发合并去重、points 合并、上限 12；`workflowRunner.mjs:1825/1863/1884` 收集合并进 `rhythm.knowledge`；写手 `read_editor_order` 拿到 knowledge（测试断言 `changshi.md` 与要点文本）；S5 prompt 明写「你不必也无需自己查资料」（`defaultWorkflow.mjs:215`） |
+| 4. 透明包 | 通过 | `workflowAgents.mjs:470-472` 新增「### 她翻过什么书（知识库：主编查好书交给写手）」，排在「### 全篇定调」之前；`record.transparency.knowledge = {available, calls, notes}`（`workflowRunner.mjs:2398-2401`，`knowledgeSummary` 在 `:2362`） |
+| 5. 没装库不假查 | 通过 | `workflowKnowledge.test.mjs` 第 4 例：`libraries: []` 时 `knowledgeReady=false`（`workflowRunner.mjs:574-575`），不列知识库工具、不写「她翻过什么书」、`transparency.knowledge.available===false`、流水线照常 done；`knowledgeToolsFor` 返回 `[]`（`:588`） |
+| 6. 生产调用点 | 通过 | 第 5 例（临时 daemon）：`HOST_TOOLS.invokeEndpoint('knowledgeDocumentsGet', …)` 拿到已登记库目录（含 `libraryId`/`documentRef`），`knowledgeDocumentGet` 读到原文；白名单外端点回 `INVALID_ENTRY`。生产接线 `src/api/handlers/workflow.mjs:482-485`（`knowledgeAdapter` 经 `invokeEndpoint` 分派），`hostTools.mjs:61` 白名单 `knowledgeAsk`/`knowledgeDocumentsGet`/`knowledgeDocumentGet` |
+| 7. 门禁 | 通过 | 本次全量 `npm test` 1697/1694/0/3；`acceptance` 35/0/0；`number-anchors --check ✓`；`arch-stats --check ✓`；`arch:map:check ✓`；`branch:check ✓`；`node --test test/workflowKnowledge.test.mjs` 6/6（主 agent 复跑） |
+
+**复核备注（如实）**：
+1. 本单交付时全量数字为 1670/1667/0/3；经 OS-319a–e 累计后现为 1697/1694/0/3（新增人格域/作家书桌/收尾测试）。验收点 7 按现状复跑，均绿。
+2. §⑥ 三条遗留如实保留：真模型读稿未做（已在 `docs/KNOWN-GAPS.md` 记 V13）；`knowledge-pack-router` 技能仍写 MCP 工具名（本轮未改）；`pickGenreLibraries` 已写纯函数＋单测但未在主编工具里自动收窄库（等 G1 本作引用）。
+3. 施工方未写验收结论，本记录为验收轮补充。
