@@ -58,7 +58,8 @@ const LOG_MODULES_IN_USE = Object.freeze([
   '习惯',     // 习惯表（LOG_MODULES.habits）
   '导入导出', // 导入导出文件（LOG_MODULES.exchange）
   '库升级',   // 旧库一次性升级（libraryUpgrade）
-  '界面状态'  // 库内 ui-state（LOG_MODULES.uiState）
+  '界面状态', // 库内 ui-state（LOG_MODULES.uiState）
+  '人格'      // OS-319a 人格自有库（LOG_MODULES.persona；persona.store 写篇目）
 ])
 
 /* ---------- ① manifest 显示名对表目录列一致，且表不再存模块页签名 ---------- */

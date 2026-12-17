@@ -39,7 +39,9 @@ test('host-api@2 第二套入口已退役（协议层只留能力面，不再有
 /** 登记表键清单快照（逐字对齐 capabilityImplementations.mjs 的 KERNEL_CAPABILITIES）。 */
 const SNAPSHOT = [
   'agentRuntime', 'craftWorkflow', 'deduceEngine', 'factBooks', 'factDomain', 'factEngine', 'factEnrich',
-  'factPack', 'factStore', 'factWrite', 'knowledgeRetrieval', 'mediaDescribe', 'mediaGenerate', 'personaRuntime',
+  'factPack', 'factStore', 'factWrite', 'knowledgeRetrieval', 'mediaDescribe', 'mediaGenerate',
+  // OS-319a：人格自有库三个新句柄（增删键必须显式改本快照）。
+  'personaDomain', 'personaGraph', 'personaRuntime', 'personaStore',
   'projectMeta', 'proseCompose', 'proseRender', 'proseWrite', 'storageInventory', 'storageRoots', 'storageScaffold', 'textAnalyze'
 ]
 
@@ -78,7 +80,11 @@ const IMPLEMENTATION_BINDINGS = Object.freeze({
   deduceEngine: deduceCapabilities['deduce.engine'],
   knowledgeRetrieval: knowledgeRuntimeCapability['knowledge.retrieval'],
   // OS-317：作家人格内核（核心卡/声音卡/记忆召回/判断台）。
-  personaRuntime: personaCapability['persona.runtime']
+  personaRuntime: personaCapability['persona.runtime'],
+  // OS-319a：人格自有库数据面（Markdown 篇目/归属校验/关联图）。
+  personaDomain: personaCapability['persona.domain'],
+  personaGraph: personaCapability['persona.graph'],
+  personaStore: personaCapability['persona.store']
 })
 
 test('转出不换实现：登记表每项指向模块能力面的同一对象', () => {

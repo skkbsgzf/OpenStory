@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-17T12:33:17.367Z",
+  "at": "2026-12-17T13:04:27.750Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -1662,6 +1662,7 @@
         "test/knowledgeDaemon.test.mjs",
         "test/knowledgeIndexSync.test.mjs",
         "test/knowledgeLibrary.test.mjs",
+        "test/knowledgeLibraryStore.test.mjs",
         "test/knowledgeMcp.test.mjs",
         "test/knowledgePackShelfGuard.test.mjs",
         "test/knowledgeSearchService.test.mjs",
@@ -1772,7 +1773,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "18 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
+          "detail": "19 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
         }
       ]
     },
@@ -1872,6 +1873,7 @@
         "test/knowledgeDaemon.test.mjs",
         "test/knowledgeIndexSync.test.mjs",
         "test/knowledgeLibrary.test.mjs",
+        "test/knowledgeLibraryStore.test.mjs",
         "test/knowledgeMcp.test.mjs",
         "test/knowledgePackShelfGuard.test.mjs",
         "test/knowledgeSearchService.test.mjs",
@@ -1986,7 +1988,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "14 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+          "detail": "15 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
         }
       ]
     },
@@ -2380,11 +2382,15 @@
       "slots": [],
       "endpoints": [],
       "capabilities": [
-        "persona.runtime"
+        "persona.runtime",
+        "persona.store",
+        "persona.domain",
+        "persona.graph"
       ],
       "requires": [],
       "tests": [
-        "test/personaRuntime.test.mjs"
+        "test/personaRuntime.test.mjs",
+        "test/personaStore.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": null,
@@ -2415,13 +2421,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 61b064ed63dc…"
+          "detail": "sha256 ac975315e0e1…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "0 端点 / 1 能力"
+          "detail": "0 端点 / 4 能力"
         },
         {
           "id": "D5",
@@ -2481,7 +2487,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "1 个专属测试：personaRuntime.test.mjs"
+          "detail": "2 个专属测试：personaRuntime.test.mjs、personaStore.test.mjs"
         }
       ]
     },

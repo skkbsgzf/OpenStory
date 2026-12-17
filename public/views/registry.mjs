@@ -75,6 +75,10 @@ export const NAMING_TABLE = Object.freeze([
   { id: 'imagegen', contract: 'reference', mcpPrefix: 'openstory_image_generate', note: '生图与识图：生图落条目 assets/（/api/reference/image），识图 /api/vision/describe；vision 概念并入本节' },
   { id: 'knowledge', contract: 'system', note: '知识库连接（/api/kb/*；端点与 MCP 名不动）' },
   { id: 'knowledge-base', contract: 'knowledgeBase', note: '全局参考文档库与 RAG 搜索；不是 Wiki，不属于作品世界书' },
+  // OS-319a：作家人格内核（persona.runtime@1 ＋ persona.store/domain/graph）。
+  // L0 身份卡在仓根 personas/<id>/ 只读；L1 人格库落库内 .openstory/persona/<id>/（Markdown 为源）。
+  { id: 'persona', dir: '人格', logModule: '人格', contract: null, mcpPrefix: null,
+    note: '作家人格库：persona.store 经规范写通道落 Markdown，变更记「人格」日志；无独占端点、无对外工具' },
   // OS-296：创作流水线面板（ADR 0004）。端点与编排归宿主，本行只登记页面与契约域。
   { id: 'workflow', contract: 'workflow', mcpPrefix: null,
     note: '创作流水线面板：只收「想法/人物名/梗」，死线只计分不阻塞；S0–S6 产物落 brief/故事源/正文' },

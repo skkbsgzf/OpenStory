@@ -54,5 +54,9 @@ export const KERNEL_CAPABILITIES = Object.freeze({
   craftWorkflow: craftCapability['craft.workflow'],
   knowledgeRetrieval: knowledgeRuntimeCapability['knowledge.retrieval'],
   // OS-317：作家人格内核（核心卡/声音卡/记忆召回/判断台）。
-  personaRuntime: personaCapability['persona.runtime']
+  personaRuntime: personaCapability['persona.runtime'],
+  // OS-319a：人格自有库 Markdown 篇目读写（persona.store/domain/graph）。
+  personaStore: personaCapability['persona.store'],
+  personaDomain: personaCapability['persona.domain'],
+  personaGraph: personaCapability['persona.graph']
 })

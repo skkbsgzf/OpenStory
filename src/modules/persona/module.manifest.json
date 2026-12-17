@@ -9,7 +9,10 @@
   "entry": "index.mjs",
   "requires": [],
   "capabilities": [
-    { "id": "persona.runtime", "version": 1 }
+    { "id": "persona.runtime", "version": 1 },
+    { "id": "persona.store", "version": 1 },
+    { "id": "persona.domain", "version": 1 },
+    { "id": "persona.graph", "version": 1 }
   ],
   "endpoints": []
 }

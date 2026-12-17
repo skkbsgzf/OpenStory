@@ -13,6 +13,9 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// OS-319a：人格自有库（persona.store/domain/graph）经本模块统一暴露，
+// 与 persona.runtime 一起由 capabilityImplementations.mjs 登记（R-a 单一静态入口）。
+import { personaStoreCapability } from './personaStore.mjs'
 
 export const PERSONA_SPEC = 'openstory-persona@1'
 export const PERSONA_MEMORIES_SPEC = 'openstory-persona-memories@1'
@@ -559,7 +562,8 @@ export const personaCapability = Object.freeze({
     section,
     list,
     load: loadPersonaPack
-  })
+  }),
+  ...personaStoreCapability
 })
 
 export async function activate(context) {

@@ -102,7 +102,8 @@ test('生产能力图：24 个内置入口全部真实激活，十内核贡献�
   assert.deepEqual(
     result.activated.filter((item) => MODULE_MANIFESTS.find((manifest) => manifest.id === item.id)?.class === 'kernel')
       .flatMap((item) => Object.keys(item.contribution.capabilities)).sort(),
-    ['agent.runtime', 'craft.workflow', 'deduce.engine', 'fact.books', 'fact.design', 'fact.domain', 'fact.engine', 'fact.enrich', 'fact.increment', 'fact.pack', 'fact.store', 'fact.write', 'knowledge.retrieval', 'media.describe', 'media.generate', 'persona.runtime', 'prose.compose', 'prose.render', 'prose.write', 'storage.inventory', 'storage.roots', 'storage.scaffold', 'library.list', 'text.analyze'].sort()
+    // OS-319a：persona 内核新增 store/domain/graph 三个能力面。
+    ['agent.runtime', 'craft.workflow', 'deduce.engine', 'fact.books', 'fact.design', 'fact.domain', 'fact.engine', 'fact.enrich', 'fact.increment', 'fact.pack', 'fact.store', 'fact.write', 'knowledge.retrieval', 'media.describe', 'media.generate', 'persona.domain', 'persona.graph', 'persona.runtime', 'persona.store', 'prose.compose', 'prose.render', 'prose.write', 'storage.inventory', 'storage.roots', 'storage.scaffold', 'library.list', 'text.analyze'].sort()
   )
   // 无 requires 的内核：knowledge-runtime（只供给能力）、craft 与 persona（纯读，零依赖）。
   assert.deepEqual(MODULE_MANIFESTS.filter((manifest) => !manifest.requires?.length).map((manifest) => manifest.id).sort(), ['craft', 'knowledge-runtime', 'persona'])

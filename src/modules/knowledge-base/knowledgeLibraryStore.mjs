@@ -12,8 +12,21 @@ import { emptyKnowledgeIndex, validateKnowledgeIndexState } from './knowledgeInd
 
 export const KNOWLEDGE_LIBRARY_SPEC = 'openstory.knowledge-library@1'
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
+/** OS-319a：只有 persona:<id> 自有库可经人格写路径写内容；其余库一律只读。 */
+const PERSONA_OWNER_RE = /^persona:[A-Za-z0-9][A-Za-z0-9_-]*$/u
 const text = (value) => String(value ?? '')
 const previews = new Map()
+
+/** owner 归一：旧清单没有该字段＝null；只认 `persona:<id>`，其余未知取值按既有规则丢弃。 */
+function normalizeOwner(value) {
+  const owner = typeof value === 'string' ? value.trim() : ''
+  return PERSONA_OWNER_RE.test(owner) ? owner : null
+}
+
+/** 该库是否允许人格写路径落内容（非 persona: 前缀＝只读，拒收）。 */
+export function personaWriteAllowed(record) {
+  return !!record && typeof record.owner === 'string' && PERSONA_OWNER_RE.test(record.owner.trim())
+}
 
 export function knowledgeLibrariesPath(env = process.env) { return courtyardPath(env, 'openstory', 'knowledge-libraries.json') }
 export function knowledgeHistoryDir(env = process.env) { return courtyardPath(env, 'openstory', 'knowledge', 'history') }
@@ -63,6 +76,7 @@ export function normalizeKnowledgeLibraries(raw) {
       root: text(item.root), realRoot: text(item.realRoot || item.root), manifest: text(item.manifest || 'knowledge.base.json'),
       manifestSha256: text(item.manifestSha256), contentRevision: text(item.contentRevision), classification: knowledgeClassification({ classification: item.classification, manifest: item.manifest }), enabled: item.enabled !== false,
       fixture: item.fixture === true,
+      owner: normalizeOwner(item.owner),
       createdAt: text(item.createdAt), updatedAt: text(item.updatedAt),
       customization: normalizeCustomization(item.customization),
       index: validateKnowledgeIndexState(item.index) ? { ...emptyKnowledgeIndex(), ...item.index } : emptyKnowledgeIndex()

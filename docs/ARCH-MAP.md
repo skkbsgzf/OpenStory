@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-17T12:33:17.367Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-17T13:04:27.750Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -105,7 +105,10 @@
 | `knowledge.retrieval` | knowledge-runtime | — | 能力句柄 | 1 个文件 | 100% |
 | `media.generate` | media | imagegen、worldbook | 能力句柄 | 2 个文件 | 100% |
 | `media.describe` | media | imagegen | 能力句柄 | 2 个文件 | 100% |
-| `persona.runtime` | persona | — | 能力句柄 | 1 个文件 | 100% |
+| `persona.runtime` | persona | — | 能力句柄 | 2 个文件 | 100% |
+| `persona.store` | persona | — | 能力句柄 | 2 个文件 | 100% |
+| `persona.domain` | persona | — | 能力句柄 | 2 个文件 | 100% |
+| `persona.graph` | persona | — | 能力句柄 | 2 个文件 | 100% |
 | `prose.write` | prose | chapters、exchange、roleplay | 能力句柄 | 6 个文件 | 100% |
 | `prose.compose` | prose | chapters | 能力句柄 | 6 个文件 | 100% |
 | `prose.render` | prose | chapters | 能力句柄 | 6 个文件 | 100% |
@@ -125,8 +128,8 @@
 | 导入导出（exchange） | 宿主动作 | 2 | exchange | fact.store、fact.domain、storage.roots、prose.write | 2 | n/a | http＋静态 · pass | 100% | — |
 | 习惯（habits） | 页签 | 2 | habits | text.analyze | 4 | flow 待验 | http＋静态 · pass | 92% | 交互 flow 未验证（跑 --ui --record） |
 | 生图与识图（imagegen） | 设置 | 2 | imagegen | deduce.engine、media.generate、media.describe | 1 | n/a | http＋静态 · pass | 100% | — |
-| 知识库（knowledge） | 设置 | 4 | knowledge | agent.runtime | 17 | n/a | http＋静态 · pass | 100% | — |
-| 知识库（knowledge-base） | 页签/宿主动作 | 14 | knowledge-base | base.write | 14 | flow 待验 | http＋静态 · pass | 92% | 交互 flow 未验证（跑 --ui --record） |
+| 知识库（knowledge） | 设置 | 4 | knowledge | agent.runtime | 18 | n/a | http＋静态 · pass | 100% | — |
+| 知识库（knowledge-base） | 页签/宿主动作 | 14 | knowledge-base | base.write | 15 | flow 待验 | http＋静态 · pass | 92% | 交互 flow 未验证（跑 --ui --record） |
 | 扮演（roleplay） | 页签 | 18 | roleplay | deduce.engine、fact.store、prose.write、text.analyze | 20 | 仅冒烟 | http＋静态 · pass | 92% | 前端仅冒烟，无交互 flow |
 | 故事源（storysource） | 页签 | 0 | storysource | fact.store、fact.enrich | 0 | 仅冒烟 | http＋静态 · pass | 70% | 前端仅冒烟，无交互 flow；无专属测试 |
 | 创作流水线（workflow） | 页签 | 0 | workflow | craft.workflow | 0 | 仅冒烟 | 未记录 | 70% | 前端仅冒烟，无交互 flow；无专属测试 |

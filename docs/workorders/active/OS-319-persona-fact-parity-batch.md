@@ -230,3 +230,27 @@
 3. **迁移双读的长期收敛待定**：旧 `memories.json`／`persona.json` 的 `taste`／`stance` 保留只读兼容层（双读），什么时候停读、旧文件何时可弃、双读冲突规则是否需要进一步收紧，本批不做结论；本批只确定「Markdown 为源、旧 JSON 只读不写、缺 id 时补读不合并」。
 4. `docs/plan/persona-fact-parity-batch.md` 曾记载的 `docs/KNOWN-GAPS.md:44` 中「本作引用尚未实现」文案在源码中未见（规划稿复核更正 5），G1 本作引用仍待立单，不并入本批。
 5. 规划稿提到的 `persona.graph`／`knowledge-packs` 题材包借阅等周边：本批只落 319a 的数据面与 319b 的读口，UI 图谱渲染与题材包挂接不在本单验收点内，如有需要另立后续单（不重复提单，一个根因只挂一张单）。
+
+---
+
+## 9. 验收记录 · OS-319a（主 agent，2026-12-17）
+
+**结论：通过。** 施工方＝CodeBuddy CLI `hy4flash`（`tmp/dispatch-OS-319a.out.log`）。
+
+| 验收点 | 结论 | 证据 |
+|---|---|---|
+| 1. `node --test test/personaStore.test.mjs` 全过＋5 类断言 | 通过 | 6/6（`node --test` 输出）；`personaStore.mjs:179` atomicWriteFile、`:180` recordChange、`:135-142` backupBefore；`put` 写后日志 `.openstory/log/人格/<yyyy-mm>.jsonl` 有 create/update diff、`.history/*.bak-*`、revision 1→2；跨 owner／缺 owner／kind 越界分别回 `PERSONA_OWNER_MISMATCH`／`PERSONA_OWNER_MISSING`／`PERSONA_KIND_INVALID` 且零落盘 |
+| 2. 双读 34＋taste＋stance | 通过 | `test/personaStore.test.mjs:124` 断言 memory 34、taste 23、stance 6（63 条）；`list` 未迁移时 `counts.legacy=63` |
+| 3. 迁移一次性＋幂等 | 通过 | `test/personaStore.test.mjs:141`：written=63、`memories.json→memories.legacy.json`、`persona.json` 原样保留（不删）；二次运行 written=0/skipped=63；front matter 含 `owner/kind/source` |
+| 4. `knowledgeLibraryStore` owner 兼容 | 通过 | `test/knowledgeLibraryStore.test.mjs` 4/4：旧清单 owner=null、`persona:xiaoman` 保留、未知字段丢弃、非 persona: 一律归一 null 且 `personaWriteAllowed=false` |
+| 5. 门禁不回归 | 通过 | `npm test` **1680 / 1677 过 / 0 挂 / 3 跳过**；`acceptance` **35 过 / 0 挂 / 0 警**；`arch-stats --check` ✓、`number-anchors --check` ✓、`arch:map:check` ✓（主 agent 重算后）、`branch:check` ✓、`verify-ci-workflow` ✓、`verify-os172-e2e` 13/13 ✓、`api:doc --check` ✓ |
+| 6. 双读优先级 | 通过 | `test/personaStore.test.mjs:178`：同 id 仅留 Markdown 版本、旧条目不合并 |
+
+**能力登记**：`src/protocol/capabilityImplementations.mjs:57-61` 新增 `personaStore`／`personaDomain`／`personaGraph`；`src/modules/persona/index.mjs:551-567` 经 `personaCapability` 暴露；`module.manifest.json` 声明 `persona.store@1`／`persona.domain@1`／`persona.graph@1`；`NAMING_TABLE` 新增 `persona` 行（`dir:人格`、`logModule:人格`、`contract:null`、`mcpPrefix:null`）。`public/app.js` 零改动。
+
+**复核备注（如实）**：
+- 必要测试等价更新 3 处（已逐条看过）：`test/hostApi.test.mjs` 句柄快照＋3 键、`test/moduleActivation.test.mjs` 内核能力清单＋3 项、`test/naming.test.mjs` `LOG_MODULES_IN_USE` 加「人格」——均为新增登记，未放宽旧断言。
+- 生成物回写超出 §2 字面 allow（`docs/API.md`／`docs/api.json`／`docs/ACCEPTANCE.md`／`docs/PUBLISHING.md`／`README.md`／`AGENTS.md` 由 `arch:stats`／`number-anchors --write-docs`／`api:doc` 产生，跟随能力声明与测试数变化）；已核 `api:doc --check` 通过、数字锚一致，予以接收。
+- `persona.store.list`／`persona.graph` 已实现＋单测覆盖，尚无生产调用方（按分工 319b／319d 接线）；`put` 的生产调用方＝迁移脚本（`migrateLegacy.mjs:65`）与单测。319a 验收点不要求读口接线。
+- `normalizeOwner` 只认 `persona:<id>`，其余（如 `work:<bookId>`）归一为 null——319b 若需 `work:<bookId>` 归属需按需放宽并补测。
+- 施工方 LIMITATIONS 称 `arch:map:check` 曾红：主 agent 已跑 `npm run arch:map` 重算并核对 `arch:map:check` ✓。
