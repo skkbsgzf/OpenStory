@@ -8,7 +8,7 @@
   "class": "workbench",
   "entry": "index.mjs",
   "requires": [{ "id": "base.write", "min": 1 }],
-  "optionalRequires": [{ "id": "knowledge.retrieval", "min": 1 }],
+  "optionalRequires": [{ "id": "knowledge.retrieval", "min": 1 }, { "id": "persona.store", "min": 1 }],
   "endpoints": [
     "knowledgeLibrariesGet",
     "knowledgeLibraryPreview",
@@ -23,7 +23,9 @@
     "knowledgeSearch",
     "knowledgeAsk",
     "knowledgeIndexStatusGet",
-    "knowledgeIndexSync"
+    "knowledgeIndexSync",
+    "knowledgePersonaDeskGet",
+    "knowledgePersonaNotePut"
   ],
   "pages": [{ "id": "knowledge-base", "label": "知识库" }],
   "slots": [

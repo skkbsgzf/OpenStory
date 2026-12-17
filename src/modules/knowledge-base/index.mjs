@@ -30,7 +30,14 @@ export const activate = workbenchEntry({
       providerOptionsProvider: null
     })
     activeService = service
-    const handlers = createHandlers({ host: context.host, service })
+    // OS-319d：人格库是可选依赖（agent 内核可被停用，知识库工作台仍要能用）。
+    // 缺句柄不抛错——只在作家书表的两个端点被调时才回 PLUGIN_DEGRADED。
+    let personaStore = null
+    try {
+      const resolved = context.resolve('persona.store', { min: 1 })
+      if (resolved?.ok !== false) personaStore = resolved?.capability || resolved
+    } catch { personaStore = null }
+    const handlers = createHandlers({ host: context.host, service, personaStore })
     if (runtime) services.set(runtime, { service, serial })
     return handlers
   },

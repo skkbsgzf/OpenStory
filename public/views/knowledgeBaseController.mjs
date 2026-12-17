@@ -17,6 +17,19 @@ export function createKnowledgeBaseController(scope) {
     current.documentHashWarning = ''
     current.documentLoading = false
   }
+  /** OS-319d：书桌状态惰性挂在 state.knowledgeBase.desk 上，不动 app.js 的初始对象。 */
+  const deskState = () => {
+    const current = kb()
+    if (!current.desk || typeof current.desk !== 'object') {
+      current.desk = { loaded: false, loading: false, error: '', items: [], counts: {}, activeId: '', saving: false, notice: '', form: {} }
+    }
+    const desk = current.desk
+    if (!Array.isArray(desk.items)) desk.items = []
+    if (!desk.counts || typeof desk.counts !== 'object') desk.counts = {}
+    if (!desk.form || typeof desk.form !== 'object') desk.form = { kind: 'note', title: '', tags: '', from: '', body: '' }
+    return desk
+  }
+  const splitList = (value) => String(value ?? '').split(/[,，、\n]/u).map((item) => item.trim()).filter(Boolean)
   const controller = {
     attachGlobalSearch() {
       if (typeof document === 'undefined') return
@@ -47,7 +60,65 @@ export function createKnowledgeBaseController(scope) {
         current.loaded = true
         await controller.loadDocuments()
       } catch (error) { current.error = failureText(error) } finally { current.loading = false }
+      // 进页即恢复书桌：pageMatrix/深链在 desks 模式下也能直接拿到人格库数据。
+      if (current.mode === 'desk') await controller.loadDesk()
       if (state.view === 'knowledge-base') render()
+    },
+    /** 读小满人格库：列表项自带已剥 front matter 的 body，点开直接显示。 */
+    async loadDesk(force = false) {
+      const current = kb()
+      const desk = deskState()
+      if (desk.loading || (desk.loaded && !force)) return
+      desk.loading = true
+      desk.error = ''
+      if (state.view === 'knowledge-base') render()
+      const root = String(state.current?.path || '')
+      try {
+        const payload = await api(`/api/knowledge/persona/desk?root=${encodeURIComponent(root)}&id=xiaoman`)
+        desk.items = Array.isArray(payload.items) ? payload.items : []
+        desk.counts = payload.counts && typeof payload.counts === 'object' ? payload.counts : {}
+        desk.id = String(payload.id || 'xiaoman')
+        desk.loaded = true
+      } catch (error) {
+        desk.error = failureText(error)
+      } finally {
+        desk.loading = false
+      }
+      if (state.view === 'knowledge-base') render()
+    },
+    /** 写一条 study 笔记：唯一写口是后端的 persona.store.put 句柄。 */
+    async saveDeskNote() {
+      const desk = deskState()
+      if (desk.saving) return
+      const form = desk.form
+      const title = String(form.title || '').trim()
+      const body = String(form.body || '').trim()
+      if (!title || !body) { desk.error = '标题与正文都不能为空。'; render(); return }
+      desk.saving = true
+      desk.error = ''
+      desk.notice = ''
+      render()
+      try {
+        const payload = await api('/api/knowledge/persona/note', {
+          method: 'POST',
+          body: JSON.stringify({
+            root: String(state.current?.path || ''),
+            id: 'xiaoman', title, body,
+            kind: form.kind || 'note',
+            tags: splitList(form.tags),
+            from: splitList(form.from)
+          })
+        })
+        desk.form = { kind: form.kind || 'note', title: '', tags: '', from: '', body: '' }
+        desk.notice = '笔记已写入。'
+        desk.activeId = String(payload.doc?.id || '')
+        await controller.loadDesk(true)
+      } catch (error) {
+        desk.error = failureText(error)
+      } finally {
+        desk.saving = false
+      }
+      render()
     },
     async loadDocuments() {
       const current = kb()
@@ -293,6 +364,15 @@ export function createKnowledgeBaseController(scope) {
       if (action === 'kb-sync') { await controller.sync(target.dataset.kbLibrary); return true }
       if (action === 'kb-install-pack') { await controller.installPack(target.dataset.kbPack); return true }
       if (action === 'kb-toggle-enabled') { await controller.toggleEnabled(target.dataset.kbLibrary); return true }
+      if (action === 'kb-desk-mode') {
+        const mode = target.dataset.kbDeskMode === 'desk' ? 'desk' : 'docs'
+        current.mode = mode
+        if (mode === 'desk' && !deskState().loaded) await controller.loadDesk()
+        render()
+        return true
+      }
+      if (action === 'kb-desk-open') { deskState().activeId = String(target.dataset.kbDeskDoc || ''); render(); return true }
+      if (action === 'kb-desk-save') { await controller.saveDeskNote(); return true }
       return false
     },
     attach() {
@@ -307,7 +387,16 @@ export function createKnowledgeBaseController(scope) {
       const current = kb()
       if (target.id === 'kb-global-query') { current.query = target.value; return true }
       if (target.id === 'kb-document-filter') { current.documentQuery = target.value; render(); return true }
-      if (target.dataset.kbField) { current.form[target.dataset.kbField] = target.value; return true }
+      if (target.dataset?.kbField) { current.form[target.dataset.kbField] = target.value; return true }
+      // OS-319d：正文输入只更新内存态，不整页重绘——否则输入框会丢焦点。
+      if (target.id === 'kb-desk-title' || target.id === 'kb-desk-tags' || target.id === 'kb-desk-from' || target.id === 'kb-desk-body') {
+        deskState().form[target.id.slice('kb-desk-'.length)] = target.value
+        return true
+      }
+      return false
+    },
+    change(target) {
+      if (target?.id === 'kb-desk-kind') { deskState().form.kind = String(target.value || 'note'); return true }
       return false
     },
     markdown() {

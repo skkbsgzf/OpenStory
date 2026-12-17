@@ -1,15 +1,15 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-17T14:39:22.627Z",
+  "at": "2026-12-17T16:18:21.683Z",
   "stats": {
     "modules": 24,
     "workbench": 12,
     "kernel": 10,
     "hostComposition": 2,
-    "endpoints": 167,
-    "moduleOwned": 64,
+    "endpoints": 169,
+    "moduleOwned": 66,
     "hostOwned": 103,
-    "tested": 154,
+    "tested": 156,
     "untested": 13,
     "probed": 152,
     "probeRouted": 152
@@ -304,7 +304,8 @@
         "base.write@1"
       ],
       "optionalRequires": [
-        "knowledge.retrieval@1"
+        "knowledge.retrieval@1",
+        "persona.store@1"
       ],
       "endpoints": [
         "knowledgeAsk",
@@ -320,6 +321,8 @@
         "knowledgeLibraryRegister",
         "knowledgeLibraryStatePut",
         "knowledgePackInstall",
+        "knowledgePersonaDeskGet",
+        "knowledgePersonaNotePut",
         "knowledgeSearch"
       ],
       "gapsDoc": "docs/KNOWN-GAPS.md"
@@ -4252,6 +4255,69 @@
         "WRITE_PROTOCOL_IO_FAILED",
         "MODULE_DISABLED",
         "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "knowledgePersonaDeskGet",
+      "method": "GET",
+      "path": "/api/knowledge/persona/desk",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "query": {
+          "root": "string",
+          "id": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "id": "string",
+        "items": "array",
+        "counts": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "PLUGIN_DEGRADED",
+        "MODULE_DISABLED"
+      ]
+    },
+    {
+      "id": "knowledgePersonaNotePut",
+      "method": "POST",
+      "path": "/api/knowledge/persona/note",
+      "owner": "knowledge-base",
+      "ownerName": "知识库",
+      "tested": true,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "id": "string?",
+          "title": "string",
+          "body": "string",
+          "kind": "string?",
+          "tags": "array?",
+          "from": "array?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "file": "string",
+        "revision": "integer",
+        "doc": "object"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "INVALID_ENTRY",
+        "PLUGIN_DEGRADED",
+        "MODULE_DISABLED",
+        "PERSONA_DOC_ID_INVALID",
+        "PERSONA_KIND_INVALID",
+        "PERSONA_OWNER_MISMATCH",
+        "PERSONA_WRITE_FAILED"
       ]
     },
     {

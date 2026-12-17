@@ -84,7 +84,9 @@ test('机器锚与静态实测、当前文档互相一致', () => {
     //          模块独占仍 64——定义落点由宿主裁决，不归任何工作台）。
     // OS-304：人机协同三原语七端点（问卡建/读/答、批注读/写/改稿、冻结）让 160 → 167（宿主 103；
     //          过程数据落库内 .openstory/collab/，不进故事源，跨工作面共用）。
-    total: 167, moduleOwned: 64, hostOwned: 103, hostDomain: 0, hostDomainIds: []
+    // OS-319d：作家书桌两个端点（persona/desk 读、persona/note 写）让 167 → 169（知识库模块独占 64 → 66；
+    //          写口经 persona.store 句柄，不新增宿主端点）。
+    total: 169, moduleOwned: 66, hostOwned: 103, hostDomain: 0, hostDomainIds: []
   })
   assert.equal(actual.endpoints.total, Object.keys(ENDPOINTS).length)
   assert.equal(actual.endpoints.moduleOwned + actual.endpoints.hostOwned, actual.endpoints.total)

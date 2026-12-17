@@ -84,6 +84,23 @@ const workbench = [
     checksAfter: [assertEval("document.querySelector('#view .kb-document-reader')?.innerText.includes('三拍法')", '文档目录必须能打开原文')],
     viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
   }),
+  // OS-319d：「作家书桌」是知识库页内子视图——点模式切换读人格库，不新增顶层页签。
+  // 只把 GET desk 列入 requiredApi；POST note 用空体请求会被契约校验 400，不在这里测。
+  page('knowledge-base-desk', 'knowledge-base', '知识库作家书桌', {
+    entry: [
+      click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),
+      wait('[data-action="kb-desk-mode"][data-kb-desk-mode="desk"]', 15000),
+      click('[data-action="kb-desk-mode"][data-kb-desk-mode="desk"]'),
+      wait('#view .kb-desk', 15000)
+    ],
+    requiredApi: [...baseApi, api('GET', '/api/knowledge/libraries'), api('GET', '/api/knowledge/documents'), api('GET', '/api/knowledge/persona/desk')],
+    dom: ['#view', '.kb-desk'],
+    assertions: ['作家书桌目录按 kind 分组', '点开条目显示正文', '无横向溢出'],
+    checks: [assertEval("document.querySelectorAll('#view .kb-desk-row').length >= 34 && !!document.querySelector('#view [data-kb-desk-kind=\"memory\"]') && !!document.querySelector('#view [data-kb-desk-kind=\"taste\"]')", '书桌须列出至少 34 篇且记忆/审美两组都在')],
+    actions: [click('[data-action="kb-desk-open"]'), wait('#view .kb-desk-reader-body')],
+    checksAfter: [assertEval("(document.querySelector('#view .kb-desk-reader-body')?.innerText || '').trim().length > 20", '点开条目后阅读区必须显示解析后的正文')],
+    viewports: [{ width: 1500, height: 980 }, { width: 675, height: 900 }, { width: 420, height: 800 }]
+  }),
   page('knowledge-base-search', 'knowledge-base', '知识库全局 RAG 搜索', {
     entry: [
       click('#tabs .tab[data-view="knowledge-base"]'), wait('#view .kb-workspace', 15000),

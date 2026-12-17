@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-17T14:39:23.668Z",
+  "at": "2026-12-17T16:15:31.308Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -1662,6 +1662,7 @@
         "test/knowledgeConfigSecurity.test.mjs",
         "test/knowledgeConsumers.test.mjs",
         "test/knowledgeDaemon.test.mjs",
+        "test/knowledgeDesk.test.mjs",
         "test/knowledgeIndexSync.test.mjs",
         "test/knowledgeLibrary.test.mjs",
         "test/knowledgeLibraryStore.test.mjs",
@@ -1775,7 +1776,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "19 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
+          "detail": "20 个专属测试：hypergraphSidecar.test.mjs、kb-health.test.mjs、kb-router.test.mjs"
         }
       ]
     },
@@ -1863,6 +1864,16 @@
           "id": "knowledgeIndexSync",
           "path": "/api/knowledge/index/sync",
           "method": "POST"
+        },
+        {
+          "id": "knowledgePersonaDeskGet",
+          "path": "/api/knowledge/persona/desk",
+          "method": "GET"
+        },
+        {
+          "id": "knowledgePersonaNotePut",
+          "path": "/api/knowledge/persona/note",
+          "method": "POST"
         }
       ],
       "capabilities": [],
@@ -1873,6 +1884,7 @@
         "test/knowledgeAndWorldbookEndpoints.test.mjs",
         "test/knowledgeConsumers.test.mjs",
         "test/knowledgeDaemon.test.mjs",
+        "test/knowledgeDesk.test.mjs",
         "test/knowledgeIndexSync.test.mjs",
         "test/knowledgeLibrary.test.mjs",
         "test/knowledgeLibraryStore.test.mjs",
@@ -1924,13 +1936,13 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 b66d47de6d71…"
+          "detail": "sha256 86f1e75315fe…"
         },
         {
           "id": "D4",
           "ok": true,
           "title": "后端声明面可解析",
-          "detail": "14 端点 / 0 能力"
+          "detail": "16 端点 / 0 能力"
         },
         {
           "id": "D5",
@@ -1948,7 +1960,7 @@
           "id": "B1",
           "ok": true,
           "title": "激活成功",
-          "detail": "activated · 3 项依赖已解析"
+          "detail": "activated · 4 项依赖已解析"
         },
         {
           "id": "B2",
@@ -1960,7 +1972,7 @@
           "id": "B3",
           "ok": true,
           "title": "端点 handler 齐备",
-          "detail": "14 个 handler 就绪"
+          "detail": "16 个 handler 就绪"
         },
         {
           "id": "F1",
@@ -1990,7 +2002,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "15 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+          "detail": "16 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
         }
       ]
     },

@@ -351,7 +351,7 @@ const nodeGroups = (html) => [...html.matchAll(/<g class="gov-graph-node[ "][\s\
 const edgeTags = (html) => [...html.matchAll(/<path class="gov-graph-edge[ "][^>]*>/gu)].map((match) => match[0])
 const hasClass = (tag, cls) => new RegExp(`\\b${cls}\\b`, 'u').test(attrOf(tag, 'class'))
 
-test('OS-202·布局：24 节点坐标有限且互不相交、同输入逐字相同；39 条非底座边全带箭头且端点都在图里', () => {
+test('OS-202·布局：24 节点坐标有限且互不相交、同输入逐字相同；40 条非底座边全带箭头且端点都在图里', () => {
   const html = graphOf()
   const nodes = nodeTags(html)
   assert.equal(nodes.length, 24)
@@ -379,7 +379,8 @@ test('OS-202·布局：24 节点坐标有限且互不相交、同输入逐字相
   assert.equal(html, graphOf(), '同一输入两次输出逐字相同')
   const edges = edgeTags(html)
   // OS-2xx：chapters 新增 requires prose.render（text.analyze 是软依赖，不建边）。
-  assert.equal(edges.length, 39)
+  // OS-319d：knowledge-base 新增 optionalRequires persona.store，非底座边 39 → 40。
+  assert.equal(edges.length, 40)
   for (const edge of edges) {
     assert.match(edge, /marker-end="url\(#gov-graph-arrow[^"]*\)"/u, '每条非底座边都要有箭头')
     assert.ok(ids.includes(attrOf(edge, 'data-from')), `边的 from 不是节点：${attrOf(edge, 'data-from')}`)

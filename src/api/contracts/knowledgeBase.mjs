@@ -89,5 +89,19 @@ export const knowledgeBaseEndpoints = {
     request: { body: { root: 'string?', libraryId: 'string?', libraryIds: 'array?', scope: 'string?', categories: 'array?', query: 'string', wait: 'boolean?' } },
     response: { ok: 'true', answer: 'string?', citations: 'array?', evidence: 'array?', libraries: 'array?', noEvidence: 'boolean?', diagnostics: 'array?', cached: 'boolean?', async: 'boolean?', jobId: 'string?' },
     errors: ['NOT_FOUND', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'RUNTIME_MISSING', 'RUNTIME_VERSION_MISMATCH', 'INDEX_NOT_READY', 'STALE_INDEX', 'QUERY_TIMEOUT', 'REQUEST_CANCELLED', 'RUNTIME_CRASHED', 'PROVIDER_UNAVAILABLE', 'MODULE_DISABLED']
+  },
+  // OS-319d：作家书桌——读小满人格库（Markdown 为源＋旧 JSON 双读，条目自带已剥 front matter 的 body）。
+  knowledgePersonaDeskGet: {
+    method: 'GET', path: '/api/knowledge/persona/desk',
+    request: { query: { root: 'string', id: 'string?' } },
+    response: { ok: 'true', id: 'string', items: 'array', counts: 'object' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'MODULE_DISABLED']
+  },
+  // OS-319d：写一条读书笔记（study kind），唯一写口是 persona.store.put 能力句柄。
+  knowledgePersonaNotePut: {
+    method: 'POST', path: '/api/knowledge/persona/note',
+    request: { body: { root: 'string', id: 'string?', title: 'string', body: 'string', kind: 'string?', tags: 'array?', from: 'array?' } },
+    response: { ok: 'true', file: 'string', revision: 'integer', doc: 'object' },
+    errors: ['NO_LIBRARY', 'INVALID_ENTRY', 'PLUGIN_DEGRADED', 'MODULE_DISABLED', 'PERSONA_DOC_ID_INVALID', 'PERSONA_KIND_INVALID', 'PERSONA_OWNER_MISMATCH', 'PERSONA_WRITE_FAILED']
   }
 }

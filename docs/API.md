@@ -5,9 +5,9 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-17T14:39:22.627Z
-- 规模：24 个模块（12 工作台 / 10 内核件 / 2 宿主组合面）· 167 个契约端点（模块独占 64 ＋ 宿主 103）
-- 测试覆盖：154/167 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
+- 生成时间：2026-12-17T16:18:21.683Z
+- 规模：24 个模块（12 工作台 / 10 内核件 / 2 宿主组合面）· 169 个契约端点（模块独占 66 ＋ 宿主 103）
+- 测试覆盖：156/169 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
 
 ## 怎么用这份文档
@@ -154,7 +154,7 @@ _本模块没有独占端点。_
 - 页面：知识库（`knowledge-base`）
 - 放置位：tab/knowledge-base（order 25）、host-actions/knowledge-base（order 10）
 - 依赖：`base.write@1`
-- 可选依赖：`knowledge.retrieval@1`
+- 可选依赖：`knowledge.retrieval@1`、`persona.store@1`
 - 设置：服务地址与凭据仍在「设置 · 引擎与存储 · 知识库连接」；这里管理跨项目知识库资产。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
@@ -173,6 +173,8 @@ _本模块没有独占端点。_
 | `knowledgeLibraryRegister` | POST | `/api/knowledge/library/register` | ✓ | HTTP 400 `INVALID_ENTRY` |
 | `knowledgeLibraryStatePut` | PUT | `/api/knowledge/library/state` | ✓ | HTTP 400 `INVALID_ENTRY` |
 | `knowledgePackInstall` | POST | `/api/knowledge/pack/install` | ✓ | HTTP 400 `INVALID_ENTRY` |
+| `knowledgePersonaDeskGet` | GET | `/api/knowledge/persona/desk` | ✓ | 未探测 |
+| `knowledgePersonaNotePut` | POST | `/api/knowledge/persona/note` | ✓ | 未探测 |
 | `knowledgeSearch` | POST | `/api/knowledge/search` | ✓ | HTTP 400 `INVALID_ENTRY` |
 
 ## 工作台：扮演（`roleplay`）
@@ -2169,6 +2171,41 @@ _本模块没有独占端点。_
 | `response.operationId` | 字符串 |
 
 错误码：`CONFIRM_REQUIRED`、`NOT_FOUND`、`INVALID_ENTRY`、`PATH_ESCAPE`、`PLAN_STALE`、`KNOWLEDGE_LIBRARY_CORRUPT`、`WRITE_PROTOCOL_IO_FAILED`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
+### `knowledgePersonaDeskGet`
+
+`GET /api/knowledge/persona/desk` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.query.id` | 字符串（可选） |
+| `request.query.root` | 字符串 |
+| `response.counts` | 对象 |
+| `response.id` | 字符串 |
+| `response.items` | 数组 |
+| `response.ok` | 任意值 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`PLUGIN_DEGRADED`、`MODULE_DISABLED`
+
+### `knowledgePersonaNotePut`
+
+`POST /api/knowledge/persona/note` · 归属：知识库（`knowledge-base`） · 测试覆盖：✓ 有调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.body` | 字符串 |
+| `request.body.from` | 数组（可选） |
+| `request.body.id` | 字符串（可选） |
+| `request.body.kind` | 字符串（可选） |
+| `request.body.root` | 字符串 |
+| `request.body.tags` | 数组（可选） |
+| `request.body.title` | 字符串 |
+| `response.doc` | 对象 |
+| `response.file` | 字符串 |
+| `response.ok` | 任意值 |
+| `response.revision` | 整数 |
+
+错误码：`NO_LIBRARY`、`INVALID_ENTRY`、`PLUGIN_DEGRADED`、`MODULE_DISABLED`、`PERSONA_DOC_ID_INVALID`、`PERSONA_KIND_INVALID`、`PERSONA_OWNER_MISMATCH`、`PERSONA_WRITE_FAILED`
 
 ### `knowledgeRuntimeConfigPut`
 

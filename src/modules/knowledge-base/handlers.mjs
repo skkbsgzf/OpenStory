@@ -21,6 +21,16 @@ const ASK_DRAFT_MODULE = 'knowledge-base'
 /** 等结果模式的默认上限：与 provider 短任务上限同量级（问答是十秒级单次调用）。 */
 const DEFAULT_WAIT_MS = 60_000
 
+/** OS-319d：作家书桌的人/id 与笔记子类口径；persona 域内部实现只经 persona.store 句柄取用。 */
+const PERSONA_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/u
+const PERSONA_NOTE_KINDS = ['note', 'appreciation', 'theory']
+const PERSONA_DESK_KINDS = ['memory', 'taste', 'stance', 'study', 'habit']
+const stringArray = (value, limit) => Array.isArray(value) ? value.map((item) => String(item ?? '')).filter(Boolean).slice(0, limit) : []
+function personaDeskDocId() {
+  const suffix = createHash('sha256').update(`${Date.now()}:${Math.random()}`).digest('hex').slice(0, 4)
+  return `study_desk_${Date.now().toString(36)}_${suffix}`
+}
+
 function askDraftId(query, scopeKey) {
   return `ask-${createHash('sha256').update(`${scopeKey}\u0000${query}`).digest('hex').slice(0, 24)}`
 }
@@ -29,7 +39,7 @@ function sendFailure(res, sendError, failure) {
   return sendError(res, failure.code || 'INVALID_ENTRY', failure.message || '知识库操作失败', failure.details)
 }
 
-export function createHandlers({ host, service }) {
+export function createHandlers({ host, service, personaStore = null }) {
   const { sendError, sendJson, text } = host
 
   async function activeLibrary(ctx, libraryId) {
@@ -336,10 +346,85 @@ export function createHandlers({ host, service }) {
     return sendJson(ctx.res, 200, { ok: true, async: true, jobId: job.id, job })
   }
 
+  /**
+   * OS-319d 作家书桌·读：小满人格库篇目（Markdown 为源＋旧 JSON 双读）。
+   * 只做 HTTP/模块边界：root 先过库清单授权，列表交给 persona.store 句柄；
+   * 条目自带已剥 front matter 的 body，handler 不再解析文件。
+   */
+  async function knowledgePersonaDeskGet(ctx) {
+    const authorized = host.authorizeRoot(ctx.allowlist, text(ctx.request?.root).trim())
+    if (!authorized.ok) return sendError(ctx.res, authorized.code, authorized.message, authorized.details)
+    const id = text(ctx.request?.id).trim() || 'xiaoman'
+    if (!PERSONA_ID_RE.test(id)) return sendError(ctx.res, 'INVALID_ENTRY', `人格 id 非法：${id}`)
+    if (!personaStore || typeof personaStore.list !== 'function') {
+      return sendError(ctx.res, 'PLUGIN_DEGRADED', '人格库不可用：persona.store 未登记')
+    }
+    let listed
+    try {
+      listed = await personaStore.list(authorized.root, { id, includeLegacy: true })
+    } catch (error) {
+      return sendError(ctx.res, 'PLUGIN_DEGRADED', `人格库读取失败：${text(error?.message || error)}`)
+    }
+    if (!listed?.ok) return sendError(ctx.res, 'PLUGIN_DEGRADED', text(listed?.message || '人格库不可用'))
+    const items = Array.isArray(listed.items) ? listed.items : []
+    const counts = { total: items.length }
+    for (const kind of PERSONA_DESK_KINDS) counts[kind] = 0
+    for (const item of items) {
+      const kind = text(item?.kind)
+      if (Object.prototype.hasOwnProperty.call(counts, kind)) counts[kind] += 1
+    }
+    return sendJson(ctx.res, 200, { ok: true, id: text(listed.id || id), items, counts })
+  }
+
+  /**
+   * OS-319d 作家书桌·写：经 persona.store.put 写一条 study 笔记，不在 handler 拼路径/写文件。
+   * docId 服务端生成（稳定合法且不覆盖）；owner 与 declaredOwner 同值以过归属校验。
+   */
+  async function knowledgePersonaNotePut(ctx) {
+    const authorized = host.authorizeRoot(ctx.allowlist, text(ctx.request?.root).trim())
+    if (!authorized.ok) return sendError(ctx.res, authorized.code, authorized.message, authorized.details)
+    const id = text(ctx.request?.id).trim() || 'xiaoman'
+    if (!PERSONA_ID_RE.test(id)) return sendError(ctx.res, 'INVALID_ENTRY', `人格 id 非法：${id}`)
+    const title = text(ctx.request?.title).trim()
+    const body = text(ctx.request?.body).trim()
+    if (!title || !body) return sendError(ctx.res, 'INVALID_ENTRY', '标题与正文不能为空')
+    const noteKind = PERSONA_NOTE_KINDS.includes(ctx.request?.kind) ? ctx.request.kind : 'note'
+    const tags = stringArray(ctx.request?.tags, 4)
+    const from = stringArray(ctx.request?.from)
+    if (!personaStore || typeof personaStore.put !== 'function') {
+      return sendError(ctx.res, 'PLUGIN_DEGRADED', '人格库不可用：persona.store 未登记')
+    }
+    const docId = personaDeskDocId()
+    const saved = await personaStore.put(authorized.root, {
+      id,
+      docId,
+      kind: 'study',
+      owner: `persona:${id}`,
+      declaredOwner: `persona:${id}`,
+      title,
+      when: noteKind,
+      tags,
+      from,
+      source: 'knowledgePersonaNotePut',
+      body
+    })
+    if (!saved?.ok) return sendFailure(ctx.res, sendError, saved)
+    return sendJson(ctx.res, 200, {
+      ok: true,
+      file: saved.file,
+      revision: saved.revision,
+      doc: {
+        id: docId, kind: 'study', noteKind, title, tags, from,
+        owner: `persona:${id}`, revision: saved.revision
+      }
+    })
+  }
+
   return {
     knowledgeLibrariesGet, knowledgeLibraryPreview, knowledgeLibraryRegister, knowledgeLibraryCreate,
     knowledgePackInstall,
     knowledgeLibraryStatePut, knowledgeLibraryCustomizationPut, knowledgeDocumentsGet,
-    knowledgeDocumentGet, knowledgeGraphGet, knowledgeSearch, knowledgeAsk, knowledgeIndexStatusGet, knowledgeIndexSync
+    knowledgeDocumentGet, knowledgeGraphGet, knowledgeSearch, knowledgeAsk, knowledgeIndexStatusGet, knowledgeIndexSync,
+    knowledgePersonaDeskGet, knowledgePersonaNotePut
   }
 }

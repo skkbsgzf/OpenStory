@@ -296,3 +296,24 @@
 1. 写手侧 `toolBelonging` 告警：`persona.json` 的 `tools[]` 加 `write_study_note` 后，写手（无此工具）的透明包「工具归属」节会多一条 `DECLARED_NOT_AVAILABLE: write_study_note` 告警（与 319b 中写手对 `read_persona`/`persona_stance`/`recall_knowledge`/`read_knowledge` 的既有告警同一机制、同一措辞「宿主没有」）。不阻塞、如实呈现；属 319b 翻译层对「角色可用集不同」与「宿主有无」共用同一条告警文案的粗糙处——后续可细分，不在本单改。
 2. `resume` 复用同一 `record.runId` 时 `studyNoteSeq` 从 001 重新计数，会覆盖同名 docId 旧笔记（revision 递增、写前 `.history` 备份，不丢数据）——本单验收点只要求「同 run 多次写不互相覆盖」，已满足；跨 resume 的续写序号留后续优化。
 3. 生成物回写（ARCHITECTURE/数字锚 1693·203/API.md·api.json/ACCEPTANCE/PUBLISHING/README/AGENTS/ARCH-MAP.*）由收尾脚本产生，已核一致，予以接收。
+
+---
+
+## 12. 验收记录 · OS-319d（主 agent，2026-12-18）
+
+**结论：通过。** 施工方＝CodeBuddy CLI `hy4flash`（`tmp/dispatch-OS-319d.out.log`）。
+
+| 验收点 | 结论 | 证据 |
+|---|---|---|
+| 1. app.js 零增长 | 通过 | `git diff --numstat public/app.js` 为空；实测 9,240 行（上限 10,500，`number-anchors --check ✓`）。书桌视图走 `knowledgeBaseHtml` 内子视图（`public/views/knowledgeBaseViews.mjs:113-146`），未加 TAB_REGISTRY 顶层页签 |
+| 2. 目录呈现 | 通过 | `test/knowledgeDesk.test.mjs` 4/4：纯视图断言分组顺序 `memory→taste→stance→study`、`data-kb-desk-kind`、`kb-desk-row` 行数、`owner: persona:xiaoman · 来自 m_family_3, m_work_2`；真 daemon HTTP `GET /api/knowledge/persona/desk` 回 `counts.memory=34 / taste=23 / stance=6`（双读旧 JSON）。视图→控制器→端点生产链：`knowledgeBaseViews.mjs:84,99` → `knowledgeBaseController.mjs:68` → `handlers.mjs:354` → `personaStore.list`（`:364`，`index.mjs:37` 经 `context.resolve('persona.store')` 注入） |
+| 3. 读一篇 | 通过 | 视图断言点开后正文直显且无 `---` front matter（`knowledgeBaseViews.mjs:135`）；页面矩阵 `checksAfter` 正文长度>20；`GET desk` 条目自带已剥 front matter 的 body（`personaStore.list` 产出） |
+| 4. 写笔记入口 | 通过 | 真 daemon `POST /api/knowledge/persona/note` 200、`revision=1`、落 `.openstory/persona/xiaoman/study/study_desk_*.md`，front matter 含 `owner: persona:xiaoman`/`kind: study`/`when: appreciation`，`.openstory/log/人格/*.jsonl` 有 `"module":"人格"` recordChange；回读 `counts.study=1` 且新 id 可见。写口＝`personaStore.put` 句柄（`handlers.mjs:398`，resolve 在 `index.mjs:37`），handler 不拼路径不写文件；前端保存 `knowledgeBaseController.mjs:90-115` 经 `/api/knowledge/persona/note` |
+| 5. 窄栏自查 | 通过（附注） | 真实 Chromium：页面矩阵新增 `knowledge-base-desk`（1500/675/420，无横向溢出、无 console/pageerror、无失败请求），`page-browser-smoke --page knowledge-base-desk` 1/0/1 过，截图 `tmp/os319d-smoke/screenshots/knowledge-base-desk.png`（manifest 三视口 `scrollWidth===clientWidth`）。另核**嵌入态**（DSH 右栏场景，`?embed=1` 收掉宿主 Agent 列）：675px 阅读区 505px、420px 单栏 250px、正文 216px 可读、无溢出（截图 `tmp/os319d-desk-embed-675.png`／`-420.png`）。样式只加 `.kb-desk-*` 令牌规则（`public/index.html:3239-3250`，无裸 hex／裸 px 字号／`--doc-*`），S3.1/S3.4 绿 |
+| 6. 门禁 | 通过 | `npm test` **1697 例 / 1694 过 / 0 挂 / 3 跳过**；`node tools/acceptance/acceptance.mjs` **35 过 / 0 挂 / 0 警**（含 S2.12）；`arch-stats --check ✓`、`number-anchors --check ✓`（1697/35/169/204 文件）、`arch:map:check ✓`、`api:doc --check ✓`（169/24） |
+
+**复核备注（如实）**：
+1. **新增 2 端点归 knowledge-base 模块独占**（模块独占 64→66；宿主 103 不变）：`knowledgePersonaDeskGet`（GET `/api/knowledge/persona/desk`）与 `knowledgePersonaNotePut`（POST `/api/knowledge/persona/note`），契约在 `src/api/contracts/knowledgeBase.mjs:93-104`；`module.manifest.json` 增 `optionalRequires: persona.store`（agent 内核停用后知识库工作台仍可用，缺句柄时两端点回 `PLUGIN_DEGRADED`，反证测试已覆盖）。因 optional 边计入 moduleGraph，`pluginGovernanceProjection`／`governanceViews` 的非底座边 39→40；`numberAnchors` 端点 167→169；`knowledgeConsumers` 14→16——均为等价计数同步，断言未放宽。
+2. **窄栏实测口径**：AGENTS 硬规则 19 的窄面板指 DSH 右栏嵌入态（675/420）。嵌入态 675/420 两档布局干净；**独立浏览器**（非嵌入）在 675/420 时左侧 Agent 栏 228px 不自动收起（既有产品设计、全站所有页一致，非 319d 引入），文档元素无横向溢出、`#view` 宽度 447/192px，但桌面独立窗口窄于 ~700px 不是本产品承诺的窄面板场景——如实记录，不在本单改全局 Agent 栏行为。
+3. **persona 专属错误码 HTTP 状态**：`PERSONA_DOC_ID_INVALID`／`PERSONA_KIND_INVALID`／`PERSONA_OWNER_MISMATCH`／`PERSONA_WRITE_FAILED` 未登记在 `src/host/http.mjs` 的 `STATUS_BY_CODE`（本单 allow 面外），落到 daemon 时 HTTP 500、错误信封与 code 正确；属既有码表缺口，记为已知小账（与 319b 的 `协同`／`创作流水线` 命名表小账同列，不阻塞）。
+4. 生成物回写（ARCHITECTURE/数字锚 1697·204·169/API.md·api.json/ACCEPTANCE/PUBLISHING/README/AGENTS/ARCH-MAP.*/LEGACY-ITEMS）由收尾脚本产生，已核一致，予以接收。
