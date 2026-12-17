@@ -1,6 +1,6 @@
 # OS-312 · AQL Phase 3：体裁 rubric 库＋probes/rubric 跨功能复用＋8 例全量评测与回归门基线
 
-**状态：待验收**（施工完成、门禁全绿、8 例评测过门；`tuan-gou` 为单节残篇、只查绝对底线，见「未闭环」；日期：2026-12-15，分支 `develop`）
+**状态：已验收**（2026-12-17 清账归档：实际交付已落地，门禁全绿 1664/1661/0/3；提交 5dcfc36；AQL Phase3：rubric 库＋probes 复用＋8 例基线）
 来源：作者 2026-12-15 授权「我要睡了，你独立负责所有闭环工作，产出示例成文」「继续」；规划底稿 [`docs/plan/artistic-quality-system.md`](../plan/artistic-quality-system.md) Phase 3（评测集 8–10 例＋回归门、rubric 库按体裁沉淀、同一套 probes/rubric 复用到 chapter-rewrite 与编辑点评面板，跨功能复用至少 2 处）。
 
 ## 一句话

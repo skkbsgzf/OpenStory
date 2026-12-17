@@ -547,7 +547,12 @@ test('ai-pattern：确定性读数、可配置词表/正则/阈值，短稿只�
   assert.equal(runResult.kind, 'deterministic')
   assert.equal(runResult.ok, true)
   assert.equal(runResult.provider, null)
-  assert.equal(runAiPattern.length >= 0, true)
+  // 返回值要带实测读数（不是只有壳）：与 measureAiPattern 同一份读数和旗标
+  assert.equal(runResult.checkId, 'ai-pattern')
+  assert.equal(runResult.tooShort, false)
+  assert.equal(runResult.patterns.parallel.count, 1)
+  assert.deepEqual(runResult.flags, ['ai-parallel'])
+  assert.equal(runResult.metrics.paragraphs, measured.metrics.paragraphs)
   assert.equal(requiresProviderOf(check), false)
 })
 

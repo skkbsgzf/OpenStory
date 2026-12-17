@@ -12,11 +12,11 @@
 | 数字锚（`docs/number-anchors.json`） | 测试 **1664** 例（1661 过／3 跳过／0 挂）· 验收门禁 35 · 契约端点 **167** · MCP 87 工具 · `app.js` **9,240** 行（上限 10,500）· 模块 24（12 workbench＋10 kernel＋2 宿主组合面）· 测试文件 **198** · 内置技能 41 |
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `5bbe517` OS-317 人格驱动工具习惯 · `751ef63` OS-317 作家人格＋谋意一体化 · `4ffa943` OS-316 谋篇与白描教学 · `9eaa87a` OS-315 事实一致性修补 · `785ddf1` OS-314 质量评测套件 · `5dcfc36` OS-311/312 AQL 收口与 Phase 3 · `b4fd959` OS-310 AQL Phase 2 · `3c24ff2` OS-309 AQL · `c589fc6` OS-308 真 Agent 分工 · `32080e9` OS-307 文学需求优先 · `876b48b` OS-306 文学需求与节奏单 · `b1cb055` OS-305 fact 作素材 · `7d7aeaf` OS-304 人机协同 · `0d92658` OS-303 双线叙事闸 · `4ad95b6` OS-301/302 v4 十段与定义编辑器 · `78dcdb2` OS-290～299 workflow 全链 |
-| 已验收 | OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施（2026-12-07 收尾，证据见各单「状态」行） |
-| 排在前面 | **在役 21 张（待验收）**：[OS-290 文学转换器与三层可达性](OS-290-render-contract.md)（总结见 [OS-290-round-summary.md](OS-290-round-summary.md)）· [OS-291 plot 拍表生产者](OS-291-plot-plan-producer.md) · **[OS-297 定义驱动与能力组合](OS-297-workflow-definition.md)** · **[OS-298 工作流落点](OS-298-workflow-storage.md)** · **[OS-299 全链独立运行](OS-299-workflow-autonomous.md)** · **[OS-301 v4 十段与两道闸](OS-301-v4-ten-stages.md)** · **[OS-302 定义界面编辑器](OS-302-workflow-definition-editor.md)** · **[OS-303 双线叙事与计划性复仇](OS-303-craft-dual-timeline.md)** · **[OS-304 人机协同原语与 workflow 协作机制](OS-304-collab-primitives.md)** · **[OS-305 fact 是素材不是锁](OS-305-fact-as-material.md)** · **[OS-306 文学需求与编排节奏单](OS-306-literary-rhythm.md)** · **[OS-307 拆掉句式长短枷锁：文学需求优先](OS-307-literary-priority.md)** · **[OS-308 主编/写手分工：审美归主编](OS-308-editor-writer-split.md)** · **[OS-309 艺术质量环（AQL）](OS-309-artistic-quality-loop.md)** · **[OS-310 AQL Phase 2/3：技能路由＋主编回批＋回归门](OS-310-artistic-quality-loop-phase2.md)** · **[OS-311 AQL 收口：真跑稳态修复（瞬断重试／汉字字数／透明包／轮次／节内编号）](OS-311-aql-closeout.md)** · **[OS-312 AQL Phase 3：体裁 rubric 库＋probes/rubric 跨功能复用＋8 例终稿基线](OS-312-artistic-quality-loop-phase3.md)** · **[OS-314 文字质量评测独立套件＋去 AI 味显式步骤](OS-314-quality-suite.md)** · **[OS-315 事实一致性修补：复读读数／回批见前文与拍表／全篇一致性校对／等量改写](OS-315-consistency-repair.md)** · **[OS-316 谋定而后动：先谋篇再落拍（plan）＋白描·留白·共鸣正例教学](OS-316-rhythm-plan-plain-painting.md)** · **[OS-317 作家人格独立模块＋谋意一体化](OS-317-writer-persona-module.md)**。297–299 是作者三条硬要求（任意能力组合／落点可配且不进代码根／作者只给灵感）的落地；301–303 是作者 2026-12-14 晚「全部做」批掉的三条；305 是作者「fact 只是可量化细纲、不是枷锁」的裁定落地；306 是作者盲评反馈「前置缺文学需求、缺变奏与详略，比例不是阈值、由编排 Agent 把控节奏」；307 是作者对 OS-306 的复查反馈「断句全被限成短而碎、我从未要求句式长短，深度描写被句长约束拆碎」，并裁定文学需求优先于文风限值。门禁全绿，未合 `main`；308 已按作者 2026-12-15 第二次裁定返工为真 Agent 架构：主编是全程 carry 的持久会话（含工具），写手是每节独立、带工具链自主取上下文/自检改稿的 subagent（story-master-writer 大师人设），每次运行随正文写出透明交付.md；默认定义 13 段去可读性闸。309 是作者 2026-12-15「用小模型跑出有艺术气息的高级文章是唯一指标」的落地：主编单新增逐拍 feel＋本文 rubric＋motifs、写手同会话改稿一轮（high）、运行时质感读数/rubric 粗覆盖只观察不设闸、透明包 v2、收敛守卫（防雷霆思考）与去阈值打回、新技能 `artistic-revision` 与 `read_exemplars` 声音样例、离线裁判 quality-lab（MiniMax M4）。310 是 AQL Phase 2/3：技能路由器按体裁/阶段/题材装配技法（`route-genres`）、主编读稿回批（`review` 字段，至多 3 条定点批注、写手同会话只按批注改一次、无批注不动）、评测集 3→8 例与 `gate.mjs` 回归门、透明包 v3；顺手修批注 JSON 裸换行解析失败/写手节内二级编号/AbortError 告警「20」三处 bug。aql3 真跑主编回批 3 条/改 1 节，form 70→92，裁判 8.48/84 且 confusion 旗标清除。311 是 AQL 收口（全是稳态件，不添新功能）：瞬时模型故障退避重试（AbortError/20、fetch 网络瞬断、429、5xx，3 次尝试内；aql4/aql4b/tuan-gou fix1 三起整单失败起于无重试）、字数指令改按汉字计、透明包写手系统提示节选 1600→6000 字、写手工具轮次 16→24、落盘前剥节内自造二级小节号、S4.8/回批补四类硬伤、quality-lab 等待上限 45/55 分钟；真跑 nian-hui fix4 从只写 1 节/小节号乱（7.52/77 confusion）→两节 1957 字 form 100、裁判 8.68/86 无旗标，fu-zhen fix1 8.22/82；tuan-gou 在 S4.8 以 fetch failed 整单失败引出瞬断补丁，fix1b 两节 7.44/74 低于底线（内容精度）、fix2 又只写 1 节，终稿沿用 p3b（8.0/82，单节残篇）并标未闭环。312 是 AQL Phase 3：8 例主编单 rubric 原话沉淀为体裁库（`genreRubrics.mjs`）、probes/rubric 唯一实现搬到 `textProbes.mjs` 并复用到编辑点评面板（质感读数卡片）与 `chapter-rewrite` 技能（v0.2.0），8 例终稿（均分均值 8.33，负向三旗 0 例）过门后回写回归门基线 7 例（`tuan-gou` 只有单节残篇过底线、两节稿 7.44/74 未过，进 `pendingBaseline` 只查绝对底线，留 OS-313），示例成文 `output/samples/aql-8cases-2026-12-15.md`（仓外不入库）。314 是作者 2026-12-16 三条口径的落地：① 旧样章 `sample-wangbuliao-baiyue-2026-11-16.md` 一并移出代码库到 `output/samples/`（与 `aql-8cases` 同处理，`docs/samples/` 不再存在）；② 查明上一轮生成未把去 AI 味做成步骤（`de-ai-writing`/`humanizer` 只在按需读的 `read_craft_notes` 里），改为显式步骤——S5 默认挂 `de-ai-writing` 技能、改稿回执带「去 AI 味自检」读数与清单、主编回批新增第 ⑤ 类硬伤「机器味指纹」、S4.8 主编单提示避开指纹；③ `tools/quality-lab` 重构为独立文字质量评测套件：`suite.json` 为唯一配置源（检测项 `dimensions`/`ai-pattern`/`pairwise` 各自独立可开关可单独运行、维度/旗标/词表/正则/阈值/提示词全在配置），provider 适配层支持 `openstory-provider-config` 与 `openai-compatible` 两档案（地址/凭据来自配置或环境变量），**不设默认模型**（M4 只是历史测试选型，缺模型报 `QUALITY_MODEL_MISSING`；`--effort` 默认不发字段），回归门规则来自 `gate.rules`/`gate.checkRules`（`ai-pattern` 默认 `enforce:false` 只报建议），删旧 `judge.mjs`，新增 `test/qualitySuite.test.mjs` 20 例离线守门。315 是 OS-314 真跑两例读稿暴露问题的框架层修补：新增 `repetitionProbe`（跨节／节内复读与高频二字词，只观察不判定）、`check_draft.repeat` 与改稿轮「等量改写」约束、主编回批六类硬伤＋拍表事实／前文摘录／重复读数、分 4 发合并后的主编单全篇一致性校对（`S4.8.check`，只修五类拍间矛盾，失败保留原单）、`auditProcess` 复读 warn findings、透明包重复读数与一致性行。316 是作者 2026-12-16 三轮口径的落地：**不设任何阈值/告警**，只补「谋篇」结构与「白描·留白·共鸣」技法知识——新增 skill `rhythm-design`（先谋篇后落拍：每拍占比/情绪/转场/收束翻篇/留白＋自审四问）与 `plain-painting`（《江雪》《使至塞上》《威远故事》正例教学＋9 条精炼提示词，非禁令），S4.8 主编单新增谋篇块 `plan`（分 4 发合并、先谋后落）、一致性校对加第 ⑥ 类（plan 的退场/翻篇要被 beats 兑现）、透明包展示谋篇单、写手常驻 plain-painting 并按 plan 收束翻篇；`artistic-revision` 第 4 条改为物象该退场就退场；内置技能 39→41。317 是作者 2026-12-16「作家人格作为独立模块＋谋意一体化」的落地：新内核件 `persona`（`persona.runtime@1`，10 个内核件／24 份 manifest，端点仍 167、技能仍 41）＋数据包 `personas/xiaoman/`（核心卡／声音卡／30 条记忆／6 条立场／3 条 never／23 部阅读锚），主编注入核心卡＋4 工具（read_persona／recall_persona／read_memory／persona_stance），写手注入声音卡＋2 工具（recall_persona／read_memory）与工作方式第 8 条（记忆只供质感与眼光，不把记忆里的人物地点事件写进故事）；S4.8 先谋意 `intent`（why／thesis／cuts，只在第 1 发写出、合并取首发、缺省不报错）、冲突裁决「① intent 真诚 → ② plan 节奏 → ③ 平台手法」、收束自审两问（只问不卡）；上下文裁剪 L2：工具结果 1,600 字截断＋最近 6 条以外的旧 tool 消息折叠（L3 未做）；`S4.8.check` 带 intent 且不得改 intent／plan；透明包 v3 新增「作家人格与谋意（先谋意，再谋篇）」节，排在「全篇定调」之前。 |
-| 待派 | 无（OS-311／OS-312 已于 2026-12-15、OS-314／OS-315／OS-316／OS-317 已于 2026-12-16 施工完成，转「在役」待验收） |
+| 已验收 | OS-290～317 全部（2026-12-17 清账归档，见 [`archive/`](archive/)）：OS-290 渲染契约 · OS-291 拍表生产者 · OS-297～299 workflow 定义/落点/自跑 · OS-301～302 v4 十段/定义编辑器 · OS-303 双线叙事闸 · OS-304 人机协同 · OS-305 fact 作素材 · OS-306 文学需求 · OS-307 文学优先 · OS-308 主编/写手分工 · OS-309～312 AQL 三阶段 · OS-314 质量评测套件 · OS-315 一致性修补 · OS-316 谋篇/白描 · OS-317 作家人格；另有 OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施 |
+| 排在前面 | **在役 0 张**——21 张已验收单已归档 [`archive/`](archive/)（2026-12-17 清账：OS-290/291/297/298/299/301/302/303/304/305/306/307/308/309/310/311/312/314/315/316/317；均门禁全绿、实测交付落地） |
+| 待派 | 无（缺口不再以工单记账，见 `KNOWN-GAPS.md`） |
 | 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4／G7~G11 能力缺口、V1~V5 验证缺口。缺口修好即删行，不排单到看板 |
-| 已知未闭环 | **在役 21 张**（见「排在前面」，均为待验收；309 留下的内容层事实链「三万/五万/收据/借条」confusion 已在 310 的 aql3 被裁判判「负向旗标：无」清除；310 新留三条：aql3 正文 CJK 1552 低于目标 1600–2000、裁判点出「证据信息重复」、透明包写手系统提示只截前 1600 字看不到新增第 4/5 条规则）· **缺陷计数 0**（缺口全部在 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)，本轮新增 V11＝编排态瘦身后的历史记录兼容，待裁定）；2026-12-07 收尾四条：① 演示报告写死「3 库 45 文档」已改为动态读数，`knowledge-pack-demo.mjs` 读 `/api/knowledge/{libraries,documents}`；② OS-247 已核定，判为「目标达成、路线改口径」——见该行；③ `AGENTS.md` 模块清单已改 21 份／11 workbench，删 script，端点与 MCP 数随每次计数批同步（当前 160／79）；④ 本机无 `.zcode/`，测试统一走 `npm test`，这不是缺陷而是本机口径） |
+| 已知未闭环 | **无在役工单**；缺口转 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)（G 能力缺口／V 验证缺口）；已收口项保留在 2026-12-07 与 12-17 记录里 |
 
 ## OS-297～299 · 创作 workflow：定义驱动、落点可配、全链独立运行（2026-12-14）
 
@@ -27,9 +27,9 @@
 
 | 工单 | 内容 | 对应要求 | 风险 | 状态 |
 |---|---|---|---|---|
-| [OS-297](OS-297-workflow-definition.md) | 工作流定义即数据（`openstory.workflow-def@1`）＋步骤能力白名单与八个适配器＋编排器整文件重写＋面板跟着定义走 | ① 任意能力组合 | 中 | **待验收**（`workflowSpec` 7 例＋`workflowViews` 5 例＋组合真跑 1 例） |
-| [OS-298](OS-298-workflow-storage.md) | 落点唯一裁决点（默认库内／`OPENSTORY_WORKFLOW_DIR` 可指／落进代码仓直接拒）＋定义装载＋`GET /api/workflow/definitions` | ② 储存在指定位置、不进代码根 | 中 | **待验收**（落点 7 例＋装载 12 例，含真 handler 端点级 2 例） |
-| [OS-299](OS-299-workflow-autonomous.md) | S5 写前取契约／写后复核（craft 不再恒 0）＋编排态瘦身（不再复制正文）＋S6 假 0 修＋落盘失败留痕 | ③ 作者只给灵感，余下自跑 | 中 | **待验收**（S5 读数／record 瘦身／S6 form 三例） |
+| [OS-297](archive/OS-297-workflow-definition.md) | 工作流定义即数据（`openstory.workflow-def@1`）＋步骤能力白名单与八个适配器＋编排器整文件重写＋面板跟着定义走 | ① 任意能力组合 | 中 | **已验收**（`workflowSpec` 7 例＋`workflowViews` 5 例＋组合真跑 1 例） |
+| [OS-298](archive/OS-298-workflow-storage.md) | 落点唯一裁决点（默认库内／`OPENSTORY_WORKFLOW_DIR` 可指／落进代码仓直接拒）＋定义装载＋`GET /api/workflow/definitions` | ② 储存在指定位置、不进代码根 | 中 | **已验收**（落点 7 例＋装载 12 例，含真 handler 端点级 2 例） |
+| [OS-299](archive/OS-299-workflow-autonomous.md) | S5 写前取契约／写后复核（craft 不再恒 0）＋编排态瘦身（不再复制正文）＋S6 假 0 修＋落盘失败留痕 | ③ 作者只给灵感，余下自跑 | 中 | **已验收**（S5 读数／record 瘦身／S6 form 三例） |
 
 **这一批的共同点**：三条都不是「加功能」，而是**把已经声称可用的东西变成读数可信**——
 S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「跑完了但读数是假的」，
@@ -45,8 +45,8 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 
 | 工单 | 内容 | 对应裁定 | 风险 | 状态 |
 |---|---|---|---|---|
-| [OS-301](OS-301-v4-ten-stages.md) | 阶段表 7 → **10 段**（补 S3.5 视角与信息差／S4.5 首现闸／S5.5 可读性闸）＋`v4gates.mjs` 约 250 行纯函数＋闸段进定义格式（三形态互斥）＋编排器 `runGateStage` 与 `rawOutputs` | v4 十段要不要进 | 中 | **待验收**（`v4gates` 7 例＋闸白名单对表 1 例＋十段全跑 1 例） |
-| [OS-302](OS-302-workflow-definition-editor.md) | `GET /api/workflow/definition` 读全文＋`POST /api/workflow/definitions` 存定义（四条硬规则）＋面板 JSON 编辑器＋`definitionPath` 口径修正 | 定义要不要界面编辑 | 中 | **待验收**（写通道 6 例＋端点 2 例＋视图 2 例） |
+| [OS-301](archive/OS-301-v4-ten-stages.md) | 阶段表 7 → **10 段**（补 S3.5 视角与信息差／S4.5 首现闸／S5.5 可读性闸）＋`v4gates.mjs` 约 250 行纯函数＋闸段进定义格式（三形态互斥）＋编排器 `runGateStage` 与 `rawOutputs` | v4 十段要不要进 | 中 | **已验收**（`v4gates` 7 例＋闸白名单对表 1 例＋十段全跑 1 例） |
+| [OS-302](archive/OS-302-workflow-definition-editor.md) | `GET /api/workflow/definition` 读全文＋`POST /api/workflow/definitions` 存定义（四条硬规则）＋面板 JSON 编辑器＋`definitionPath` 口径修正 | 定义要不要界面编辑 | 中 | **已验收**（写通道 6 例＋端点 2 例＋视图 2 例） |
 
 **这一批最要紧的一条**：闸是**确定性规则**，不问模型。让模型自检等于没有闸——它永远说自己写得动情。
 所以 S4.5／S5.5 在定义里是 `gate: 'firstMention' | 'readability'` 的**闸段**，跑 `craft/v4gates.mjs`
@@ -80,8 +80,8 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 
 | 批 | 内容 | 状态 |
 |---|---|---|
-| P0 | 三原语：提问卡（`ask/answer`）· 批注改稿（`annotate/revise`）· 冻结（`freeze`）；纯函数进 `craft.workflow@1` 句柄，I/O 与模型调用在宿主 handler；**7 端点＋7 MCP 工具**（工具面 80→87，端点 160→167）＋`test/collab.test.mjs` 17 例 | **待验收** |
-| P1 | `pause` 第四段形态（`prompt`／`steps`／`gate`／`pause` 互斥）＋ `inject`（把上游清单在指定那节摊进提示词，空清单不出文本）；runner 接 `pauseGate`（`askId` 那张卡 `answered` 才放行）；顺手修 `resolveRef` 带点阶段 id 恒 `undefined` | **待验收** |
+| P0 | 三原语：提问卡（`ask/answer`）· 批注改稿（`annotate/revise`）· 冻结（`freeze`）；纯函数进 `craft.workflow@1` 句柄，I/O 与模型调用在宿主 handler；**7 端点＋7 MCP 工具**（工具面 80→87，端点 160→167）＋`test/collab.test.mjs` 17 例 | **已验收** |
+| P1 | `pause` 第四段形态（`prompt`／`steps`／`gate`／`pause` 互斥）＋ `inject`（把上游清单在指定那节摊进提示词，空清单不出文本）；runner 接 `pauseGate`（`askId` 那张卡 `answered` 才放行）；顺手修 `resolveRef` 带点阶段 id 恒 `undefined` | **已验收** |
 | P2 | 默认定义 S5 挂 `inject: [{from:'S3.5.planSteps', at:'last'}]` → **G13 结案**（S5 分节指令拿不到计划表） | **结案** |
 
 **偏离报备**：协同数据（答案／批注／冻结／改稿记录）落 `.openstory/collab/*.json`，**不进故事源 fact**
@@ -94,11 +94,11 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 
 | 面 | 内容 | 状态 |
 |---|---|---|
-| 契约口径 | `buildRenderContract` 默认 `mode:'reference'`（`materials` 是素材，可改写，只不许新造关键事实）；`lock` 保留为显式纯滤镜（旧文案逐字）；`locked` 改 `materials` 留兼容别名；旧契约无 mode 按 lock 判 | **待验收** |
-| 复核读数 | `checkRender` 由门槛改读数：`readings`（覆盖率／素材用到率／照抄率 `copyRatio`／改写保留度 `anchorRetention`／段句指标）＋`suspicion`（可疑新造金额）；reference 下唯一失败＝「可疑新造金额」，覆盖率不足与文风偏离只进 `notes` | **待验收** |
-| 全链透传 | 契约层／handler／`prose.render` 句柄／workflow 定义 `contract:{mode}`／编排器／步骤段／MCP 工具全链认 `mode` | **待验收** |
-| 副作用收口 | 拍表结构化存 `prop/cost/chars/lines`（原话）＋`fact` 行含「原话：」；故事源兜底认新条目形状读回素材；多本事实书未给 `bookId` 不再静默合并拍表（400 点名）；`summaryOf` 认 `fact`；S5 craft 分 reference 下不再用 coverage 乘分（`usedRatio*25 + (1-copyRatio)*15 + styleOk*60`） | **待验收** |
-| 用例 | `proseRender` 20 例＋`proseRenderEndpoint` 9 例＋`workflowSpec` +2＋`workflowRunner` +2＋`plotPlanEntries` +2；全量 **1582 例 / 1579 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0** | **待验收** |
+| 契约口径 | `buildRenderContract` 默认 `mode:'reference'`（`materials` 是素材，可改写，只不许新造关键事实）；`lock` 保留为显式纯滤镜（旧文案逐字）；`locked` 改 `materials` 留兼容别名；旧契约无 mode 按 lock 判 | **已验收** |
+| 复核读数 | `checkRender` 由门槛改读数：`readings`（覆盖率／素材用到率／照抄率 `copyRatio`／改写保留度 `anchorRetention`／段句指标）＋`suspicion`（可疑新造金额）；reference 下唯一失败＝「可疑新造金额」，覆盖率不足与文风偏离只进 `notes` | **已验收** |
+| 全链透传 | 契约层／handler／`prose.render` 句柄／workflow 定义 `contract:{mode}`／编排器／步骤段／MCP 工具全链认 `mode` | **已验收** |
+| 副作用收口 | 拍表结构化存 `prop/cost/chars/lines`（原话）＋`fact` 行含「原话：」；故事源兜底认新条目形状读回素材；多本事实书未给 `bookId` 不再静默合并拍表（400 点名）；`summaryOf` 认 `fact`；S5 craft 分 reference 下不再用 coverage 乘分（`usedRatio*25 + (1-copyRatio)*15 + styleOk*60`） | **已验收** |
+| 用例 | `proseRender` 20 例＋`proseRenderEndpoint` 9 例＋`workflowSpec` +2＋`workflowRunner` +2＋`plotPlanEntries` +2；全量 **1582 例 / 1579 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0** | **已验收** |
 
 **真跑对照**：两组题材（家宴对账·短句碎对白／退婚宴·古言长句）用同一份拍表素材，
 「直出」＝素材原文直接丢模型写一节；「工作流」＝隔离 daemon 上 `POST /api/workflow/start` 跑 `ab-s5` 定义（S5 分 2 节、`contract:true` 默认 reference）。
@@ -115,10 +115,10 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 
 | 面 | 内容 | 状态 |
 |---|---|---|
-| 前置文学需求 | 工作流起跑 `POST /api/workflow/start` 新增 `literary`（文字或 `{brief?, pacing?, devices?}`，归一存 `input.literary`，坏类型 400）；各段提示词【作者输入】带文学需求行；渲染契约新增 `literary` 块（`【文学需求（作者给的意图，不是硬性阈值）】`）；`proseRender` 端点／MCP 同步收 `literary` | **待验收** |
-| 编排节奏单 S4.8 | 默认定义新增 `S4.8 节奏单（详略·留白·镜头）`（`score:'none'`，不设闸不校验比例）：读 `input.literary`＋拍表，逐拍给 `treatment ∈ 陈述\|留白\|深入\|转场`＋具体到物象/动作的 `note`；产物 `S4.8.rhythm={arc, voice, beats[]}` | **待验收** |
-| 逐节注入 | `inject` 扩展 `at:'each'`／`by:'beat'`（按本节覆盖拍区间筛条目）／`guide:true`（写法指导，不写成兑现清单）；S5 挂 `from:S4.8.rhythm.beats`，每节只看到自己那几拍的节奏；S5 默认提示词改为「默认短段；深入可放长写密、留白只留动作与短句」 | **待验收** |
-| 用例 | `workflowSpec` +2（`normalizeLiterary`／inject each/by/guide）、`workflowRunner` +2（文学需求进 S4.8 与契约／S5 逐节只摊本节拍区间；坏形状不拦）、`proseRender` +1、`proseRenderEndpoint` +1；默认定义 13→14 段断言更新（`workflowDefinitions`／`workflowSpec`／`workflowRunner`／`workflowViews`）；全量 **1588 例 / 1585 过 / 0 挂 / 3 skipped** | **待验收** |
+| 前置文学需求 | 工作流起跑 `POST /api/workflow/start` 新增 `literary`（文字或 `{brief?, pacing?, devices?}`，归一存 `input.literary`，坏类型 400）；各段提示词【作者输入】带文学需求行；渲染契约新增 `literary` 块（`【文学需求（作者给的意图，不是硬性阈值）】`）；`proseRender` 端点／MCP 同步收 `literary` | **已验收** |
+| 编排节奏单 S4.8 | 默认定义新增 `S4.8 节奏单（详略·留白·镜头）`（`score:'none'`，不设闸不校验比例）：读 `input.literary`＋拍表，逐拍给 `treatment ∈ 陈述\|留白\|深入\|转场`＋具体到物象/动作的 `note`；产物 `S4.8.rhythm={arc, voice, beats[]}` | **已验收** |
+| 逐节注入 | `inject` 扩展 `at:'each'`／`by:'beat'`（按本节覆盖拍区间筛条目）／`guide:true`（写法指导，不写成兑现清单）；S5 挂 `from:S4.8.rhythm.beats`，每节只看到自己那几拍的节奏；S5 默认提示词改为「默认短段；深入可放长写密、留白只留动作与短句」 | **已验收** |
+| 用例 | `workflowSpec` +2（`normalizeLiterary`／inject each/by/guide）、`workflowRunner` +2（文学需求进 S4.8 与契约／S5 逐节只摊本节拍区间；坏形状不拦）、`proseRender` +1、`proseRenderEndpoint` +1；默认定义 13→14 段断言更新（`workflowDefinitions`／`workflowSpec`／`workflowRunner`／`workflowViews`）；全量 **1588 例 / 1585 过 / 0 挂 / 3 skipped** | **已验收** |
 
 **真跑对照**：隔离 daemon＋真 provider，同一份《家宴对账》素材、同一文风包、同一种子编排态；
 旧工作流 vs OS-306（作者原话的 `literary`＋S4.8 节奏单）。模型排出的节奏单用了作者点名的写法（拍 2 深入：鱼眼白朝上、鱼嘴张着；
@@ -137,12 +137,12 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 
 | 面 | 改动 | 状态 |
 |---|---|---|
-| 分节指令 | `sectionBrief` 删掉「正文段落要短：一段最多两句、一段不超过 40 字；长句拆开，句号多、逗号少」整句 | **待验收** |
-| S5／S4.8 提示词 | S5 去掉「默认段落要短…长句拆开」，改「深入拍把物象写透、留白拍用动作收住」；S4.8 深入写法加「一处意象可以一句长句写完、不必拆碎」 | **待验收** |
-| 形式分 | `formScore('S5')` 只算完成度 `words*0.7 + sections*0.3`；删掉 `avgPara*／avgSentence*／dialogueRatio*／ellipsis*` 8 个形式阈值键；句长/段长/对话占比/标点只做读数、不进自修提示 | **待验收** |
-| craft 分 | reference 下 `usedRatio*60 + (1-copyRatio)*40`，不再把 `styleOk` 乘进分（文风限值仅 `check.style[]` 读数）；`lock` 旧公式保留 | **待验收** |
-| 契约提示词 | reference 文风块只留风格名＋「风格指纹是写后读数参考，不是写作指令」，数字限值留在 `contract.style.limits` 不进提示词；`literary` 块明写「与文风读数冲突时以文学需求为准，不许为凑句长/段长/短句占比拆句」；`lock` 保留旧数字列表 | **待验收** |
-| 用例 | `proseRender` +1、`craftWorkflow` +2、`workflowRunner` +1；更新 `proseRender`／`proseRenderEndpoint` 的「句均要进提示」旧断言；`workflowRunner` 两例加 `maxAttempts:1`（不为形式分重试买单）；全量 **1592 例 / 1589 过 / 0 挂 / 3 skipped** | **待验收** |
+| 分节指令 | `sectionBrief` 删掉「正文段落要短：一段最多两句、一段不超过 40 字；长句拆开，句号多、逗号少」整句 | **已验收** |
+| S5／S4.8 提示词 | S5 去掉「默认段落要短…长句拆开」，改「深入拍把物象写透、留白拍用动作收住」；S4.8 深入写法加「一处意象可以一句长句写完、不必拆碎」 | **已验收** |
+| 形式分 | `formScore('S5')` 只算完成度 `words*0.7 + sections*0.3`；删掉 `avgPara*／avgSentence*／dialogueRatio*／ellipsis*` 8 个形式阈值键；句长/段长/对话占比/标点只做读数、不进自修提示 | **已验收** |
+| craft 分 | reference 下 `usedRatio*60 + (1-copyRatio)*40`，不再把 `styleOk` 乘进分（文风限值仅 `check.style[]` 读数）；`lock` 旧公式保留 | **已验收** |
+| 契约提示词 | reference 文风块只留风格名＋「风格指纹是写后读数参考，不是写作指令」，数字限值留在 `contract.style.limits` 不进提示词；`literary` 块明写「与文风读数冲突时以文学需求为准，不许为凑句长/段长/短句占比拆句」；`lock` 保留旧数字列表 | **已验收** |
+| 用例 | `proseRender` +1、`craftWorkflow` +2、`workflowRunner` +1；更新 `proseRender`／`proseRenderEndpoint` 的「句均要进提示」旧断言；`workflowRunner` 两例加 `maxAttempts:1`（不为形式分重试买单）；全量 **1592 例 / 1589 过 / 0 挂 / 3 skipped** | **已验收** |
 
 **真跑对照**：隔离 daemon＋真 provider，同一份《家宴对账》素材／文风包／`literary`／种子拍表／S5 分 2 节。
 旧稿（OS-306）→ 新稿（OS-307）：段落 84→30，段均 15.3→46.2，句均 15.4→21.3，短句占比 55.4%→32.3%，
@@ -160,15 +160,15 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 
 | 面 | 内容 | 状态 |
 |---|---|---|
-| 决策层 | 主编单升级五字段（加逐拍 **feel** 情绪落点）＋全篇 `rubric[3]`（本文专属好看标准）＋`motifs[]`（回响物象）；明写「克制≠无温」 | **待验收** |
-| 生成＋迭代 | 定义新字段 `revise:{rounds:1–2,effort}`（仅 writer）；默认 S5 `revise:{rounds:1,effort:'high'}`：写手同会话收到「改稿回执」（feel/rubric/草稿手感读数/lint），只改质感不动事实；失败退回草稿 | **待验收** |
-| 评判读数 | `textureProbes`（感官通道/直陈心理/套词/句长σ/对话占比）＋`rubricCheck` 粗覆盖并入 `check_draft`/`measure_text`/`readabilityLint`——**只观察不设闸** | **待验收** |
-| 收敛守卫 | `runAgentSession`：重复工具调用走缓存；连续两轮空转/空回复中止并给原因；nudge 上限；`stalled` 轨迹与 `nudges/repeatedToolCalls` 计数。`runOneStage` 成功即停、不再因 form/craft 阈值打回；默认定义补极端兜底 `tokenBudget 480000/deadlineMs 7200000` | **待验收** |
-| 套件 | 新 craft 技能 `artistic-revision`（改稿方法论）；`story-master-writer`/`editor-in-chief` v0.2.0；文风包加 `## 声音样例`；写手新工具 `read_exemplars`；`read_craft_notes` 扩到 6 份（humanizer 等首次进生产链路）；内置技能 39 | **待验收** |
-| 透明与审计 | 透明包 v2 顶层 `art`＋每节改稿轮/草稿手感读数/rubric 粗覆盖/lint；`process.art` 只诊断；审计新 findings `DIRECTOR_FEEL_MISSING`/`DIRECTOR_RUBRIC_MISSING`（fail）与 rubric 过薄/motifs 缺失（warn） | **待验收** |
-| 离线评测 | `tools/quality-lab`：MiniMax M4 离线裁判（5 维 1–10＋6 负向旗标＋双序 pairwise）＋3 固定案例＋`run-case.mjs`；不进运行时、不跑进 `npm test` | **待验收** |
-| 顺手修 | `dsh-cli.mjs` 迟到 `ready` 往已 end 的 stdin 写触发未捕获 `ERR_STREAM_WRITE_AFTER_END`（门禁并行负载下复现）；加回归用例 | **待验收** |
-| 用例 | `workflowRunner` +5、`workflowSpec` +1、`dshBridge` +1、`skills`/`craftWorkflow` 断言更新；全量 **1606 例 / 1603 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0**；数字锚 ✓ | **待验收** |
+| 决策层 | 主编单升级五字段（加逐拍 **feel** 情绪落点）＋全篇 `rubric[3]`（本文专属好看标准）＋`motifs[]`（回响物象）；明写「克制≠无温」 | **已验收** |
+| 生成＋迭代 | 定义新字段 `revise:{rounds:1–2,effort}`（仅 writer）；默认 S5 `revise:{rounds:1,effort:'high'}`：写手同会话收到「改稿回执」（feel/rubric/草稿手感读数/lint），只改质感不动事实；失败退回草稿 | **已验收** |
+| 评判读数 | `textureProbes`（感官通道/直陈心理/套词/句长σ/对话占比）＋`rubricCheck` 粗覆盖并入 `check_draft`/`measure_text`/`readabilityLint`——**只观察不设闸** | **已验收** |
+| 收敛守卫 | `runAgentSession`：重复工具调用走缓存；连续两轮空转/空回复中止并给原因；nudge 上限；`stalled` 轨迹与 `nudges/repeatedToolCalls` 计数。`runOneStage` 成功即停、不再因 form/craft 阈值打回；默认定义补极端兜底 `tokenBudget 480000/deadlineMs 7200000` | **已验收** |
+| 套件 | 新 craft 技能 `artistic-revision`（改稿方法论）；`story-master-writer`/`editor-in-chief` v0.2.0；文风包加 `## 声音样例`；写手新工具 `read_exemplars`；`read_craft_notes` 扩到 6 份（humanizer 等首次进生产链路）；内置技能 39 | **已验收** |
+| 透明与审计 | 透明包 v2 顶层 `art`＋每节改稿轮/草稿手感读数/rubric 粗覆盖/lint；`process.art` 只诊断；审计新 findings `DIRECTOR_FEEL_MISSING`/`DIRECTOR_RUBRIC_MISSING`（fail）与 rubric 过薄/motifs 缺失（warn） | **已验收** |
+| 离线评测 | `tools/quality-lab`：MiniMax M4 离线裁判（5 维 1–10＋6 负向旗标＋双序 pairwise）＋3 固定案例＋`run-case.mjs`；不进运行时、不跑进 `npm test` | **已验收** |
+| 顺手修 | `dsh-cli.mjs` 迟到 `ready` 往已 end 的 stdin 写触发未捕获 `ERR_STREAM_WRITE_AFTER_END`（门禁并行负载下复现）；加回归用例 | **已验收** |
+| 用例 | `workflowRunner` +5、`workflowSpec` +1、`dshBridge` +1、`skills`/`craftWorkflow` 断言更新；全量 **1606 例 / 1603 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0**；数字锚 ✓ | **已验收** |
 
 **真跑（默认链·家宴对账·deepseek-v4.1-flash，11 分 59 秒）**：`status=done`、passed 2/2、score 82（form 100/craft 80）、审计 `ok:true findings:[]`；feel 覆盖 6/6、rubric 3 条、motifs 3 个全落地；写手 2 节改稿 2/2（1781→1967 字），`read_exemplars` 两节各 1 次、自检 13 次；终稿套词 0、直陈心理 0、感官 3 通道 114 处（60.1/千字），lint 两节通过。透明包 55KB。
 
@@ -178,17 +178,17 @@ S5 的 craft 恒 0、S6 的 form 恒 0、编排态复制整篇正文，都是「
 ## OS-310 · AQL Phase 2/3：技能路由器＋主编读稿回批＋8 例评测集与回归门（2026-12-15）
 
 > 作者口径：「继续」；既定「**默认**，token 和时间预算本身我不设限，但如果陷入**雷霆思考**和**阈值反复打回重做**需要当做 bug 修复，允许，你可以试试 MinimaxM4，就用工作台里的 M4 安排就行」。
-> 规划底稿：[docs/plan/artistic-quality-system.md](../plan/artistic-quality-system.md) Phase 2/3；细节见 [OS-310 工单](OS-310-artistic-quality-loop-phase2.md)。
+> 规划底稿：[docs/plan/artistic-quality-system.md](../plan/artistic-quality-system.md) Phase 2/3；细节见 [OS-310 工单](archive/OS-310-artistic-quality-loop-phase2.md)。
 
 | 面 | 内容 | 状态 |
 |---|---|---|
-| 技能路由器 | `routeSkills`（`src/services/skills.mjs`）：按 `route-genres` 题材专精优先，再看 `stage`/格式体裁；无 `stage` 的通用技能不进路由；`style-*`/`pinned` 不路由；只收 `craft`/`review`。主编与写手各按上下文装配，路由结果进透明包/`policy.*.routedSkills`/`blueprint` | **待验收** |
-| 主编读稿回批 | 定义新字段 `review:true | {annotations:1–3,effort}`（仅 writer）；默认 S5 `{annotations:3,effort:'high'}`。草稿＋revise 后主编（同持久会话 `S5.review`）读整节出至多 N 条 `notes[{where,issue,fix}]`；有批注才调写手同会话 `S5.fix` 定点改一次，无批注不调用，失败保留原稿；`parseReviewNotes` 容错（严格 JSON→去控制字符→逐条正则抠，截断也能救回） | **待验收** |
-| 写手提示词 | 工作方式第 4 条（只按批注定点改、不动事实）；第 5 条（节内不许再分小标题/二级编号「2、」「3、」）；S4.8 加「对账/算钱/旧账翻案 note 交代清账目关系」 | **待验收** |
-| 透明包 v3 | 每节 `editorReview{notes,applied,turns,fixTurns}`；`process.art.editorReview{sections,notes,sectionsFixed,turns,fixTurns}`；`blueprint` 新三计数；md 回批行＋逐条「位置｜问题｜改法」；audit 事件「主编回批 N 条/改 M 节」 | **待验收** |
-| 评测集＋回归门 | 新 5 案例（复诊/团购接龙/分家账/岗位竞聘/老屋夹墙）→共 8 例覆盖 6 文风包；`eval.mjs` 批量真跑＋打分；`gate.mjs` 绝对底线 7.5/75、跌幅 0.5/5、新禁旗标 `slop/purple/overwrought`；`baseline.json` 只登记已实测 `jia-yan` 8.5/85 | **待验收** |
-| 顺手修 | ① 批注 JSON 夹裸换行解析失败致 `notes=0` 被静默丢弃（aql2 form 70 的一因）；② 写手节内自加「2、」「3、」致小节数 4/目标 1–2（aql2 form 70 另一因）；③ S5 节失败告警把 AbortError 数字码打成「：20」→「模型调用超时/被中止（AbortError）」 | **待验收** |
-| 用例 | `workflowSpec` +1、`skills` +1、`workflowRunner` +4；全量 **1612 例 / 1609 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0**；数字锚 ✓ | **待验收** |
+| 技能路由器 | `routeSkills`（`src/services/skills.mjs`）：按 `route-genres` 题材专精优先，再看 `stage`/格式体裁；无 `stage` 的通用技能不进路由；`style-*`/`pinned` 不路由；只收 `craft`/`review`。主编与写手各按上下文装配，路由结果进透明包/`policy.*.routedSkills`/`blueprint` | **已验收** |
+| 主编读稿回批 | 定义新字段 `review:true | {annotations:1–3,effort}`（仅 writer）；默认 S5 `{annotations:3,effort:'high'}`。草稿＋revise 后主编（同持久会话 `S5.review`）读整节出至多 N 条 `notes[{where,issue,fix}]`；有批注才调写手同会话 `S5.fix` 定点改一次，无批注不调用，失败保留原稿；`parseReviewNotes` 容错（严格 JSON→去控制字符→逐条正则抠，截断也能救回） | **已验收** |
+| 写手提示词 | 工作方式第 4 条（只按批注定点改、不动事实）；第 5 条（节内不许再分小标题/二级编号「2、」「3、」）；S4.8 加「对账/算钱/旧账翻案 note 交代清账目关系」 | **已验收** |
+| 透明包 v3 | 每节 `editorReview{notes,applied,turns,fixTurns}`；`process.art.editorReview{sections,notes,sectionsFixed,turns,fixTurns}`；`blueprint` 新三计数；md 回批行＋逐条「位置｜问题｜改法」；audit 事件「主编回批 N 条/改 M 节」 | **已验收** |
+| 评测集＋回归门 | 新 5 案例（复诊/团购接龙/分家账/岗位竞聘/老屋夹墙）→共 8 例覆盖 6 文风包；`eval.mjs` 批量真跑＋打分；`gate.mjs` 绝对底线 7.5/75、跌幅 0.5/5、新禁旗标 `slop/purple/overwrought`；`baseline.json` 只登记已实测 `jia-yan` 8.5/85 | **已验收** |
+| 顺手修 | ① 批注 JSON 夹裸换行解析失败致 `notes=0` 被静默丢弃（aql2 form 70 的一因）；② 写手节内自加「2、」「3、」致小节数 4/目标 1–2（aql2 form 70 另一因）；③ S5 节失败告警把 AbortError 数字码打成「：20」→「模型调用超时/被中止（AbortError）」 | **已验收** |
+| 用例 | `workflowSpec` +1、`skills` +1、`workflowRunner` +4；全量 **1612 例 / 1609 过 / 0 挂 / 3 skipped**；验收门禁 **35 / 0 / 0**；数字锚 ✓ | **已验收** |
 
 **真跑纵向（家宴对账·默认链 S4.8＋S5·deepseek-v4.1-flash）**：aql（309）8.5/85 flags confusion → aql2（310 首跑，回批解析失败 notes=0、小节号乱）8.32/83 flags confusion、form 70 → **aql3 8.48/84、craft 8.1、负向旗标无**；aql3 `process.art.editorReview {notes:3,sectionsFixed:1,turns:2,fixTurns:2}`、passed 2/2、form 92/craft 70（CJK 1552 低于目标）、audit `ok:true findings:[]`、路由写手 `craft-tool-tuning`/主编 `knowledge-pack-router`+`pattern-design-method`；26 分 05 秒（含一次 120s 单发中止缩目标重试）。
 
@@ -511,7 +511,7 @@ OS-235 预留给 provider 后续修复，本批不占用；OS-236～242（Releas
 
 **进度小结（2026-12-02）**：地基两张（OS-245/246）已落地并随 `83aa0dc` 入库；
 剧本插件已随 `edfa2f4` 删除、互转件并入 `src/modules/chapters/`（**未新建 `prose-suite/`**，与 OS-247 原单路线不同）；
-形态路由（OS-248）已交付（2026-12-08，1414 例；门禁 33/0/0），三向转换（OS-249）与收口（OS-250）**尚未施工**，是本批剩余主体。
+形态路由（OS-248）已交付（2026-12-08，1414 例；门禁 33/0/0），三向转换（OS-249）与收口（OS-250）**未施工，已转缺口台账 [`KNOWN-GAPS.md`](../KNOWN-GAPS.md) G13**（不再以工单记账）。
 
 | 序 | 工单 | 内容 | 依赖 | 状态 |
 |---|---|---|---|---|
@@ -519,8 +519,8 @@ OS-235 预留给 provider 后续修复，本批不占用；OS-236～242（Releas
 | 2 | OS-246 | **短篇 carrier**：`openstory.carrier.short` + 骨架 + 建库选项 | 245 | **已验收**：`PROJECT_KINDS.short`＝短篇/世界书/日志；carrier 注册表 3 载体全绿；建库三项（小说/短篇/剧本） |
 | 3 | OS-247 | **模块合并**：新建 `prose-suite/`，chapters＋script 搬入，一模块三 page | 246 | **已验收（改口径，2026-12-07 核定）**：原单「不再有剧本单独插件、功能聚拢」的目标已达成——`edfa2f4` 删除剧本插件、`scriptFact`/`scriptParse` 并入 `src/modules/chapters/`、剧本按内容识别；未新建 `prose-suite/` 是**实现路线替换**而非缺交（新建总称模块当时列入取舍①，最终以 chapters 承载三个 page 的方式满足）。后续 OS-248 形态路由直接基于 chapters 做，不再补建目录 |
 | 4 | OS-248 | **形态路由**：投影按 carrier+genre 决定显示哪些 page | 247 | **已交付（2026-12-08）**：`src/protocol/formRouting.mjs` 纯函数（载体→形态/目录/页、三源形态判定、体裁裁页）＋`/api/plugins.routing` 下发＋前端照投影裁页签；`state.libDirs` 退回磁盘事实（删掉 app.js 两处 excludedPages 改写）；`requiredCarriers` 开始被消费并对未知载体报警；`workbenchRail` 四级回退（含退役目录名`短篇`）收成一处。详见 [OS-248](archive/OS-248-form-routing.md) |
-| 5 | OS-249 | **官方转换端点** | 248 | **未施工**：依赖 OS-248；确定性骨架逻辑已在 `tools/samples/prose-to-script-dryrun.mjs` 验证过（10 章→10 幕 29 场） |
-| 6 | OS-250 | **收口** | 249 | **未施工**：依赖 OS-249 |
+| 5 | OS-249 | **官方转换端点** | 248 | **未施工 → 缺口台账 G13**（[`KNOWN-GAPS.md`](../KNOWN-GAPS.md)）：依赖 OS-248；确定性骨架逻辑已在 `tools/samples/prose-to-script-dryrun.mjs` 验证过（10 章→10 幕 29 场） |
+| 6 | OS-250 | **收口** | 249 | **未施工 → 缺口台账 G13**：依赖 OS-249 |
 
 **工作量估算**：6 张单，按既往节奏（OS-200～205 六张主单约两个工作单元）约 **2–3 个工作单元**。
 其中 OS-249 最不确定——语义转换质量取决于 provider，按现行「不 BYOK」口径只能出确定性骨架＋诚实标注。

@@ -190,7 +190,11 @@ test('workflow：tokenBudget 用尽 → partial，不失败、不丢产物', asy
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 'b5', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { tokenBudget: 1, maxRounds: 1 } })
     assert.equal(out.record.status, 'partial')
-    assert.ok(out.record.stages.length >= 0)
+    // 预算用尽前已产出的段必须留着（不是空跑）：S0 已跑完且有分，stop 事件记为 tokenBudget
+    assert.ok(out.record.stages.length >= 1, '预算用尽前跑过的段要留在 stages 里')
+    assert.equal(out.record.stages[0].id, 'S0')
+    assert.ok(out.record.stages[0].score.total > 0, 'S0 分数要落在 stage 上，不是 0 分残行')
+    assert.ok((out.record.events || []).some((ev) => ev.kind === 'stop' && ev.detail === 'tokenBudget'), '必须记下 stop 原因 tokenBudget')
   })
 })
 

@@ -5,7 +5,7 @@
 > - **缺口**＝能力没做、或做了没验证。产品**不得暗示它可用**。
 > - **缺陷**＝声称可用而实际不通，或记录与事实不符。**必须为 0**。
 >
-> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 21 张：OS-290／291／297／298／299／301／302／303／304／305／306／307／308／309／310／311／312／314／315／316／317，历史全部在 `archive/`）。
+> 本文件是缺口的唯一台账。`docs/workorders/` 只放在役工单（当前 0 张；2026-12-17 清账：OS-290～317 共 21 张已验收并全部归档到 `archive/`；历史全部在 `archive/`）。
 > 新增缺口先登记本表，再谈排期；缺口修好后删行，并把结论写进对应验收记录。
 >
 > **2026-12-11 OS-290 已收口两条**（按口径删行）：G5 `agent-picks` 无 MCP 写入口 → 已加 `openstory_agent_picks_get/set`；
@@ -14,7 +14,7 @@
 > **2026-12-14 OS-303 已收口一条**（按口径删行）：V12「闸段只看本次运行内存、续跑拿不到正文」→
 > 编排器新增只读正文通道 `writers.readChapter`（读 `正文/` 最新章），续跑时三道内容闸可按盘上正文复跑；
 > 读不到只记 `warn` 并判 `partial`，**不写假 `passed`**。反证：另起进程从盘上读回 10,328 字复判，
-> 读数与跑时逐字一致。详见 `workorders/OS-303-craft-dual-timeline.md` 验收记录③④。
+> 读数与跑时逐字一致。详见 `workorders/archive/OS-303-craft-dual-timeline.md` 验收记录③④。
 >
 > **2026-12-15 OS-304 已收口一条**（按口径删行）：G13「S5 写前契约没把 `planSteps` 塞进分节指令」→
 > 提示词段新增 `inject`（把上游清单在指定那节摊进提示词，空清单不出文本），默认定义 S5 挂
@@ -22,20 +22,20 @@
 >
 > **2026-12-15 OS-305 已收口一条**（按口径删行）：V13「render 契约把 fact 当**锁**（「不许新增事件」「【内容锁（唯一允许写的东西）】」、覆盖率 0.6 硬门槛）」→
 > 默认 `mode:'reference'`（素材可改写，`locked` 改名 `materials` 留兼容别名）；`checkRender` 改**读数**（`readings`＋`suspicion`），reference 下唯一失败判据＝可疑新造金额；
-> S5 打分不再用 coverage 乘分（`usedRatio*25 + (1-copyRatio)*15 + styleOk*60`）。详见 `workorders/OS-305-fact-as-material.md`。
+> S5 打分不再用 coverage 乘分（`usedRatio*25 + (1-copyRatio)*15 + styleOk*60`）。详见 `workorders/archive/OS-305-fact-as-material.md`。
 
 > **2026-12-15 OS-306 已收口一条**（作者盲评反馈，按口径记）：V14「前置环节没有文学需求入口、全篇无详略节奏」→
 > 工作流起跑新增 `literary`（文字或 `{brief, pacing, devices[]}`，归一进 `input.literary`）；默认定义新增
 > `S4.8 节奏单`（`score:'none'`，读文学需求＋拍表逐拍排 `陈述|留白|深入|转场`，比例是意图不是阈值）；
 > `inject` 扩 `at:'each'`／`by:'beat'`／`guide:true`，S5 每节只摊本节覆盖拍区间的节奏；渲染契约提示词带
-> `【文学需求（作者给的意图，不是硬性阈值）】`。详见 `workorders/OS-306-literary-rhythm.md`。
+> `【文学需求（作者给的意图，不是硬性阈值）】`。详见 `workorders/archive/OS-306-literary-rhythm.md`。
 
 > **2026-12-15 OS-307 已收口一条**（作者复查 OS-306 反馈，按口径记）：作者从未要求句式/长短限制，
 > 「断句全被限成短而碎的句子、深度描写被句长约束拆碎」是四处自设枷锁所致 → `sectionBrief` 删短段短句要求；
 > S5 默认提示词去掉短句规定（S4.8 深入拍明说可一句长句写完）；`formScore('S5')` 只算字数＋小节数（删 8 个风格类阈值）；
 > `craftScore('S5')` reference 改 `usedRatio*60+(1-copyRatio)*40` 不再乘 `styleOk`；`promptOf` 的 reference 文风块只留
 > 风格名＋「读数不是写作指令」，数字限值不进提示词，`literary` 块明写「与文风读数冲突时以文学需求为准」
-> （即作者裁定：文学需求优先）。详见 `workorders/OS-307-literary-priority.md`。
+> （即作者裁定：文学需求优先）。详见 `workorders/archive/OS-307-literary-priority.md`。
 
 ## 一、能力缺口（功能没做）
 
@@ -51,6 +51,9 @@
 | G10 | chapters · prose | **第 ② 层（文学渲染契约）无前端入口**：能力 `prose.render@1`／`POST /api/prose/render`／`openstory_prose_render` 都在，但正文工作台没有「拿契约」「复核」的按钮；要跑这条链只能走 MCP 或 HTTP | 正文页看不到「本轮按哪套文风限值写」；作者无法在界面里核内容兑现率 | **已部分收口（OS-299，2026-12-14）**：创作流水线的 S5 段现在**自动**写前取契约、写后跑 `checkRender`（`S5.contract:true`），读数进 `score.craft` 与 `output.check`，面板可见——「跑一遍看到内容兑现率」这条路通了。**正文页手动按钮仍没有**（作者写单章时依旧无法就地为某份稿子取契约/复核），故本行保留 | 待立单 |
 | G11 | prose · text | `checkRender` 的内容兑现是**锚点代理判定**（引号串／数字／n-gram）：能抓「物证整条没落地」，抓不到「落地了但位置/上下文不对」，也没有逐拍顺序校验 | `check.content.coverage` 只会给比例与漏拍编号；同一物证写在错拍里仍算命中。**OS-299 起 S5 的 craft 分直接吃这个读数**，所以判定的边界会直接影响分数 | **已补（OS-290 遗留项）**：`check.content.judgment="anchor-proxy"`＋`judgmentApplied`＋`judgmentNote` 随报告返回，`notes` 里也有同一句；OS-299 把该报告原样带进 `record.stages[].output.check`，不二次包装 | 待立单 |
 | G12 | prose · text | `text.analyze` 的 `dialogueRatio` 只认全角双引号 `“”` 内的字符占比（`/“([^”]*)”/g`），而女频语料的对话是**段落级**（段首为 `「`／`“` 计一段），作者 `pipeline` 用后者 | 2026-12-12 实测同一篇稿：语料口径「对话段占比 0.314（11/11 过）」、第②层口径「`dialogueRatio=16.9（22–38%）` 判失败，换引号前恒为 0」。`style-wangbuliao-baiyue` 的 22–38% 门槛因此对 `「」` 写法的稿子系统性误判 | 渲染复核报告同时报两个口径（段级／字符级） | 待立单 |
+| G13 | chapters · craft | **三向转换收尾（OS-249／OS-250，至今未施工）**：`/api/script/to-fact`、`/api/script/from-fact` 两个互转已在；缺「小说↔短篇↔剧本」官方转换端点（确定性骨架已有 `tools/samples/prose-to-script-dryrun.mjs` 10 章→10 幕 29 场） | 面板与 MCP 都没有「转成剧本／转成短篇」入口；只认内容识别 | 无（用户可见缺口：形态互转暂无官方路径） | 待立单 |
+| G14 | analysis · quality | **`quality-lab` 回归基线未收尾**：`tuan-gou` 仍是 `pendingBaseline`（残篇 8.0/82，两节稿 7.44/74 低于底线）；`SUSPICIOUS_AMOUNT` 对「合价」（写手按素材单价自算）误报未修 | `tools/quality-lab/baseline.json` 仍把 `tuan-gou` 放 pending；`gate.mjs` 报「基线未登记（只查底线）」；audit 输出 `process.ok=false` | 无（读数可见） | 待立单 |
+| G15 | craft · workflow | **OS-258 B3/B4 两项前端走查遗留**：B3「DocumentWorkspace 抽象，剧本/短篇接入同一 Header/Rail/StatusBar」已部分完成（剧本、短篇已进 `chapters` 壳），B4「批注 gutter ↔ 修改卡互链、章节列表字数口径统一」仍未做 | 右栏批注卡 `data-annotation-id` 已在，但正文 gutter 与卡片之间没有互跳；`dir-chars`/`chapter-chars` 两处口径分算 | 无（用户可见：卡片点了不跳到正文位置） | 待立单 |
 
 ## 二、验证缺口（做了但没验到位，不许冒充通过）
 
@@ -65,6 +68,7 @@
 | V9 | workflow · provider | 单发请求受 provider 短任务上限（120s）硬约束：正文写不完一发，所以 S5 固定分节、S4 分 2 节拼。**OS-297 起分节数与分节排拍数已进定义**（`S5.sections`／`S4.split`，可改），但**单节 token 预算仍写死**在 `src/host/workflowRunner.mjs`（`S5_SECTION_TOKENS=2200`），没有按 provider 速度自适应 | 2026-12-14 实测：1600 token 预算下该模型 17 字/秒、170 字就收笔，不带字数指令时每节只交 170 字；带「约 1000 字」后单节可过，但 8 节的 2400 token 预算会撞 120s 被 abort |
 | V6 | knowledge-base · test | `os264KnowledgeAsk` 的端到端用例（空命中回 `noEvidence`、任务球回 jobId 可查）在**全量并行**下偶发失败 | 2026-12-12 处置 OS-290 遗留项时，`number-anchors --check` 的内部全量跑出现 1 挂（632.8ms）；单跑 8/8 必绿，同一提交下 `npm test` 连跑两次 1441/1438/0 挂——判为测试时序抖动（与 V5 同类），非产品缺陷，未改该用例 |
 | V11 | workflow · 磁盘格式 | **OS-300 的编排态瘦身改了 `record.stages[].output` 的形状**：正文不再存 `output.text` 全文，改为 `output.textPreview`（前 200 字）＋`output.textChars`。历史 record 里仍有 `output.text`，读侧没有统一兼容口 | 已核：面板只读 `score`，MCP 不读 `output.text`，`summarizeRun` 只数阶段——当前**没有消费方**读全文，所以不构成缺陷；但任何「事后从编排态取正文」的脚本都会拿到 `undefined`。真要取正文请读 `正文/` | 待裁定（要么一次性兼容读 `output.text ?? output.textPreview`，要么就这样往前看）。OS-303 复核：新加的闸读正文走的是 `writers.readChapter` 读盘，**没有**去翻 `output.text`，该兼容口仍无消费方 |
+| V12 | workflow · 真跑 | **人格驱动工具习惯未真跑闭环**：OS-317 交付后（habits 卡＋工具习惯）的两例真跑（`tmp/quality-lab/runs/20261216163633-jia-yan-xm1217`、`20261216171316-fu-zhen-xm1217`）均 `done`，`audit ok:true`，`intent`/`plan`/`persona` 都进了透明包，但**没有读稿结论**，也没验证「她是否真按习惯卡调工具（而非查表）」 | 两例 run 产出：家宴 2057 字（form 100/craft 83/score 84.7）、复诊 1717 字（form 66/craft 77/score 75.9，字数 1404 低于 1600–2000）。质量结论待作者读稿 |
 
 ## 三、缺陷（必须为 0）
 

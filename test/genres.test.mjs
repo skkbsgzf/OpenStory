@@ -112,7 +112,7 @@ test('体裁货架：本机新增形制（开源自备）与同名覆盖', async
     assert.equal(genres.length, 7, '六类内置＋一个社区形制')
     assert.equal(genres.find((genre) => genre.id === 'short-story').name, '短故事（本机改）')
     assert.equal(genres.find((genre) => genre.id === 'short-story').source, '本机')
-    assert.ok(warnings.length >= 0)
+    assert.equal(warnings.length, 0, '合法社区形制与同名覆盖都不该出 warning：' + JSON.stringify(warnings))
   } finally {
     await rm(base, { recursive: true, force: true })
   }

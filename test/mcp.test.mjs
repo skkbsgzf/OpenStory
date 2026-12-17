@@ -17,8 +17,11 @@ import { MCP_TOOL_SEMANTICS, TOOL_CONFIRM_LEVELS, confirmSatisfies, isWriteTool,
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 起一个 MCP 子进程，收发 newline-delimited JSON-RPC。 */
-function startMcp() {
-  const child = spawn(process.execPath, [join(ROOT, 'src', 'host', 'mcp.mjs')], { stdio: ['pipe', 'pipe', 'pipe'] })
+function startMcp(extraEnv = {}) {
+  const child = spawn(process.execPath, [join(ROOT, 'src', 'host', 'mcp.mjs')], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    ...(Object.keys(extraEnv).length ? { env: { ...process.env, ...extraEnv } } : {})
+  })
   const pending = new Map()
   let buf = ''
   let nextId = 1
@@ -49,17 +52,6 @@ function startMcp() {
   }
   const close = () => child.kill()
   return { request, notify, close }
-}
-
-/** 等 daemon 可达（测试环境有时启动慢；不可达不影响协议层断言）。 */
-async function daemonAlive() {
-  try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 800)
-    const response = await fetch('http://127.0.0.1:8807/api/libraries', { signal: controller.signal })
-    clearTimeout(timer)
-    return response.ok
-  } catch { return false }
 }
 
 test('MCP：initialize 握手（serverInfo/instructions/tools 能力）', async () => {
@@ -284,29 +276,44 @@ test('MCP：openstory_analysis_chapter 真算（本地引擎，不依赖 daemon�
     assert.equal(reply.error, undefined)
     const payload = JSON.parse(reply.result.content[0].text)
     assert.ok(payload.stats.chars > 40)
-    assert.ok(payload.aiSmell.score >= 0)
-    assert.ok(Array.isArray(payload.issues))
+    // 这段样本文里有「仿佛／宛如／犹如／然而／综上所述」——AI 味分必须真的被打高，不是 >=0 恒真
+    assert.ok(payload.aiSmell.score > 0, '套话密集样本的 aiSmell.score 必须 > 0，实际 ' + payload.aiSmell.score)
+    assert.ok(Array.isArray(payload.issues) && payload.issues.length > 0, '有 ai-smell issue 可定位')
     assert.ok(Array.isArray(payload.emotion))
+    assert.ok(payload.emotion.length > 0)
   } finally { mcp.close() }
 })
 
 test('MCP：业务错误＝isError:true + ERR code 文本（不炸协议）', async () => {
-  const mcp = startMcp()
-  try {
-    // root 不在库清单里（daemon 在跑则业务 NO_LIBRARY；daemon 不在则 DAEMON_UNREACHABLE）——两者都是合规的 isError 文本
-    const reply = await mcp.request('tools/call', { name: 'openstory_reference_index', arguments: { root: 'D:/不存在的库' } })
-    assert.equal(reply.result.isError, true)
-    assert.match(reply.result.content[0].text, /^(NO_LIBRARY|DAEMON_UNREACHABLE|HTTP_\d+) ·/)
-  } finally { mcp.close() }
+  // 原先靠 8807 在跑与否拿 NO_LIBRARY/DAEMON_UNREACHABLE 二选一，实际依赖本机环境；
+  // 改为临时 daemon（port:0）上验：root 不在库清单里必须回 NO_LIBRARY 类型化错误。
+  const { withTempDaemon } = await import('./helpers/tempDaemon.mjs')
+  await withTempDaemon(async (fixture) => {
+    const mcp = startMcp({ OPENSTORY_PORT: String(fixture.daemon.port), ...fixture.env })
+    try {
+      await mcp.request('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '0' } })
+      const reply = await mcp.request('tools/call', { name: 'openstory_reference_index', arguments: { root: 'D:/不存在的库' } })
+      assert.equal(reply.result.isError, true)
+      assert.match(reply.result.content[0].text, /^NO_LIBRARY · /u)
+    } finally { mcp.close() }
+  })
 })
 
-test('MCP：daemon 可达时 libraries 返回结构化清单', async () => {
-  if (!await daemonAlive()) return // daemon 没跑就跳过数据面
-  const mcp = startMcp()
-  try {
-    const reply = await mcp.request('tools/call', { name: 'openstory_libraries', arguments: {} })
-    assert.equal(reply.result.isError, false)
-    const payload = JSON.parse(reply.result.content[0].text)
-    assert.ok(Array.isArray(payload.libraries))
-  } finally { mcp.close() }
+test('MCP：数据面 libraries 返回结构化清单（临时 daemon，不依赖 8807）', async () => {
+  // 原实现探 8807：daemon 不在就静默 return，用例恒过却什么都没验（假绿）。
+  // 改为起临时 daemon（port:0＋临时 LOCALAPPDATA）并让 MCP 子进程用 OPENSTORY_PORT 指向它。
+  const { withTempDaemon } = await import('./helpers/tempDaemon.mjs')
+  await withTempDaemon(async (fixture) => {
+    const mcp = startMcp({ OPENSTORY_PORT: String(fixture.daemon.port), ...fixture.env })
+    try {
+      await mcp.request('initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '0' } })
+      const reply = await mcp.request('tools/call', { name: 'openstory_libraries', arguments: {} })
+      assert.equal(reply.error, undefined, JSON.stringify(reply.error))
+      assert.equal(reply.result.isError, false, JSON.stringify(reply.result.content))
+      const payload = JSON.parse(reply.result.content[0].text)
+      assert.ok(Array.isArray(payload.libraries))
+      assert.equal(payload.libraries.length, 1, '临时库里应只有一本（水浒传测试副本）')
+      assert.equal(payload.libraries[0].name, '水浒传（测试副本）')
+    } finally { mcp.close() }
+  })
 })

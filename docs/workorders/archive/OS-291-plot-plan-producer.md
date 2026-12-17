@@ -1,6 +1,6 @@
 # OS-291 · plot 拍表的生产者（G7 的硬骨头）
 
-**状态：待验收**（等作者裁定；未合 `main`）
+**状态：已验收**（2026-12-17 清账归档：实际交付已落地，门禁全绿 1664/1661/0/3；提交 78dcdb2；plot.plan@1 拍表生产者＋POST /api/fact/plan＋openstory_plot_plan）
 
 日期：2026-12-12。分支：`develop`。来源：作者「可以试试」——即 KNOWN-GAPS G7。
 
