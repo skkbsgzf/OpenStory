@@ -140,6 +140,14 @@ async function computeModel() {
 
 const WORKORDERS_DIR = join(REPO, 'docs', 'workorders')
 const WORKORDERS_BRANCH = 'develop'
+/**
+ * 工单分层（作者 2026-12-17 定）：根目录只放 meta，工单按状态／验收面落子目录：
+ *   active/                    施工中
+ *   awaiting/agentic|ux|both/  待验收（agentic＝可代验；ux＝须作者开工作台亲验；both＝两面都要）
+ *   archive/                   已验收（归档，不计待办）
+ * 扫描面＝active/ ＋ awaiting/<三面>/；archive/ 与根目录 meta 不扫。
+ */
+const WORKORDER_STATUS_DIRS = Object.freeze(['active', join('awaiting', 'agentic'), join('awaiting', 'ux'), join('awaiting', 'both')])
 
 function hasWorkorders() {
   return existsSync(WORKORDERS_DIR)
@@ -147,14 +155,17 @@ function hasWorkorders() {
 
 function pendingWorkorders() {
   if (!hasWorkorders()) return []
-  const dir = WORKORDERS_DIR
   const out = []
-  for (const file of readdirSync(dir).filter((name) => /^OS-\d+.*\.md$/u.test(name))) {
-    const text = readFileSync(join(dir, file), 'utf-8')
-    const status = (text.match(/状态[：:]\s*\**\s*([^\n*]+)/u)?.[1] ?? '').trim()
-    if (!/待办|待派|施工中|返工|挂账|阻塞/u.test(status)) continue
-    const title = (text.match(/^#\s+(.+)$/mu)?.[1] ?? file).replace(/^OS-\d+\s*/u, '')
-    out.push({ file, title, status })
+  for (const rel of WORKORDER_STATUS_DIRS) {
+    const dir = join(WORKORDERS_DIR, rel)
+    if (!existsSync(dir)) continue
+    for (const file of readdirSync(dir).filter((name) => /^OS-\d+.*\.md$/u.test(name))) {
+      const text = readFileSync(join(dir, file), 'utf-8')
+      const status = (text.match(/状态[：:]\s*\**\s*([^\n*]+)/u)?.[1] ?? '').trim()
+      if (/已验收|已交付/u.test(status)) continue
+      const title = (text.match(/^#\s+(.+)$/mu)?.[1] ?? file).replace(/^OS-\d+\s*/u, '')
+      out.push({ file: `${rel.replace(/\\/gu, '/')}/${file}`, title, status })
+    }
   }
   return out
 }
@@ -312,7 +323,7 @@ function markdown(model) {
   lines.push('', '> 图例：✓ 满档　◐ 半档　× 缺口　– 不适用（内核无页面/无端点，不计入均值）', '')
   if (pending.length) {
     lines.push('## 待办工单（从工单文件状态实时汇总）', '')
-    for (const item of pending) lines.push(`- [${item.file.replace('.md', '')}](workorders/${item.file})　${item.title}　—　${item.status}`)
+    for (const item of pending) lines.push(`- [${item.file.replace(/\.md$/u, '')}](workorders/${item.file})　${item.title}　—　${item.status}`)
     lines.push('')
   } else if (!workordersHere) {
     lines.push('## 待办工单', '', `本分支不带工单：工单的实时状态与待办汇总都在 \`${WORKORDERS_BRANCH}\` 分支的 \`docs/workorders/\`（\`git switch ${WORKORDERS_BRANCH}\` 后跑 \`npm run arch:map\` 即可在本图看到）。`, '')

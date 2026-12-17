@@ -41,7 +41,7 @@
 
 | 路径 | 是什么 | 为什么不在主线 |
 |---|---|---|
-| `docs/workorders/` | 看板 `BOARD.md`、工单、`archive/`、`HANDOFF.md`、`COMMON-RULES.md` | 记的是进度与批次，不是能力 |
+| `docs/workorders/` | 看板 `BOARD.md`、`active/` 施工中、`awaiting/{agentic,ux,both}/` 待验收（按验收面）、`archive/` 已验收、`HANDOFF.md`、`COMMON-RULES.md` | 记的是进度与批次，不是能力 |
 | `docs/LEGACY-ITEMS.md` | 遗留台账（没做完／明确不做） | 内部欠账，不是产品说明 |
 | `docs/AUDIT-ARTIFACTS.md` | 产物 × 转换关系盘点 | 一次性施工盘点 |
 | `docs/AUDIT-SYNC.md` | 同源同步盘点 | 一次性施工盘点 |

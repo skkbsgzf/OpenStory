@@ -32,7 +32,9 @@ MCP 对外 87 工具（`src/host/mcp.mjs` 直跑；stdio 独立进程，数据�
 | 分支 | 放什么 | 不放什么 |
 |---|---|---|
 | `main` | 全部功能、文档、测试、门禁——任何时刻 clone 下来就是可归档的产品 | **任何工单**：`docs/workorders/` 在本分支物理不存在 |
-| `develop` | 上面全部 ＋ `docs/workorders/`（看板 `BOARD.md`、工单、`archive/`、`HANDOFF.md`、`COMMON-RULES.md`） | — |
+| `develop` | 上面全部 ＋ `docs/workorders/`（看板 `BOARD.md`、`active/` 施工中、`awaiting/{agentic,ux,both}/` 待验收、`archive/` 已验收、`HANDOFF.md`、`COMMON-RULES.md`） | — |
+
+**工单分层（2026-12-17 定）**：根目录只放 meta；工单按状态与验收面落子目录：`active/` 施工中 → 完工后按验收面移 `awaiting/agentic|ux|both/` → 验收通过移 `archive/`。`agentic`＝可代验（真跑＋数据出报告）· `ux`＝须开工作台亲验 · `both`＝两面都要。`arch-map` 只扫 `active/` 与 `awaiting/<三面>/`。详见 [`COMMON-RULES.md`](docs/workorders/COMMON-RULES.md) §0.1。
 
 代价与纪律：
 

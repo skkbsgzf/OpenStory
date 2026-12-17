@@ -4,6 +4,7 @@
 > **接手看 [`HANDOFF.md`](HANDOFF.md)**：剩余工单顺序、派发命令、每单踩坑预告、挂账与作者待办。
 > 体系说明见 [`docs/plan/workorder-system-20261124.md`](../plan/workorder-system-20261124.md)。
 > 状态取值：待派 / 施工中 / 门禁中 / 待验收 / 已验收 / 返工 / 停线 / 挂账 / 作者动作。
+> **工单分层（2026-12-17）**：`active/` 施工中 · `awaiting/{agentic,ux,both}/` 待验收（按验收面）· `archive/` 已验收。根目录只放本看板与 meta。
 
 ## 当前快照（2026-12-17，`develop`）
 
