@@ -383,7 +383,8 @@ export function buildTransparencyMarkdown({
   check = null,
   metrics = null,
   process = null,
-  persona = null
+  persona = null,
+  knowledge = null
 } = {}) {
   const lines = []
   lines.push(`# 透明交付 · ${title || bookId || '正文'}`)
@@ -462,6 +463,29 @@ export function buildTransparencyMarkdown({
       }
     }
     lines.push(`- **她怎么想的**：${recallBits.length ? recallBits.join(' ｜ ') : '（这次没有翻记忆，按核心卡、声音卡与习惯卡判断）'}`)
+    lines.push('')
+  }
+  // OS-318：她翻过什么书（主编查的知识库出处与要点）——紧接「她怎么想的」：同样是她的判断依据。
+  if (knowledge && ((knowledge.calls && knowledge.calls.length) || (knowledge.notes && knowledge.notes.length))) {
+    lines.push('### 她翻过什么书（知识库：主编查好书交给写手）')
+    const calls = Array.isArray(knowledge.calls) ? knowledge.calls : []
+    if (calls.length) {
+      const bits = calls.map((call) => {
+        if (!call || !call.tool) return ''
+        if (call.tool === 'recall_knowledge') return `翻书架("${String(call.query || '').slice(0, 40)}") → ${(call.ids || []).join('、') || '没翻到'}`
+        if (call.tool === 'read_knowledge') return `读《${call.title || call.documentRef || ''}》`
+        return ''
+      }).filter(Boolean)
+      lines.push(`- **查的过程**：${bits.join(' ｜ ')}`)
+    }
+    const notes = Array.isArray(knowledge.notes) ? knowledge.notes : []
+    if (notes.length) {
+      lines.push('- **写进主编单的出处与要点（写手照此写）**：')
+      for (const note of notes) {
+        lines.push(`  - ${note.title || note.documentRef}（${note.libraryId} › ${note.documentRef}${note.revision ? ' · rev ' + note.revision : ''}）`)
+        for (const point of note.points || []) lines.push(`    > ${String(point).replace(/\n/g, ' ')}`)
+      }
+    }
     lines.push('')
   }
   if (rhythm) {

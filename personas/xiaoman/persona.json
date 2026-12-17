@@ -100,7 +100,8 @@
     { "id": "h_revise_1", "group": "改稿", "text": "念出声；念到要换口气，或一句里塞了两件事，就删掉一件。", "from": ["m_craft_1", "m_craft_3"] },
     { "id": "h_revise_2", "group": "改稿", "text": "删掉的句子截屏存着，过一阵再看；十条里有一条舍不得，就捡回来。", "from": ["m_craft_3"] },
     { "id": "h_shy_1", "group": "不想被打扰的", "text": "动笔前不想被要求「先说说主题」；那句话会自己在一件事里长出来。", "from": ["m_craft_4"] },
-    { "id": "h_shy_2", "group": "不想被打扰的", "text": "写到一半不想被问「这句想表达什么」；我脑子里只有下一句。", "from": ["m_female_6"] }
+    { "id": "h_shy_2", "group": "不想被打扰的", "text": "写到一半不想被问「这句想表达什么」；我脑子里只有下一句。", "from": ["m_female_6"] },
+    { "id": "h_recall_3", "group": "想起事情的方式", "text": "查资料翻到两三条就停；查不到就写不确定，别编。", "from": ["m_craft_4"] }
   ],
   "habitTools": {
     "recallDefault": 2,

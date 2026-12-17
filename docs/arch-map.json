@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-17T03:01:20.033Z",
+  "at": "2026-12-17T06:42:56.980Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -772,6 +772,7 @@
         "test/plotGates.test.mjs",
         "test/v4gates.test.mjs",
         "test/workflowDefinitions.test.mjs",
+        "test/workflowKnowledge.test.mjs",
         "test/workflowRunner.test.mjs",
         "test/workflowSpec.test.mjs"
       ],
@@ -870,7 +871,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "7 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、plotGates.test.mjs"
+          "detail": "8 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、plotGates.test.mjs"
         }
       ]
     },
@@ -1878,7 +1879,8 @@
         "test/knowledgeWorkbench.test.mjs",
         "test/numberAnchors.test.mjs",
         "test/os264KnowledgeAsk.test.mjs",
-        "test/pageApiSmoke.test.mjs"
+        "test/pageApiSmoke.test.mjs",
+        "test/workflowKnowledge.test.mjs"
       ],
       "ui": "flow 待验",
       "lastCheck": {
@@ -1984,7 +1986,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "13 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
+          "detail": "14 个专属测试：knowledgeAndWorldbookEndpoints.test.mjs、knowledgeConsumers.test.mjs、knowledgeDaemon.test.mjs"
         }
       ]
     },
@@ -3371,7 +3373,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "7 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowRetry.test.mjs"
+          "detail": "8 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowKnowledge.test.mjs"
         }
       ]
     },
@@ -3556,5 +3558,11 @@
       ]
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "file": "awaiting/agentic/OS-318-workflow-knowledge-bridge.md",
+      "title": "· 创作流水线的知识库桥：主编备资料，写手只读",
+      "status": "待验收"
+    }
+  ]
 }

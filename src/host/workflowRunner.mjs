@@ -34,6 +34,7 @@ import { rubricLibraryFor, rubricLibraryDigest } from '../protocol/genreRubrics.
 import { builtinSkillsDir, loadSkills, routeSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
 import { runSteps } from './workflowSteps.mjs'
+import { rankKnowledgeItems, sliceKnowledgeText, normalizeKnowledgeNotes, mergeKnowledgeNotes, pickGenreLibraries } from './workflowKnowledge.mjs'
 
 export const WORKFLOW_SPEC = 'openstory.craft-workflow@1'
 /** 预览长度：编排态里留一小段正文，够人认出是哪一稿，又不构成第二真源。 */
@@ -313,7 +314,8 @@ export async function runWorkflow({
   pauseGate = null,
   skills = null,
   skillCatalog = null,
-  agentComplete = null
+  agentComplete = null,
+  knowledge = null
 }) {
   if (!craft) throw new Error('runWorkflow 需要 craft.workflow 句柄')
   if (typeof llm !== 'function') throw new Error('runWorkflow 需要注入 llm')
@@ -503,6 +505,111 @@ export async function runWorkflow({
   const personaEnabled = editorEnabled || def.stages.some((stage) => stage.role === 'writer')
   if (personaEnabled) await loadPersona()
 
+  // ── OS-318 知识库：主编备资料（查书 → 要点写进主编单）→ 写手只读 ─────────────
+  // 作者口径：主编把知识准备好发给写手，不必写手去查，写手无需查资料。
+  // 只有主编挂 recall_knowledge／read_knowledge（两段式：先摘要后原文）；写手没有知识库工具，
+  // 只从 read_editor_order 拿到主编写进主编单的 `knowledge[]`（出处＋要点）。
+  // 没装库／模块停用：不列工具、记一句 info、流水线照常。
+  const knowledgeAdapter = knowledge && typeof knowledge === 'object' ? knowledge : null
+  const knowledgeCalls = []
+  const EDITOR_KNOWLEDGE_TOOL_NAMES = ['recall_knowledge', 'read_knowledge']
+  let knowledgeReady = false
+  let knowledgeCatalogCache = null
+  if (knowledgeAdapter && typeof knowledgeAdapter.libraries === 'function') {
+    try {
+      const listed = await knowledgeAdapter.libraries()
+      const rows = listed && listed.ok !== false && Array.isArray(listed.libraries)
+        ? listed.libraries.filter((item) => item && item.enabled !== false)
+        : []
+      knowledgeReady = rows.length > 0
+      if (!knowledgeReady) pushEvent(record, 'info', '知识库没有已启用的库：主编本次不查资料，流水线照常')
+    } catch { knowledgeReady = false }
+  }
+  const loadKnowledgeCatalog = async () => {
+    if (knowledgeCatalogCache) return knowledgeCatalogCache
+    try {
+      const res = await knowledgeAdapter.documents({})
+      knowledgeCatalogCache = res && res.ok !== false && Array.isArray(res.items) ? res.items : []
+    } catch { knowledgeCatalogCache = [] }
+    return knowledgeCatalogCache
+  }
+  /** 书架工具（只给主编）：recall 只给摘要（库名/篇名/摘要/标签），read 才给原文（分段）。 */
+  const knowledgeToolsFor = () => {
+    if (!knowledgeReady || !knowledgeAdapter) return []
+    const remember = (entry) => { knowledgeCalls.push(entry) }
+    return [
+      {
+        name: 'recall_knowledge',
+        description: '翻书架：按两三个看得见的词（如「劳动仲裁」「嫡庶」「短篇节拍」「医院走廊」）翻知识库里的篇目，只回摘要（库名／篇名／documentRef／标签／一句摘要），不给全文。写到硬常识（朝代称谓、职场法律、医疗、房产）或要桥段／结构骨架之前先翻两三篇；哪篇想细看，用 read_knowledge 读它。查不到就说不确定，别编。',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: '两三个看得见的名词，空格分开' },
+            libraryId: { type: 'string', description: '可选：只翻某一个库' },
+            limit: { type: 'number', description: '翻几篇；不写就按习惯来（两三篇）' }
+          },
+          required: ['query']
+        },
+        run: async (args) => {
+          const query = text(args?.query).trim()
+          if (!query) return { error: 'query 必填（两三个看得见的词）' }
+          const items = await loadKnowledgeCatalog()
+          const libraryId = text(args?.libraryId).trim()
+          const pool = libraryId ? items.filter((item) => text(item?.libraryId) === libraryId) : items
+          const limit = Number.isFinite(Number(args?.limit)) ? Math.trunc(Number(args.limit)) : undefined
+          const hits = rankKnowledgeItems(pool, query, limit ? { limit } : undefined).map(({ score, ...hit }) => hit)
+          remember({ tool: 'recall_knowledge', query: query.slice(0, 80), libraryId, ids: hits.map((hit) => `${hit.libraryId}:${hit.documentRef}`) })
+          if (!hits.length) {
+            return { hits: [], hint: pool.length ? '没有直接命中：换更具体的词（如「保守治疗」「竞业协议」），或去掉 libraryId' : '书架是空的：本机没有提供篇目的知识库（只有已登记的库才可翻）' }
+          }
+          return { hits }
+        }
+      },
+      {
+        name: 'read_knowledge',
+        description: '读知识库一篇的原文（先有 recall_knowledge 里记起的 libraryId 与 documentRef）；一次只回一段，没读完会告诉你接着读的 offset。',
+        parameters: {
+          type: 'object',
+          properties: {
+            libraryId: { type: 'string', description: '库 id（recall_knowledge 给的）' },
+            documentRef: { type: 'string', description: '篇目 documentRef（recall_knowledge 给的）' },
+            offset: { type: 'number', description: '可选：从第几个字符接着读' },
+            maxChars: { type: 'number', description: '可选：这一段最多读多少字' }
+          },
+          required: ['libraryId', 'documentRef']
+        },
+        run: async (args) => {
+          const libraryId = text(args?.libraryId).trim()
+          const documentRef = text(args?.documentRef).trim()
+          if (!libraryId || !documentRef) return { error: 'libraryId 与 documentRef 必填（用 recall_knowledge 翻到的）' }
+          let res
+          try { res = await knowledgeAdapter.read({ libraryId, documentRef }) } catch (error) { res = { ok: false, message: String(error?.message || error) } }
+          if (!res || res.ok === false) {
+            const failure = res?.error && typeof res.error === 'object' ? res.error : res
+            return { error: String(failure?.message || failure?.code || '知识库文档读不到') }
+          }
+          const doc = res.document && typeof res.document === 'object' ? res.document : {}
+          const body = text(doc.text ?? doc.body ?? '')
+          const slice = sliceKnowledgeText(body, { offset: Number(args?.offset), maxChars: Number(args?.maxChars) })
+          remember({ tool: 'read_knowledge', libraryId, documentRef, title: text(doc.title || documentRef), offset: slice.offset })
+          // 元信息放前面：L2 工具结果截断（1600 字）从尾部切，hasMore/nextOffset 必须留在前面才看得到。
+          return {
+            libraryId,
+            documentRef,
+            title: text(doc.title || documentRef),
+            tags: Array.isArray(doc.tags) ? doc.tags.slice(0, 8) : [],
+            revision: text(doc.contentHash || doc.contentRevision || '').slice(0, 16),
+            total: slice.total,
+            offset: slice.offset,
+            hasMore: slice.hasMore,
+            nextOffset: slice.nextOffset,
+            text: slice.text
+          }
+        }
+      }
+    ]
+  }
+
   // ── OS-308 返工：主编 Agent 是整条 workflow 的 carry 者（一个持久会话）──────────
   const editorSkillNames = [...new Set(editorStageDefs.flatMap((stage) => Array.isArray(stage.skills) ? stage.skills : []))]
   const styleId = text(record.input.style).trim()
@@ -563,7 +670,7 @@ export async function runWorkflow({
       routedReasons: editorRouted.reasons,
       styleId: styleId || '',
       rubricLibrary: rubricLibEntry ? { id: rubricLibEntry.id, title: rubricLibEntry.title } : null,
-      toolManifest: ['read_story_state', 'read_skill', ...(persona.available ? EDITOR_PERSONA_TOOL_NAMES : [])],
+      toolManifest: ['read_story_state', 'read_skill', ...(persona.available ? EDITOR_PERSONA_TOOL_NAMES : []), ...(knowledgeReady ? EDITOR_KNOWLEDGE_TOOL_NAMES : [])],
       persona: persona.available ? { id: persona.id, name: persona.name, realName: persona.realName } : null
     }
     // 续跑：把此前已产出的段作为主编自己的旧产出放回会话，保持「上下文自带定调」。
@@ -708,7 +815,8 @@ export async function runWorkflow({
         return body.trim() ? { name, body: body.trim() } : { error: '技能取不到：' + name }
       }
     },
-    ...personaToolsFor('editor')
+    ...personaToolsFor('editor'),
+    ...knowledgeToolsFor()
   ]
 
   // ── OS-308 返工：写手 Agent 是主编派出的 subagent（独立持久会话＋工具链）──────
@@ -763,7 +871,7 @@ export async function runWorkflow({
     if (persona.available && persona.habits) parts.push(`【作家·习惯卡】\n${persona.habits}`)
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。',
+      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
       '2. 写完草稿后调用 check_draft 自检；check、lint 与 repeat 有问题就自己改稿，再重新 check，通过后才交：lint 尤其看人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用；repeat.crossSection 非空＝和前文写了同一动作/同一句（同一动作只写一次，删掉或换写法）。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 de-ai-writing 清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
@@ -827,7 +935,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单（intent 我为什么讲这件事 why/thesis/cuts、全篇 arc/voice、谋篇单 plan（节奏骨架＋逐拍占比/情绪/转场/收束翻篇/留白＋退场）、rubric 本文专属标准、motifs 要回响的物象、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
+        description: '读取主编单（intent 我为什么讲这件事 why/thesis/cuts、全篇 arc/voice、谋篇单 plan（节奏骨架＋逐拍占比/情绪/转场/收束翻篇/留白＋退场）、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点（照着用，不必自己查）、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
         parameters: { type: 'object', properties: {} },
         run: async () => ({ order: orderState(), section: { part, total, from: range?.from, to: range?.to } })
       },
@@ -1501,6 +1609,8 @@ export async function runWorkflow({
       let planExit = ''
       // OS-317：谋意 intent 只在第 1 发产出（why 一次写完整，后三发沿用不改）；合并取首发，缺省不报错。
       let intent = null
+      // OS-318：主编单的 knowledge 字段（查到的出处与要点）各发都可带，合并去重（同库同篇 points 合）。
+      const knowledgeRows = []
       for (let part = 1; part <= stage.split; part += 1) {
         if (isCancelled && isCancelled()) return { cancelled: true }
         const rangeNote = stage.role === 'editor'
@@ -1537,6 +1647,10 @@ export async function runWorkflow({
             }
             continue
           }
+          if (key === 'knowledge') {
+            knowledgeRows.push(value)
+            continue
+          }
           if (String(value).trim() !== '') meta[key] = value
         }
       }
@@ -1555,6 +1669,8 @@ export async function runWorkflow({
             .sort((a, b) => Number(a.i) - Number(b.i))
           meta.plan = { shape: planShape, exit: planExit, beats: planBeats }
         }
+        const knowledgeNotes = mergeKnowledgeNotes(knowledgeRows)
+        if (knowledgeNotes.length) meta.knowledge = knowledgeNotes
         const rhythmOut = { ...meta, beats: merged }
         if (stage.role === 'editor' && editor && typeof agentComplete === 'function' && merged.length) {
           const consistency = await editorConsistencyPass(stage, rhythmOut)
@@ -2029,6 +2145,13 @@ export async function runWorkflow({
       intent: rhythm && rhythm.intent && typeof rhythm.intent === 'object' ? rhythm.intent : null,
       calls: personaCalls
     }
+    // OS-318：她翻过什么书（主编查的知识库：过程 + 写进主编单的出处与要点）。
+    const knowledgeNotes = rhythm && Array.isArray(rhythm.knowledge) ? normalizeKnowledgeNotes(rhythm.knowledge) : []
+    const knowledgeSummary = {
+      available: knowledgeReady,
+      calls: knowledgeCalls,
+      notes: knowledgeNotes
+    }
     transparencyMarkdown = buildTransparencyMarkdown({
       bookId,
       title: record.input?.title || bookId,
@@ -2040,12 +2163,13 @@ export async function runWorkflow({
       check,
       metrics: metricsForReport,
       process: record.process,
-      persona: personaSummary
+      persona: personaSummary,
+      knowledge: knowledgeSummary
     })
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）。随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）。随正文另存透明交付.md。艺术读数只读不拦。',
       persona: {
         id: personaSummary.id,
         name: personaSummary.name,
@@ -2055,6 +2179,11 @@ export async function runWorkflow({
         habits: personaSummary.habits,
         intent: personaSummary.intent,
         calls: personaSummary.calls
+      },
+      knowledge: {
+        available: knowledgeSummary.available,
+        calls: knowledgeSummary.calls,
+        notes: knowledgeSummary.notes
       },
       editor: editorSummary ? {
         session: 'persistent', stages: editorSummary.stageCount, turns: editorSummary.turns,

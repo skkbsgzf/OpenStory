@@ -21,6 +21,7 @@ import { loadSkills, suiteSkillDirs } from '../../services/skills.mjs'
 import { normalizeLiterary } from '../../protocol/workflowSpec.mjs'
 import { listWorkflowDefinitions, readWorkflowDefinition, writeWorkflowDefinition } from '../../host/workflowDefinitions.mjs'
 import { workflowStorage } from '../../host/workflowStorage.mjs'
+import { HOST_TOOLS } from '../../host/hostTools.mjs'
 
 /** 代码仓根：用来拦「工作流数据落进代码目录」（OS-298）。 */
 const CODE_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
@@ -429,6 +430,13 @@ async function workflowStart(ctx) {
             return Boolean(card && card.status === 'answered')
           } catch { return false }
         }
+        // OS-318：主编查资料的书架适配——经宿主端点分派到 knowledge-base（不静态 import 其内部）。
+        // 只读：列目录（catalog）与读原文（document）；装库/索引仍是显式写操作，不在这里。
+        const knowledgeAdapter = {
+          libraries: async () => await HOST_TOOLS.invokeEndpoint('knowledgeDocumentsGet', root, {}, env),
+          documents: async (query) => await HOST_TOOLS.invokeEndpoint('knowledgeDocumentsGet', root, query && typeof query === 'object' ? query : {}, env),
+          read: async ({ libraryId, documentRef }) => await HOST_TOOLS.invokeEndpoint('knowledgeDocumentGet', root, { libraryId, documentRef }, env)
+        }
         const out = await runWorkflow({
           root,
           bookId,
@@ -443,6 +451,7 @@ async function workflowStart(ctx) {
           pauseGate,
           skills: skillBodies,
           skillCatalog,
+          knowledge: knowledgeAdapter,
           isCancelled: () => Boolean(signal && signal.aborted)
         })
         update(out && out.record ? '结束：' + out.record.status : '结束')

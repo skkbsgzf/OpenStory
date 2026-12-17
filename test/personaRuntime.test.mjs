@@ -54,8 +54,9 @@ test('OS-317 装载：personas/xiaoman 三文件齐、34 条记忆（30 经历�
   assert.ok(Array.isArray(pack.persona.never) && pack.persona.never.length === 3)
   assert.ok(Array.isArray(pack.persona.infoHabit) && pack.persona.infoHabit.length === 6)
   assert.ok(pack.voiceText && charLen(pack.voiceText.trim()) <= 650, '声音卡需 ≤650 字')
-  // OS-317 追加：工作习惯（五组十条，每条 ≤60 字、from 指回真实记忆）与工具习惯（缺省条数、没想起时的话）
-  assert.equal(pack.persona.habits.length, 10)
+  // OS-317 追加：工作习惯（五组十条，每条 ≤60 字、from 指回真实记忆）与工具习惯（缺省条数、没想起时的话）；
+  // OS-318 追加第 11 条「查资料翻到两三条就停；查不到就写不确定，别编」
+  assert.equal(pack.persona.habits.length, 11)
   const habitIds = new Set()
   for (const item of pack.persona.habits) {
     assert.ok(item.id && !habitIds.has(item.id), `习惯 id 重复或缺失：${item.id}`)
@@ -94,7 +95,7 @@ test('voice：声音卡 ≤700 字，含白描取样的三件身体记住的事'
   assert.ok(res.text.includes('关东煮'))
 })
 
-test('habits：习惯卡 ≤700 字（五组十条），常驻卡不带记忆 id；section(habits) 展开带「来自」', () => {
+test('habits：习惯卡 ≤700 字（五组十一条），常驻卡不带记忆 id；section(habits) 展开带「来自」', () => {
   const res = habits(ID)
   assert.equal(res.ok, true)
   assert.ok(res.chars <= PERSONA_LIMITS.habits && res.chars > 200)
