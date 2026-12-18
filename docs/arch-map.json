@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-18T07:44:22.007Z",
+  "at": "2026-12-18T08:31:56.565Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -3609,11 +3609,5 @@
       ]
     }
   ],
-  "pending": [
-    {
-      "file": "active/OS-320-requirement-first-workflow.md",
-      "title": "· 创作需求体系重整：不设阈值、正向传递、占位符需求模板、逐节交付（批次）",
-      "status": "施工中"
-    }
-  ]
+  "pending": []
 }
