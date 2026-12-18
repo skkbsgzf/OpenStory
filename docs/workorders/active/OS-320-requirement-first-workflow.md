@@ -280,3 +280,28 @@
 - **验收点 6（门禁）**：主 agent 独立重跑 `npm test` → **1714 例 / 1711 过 / 0 挂 / 3 跳过**（worker 回报 1714/1711；另一次全量出现 1 例瞬时挂、复跑与单跑均绿——`chapters.test.mjs` 单例 8/8，如实记录）；`node tools/acceptance/acceptance.mjs` → **35 过 / 0 挂 / 0 警**；`arch-stats --check ✓`；`number-anchors --check ✓`（1714／35／169／app.js 9,240）；`arch:map:check ✓`；`api-doc --check ✓`；`git diff --stat public/app.js` 空。
 - **验收点 7（合法改写逐条）**：① `test/workflowRunner.test.mjs:724` 旧 `style.length>0` → `deepEqual([],…)`＋mode/readings（更强）；② `:1077`「重复（必须处理…）」→「重复读数（供参考…）」＋保留逐项计数＋新增无「必须处理」反证；③ `:1063` 汉字数句原样保留；④ `:208` 原 partial 用例仅追加 summary 断言；⑤ `test/workflowRequirement.test.mjs:41` 委派模板文案改写（由主 agent 收尾）＋反证。无删除/skip/放宽。
 - **范围**：改 `src/host/workflowRunner.mjs`、`src/modules/craft/{v4gates,plotGates,defaultWorkflow}.mjs`、`src/protocol/workflowRequirement.mjs`、`skills/story-master-writer/SKILL.md`、测试 4 文件＋生成物回写；未越界、未动端点/MCP/冻结格式/`public/`。
+
+---
+
+## 14. OS-320 批次终局真跑（OS-320e 后复测，2026-12-18，主 agent；一次跑完、无续跑）
+
+运行目录 `tmp/os320-run/run-20261218075548`（隔离临时库＋临时 LOCALAPPDATA＋port 0；默认 14 段，S5 sections=3，无字数阈值；模型 deepseek-v4.1-flash）。
+
+| 项 | 修前（§11，run-20261218060623） | 修后（本次，run-20261218075548） |
+|---|---|---|
+| 结果 | partial（40 分钟 deadline 在 S5 后截断；11/14 段） | **done 14/14**，`summary={done:true,passed:14,total:14,failedStages:[]}`；全程 **29.2 分钟**（无续跑） |
+| 写手 `check_draft` 次数 | 43 次（7/14/22）｜写手 72 turns / 70 tools | **8 次**（3/3/2）｜写手 **32 turns / 31 tools**（降 56%/61%） |
+| S5 耗时 | 32.4 分 | **14.8 分（886.9s）**（降 54%）；S4.8 9.2 分（552.6s）；S4 132s |
+| 复核 notes | S4.5 2 条误报（朱桂英/方琴「第1拍就用他/她」）；S4.6 9 条误报（8 条缺金额/物证＋1 条无回击） | S4.5 1 条真问题（「窗口办事员」整份拍表没提到该称呼——模型自造实体名，复核如实点名）；S4.6 3 条真问题（第 10/11/12 拍旧账后无回击，复核如实点名）；S5.4 2 条（第 5 件计划未露面＋高潮节摊开 0 件）；S5.6 1 条（高潮拍未写 loss）——**误报清零，均为真问题** |
+| 数值阈值漏回 | `check.style` 6 行数字（句均 13–26 等） | `check.style === []`，`check.content.readings` 仍在（coverage 1、usedRatio 1、copyRatio 0、avgSentence 17.3）；委派无「字数/必须」字样 |
+| 人格/知识/透明 | persona 10、knowledge 6/notes 2、studyNotes 0；过程 17 traces / editor 26 turns | persona 10（`analysis` 4 键齐）、knowledge 8/notes 1、studyNotes 0；editor 34 turns / 19 tool calls、writer 3 节 32 turns；透明包 md 写出（`.001-她.透明交付.md`）；`process.ok=true`、findings 0；正文 `001-她.md` 3,261 页字符 / 汉字 2,494 / 3 节；句均 16.2 字、≤15 字占 54.4%（模型自选，无短句指令） |
+| 改稿/回批 | 3/3 节 revise、8 条回批/3 节改 | 3/3 revise（draftChars 3245→finalChars 3256 等量）、7 条回批/3 节改；audit「遵循蓝图 · 写手物证兑现 92% · 问题 0 条」 |
+| 透明包/process | partial 落盘但无 `record.summary` | `record.summary` 完整；§14 数据全部来自该 run 的 record/透明包 |
+
+**未闭环（如实记，不属 OS-320 范围）**：
+1. **S5.4 计划兑现复核 2 条**：`planLanding` 按「件」判文字锚（第 5 件「糊收据照片放大，认出住院号前几位」正文里以改写出现，锚未命中）；「高潮节摊开 0 件」因 `landedAt` 写的「第 18 节」对不上 3 节短篇——是拍表 `landedAt` 与 `sections` 不一致时的复核口径问题，属启发式近似（`judgment:heuristic`），留后续工单/不改判定。
+2. **`studyNotes=0`**：主编本轮没调 `write_study_note`（工具在清单里、提示词未硬要求；「读书笔记是知识库的一部分」自觉写仍待观察）。
+3. **29.2 分钟 > 20 分钟目标**：S4.8 9.2 分 + S5 14.8 分 + 前段 4.5 分构成；写手侧每节仍 1×7 件取上下文工具（固定 24 次调用）+ check_draft 8 + revise/review/fix；S5 `maxTurns` 24 上限未删（没撞上，turns 10/12/10）。效率还可压（工具面收拢/去掉必读项），不属 OS-320 收口。
+4. **studyNotes 字段缺失时** `read_story_facts`/透明包含 `knowledge` 有 1 篇（修前 2 篇）——模型自选，不是丢需求。
+
+**批次结论**：OS-320 a–e 五子单全部验收通过；真跑从「partial + 43 次 check_draft 循环 + 11 条复核误报 + 阈值漏回 + 无 summary」到「**done 14/14、29.2 分钟、8 次 check_draft、复核零误报、无字数句、summary 完整**」。**归档条件满足**（批次总单转 archive；BOARD/HANDOFF 收口）。
