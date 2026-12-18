@@ -5,10 +5,11 @@
  * 这三处都有既有写协议（services/brief、fact.write、hostWrite），工作台模块按边界规则碰不到。
  * 所以编排住宿主，阶段判定住内核件 craft.workflow@1（纯函数），模块只提供页面。
  *
- * 关键语义（ADR 0004）：
- *   · 形式死线只计分，权重 0.1，**永不阻塞**；不达标写 degraded 继续；
+ * 关键语义（ADR 0004；OS-320b 作者口径）：
+ *   · 不设创作阈值：字数、小节数、句长、段落长度一律不作目标／打分；
+ *   · 闸是遵循度复核，只记 notes、不扣分、不拦路；遵循度收口在 auditProcess；
  *   · 硬停止只有 tokenBudget / deadline / cancel 三种；
- *   · 每段最多 maxAttempts 次自修，整链最多 maxRounds 轮；
+ *   · 每段最多 maxAttempts 次尝试（仅兜空产物/解析失败），整链最多 maxRounds 轮；
  *   · 每段结束落 record（含产物引用＋hash），resume 跳过未变段。
  *
  * OS-297：阶段表与提示词不再写死在这里——一律来自**工作流定义**
@@ -224,8 +225,7 @@ const SPLIT_STAGE_TOKENS = 8000
 const EDITOR_STAGE_TOKENS = 12000
 
 /**
- * 第 part/parts 节的写作指令：只写自己那几拍、给自己那一份字数，不替别人收尾。
- * 实测（2026-12-14）这条模型不写长度目标就只交 170 字，所以字数必须写进指令。
+ * 第 part/parts 节的写作指令：只写自己那几拍、承接前文，不替别人收尾（OS-320b：不写字数目标）。
  *
  * OS-303：拍数**不再写死 12**。S5 的 `sections` 提到 18 之后，写死 12 会让第 1 节算出
  * 「只写第 1–0 拍」——区间必须按真实拍表算，且 sections > beats 时至少落一拍（区间不倒退）。
@@ -237,11 +237,11 @@ function beatRangeOf(part, parts, beats) {
   return { from, to: Math.max(from, rawTo), total }
 }
 
-function sectionBrief(part, parts, targetChars, beats = 12) {
+function sectionBrief(part, parts, beats = 12) {
   const { from, to } = beatRangeOf(part, parts, beats)
-  // OS-307：删掉「段落要短／一段最多两句／不超过 40 字／长句拆开」——
-  // 作者从未要求句式长短，这是我们自己加的锁。它逼着模型把一处完整描写拆成碎句。
-  return '【分节写作 ' + part + '/' + parts + '】只写第 ' + from + '–' + to + ' 拍，约 ' + targetChars + ' 个汉字（标点、空格不计），'
+  // OS-307/320b：不写句式长短、不写字数目标——作者从未要求这些，
+  // 数字只会逼模型把一处完整描写拆成碎句或凑篇幅。
+  return '【分节写作 ' + part + '/' + parts + '】只写第 ' + from + '–' + to + ' 拍，'
     + '承接前文语气与物证，不重复前文、不做全篇总结。'
     + '**这一节的第一行只写小节号「' + part + '、」（阿拉伯数字加顿号），换行再写正文。**'
 }
@@ -696,8 +696,7 @@ export async function runWorkflow({
     systemParts.push([
       '【作者输入】想法：' + String(record.input.idea || ''),
       '人物名：' + (record.input.characters || []).join('、'),
-      '梗：' + (record.input.tropes || []).join('、'),
-      '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax)
+      '梗：' + (record.input.tropes || []).join('、')
     ].join('\n'))
     const litLines = literaryLines(literary)
     if (litLines.length) systemParts.push(litLines.join('\n'))
@@ -1323,11 +1322,9 @@ export async function runWorkflow({
       const part = Math.max(1, Math.min(total, Math.trunc(Number(scope.part)) || 1))
       const beatsCount = Math.max(1, Number(scope.beatsCount) || 12)
       const range = scope.range || beatRangeOf(part, total, beatsCount)
-      const targetChars = Number(scope.targetChars) || 0
-      // OS-311：字数一律按**汉字**计（wordsMin/wordsMax/formScore 都数 cjk）；写「字」会被模型按字符数（含标点）写少一成多。
       // OS-320a：委派走占位符模板，逐节下发、无残留 {{}}；hint 为空时给 ''（模板末尾不产空行），
-      // 有回批时自带前导换行另起一行。targetNote 的字数文案本单原样保留（320b 才正向化）。
-      const targetNote = `，参考约 ${targetChars} 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 ${t.wordsMin}–${t.wordsMax} 个汉字），不够时用具体动作/对话补，不靠重复前文或总结凑字。`
+      // 有回批时自带前导换行另起一行。OS-320b：targetNote 是正向的「一小段的量」提示，无数字门槛。
+      const targetNote = '，把这一节写成一小段能读下去的正文；分量交给这一拍的塑造意义决定。'
       const delegation = renderRequirementTemplate(WRITER_SECTION_TEMPLATE, {
         part,
         total,
@@ -1600,7 +1597,6 @@ export async function runWorkflow({
         '【作者输入】想法：' + String(record.input.idea || ''),
         '人物名：' + (record.input.characters || []).join('、'),
         '梗：' + (record.input.tropes || []).join('、'),
-        '目标字数：' + String(t.wordsMin) + '–' + String(t.wordsMax),
         ...literaryLines(literary),
         '',
         '【前序产物】',
@@ -1681,20 +1677,16 @@ export async function runWorkflow({
 
     if (stage.sections) {
       const chunks = []
-      // OS-311：参考数按汉字计；aql5 实测写手按「约 1035 个汉字」写到 CJK 2157（准确执行），
-      // 故保持原均值 900，只把量词说清（「字」会被当字符数，aql3 只写出 CJK 1552）。
-      const perSection = Math.max(400, Math.round((t.wordsMin + t.wordsMax) / 2 / stage.sections))
       for (let part = 1; part <= stage.sections; part += 1) {
         let written = false
-        // 单节也可能撞上 provider 的短任务上限（120s）：缩一半字数再要一次，
-        // 两次都拿不到就跳过这一节——死线不阻塞，正文能写多少是多少（ADR 0004）。
+        // 单节也可能撞上 provider 的短任务上限（120s）：同一节再要一次，
+        // 两次都拿不到就跳过这一节——预算硬停，其它节照常写。
         for (let attempt = 1; attempt <= 2 && !written; attempt += 1) {
           if (isCancelled && isCancelled()) return { cancelled: true }
-          const stopPart = craft.budgetExceeded({ usedTokens, startedAt, now: Date.now(), thresholds: t })
-          if (stopPart) return { stopped: stopPart }
-          const target = attempt === 1 ? perSection : Math.max(300, Math.round(perSection * 0.6))
+          const stop = craft.budgetExceeded({ usedTokens, startedAt, now: Date.now(), thresholds: t })
+          if (stop) return { stopped: stop }
           try {
-            const directive = sectionBrief(part, stage.sections, target, beatsCount)
+            const directive = sectionBrief(part, stage.sections, beatsCount)
             const rawPart = await callStage(
               stage,
               hint,
@@ -1705,7 +1697,6 @@ export async function runWorkflow({
                 part,
                 sections: stage.sections,
                 previousText: chunks.join('\n\n'),
-                targetChars: target,
                 beatsCount,
                 range: beatRangeOf(part, stage.sections, beatsCount)
               }
@@ -1921,7 +1912,7 @@ export async function runWorkflow({
     }
 
     const raw = await callStage(stage, hint, extraText + injectionsFor(stage, 1, 1, beatsCount), {
-      part: 1, sections: 1, beatsCount, targetChars: 0, previousText: ''
+      part: 1, sections: 1, beatsCount, previousText: ''
     })
     const parsed = parseJsonLoose(raw)
     if (!parsed) return { empty: true, note: '模型没有返回可解析的 JSON' }
@@ -2006,48 +1997,40 @@ export async function runWorkflow({
     return { skipped: true, outputs: {}, note: `闸 ${gate} 没有实现——不假装跑过` }
   }
 
-  const scoreOf = (stage, outputs) => {
-    // 只有内核词表里的段（v4 十段）有打分口径；自定义段的 id 不在里面，强行打分只会造出 0 分假读数。
-    if (stage.score === 'craft' && craft.stageIds().includes(stage.id)) {
-      return craft.scoreStage(stage.id, outputs, t)
-    }
-    return { form: 0, craft: 0, total: 0, degraded: false, notes: [], scored: false }
-  }
-
   const runOneStage = async (stage) => {
     let best = null
     for (let attempt = 1; attempt <= t.maxAttempts; attempt += 1) {
       if (isCancelled && isCancelled()) return { cancelled: true }
       const stop = craft.budgetExceeded({ usedTokens, startedAt, now: Date.now(), thresholds: t })
       if (stop) return { stopped: stop }
-      const hint = best && best.score ? best.score.notes.join('；') : ''
+      // 上一次只是解析失败/空产物时，带上原因让本次重试有据可依；不因任何读数打回已产出的段。
+      const hint = best && best.note ? best.note : ''
       // 三形态分派：闸段不问模型（跑确定性规则），步骤段按能力组合跑，提示词段问模型。
       const produced = isGateStage(stage)
         ? await runGateStage(stage)
         : isStepStage(stage) ? await runStepStage(stage) : await runPromptStage(stage, hint)
       if (produced.cancelled) return { cancelled: true }
       if (produced.stopped) return { stopped: produced.stopped }
-      // 闸跑不起来（续跑时正文不在本次运行里／能力不可用）＝闸未跑，不是段失败，也不许重试。
+      // 闸跑不起来（续跑时正文不在本次运行里／能力不可用）＝闸未跑，不是段失败，也不重试。
       if (produced.skipped) return { skipped: true, note: produced.note }
       if (produced.empty) {
         if (attempt >= t.maxAttempts) return { empty: true, note: produced.note }
-        best = { score: { form: 0, craft: 0, total: 0, degraded: true, notes: [produced.note || '模型没有返回可解析的 JSON'] }, outputs: {} }
+        best = { note: produced.note || '模型没有返回可解析的 JSON', outputs: {} }
         continue
       }
       const outputs = produced.outputs || {}
-      // 没有产物就没有下游可接：解析失败/空对象当硬失败，不许以 0 分「通过」溜到下一段。
+      // 没有产物就没有下游可接：解析失败/空对象当硬失败，用尽尝试后记 failed。
       const hasProduct = (outputs.text !== undefined && outputs.text !== null && String(outputs.text).trim() !== '')
         || Object.keys(outputs).length > 0
       if (!hasProduct) {
         if (attempt >= t.maxAttempts) return { empty: true, note: '没有产出' }
+        best = { note: '没有产出', outputs: {} }
         continue
       }
-      const score = scoreOf(stage, outputs)
-      best = { score, outputs }
+      best = { outputs }
       // 闸是纯函数：同一份输入跑两遍读数一样，重试只会白耗一轮预算（OS-303）。
       if (isGateStage(stage)) break
-      // OS-309：分数只是诊断，绝不因 form/craft 低于目标自动重写已产出的段（作者口径：
-      // 「阈值反复打回重做」是 bug）。attempt 只用来兜「空产物/解析失败」这类真失败。
+      // OS-320b：产出非空即 passed；任何分数/读数都不触发重写。
       break
     }
     return best
@@ -2058,9 +2041,9 @@ export async function runWorkflow({
       const stageId = stage.id
       const done = (record.stages || []).find((s) => s.id === stageId)
       const stale = done ? (done.artifacts || []).some((a) => craft.isStale(a, hashes[a.ref])) : true
-      // OS-309：跳过条件不再看分数（旧口径里 craft < craftTarget 会让整段重写，属于「阈值反复打回」）。
-      // 已通过且未过期的段一律跳过；只有失败/缺产物/过期段才会重跑（受 maxRounds 兜底）。
-      const passedAndFresh = done && done.status === 'passed' && !stale && done.score && (done.score.total > 0 || done.score.scored === false)
+      // OS-320b：跳过只看状态与过期——已通过且未过期的段一律跳过；
+      // 失败/缺产物/过期段才会重跑（受 maxRounds 兜底）。旧 record 里的 score 字段一律忽略。
+      const passedAndFresh = done && done.status === 'passed' && !stale
       if (passedAndFresh) continue
 
       // OS-304：暂停段——停下来等人（Stage1 问作者／Stage3 等作者看稿）。
@@ -2090,7 +2073,6 @@ export async function runWorkflow({
           status: 'passed',
           attempt: record.attempt,
           attempts: (done && done.attempts || 0) + 1,
-          score: { form: 0, craft: 0, total: 0, degraded: false, notes: [], scored: false },
           artifacts: [],
           output: { pause: { released: true, at: record.pause.releasedAt, title: record.pause.title || '' } },
           notes: ['人工环节已放行'],
@@ -2100,7 +2082,7 @@ export async function runWorkflow({
           .sort((a, b) => stageIds.indexOf(a.id) - stageIds.indexOf(b.id))
         pushEvent(record, 'stage', stageId + ' 人工环节已放行' + (record.pause.askId ? '（提问卡 ' + record.pause.askId + ' 已答）' : ''))
         await writeRecord(root, bookId, record)
-        if (onStage) onStage(stageId, pauseRow.score)
+        if (onStage) onStage(stageId, { status: 'passed', note: '人工环节已放行' })
         continue
       }
 
@@ -2113,26 +2095,29 @@ export async function runWorkflow({
         await writeRecord(root, bookId, record)
         continue
       }
-      if (!result || result.empty || !result.score) {
+      if (!result || result.empty || !result.outputs) {
         // onError:stop（默认）——上游缺产物就停，不拿空产物骗下游；
         // onError:continue——记 failed 段继续跑，缺失由后续段自己判断（自定义长链常用）。
+        const reason = result?.note || '无产出'
         const row = {
           id: stageId,
           status: 'failed',
           attempt: record.attempt,
-          score: { form: 0, craft: 0, total: 0, degraded: true, notes: [result?.note || '无产出'] },
+          attempts: (done && done.attempts || 0) + 1,
           artifacts: [],
+          notes: [reason],
           at: nowIso()
         }
         record.stages = [...(record.stages || []).filter((s) => s.id !== stageId), row]
           .sort((a, b) => stageIds.indexOf(a.id) - stageIds.indexOf(b.id))
-        pushEvent(record, 'error', stageId + ' 没有可解析产物：' + (result?.note || '无产出'))
+        pushEvent(record, 'error', stageId + ' 没有可解析产物：' + reason)
         if (def.onError !== 'continue') {
           record.status = 'failed'
           await writeRecord(root, bookId, record)
           return { ok: false, code: 'WORKFLOW_STAGE_EMPTY', record }
         }
         await writeRecord(root, bookId, record)
+        if (onStage) onStage(stageId, { status: 'failed', note: reason })
         continue
       }
 
@@ -2156,16 +2141,21 @@ export async function runWorkflow({
       rawOutputs[stageId] = result.outputs
 
       // 闸段只产一个键（firstMention／readability／flashback／plan／payoff）：第一个值就是报告。
-      // 面板要显示「通过／N 条问题」，索性在这里摊平成一行——前端不必再维护一张闸名→键的表
-      // （那张表已有三处，第四处必然漂）。
-      // 条数取 `issues ?? failures`：v4gates 那两道只说 failures，三道内容闸两样都有，
-      // 一律读 issues 会让 S4.5／S5.5 显示成「未通过 · 0 条问题」。
+      // OS-320b：闸＝遵循度复核——记 review notes，不打分、不降级、不重跑、不拦路。
+      // notes 收齐 issues／failures／headline 三类读数，让面板能列出首条摘要。
       const gateReport = isGateStage(stage) ? Object.values(result.outputs || {})[0] : null
-      const gateIssues = gateReport && typeof gateReport === 'object'
-        ? (Array.isArray(gateReport.issues) ? gateReport.issues : (Array.isArray(gateReport.failures) ? gateReport.failures : [])).length
-        : 0
-      const gate = gateReport && typeof gateReport === 'object'
-        ? { id: stage.gate, ok: gateReport.ok === true, issues: gateIssues }
+      const review = gateReport && typeof gateReport === 'object'
+        ? {
+          id: stage.gate,
+          ok: gateReport.ok === true,
+          // issues 与 failures 可能收同一句（如三道内容闸两样都带），按文本去重，
+          // 免得面板把一条提示数成两条。
+          notes: [...new Set([
+            ...(Array.isArray(gateReport.issues) ? gateReport.issues : []),
+            ...(Array.isArray(gateReport.failures) ? gateReport.failures : []),
+            ...(gateReport.headline ? [String(gateReport.headline)] : [])
+          ])]
+        }
         : null
 
       const row = {
@@ -2173,17 +2163,16 @@ export async function runWorkflow({
         status: 'passed',
         attempt: record.attempt,
         attempts: (done && done.attempts || 0) + 1,
-        score: result.score,
         artifacts,
         // OS-300：只留预览＋度量，正文全文不复制进编排态（ADR ⑤）。
         output: slimOutput(result.outputs),
-        notes: result.score.notes,
-        ...(gate ? { gate } : {}),
+        notes: [],
+        ...(review ? { review } : {}),
         at: nowIso()
       }
       record.stages = [...(record.stages || []).filter((s) => s.id !== stageId), row]
         .sort((a, b) => stageIds.indexOf(a.id) - stageIds.indexOf(b.id))
-      pushEvent(record, result.score.degraded ? 'degrade' : 'stage', stageId + ' form=' + result.score.form + ' craft=' + result.score.craft + (result.score.degraded ? '（死线未达标，继续）' : ''))
+      pushEvent(record, 'stage', stageId + ' 已产出' + (review ? ' · 遵循度复核 ' + review.notes.length + ' 条提示' : ''))
       // OS-308：主编/写手的角色与装配口径留痕（不是文学评分，只证明蓝图被照做）。
       if (stage.role === 'editor') {
         pushEvent(record, 'stage', stageId + ' 主编单：thinking=' + (stage.thinkingEffort || '') + ' · 技能 ' + (stage.skills || []).length + ' 个 · 拍 ' + (result.outputs?.rhythm?.beats?.length || 0))
@@ -2191,10 +2180,10 @@ export async function runWorkflow({
         pushEvent(record, 'stage', stageId + ' 写手完成：单点技能 ' + ((stage.skills || []).join('、') || '无') + ' · 按主编单 ' + (stage.order || '') + ' 书写')
       }
       await writeRecord(root, bookId, record)
-      if (onStage) onStage(stageId, result.score)
+      if (onStage) onStage(stageId, { status: 'passed', review })
     }
     const summary = craft.summarizeRun(record, stageIds)
-    // 所有段都跑过就收工：craft 低于目标只作为 qualified=false 的诊断，不进入下一轮重写。
+    // 所有段都产出就收工；遵循度读数只进 record.process，不触发重写。
     if (summary.done) break
   }
 
@@ -2475,7 +2464,7 @@ export async function runWorkflow({
   record.status = summary.done ? 'done' : 'partial'
   record.summary = summary
   record.leaseUntil = 0
-  pushEvent(record, 'done', 'passed ' + summary.passed + '/' + summary.total + ' · score ' + summary.score + (summary.qualified ? '' : '（未达标：craft/form 有项低于目标）'))
+  pushEvent(record, 'done', '已交付 ' + summary.passed + '/' + summary.total + (summary.failedStages.length ? ' · 未产出：' + summary.failedStages.join('、') : ''))
   await writeRecord(root, bookId, record)
   return { ok: true, record }
 }

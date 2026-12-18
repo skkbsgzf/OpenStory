@@ -2,8 +2,8 @@ export const workflowEndpoints = {
   workflowStart: {
     method: 'POST',
     path: '/api/workflow/start',
-    // ADR 0004：人只给「想法／人物名／梗」，其余由 agent 在受控 loop 里自产。
-    // 死线只计分（form 权重 0.1），永不阻塞；硬停只有 tokenBudget／deadline／cancel。
+    // ADR 0004 + OS-320b：人只给「想法／人物名／梗」，其余由 agent 在受控 loop 里自产。
+    // 不设创作阈值：字数/小节数不入参、不打分；硬停只有 tokenBudget／deadline／cancel。
     // resume:true 时读既有编排态续跑（跳过未变段）。
     request: {
       body: {
@@ -15,8 +15,6 @@ export const workflowEndpoints = {
         genre: 'string?',
         // OS-306：文学需求——文字，或 {brief?, pacing?, devices?[]}。比例是意图不是阈值（由 S4.8 节奏单落实）。
         literary: 'string|object?',
-        wordsMin: 'number?',
-        wordsMax: 'number?',
         maxAttempts: 'number?',
         maxRounds: 'number?',
         tokenBudget: 'number?',
@@ -31,7 +29,7 @@ export const workflowEndpoints = {
   workflowGet: {
     method: 'GET',
     path: '/api/workflow',
-    // 读编排态：阶段/分数/产物引用/事件。没有 run 时 record:null（不报错）。
+    // 读编排态：阶段产出/遵循度复核/产物引用/事件。没有 run 时 record:null（不报错）。
     request: { query: { root: 'string', bookId: 'string' } },
     response: { ok: 'true', record: 'object?', recordPath: 'string', interrupted: 'boolean?' },
     errors: ['NO_LIBRARY', 'INVALID_ENTRY']

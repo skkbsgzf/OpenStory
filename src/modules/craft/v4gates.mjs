@@ -29,6 +29,16 @@ function body(text) {
   return String(text ?? '').replace(/\r\n/g, '\n')
 }
 
+/**
+ * cast 名可能是带描述的整串——S3.cast[].name 被写成「方慧（主角／她，34 岁…）」。
+ * 取「（」或「(」前的纯人名再做首现精确匹配；对象元素取其 name 字段。
+ * addressMap 的键本来就是纯名，走同一函数也不改变结果。
+ */
+function pureName(value) {
+  const raw = value && typeof value === 'object' ? value.name : value
+  return String(raw ?? '').trim().split(/[（(]/u)[0].trim()
+}
+
 function cjkCount(text) {
   return (text.match(/[\u4e00-\u9fa5]/g) || []).length
 }
@@ -175,8 +185,8 @@ export function readabilityCheck(text = '', { cast = [] } = {}) {
 export function firstMentionReport({ beats = [], addressMap = {}, cast = [] } = {}) {
   const rows = Array.isArray(beats) ? beats : []
   const map = addressMap && typeof addressMap === 'object' ? addressMap : {}
-  const names = new Set((Array.isArray(cast) ? cast : []).map((name) => String(name ?? '').trim()).filter(Boolean))
-  for (const key of Object.keys(map)) if (String(key).trim()) names.add(String(key).trim())
+  const names = new Set((Array.isArray(cast) ? cast : []).map(pureName).filter(Boolean))
+  for (const key of Object.keys(map)) if (String(key).trim()) names.add(pureName(key))
 
   const texts = rows.map((beat) => {
     const parts = [beat?.function, beat?.prop, beat?.event, beat?.scene, beat?.summary]

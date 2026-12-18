@@ -412,7 +412,7 @@ export function buildTransparencyMarkdown({
     lines.push(`主编会话：**持久单会话**（跨 ${editor.stageCount || 0} 段，${editor.turns ?? 0} 轮模型调用，工具调用 ${editor.toolCalls ?? 0} 次）。上下文天然带着自己之前产出的定调，不是每段重灌一份上游 JSON。`)
     lines.push('')
     lines.push('实际收到的系统上下文：')
-    lines.push(`- 作者输入＋目标字数＋文学需求（${literary ? '有' : '无'}）`)
+    lines.push(`- 作者输入＋文学需求（${literary ? '有' : '无'}）`)
     lines.push(`- 文艺技能：${(editor.skills || []).join('、') || '无'}`)
     lines.push(`- 文风参考：${editor.styleId || '无'}`)
     lines.push(`- 工具：${(editor.toolManifest || []).join('、') || '（本轮未调用）'}`)
@@ -594,7 +594,7 @@ export function buildTransparencyMarkdown({
       lines.push(str(section.delegation || ''))
       lines.push('```')
       lines.push('')
-      lines.push(`本节目击：${section.turns ?? '—'} 轮，工具调用 ${section.toolCalls?.length || 0} 次${section.checks ? `，自检 ${section.checks} 次` : ''}；落笔 ${section.stats?.chars ?? '—'} 字／${section.stats?.paras?.length ?? 0} 段，段均 ${section.stats?.avgPara ?? '—'} 字，各段字数：${(section.stats?.paras || []).join(', ') || '—'}。`)
+      lines.push(`本节目击：${section.turns ?? '—'} 轮，工具调用 ${section.toolCalls?.length || 0} 次${section.checks ? `，自检 ${section.checks} 次` : ''}；落笔 ${section.stats?.chars ?? '—'} 字／${section.stats?.paras?.length ?? 0} 段，平均段长 ${section.stats?.avgPara ?? '—'} 字，各段字数：${(section.stats?.paras || []).join(', ') || '—'}。`)
       if (section.revise?.enabled) {
         lines.push(`改稿轮（OS-309）：启用 ${section.revise.rounds ?? 0} 轮${section.revise.ok ? '·已交稿' : (section.revise.error ? '·未交稿，退回草稿（' + section.revise.error + '）' : '')}；草稿 ${section.draftStats?.chars ?? '—'} 字／${section.draftStats?.paras?.length ?? 0} 段 → 终稿 ${section.stats?.chars ?? '—'} 字／${section.stats?.paras?.length ?? 0} 段；${section.revise.revised ? '**改稿后正文有变化**' : '改稿后正文未变（或已足够）'}。`)
       } else {

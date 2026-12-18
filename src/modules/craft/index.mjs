@@ -4,7 +4,7 @@ import * as v4gates from './v4gates.mjs'
 import * as plotGates from './plotGates.mjs'
 import * as collab from './collab.mjs'
 
-/** craft.workflow@1：纯函数能力面（阶段/打分/自修判据/stale）。零 I/O、零模块依赖。 */
+/** craft.workflow@1：纯函数能力面（阶段/遵循度审计/stale/运行时预算）。零 I/O、零模块依赖。 */
 export const craftCapability = Object.freeze({
   'craft.workflow': Object.freeze({
     // 词表常量必须经取值函数转出：能力解析只会把 function 成员搬进句柄，裸常量会被静默丢掉。
@@ -14,10 +14,6 @@ export const craftCapability = Object.freeze({
     defaultThresholds: () => workflow.DEFAULT_THRESHOLDS,
     normalizeThresholds: workflow.normalizeThresholds,
     textMetrics: workflow.textMetrics,
-    formScore: workflow.formScore,
-    craftScore: workflow.craftScore,
-    totalScore: workflow.totalScore,
-    scoreStage: workflow.scoreStage,
     isStale: workflow.isStale,
     nextStage: workflow.nextStage,
     summarizeRun: workflow.summarizeRun,

@@ -33,7 +33,8 @@ test('OS-320a 模板：全占位符替换、重复占位符、数组/对象 JSON
 })
 
 test('OS-320a 模板：写手委派模板首行正则可匹配，渲染后无 {{ 残留、空 hint 不产空行', () => {
-  const slots = { part: 18, total: 18, from: 12, to: 12, targetNote: '，参考约 833 个汉字。', hint: '' }
+  // OS-320b：targetNote 是正向的量提示（旧字数文案已退场），这里只验占位符替换本身。
+  const slots = { part: 18, total: 18, from: 12, to: 12, targetNote: '，把这一节写成一小段能读下去的正文。', hint: '' }
   const text = renderRequirementTemplate(WRITER_SECTION_TEMPLATE, slots)
   assert.match(text, /【写手任务 第 18\/18 节】覆盖拍 12–12/u)
   assert.match(text, /请自行调用工具取上下文/u)

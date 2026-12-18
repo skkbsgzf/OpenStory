@@ -4,7 +4,8 @@
  * 作者只填三样：故事想法、人物名、梗。其余由 agent 按**工作流定义**在受控 loop 里自产。
  * 定义是数据：内置一条（v4 十段），库内/指定目录还能放自定义的（任意能力组合），
  * 所以这里的阶段表与下拉都跟着定义走，不再写死阶段表——写死就等于把「任意组合」又焊死了。
- * 形式死线只计分（10%），不达标不会中断——面板如实显示 degraded，而不是把流程卡住。
+ * OS-320b：面板只计产出与遵循度——阶段行显示「已产出／未产出（原因）／遵循度复核 N 条提示」，
+ * 不看字数、不设阈值，degraded 与 form/craft 门面分一律不显示。
  * OS-301：定义能在面板里直接改（JSON），不用手放文件；内置不可覆盖，只能拷一份改。
  */
 
@@ -49,17 +50,18 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     : (stages.length ? stages.map((s) => s.id) : FALLBACK_STAGE_IDS)
   const row = (id) => {
     const stage = stages.find((s) => s.id === id)
-    const score = stage && stage.score ? stage.score : null
-    const cls = !stage ? 'wf-stage' : (score && score.degraded ? 'wf-stage wf-degraded' : 'wf-stage wf-passed')
-    // 闸段的读数不是「写得多好」而是「通过没有、抓到几条」：显示成 form/craft 会让作者以为
-    // 闸也能靠打磨分数过关，而它只有通过与不通过。
-    const gate = stage && stage.gate ? stage.gate : null
-    const note = stage && Array.isArray(stage.notes) && stage.notes.length ? String(stage.notes[0]).slice(0, 40) : ''
-    const detail = !score ? '未跑'
-      : (score.scored === false ? '已跑（此段无打分口径）'
-        : gate ? '闸：' + (gate.ok ? '通过' : '未通过') + ' · ' + gate.issues + ' 条问题' + (note ? ' · ' + note : '')
-          : 'form ' + score.form + ' · craft ' + score.craft + (score.degraded ? ' · 死线未达标（不阻塞）' : ''))
-    return '<li class="' + cls + '"><span class="wf-id">' + esc(id) + '</span><span class="wf-label">' + esc((stage && stage.label) || STAGE_LABEL[id] || id) + '</span><span class="wf-score">' + esc(detail) + '</span></li>'
+    if (!stage) {
+      return '<li class="wf-stage"><span class="wf-id">' + esc(id) + '</span><span class="wf-label">' + esc(STAGE_LABEL[id] || id) + '</span><span class="wf-score">未产出</span></li>'
+    }
+    // OS-320b：阶段只有 passed/failed。闸段另有 review（遵循度复核），记 notes 不打分。
+    const passed = stage.status === 'passed'
+    const cls = passed ? 'wf-stage wf-passed' : 'wf-stage wf-failed'
+    const reason = Array.isArray(stage.notes) && stage.notes.length ? String(stage.notes[0]).slice(0, 40) : ''
+    const review = stage.review && typeof stage.review === 'object' ? stage.review : null
+    const reviewNotes = review && Array.isArray(review.notes) ? review.notes : []
+    const detail = (passed ? '已产出' : '未产出' + (reason ? '：' + reason : '：原因未记'))
+      + (review ? ' · 遵循度复核：' + reviewNotes.length + ' 条提示' + (reviewNotes.length ? '（' + String(reviewNotes[0]).slice(0, 40) + '）' : '') : '')
+    return '<li class="' + cls + '"><span class="wf-id">' + esc(id) + '</span><span class="wf-label">' + esc(stage.label || STAGE_LABEL[id] || id) + '</span><span class="wf-score">' + esc(detail) + '</span></li>'
   }
   const status = record ? record.status : 'idle'
   const optionOf = (row, selectedId) => '<option value="' + esc(row.id) + '"' + (row.id === selectedId ? ' selected' : '') + '>'
@@ -102,13 +104,13 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     '<span class="wf-status">' + esc(status) + '</span>',
     '</div>',
     error ? '<div class="wf-error">' + esc(error) + '</div>' : '',
-    '<p class="wf-hint">字数与标点是软指标（占 10%）：不达标会标 degraded 并继续，不会卡住流程。</p>',
+    '<p class="wf-hint">流程只计产出与遵循度：不看字数、不设阈值。</p>',
     storage && storage.base
       ? '<p class="wf-hint">定义落点：' + esc(storage.base) + '（' + esc(storage.source === 'env' ? '由 OPENSTORY_WORKFLOW_DIR 指定' : '默认库内') + '）</p>'
       : '',
     '</div>',
     '<div class="wf-progress"><h3>进度</h3><ol class="wf-stages">' + stageIds.map(row).join('') + '</ol>',
-    record && record.summary ? '<p class="wf-summary">通过 ' + record.summary.passed + '/' + record.summary.total + ' · 总分 ' + record.summary.score + (record.summary.degradedStages.length ? ' · degraded：' + esc(record.summary.degradedStages.join(',')) : '') + '</p>' : '',
+    record && record.summary ? '<p class="wf-summary">已交付 ' + record.summary.passed + '/' + record.summary.total + (Array.isArray(record.summary.failedStages) && record.summary.failedStages.length ? ' · 未产出：' + esc(record.summary.failedStages.join('、')) : '') + '</p>' : '',
     record && Array.isArray(record.events) ? '<ul class="wf-events">' + record.events.slice(-8).map((e) => '<li>' + esc(e.kind) + ' · ' + esc(e.detail) + '</li>').join('') + '</ul>' : '',
     '</div>',
     editor,

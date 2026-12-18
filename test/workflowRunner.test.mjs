@@ -1,4 +1,4 @@
-/** ADR 0004：workflow 编排器——死线不阻塞、预算硬停、resume 跳过、degraded 记录。 */
+/** ADR 0004 + OS-320b：workflow 编排器——不设阈值、不打分、预算硬停、resume 跳过、遵循度复核。 */
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, readFile, mkdir, writeFile, readdir } from 'node:fs/promises'
@@ -163,22 +163,25 @@ test('workflow：十三段全过（含四道闸＋S4.8 主编单），产物写�
   })
 })
 
-test('workflow：死线不可达也走完（ADR 0004 核心），标 degraded', async () => {
+test('workflow：不设字数阈值也走完（ADR 0004 核心），阶段只记产出', async () => {
   await withRoot(async (root) => {
-    const out = await runWorkflow({ root, bookId: 'b2', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { wordsMin: 50000, wordsMax: 60000, maxRounds: 1 } })
+    const out = await runWorkflow({ root, bookId: 'b2', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     assert.equal(out.record.status, 'done')
     const s5 = out.record.stages.find((s) => s.id === 'S5')
-    assert.equal(s5.score.degraded, true)
-    assert.ok(out.record.summary.degradedStages.includes('S5'))
+    assert.equal(s5.status, 'passed', '字数不设限，照常产出')
+    assert.equal('score' in s5, false, '阶段行不写 score')
+    assert.deepEqual(out.record.summary.failedStages, [])
   })
 })
 
-test('workflow：总分＝0.9*craft+0.1*form（死线只占 10%）', async () => {
+test('workflow：阶段行无 score，状态只由产出界定', async () => {
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 'b3', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     for (const stage of out.record.stages) {
-      assert.equal(stage.score.total, +(stage.score.craft * 0.9 + stage.score.form * 0.1).toFixed(1), stage.id)
+      assert.equal('score' in stage, false, stage.id + ' 不写门面分')
+      assert.ok(['passed', 'failed'].includes(stage.status), stage.id + ' 状态只有 passed/failed')
     }
+    assert.deepEqual(Object.keys(out.record.summary).sort(), ['done', 'failedStages', 'passed', 'total'])
   })
 })
 
@@ -200,7 +203,8 @@ test('workflow：tokenBudget 用尽 → partial，不失败、不丢产物', asy
     // 预算用尽前已产出的段必须留着（不是空跑）：S0 已跑完且有分，stop 事件记为 tokenBudget
     assert.ok(out.record.stages.length >= 1, '预算用尽前跑过的段要留在 stages 里')
     assert.equal(out.record.stages[0].id, 'S0')
-    assert.ok(out.record.stages[0].score.total > 0, 'S0 分数要落在 stage 上，不是 0 分残行')
+    assert.equal(out.record.stages[0].status, 'passed', 'S0 已产出，预算用尽前的段照常 passed')
+    assert.equal('score' in out.record.stages[0], false)
     assert.ok((out.record.events || []).some((ev) => ev.kind === 'stop' && ev.detail === 'tokenBudget'), '必须记下 stop 原因 tokenBudget')
   })
 })
@@ -221,7 +225,8 @@ test('OS-296 真句柄：能力解析拿到的 craft.workflow 足以驱动整条
   const handle = resolved.capability
   // 解析层只把 function 成员搬进句柄：裸常量在这里必然 undefined，编排器不许依赖它们。
   assert.equal(typeof handle.stageIds, 'function', '词表必须以取值函数转出')
-  assert.equal(typeof handle.scoreStage, 'function')
+  assert.equal(typeof handle.auditProcess, 'function', '遵循度收口要在真句柄上')
+  assert.equal(handle.scoreStage, undefined, '打分函数不在能力面上')
   assert.equal(typeof handle.budgetExceeded, 'function')
   assert.equal(handle.STAGE_IDS, undefined, '裸常量会被解析层静默丢掉')
   // 真句柄跑完整条循环：这是「测试用裸句柄、运行期丢掉常量」那次真跑事故的护栏。
@@ -235,15 +240,16 @@ test('OS-296 真句柄：能力解析拿到的 craft.workflow 足以驱动整条
 
 // ── OS-299／OS-300：S5 必须真读渲染契约，编排态不许复制正文 ────────────────────
 
-test('OS-299 S5：写前取 prose.render 契约，写后跑 checkRender——craft 不再是 0', async () => {
+test('OS-299 S5：写前取 prose.render 契约，写后跑 checkRender——读数进产出', async () => {
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 's5-contract', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     assert.ok(s5.output.check, 'S5 没有 check 读数＝第 ② 层又被绕过了（OS-290 的老毛病）')
     assert.equal(s5.output.check.content.judgment, 'anchor-proxy', '代理判定的性质必须随报告带回来')
     assert.equal(typeof s5.output.check.content.coverage, 'number')
-    assert.ok(s5.score.craft > 0, 'S5 craft 仍为 0：契约没喂进打分')
-    assert.ok(!s5.score.notes.includes('没有内容兑现读数（代理判定）'), '没拿到读数的原话不该出现')
+    assert.equal(s5.status, 'passed', '契约读数进产出，不打分')
+    assert.equal('score' in s5, false)
+    assert.ok(s5.output.check.content.coverage >= 0, '契约读数随产出交付')
   })
 })
 
@@ -265,13 +271,13 @@ test('OS-300 record：只留正文预览与度量，全文不复制进编排态�
   })
 })
 
-test('OS-300 S6：归档交代了就计满形式分，不再恒 degraded', async () => {
+test('OS-300 S6：归档产出即 passed，不再有形式分', async () => {
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 's6-form', input: { idea: '撤离' }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     const s6 = out.record.stages.find((s) => s.id === 'S6')
-    assert.equal(s6.score.form, 100)
-    assert.equal(s6.score.degraded, false)
-    assert.ok(!out.record.summary.degradedStages.includes('S6'))
+    assert.equal(s6.status, 'passed')
+    assert.equal('score' in s6, false)
+    assert.deepEqual(out.record.summary.failedStages, [])
   })
 })
 
@@ -291,13 +297,14 @@ test('OS-303 三闸：都带回报告且判「通过」，报告带 judgment 与
       assert.equal(report.judgment, 'heuristic', id + ' 报告必须自报判定性质')
       assert.ok(report.note, id + ' 报告要带一句「抓到什么、抓不到什么」')
       assert.equal(report.ok, true, id + ' 正例应当通过：' + JSON.stringify(report.issues))
-      assert.equal(stage.gate.ok, true, id + ' 面板读数也要是「通过」')
-      assert.equal(stage.gate.issues, 0)
-      assert.equal(stage.score.craft, 100, id + ' 通过就是 100，别在闸上「打折」')
+      assert.equal(stage.review.id, { 'S4.6': 'flashbackPaired', 'S5.4': 'planLanded', 'S5.6': 'payoffLanded' }[id], id + ' 复核 id 要带上')
+      assert.equal(stage.review.ok, true, id + ' 复核读数也要是「通过」')
+      assert.deepEqual(stage.review.notes, [], id + ' 正例无提示')
+      assert.equal('score' in stage, false, id + ' 闸不打分')
     }
-    assert.equal(flash.gate.id, 'flashbackPaired')
-    assert.equal(plan.gate.id, 'planLanded')
-    assert.equal(pay.gate.id, 'payoffLanded')
+    assert.equal(flash.review.id, 'flashbackPaired')
+    assert.equal(plan.review.id, 'planLanded')
+    assert.equal(pay.review.id, 'payoffLanded')
   })
 })
 
@@ -319,8 +326,8 @@ test('OS-303 S4.6：旧账没金额／没回击 → 记问题但照跑，同一�
     // 红着继续跑：段还是 passed，流程没被闸卡住（ADR 0004 不阻塞）
     assert.equal(stage.status, 'passed')
     assert.equal(out.record.status, 'done', '闸红了不许把整条流水线判失败')
-    // 同一句问题在 notes 里出现两次＝form 与 craft 各 push 了一遍（报告自相矛盾的老毛病）
-    assert.equal(stage.score.notes.filter((line) => line.includes('第 7 拍')).length, new Set(report.issues.filter((line) => line.includes('第 7 拍'))).size)
+    // 同一句问题在 review.notes 里只出现一次（闸＝遵循度复核，报告不自相矛盾）
+    assert.equal(stage.review.notes.filter((line) => line.includes('第 7 拍')).length, new Set(report.issues.filter((line) => line.includes('第 7 拍'))).size)
   })
 })
 
@@ -437,9 +444,9 @@ test('OS-297 步骤段：llm → prose.render 两步串起来，产物按段 id 
     const p2 = out.record.stages[1]
     assert.ok(p2.output.contract, 'prose.render 没交出契约')
     assert.equal(p2.output.contract.content.locked.length, 12, '契约的内容锁应当逐拍锁住')
-    // 自定义阶段不在内核词表里，不许造 0 分假读数
-    assert.equal(p1.score.scored, false)
-    assert.equal(p2.score.scored, false)
+    // 自定义阶段不在内核词表里，也不造 0 分假读数
+    assert.equal('score' in p1, false)
+    assert.equal('score' in p2, false)
   })
 })
 
@@ -508,7 +515,7 @@ test('OS-304 pause：闸不放行就继续停；放行后跳过暂停段并跑�
     assert.equal(released.record.status, 'done', JSON.stringify((released.record.events || []).slice(-3)))
     const p1 = released.record.stages.find((s) => s.id === 'P1')
     assert.equal(p1.status, 'passed')
-    assert.equal(p1.score.scored, false, '暂停段不在内核词表里，不许造 0 分假读数')
+    assert.equal('score' in p1, false, '暂停段不写门面分')
     assert.equal(p1.output.pause.released, true)
     assert.ok(p1.output.pause.at, '放行时间要留痕')
     assert.ok(released.record.pause.releasedAt)
@@ -649,7 +656,7 @@ test('OS-306/308：文学需求进主编持久会话；S4.8 产主编单，写�
     assert.match(s48Prompt, /【主编技能·plain-painting】/u, 'OS-316：白描正例注入主编会话')
     assert.match(s48Prompt, /谋定而后动/u)
     assert.match(s48Prompts[1], /plan\.shape\/plan\.exit/u, '分 4 发时每发都带同一份全篇 plan.shape/exit')
-    assert.equal(rhythmStage.score.scored, false, '主编单不打分（不是阈值闸）')
+    assert.equal('score' in rhythmStage, false, '主编单不打分（不是阈值闸）')
     const s5Prompts = prompts.filter((p) => p.stageId === 'S5').map((p) => p.prompt)
     assert.equal(s5Prompts.length, 18)
     assert.match(s5Prompts[0], /【写手任务 第 1\/18 节】覆盖拍 1–1/u)
@@ -1129,7 +1136,7 @@ test('OS-309 收敛：阈值低于目标也不会反复打回重做；改稿轮�
     assert.equal(reviseSeen, 2, '每节恰好一轮改稿')
     const s5 = out.record.stages.find((stage) => stage.id === 'S5')
     assert.equal(s5.attempts, 1, '已通过段不重跑（attempts 只记首次）')
-    assert.equal(out.record.summary.qualified, false, '分数低于目标只作诊断，不触发重写')
+    assert.deepEqual(out.record.summary.failedStages, [], '阈值已退场；读数再差也不触发重写')
     assert.equal(s5.status, 'passed')
   })
 })
@@ -1151,7 +1158,7 @@ test('OS-309 收敛：默认链在阈值虚高（craftTarget/formTarget=100）�
     assert.equal(counts['S4.8'], 4, 'S4.8 分 4 发各一次')
     assert.equal(counts.S0, 1)
     assert.equal(counts.S6, 1)
-    assert.equal(out.record.summary.qualified, false)
+    assert.deepEqual(out.record.summary.failedStages, [], '阈值已退场，所有段照常产出')
     for (const stage of out.record.stages) assert.equal(stage.attempts, 1, stage.id + ' 不自动打回重做')
   })
 })
@@ -1252,7 +1259,7 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
     assert.match(transparent[0].md, /主编读稿回批（OS-310）：至多 2 条 · 实际 1 条 · \*\*已按批注定点修改\*\*/u)
     assert.match(transparent[0].md, /位置：她把碗放下｜问题：太像交代，没有声音｜改法：加一个擦碗沿的动作/u)
     // OS-311：透明包要能看到实际工作方式（截 1600 字时被切掉）；字数指令按汉字计；S4.8/回批带凭证复述与转折触发规则
-    assert.match(transparent[0].md, /参考约 \d+ 个汉字（标点、空格不计；check_draft 的 cjk 就是字数/u)
+    assert.match(transparent[0].md, /把这一节写成一小段能读下去的正文/u, '委派不含字数指令，只有正向的量提示')
     assert.match(transparent[0].md, /改稿轮之后主编会读稿回批至多 3 条定点意见/u)
     assert.match(transparent[0].md, /一节之内不要再分小标题或二级编号/u)
     assert.match(reviewBrief, /优先看六类硬伤/u)
@@ -1267,8 +1274,8 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
     assert.match(reviewBrief, /⑥ 重复（复读）/u)
     const s48Prompt = DEFAULT_WORKFLOW.stages.find((item) => item.id === 'S4.8').prompt
     assert.match(s48Prompt, /同一张凭证（借条／收据／账本）第二次出场只写人物反应与物证位置/u)
-    assert.match(s48Prompt, /改口前必须有一拍可见触发/u)
-    assert.match(s48Prompt, /不许同段瞬移/u)
+    assert.match(s48Prompt, /改口前先给一拍可见触发/u)
+    assert.match(s48Prompt, /每拍的位置与移动接得上/u)
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     assert.match(s5.output.textPreview, /指腹在碗沿蹭了一圈/u, '终稿应是定点修改后的文本')
     assert.ok((out.record.events || []).some((e) => e.kind === 'audit' && /主编回批 1 条\/改 1 节/u.test(e.detail)))
@@ -2386,9 +2393,9 @@ test('OS-320a 验收点 4：18 节委派逐字等于 renderRequirementTemplate �
     const delegation = prompt.slice(prompt.lastIndexOf(marker) + marker.length)
     const head = delegation.match(/【写手任务 第 (\d+)\/(\d+) 节】覆盖拍 (\d+)–(\d+)/u)
     assert.ok(head, '第 ' + (i + 1) + ' 节首行正则匹配：' + delegation.slice(0, 80))
-    const tm = delegation.match(/，参考约 (\d+) 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 (\d+)–(\d+) 个汉字），不够时用具体动作\/对话补，不靠重复前文或总结凑字。/u)
-    assert.ok(tm, '第 ' + (i + 1) + ' 节 targetNote 文案原样保留')
-    const targetNote = `，参考约 ${tm[1]} 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 ${tm[2]}–${tm[3]} 个汉字），不够时用具体动作/对话补，不靠重复前文或总结凑字。`
+    const targetNote = '，把这一节写成一小段能读下去的正文；分量交给这一拍的塑造意义决定。'
+    assert.ok(delegation.includes(targetNote), '第 ' + (i + 1) + ' 节只有正向的量提示，无字数数字')
+    assert.equal(/参考约|全篇目标|个汉字/u.test(delegation), false, '委派不含字数指令')
     const expected = renderRequirementTemplate(WRITER_SECTION_TEMPLATE, {
       part: Number(head[1]), total: Number(head[2]), from: Number(head[3]), to: Number(head[4]), targetNote, hint: ''
     })

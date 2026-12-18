@@ -341,10 +341,10 @@ test('OS-318 生产调用点：临时 daemon 下 invokeEndpoint 分派 knowledge
 test('OS-318 默认定义：S4.8 要求查资料写进 knowledge，S5 写明资料主编已备好、写手不查', () => {
   const s48 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S4.8')
   const s5 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S5')
-  assert.match(s48.prompt, /查资料（OS-318）：资料是主编的事，写手不查/u)
+  assert.match(s48.prompt, /查资料（OS-318）：资料由主编备好，写手照单使用/u)
   assert.match(s48.prompt, /recall_knowledge/u)
   assert.match(s48.prompt, /read_knowledge/u)
   assert.match(s48.prompt, /"knowledge":\[\{"libraryId"/u)
   assert.match(s5.prompt, /资料主编已备好/u)
-  assert.match(s5.prompt, /你不必也无需自己查资料/u)
+  assert.match(s5.prompt, /按主编单与拍表写/u)
 })

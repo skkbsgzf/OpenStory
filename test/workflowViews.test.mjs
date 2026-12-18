@@ -39,11 +39,11 @@ test('workflowViews：按当前定义的阶段表画进度（自定义段不再�
   const html = workflowHtml({
     root: '/lib/a',
     definitions: [BUILTIN, CUSTOM],
-    record: { definitionId: 'combo-1', status: 'done', stages: [{ id: 'P1', score: { form: 0, craft: 0, scored: false } }] }
+    record: { definitionId: 'combo-1', status: 'done', stages: [{ id: 'P1', status: 'passed', notes: [] }] }
   })
   assert.ok(html.includes('>P1<') && html.includes('>P2<'), '自定义阶段要照定义画')
   assert.equal(html.includes('>S0<'), false, '不该把内置七段又画一遍')
-  assert.ok(html.includes('已跑（此段无打分口径）'), '无打分口径的段要说清，不许显示 0 分假读数')
+  assert.ok(html.includes('已产出'), '产出与否要说清，不许显示 0 分假读数')
   assert.ok(html.includes('value="combo-1" selected'), '下拉要选中当前定义')
 })
 
@@ -66,16 +66,21 @@ test('workflowViews：落点如实告知（默认库内 vs 环境变量指定）
   assert.ok(env.includes('/srv/wf-data') && env.includes('OPENSTORY_WORKFLOW_DIR'))
 })
 
-test('workflowViews：跑动中禁用起跑按钮，degraded 照实说但不拦路', () => {
+test('workflowViews：跑动中禁用起跑按钮，未产出照实说但不拦路', () => {
   const html = workflowHtml({
     root: '/lib/a',
     definitions: [BUILTIN],
     busy: true,
-    record: { definitionId: 'craft-default', status: 'running', stages: [{ id: 'S5', score: { form: 40, craft: 20, degraded: true } }] }
+    record: { definitionId: 'craft-default', status: 'running', stages: [{ id: 'S5', status: 'failed', notes: ['没有可解析产物'] }], summary: { done: false, passed: 12, total: 13, failedStages: ['S5'] } }
   })
   assert.ok(html.includes('data-wf="start" disabled'))
-  assert.ok(html.includes('wf-degraded'))
-  assert.ok(html.includes('死线未达标（不阻塞）'))
+  assert.ok(html.includes('wf-failed'))
+  assert.ok(html.includes('未产出：没有可解析产物'))
+  assert.ok(html.includes('已交付 12/13'))
+  assert.ok(html.includes('未产出：S5'))
+  assert.ok(html.includes('流程只计产出与遵循度：不看字数、不设阈值'))
+  assert.equal(html.includes('degraded'), false)
+  assert.equal(html.includes('form 40'), false)
 })
 
 // ── OS-301：定义编辑器（界面上改 JSON，不再只能手放文件）──────────────────────
@@ -96,9 +101,9 @@ test('workflowViews：选中库内定义时不提示「内置只读」（提示�
   assert.equal(html.includes('请先拷一份'), false)
 })
 
-// ── OS-303：闸段的读数不是 form/craft，而是「通过没有、抓到几条」────────────────
+// ── OS-320b：闸段的读数是遵循度复核 notes，不打分、不显示 form/craft ────────────
 
-test('workflowViews：闸段显示「闸：通过／未通过 · N 条问题」，不显示 form/craft', () => {
+test('workflowViews：闸段显示「遵循度复核：N 条提示（首条摘要）」，不显示 form/craft', () => {
   const html = workflowHtml({
     root: '/lib/a',
     definitions: [BUILTIN],
@@ -106,13 +111,17 @@ test('workflowViews：闸段显示「闸：通过／未通过 · N 条问题」�
       definitionId: 'craft-default',
       status: 'done',
       stages: [
-        { id: 'S4.6', score: { form: 100, craft: 60, degraded: false }, gate: { id: 'flashbackPaired', ok: false, issues: 2 }, notes: ['第 2 拍的插叙没写金额或数量（flashback.amount）'] },
-        { id: 'S5.6', score: { form: 100, craft: 100, degraded: false }, gate: { id: 'payoffLanded', ok: true, issues: 0 }, notes: [] }
-      ]
+        { id: 'S4.6', status: 'passed', review: { id: 'flashbackPaired', ok: false, notes: ['第 2 拍的插叙没写金额或数量（flashback.amount）', '第 3 拍缺回击'] }, notes: [] },
+        { id: 'S5.6', status: 'passed', review: { id: 'payoffLanded', ok: true, notes: [] }, notes: [] }
+      ],
+      summary: { done: true, passed: 13, total: 13, failedStages: [] }
     }
   })
-  assert.ok(html.includes('闸：未通过 · 2 条问题'), '未通过的闸要把问题条数说清')
-  assert.ok(html.includes('闸：通过 · 0 条问题'), '通过的闸也要有读数')
+  assert.ok(html.includes('遵循度复核：2 条提示'), '闸要把复核条数说清')
+  assert.ok(html.includes('遵循度复核：0 条提示'), '复核无提示也要照实显示')
   assert.ok(html.includes('第 2 拍的插叙没写金额'), '摘要要带一句原因，不能只给数字')
-  assert.equal(html.includes('form 100 · craft 60'), false, '闸不是靠打磨分数过关的，别混成 form/craft')
+  assert.ok(html.includes('已交付 13/13'))
+  assert.equal(html.includes('form 100'), false, '闸不是靠打磨分数过关的，别混成 form/craft')
+  assert.equal(html.includes('degraded'), false)
+  assert.equal(html.includes('软指标'), false)
 })

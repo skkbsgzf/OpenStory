@@ -5,7 +5,7 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-18T04:36:43.260Z
+- 生成时间：2026-12-18T05:16:18.162Z
 - 规模：24 个模块（12 工作台 / 10 内核件 / 2 宿主组合面）· 169 个契约端点（模块独占 66 ＋ 宿主 103）
 - 测试覆盖：156/169 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
@@ -224,13 +224,13 @@ _本模块没有独占端点。_
 
 ## 工作台：创作流水线（`workflow`）
 
-创作流水线工作面（ADR 0004）：作者只填「想法／人物名／梗」，agent 在受控 loop 里自产 S0–S6；形式死线只计分（权重 0.1）永不阻塞。端点与编排归宿主（workflowStart/Get/Cancel，要写 brief/故事源/正文），本模块只提供面板与进度投影。
+创作流水线工作面：作者只填「想法／人物名／梗」，agent 在受控 loop 里自产 S0–S6；不设创作阈值，闸只做遵循度复核，产出非空即通过。端点与编排归宿主（workflowStart/Get/Cancel，要写 brief/故事源/正文），本模块只提供面板与进度投影。
 
 - 角色：workbench
 - 页面：创作流水线（`workflow`）
 - 放置位：tab/workflow（order 75）
 - 依赖：`craft.workflow@1`
-- 设置：创作面板只收「故事想法／人物名／梗」；字数与标点是软指标（占 10%），不达标不会中断，只在报告里标 degraded。
+- 设置：创作面板只收「故事想法／人物名／梗」；流程不看字数、不设阈值，只计产出与遵循度。
 - 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
 
 _本模块没有独占端点。_
@@ -3104,8 +3104,6 @@ _本模块没有独占端点。_
 | `request.body.root` | 字符串 |
 | `request.body.tokenBudget` | 数字（可选） |
 | `request.body.tropes` | 数组（可选） |
-| `request.body.wordsMax` | 数字（可选） |
-| `request.body.wordsMin` | 数字（可选） |
 | `response.jobId` | 字符串（可选） |
 | `response.ok` | 任意值 |
 | `response.recordPath` | 字符串 |

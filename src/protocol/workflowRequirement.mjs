@@ -88,7 +88,7 @@ export function sectionSliceOf(order, { from, to } = {}) {
 
 /**
  * 写手每节委派模板。首行固定 `【写手任务 第 k/N 节】覆盖拍 from–to`（既有正则靠它匹配），
- * `{{targetNote}}` 承接 320a 的字数参考句（320b 会改成正向描述），
+ * `{{targetNote}}` 承接本节写法提示（OS-320b 起是正向的「一小段的量」提示，无数字门槛），
  * `{{hint}}` 紧跟在末行正文之后：调用方传 `''` 时不产生空行，传回批文本时自带前导换行另起一行；
  * 渲染结果不再 trim，保证 `delegation === renderRequirementTemplate(TEMPLATE, slots)` 逐字相等。
  */

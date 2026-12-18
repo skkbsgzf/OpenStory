@@ -102,7 +102,8 @@ async function auditProseDirectRead(root, caller, reason) {
 
 function thresholdsOf(request) {
   const out = {}
-  for (const key of ['wordsMin', 'wordsMax', 'maxAttempts', 'maxRounds', 'tokenBudget', 'deadlineMs']) {
+  // OS-320b：只有运行时预算是成本保护；字数等创作阈值已退场，传入也忽略。
+  for (const key of ['maxAttempts', 'maxRounds', 'tokenBudget', 'deadlineMs']) {
     const value = Number(request[key])
     if (Number.isFinite(value) && value > 0) out[key] = value
   }

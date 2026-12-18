@@ -91,7 +91,7 @@ test('voice：声音卡 ≤700 字，含白描取样的三件身体记住的事'
   const res = voice(ID)
   assert.equal(res.ok, true)
   assert.ok(res.chars <= PERSONA_LIMITS.voice)
-  assert.ok(res.text.includes('句子短'))
+  assert.ok(res.text.includes('句子跟着气息走'))
   assert.ok(res.text.includes('关东煮'))
 })
 

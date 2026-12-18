@@ -311,7 +311,7 @@ test('OS-317：默认定义的主编段先谋意（intent: why/thesis/cuts，只
   assert.match(s48.prompt, /先谋意，再谋篇，再落拍（OS-317／OS-316）/u)
   assert.match(s48.prompt, /谋意 `intent`/u)
   assert.match(s48.prompt, /cuts 先于 plan 的 share/u)
-  assert.match(s48.prompt, /intent 只在第 1 发写出（why 一次写完整），后三发沿用不改/u)
+  assert.match(s48.prompt, /intent 只在第 1 发写出（why 一次写完整），后三发沿用同一份/u)
   assert.match(s48.prompt, /"intent":\{"why"/u)
   assert.match(s48.prompt, /① intent 的真诚（我真正想说的）→ ② plan 的节奏 → ③ 平台手法/u)
   assert.match(s48.prompt, /收束检查（交卷前自己问一遍，只问不卡）/u)
@@ -322,7 +322,22 @@ test('OS-317：默认定义的主编段先谋意（intent: why/thesis/cuts，只
   assert.match(s5.prompt, /口吻以系统里的作家声音卡为准/u)
   assert.match(s5.prompt, /工具怎么用按她的习惯卡来/u)
   assert.match(s5.prompt, /她的记忆只供质感与眼光/u)
-  assert.match(s5.prompt, /不要把她记忆里的人物、地点、事件写进这个故事/u)
+  assert.match(s5.prompt, /故事事实以拍表与故事源为准/u)
+})
+
+test('OS-320b：默认定义 prompt 正向、无数字门槛；结构字段与阈值口令保留', () => {
+  const def = C.defaultWorkflow()
+  assert.deepEqual(Object.keys(def.thresholds).sort(), ['deadlineMs', 'maxAttempts', 'maxRounds', 'tokenBudget'])
+  const prompts = def.stages.filter((stage) => stage.prompt).map((stage) => stage.prompt).join('\n')
+  for (const banned of ['≥', '≤', '不许', '不得', '禁止', '绝不', '150–300 字', '2–4 句', '目标字数', '参考约']) {
+    assert.equal(prompts.includes(banned), false, 'prompt 不该出现 ' + banned)
+  }
+  // 字段名与输出 JSON 结构保持；sections 等结构数不动（不是创作阈值）
+  const s48 = def.stages.find((stage) => stage.id === 'S4.8')
+  for (const field of ['intent', 'plan', 'rubric', 'motifs', 'knowledge', 'beats']) {
+    assert.ok(s48.prompt.includes('"' + field + '"'), 'S4.8 输出形状保留 ' + field)
+  }
+  assert.equal(def.stages.find((stage) => stage.id === 'S5').sections, 18)
 })
 
 test('OS-308：role/thinkingEffort/context/skills/order 定义字段的校验口径', () => {
