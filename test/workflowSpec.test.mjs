@@ -66,13 +66,13 @@ test('workflowSpec：闸白名单与 v4gates 实现逐条同源（闸可复跑�
   assert.equal(isGateStage({ id: 'X', prompt: 'p' }), false)
 })
 
-test('workflowSpec：内置定义过校验，十三段且角色/闸段齐全', () => {
+test('workflowSpec：内置定义过校验，十四段且角色/闸段齐全', () => {
   const raw = C.defaultWorkflow()
   const checked = validateWorkflowDefinition(raw)
   assert.equal(checked.ok, true, checked.errors.join('；'))
   assert.equal(checked.definition.spec, WORKFLOW_DEF_SPEC)
   assert.equal(checked.definition.id, C.defaultWorkflowId())
-  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S4.8', 'S5', 'S5.4', 'S5.6', 'S6'])
+  assert.deepEqual(stageIdsOf(checked.definition), ['S0', 'S0.5', 'S1', 'S2', 'S3', 'S3.5', 'S4', 'S4.5', 'S4.6', 'S4.8', 'S5', 'S5.4', 'S5.6', 'S6'], 'OS-320c：选题 S0.5 在读者体验之后、一件具体的事之前')
   // OS-308：文艺审美归主编段（high 思考档＋技能）；写手只按主编单单点书写。
   const s48 = checked.definition.stages.find((stage) => stage.id === 'S4.8')
   assert.equal(s48.role, 'editor')

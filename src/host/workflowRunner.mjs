@@ -355,6 +355,8 @@ function excerptTail(value, max = 3600) {
 
 /** 提示词段的 JSON → 各段的产物形状（与 craft 打分的取值键一一对应）。 */
 function shapeOutputs(stageId, parsed) {
+  // OS-320c：选题阶段独立产出可核对 topic（题名/切口/此刻/读者/承诺），旧 S0 的 brief 形状不动。
+  if (stageId === 'S0.5') return { topic: parsed }
   if (stageId === 'S0') return { brief: parsed }
   if (stageId === 'S1') return { concern: parsed }
   if (stageId === 'S2') return { lifeDetails: parsed.lifeDetails || [], works: parsed.works || [] }
@@ -1184,7 +1186,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context；全篇 intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
+        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺）、personaAnalysis（她怎么看这篇：立场/品味/绕开的写法/为什么想讲）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
         parameters: { type: 'object', properties: {} },
         run: async () => sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
       },
@@ -1359,7 +1361,9 @@ export async function runWorkflow({
         tools: editorTools(),
         maxTokens,
         thinkingEffort: text(stage.thinkingEffort).trim(),
-        maxTurns: 8
+        maxTurns: 8,
+        // OS-320c：只有 S4.8 第 1 发传入人格工具门槛；其它主编段与后发传空数组，行为照旧。
+        ensureTools: Array.isArray(scope.ensureTools) ? scope.ensureTools : []
       })
       if (!res.ok) throw Object.assign(new Error(res.note || '主编 agent 未交卷'), { code: 'AGENT_NO_FINAL' })
       const toolEvents = res.trace.filter((t) => t.kind === 'tool_result')
@@ -1897,6 +1901,16 @@ export async function runWorkflow({
       let planExit = ''
       // OS-317：谋意 intent 只在第 1 发产出（why 一次写完整，后三发沿用不改）；合并取首发，缺省不报错。
       let intent = null
+      // OS-320c：人格分析同 intent——只在第 1 发取，人格包不可用时忽略，不写假分析。
+      let personaAnalysis = null
+      // OS-320c：第 1 发写 intent 之前真强制一次人格工具（只在 agentComplete 路径——只有它有工具链）。
+      const personaGate = stage.role === 'editor' && persona.available && typeof agentComplete === 'function'
+        ? [{
+            key: 'personaAnalysis',
+            anyOf: ['persona_stance', 'read_persona', 'recall_persona'],
+            nudge: '先看看她怎么看这件事：调一次 persona_stance 或 read_persona，再把判断写进主编单的 personaAnalysis。'
+          }]
+        : []
       // OS-318：主编单的 knowledge 字段（查到的出处与要点）各发都可带，合并去重（同库同篇 points 合）。
       const knowledgeRows = []
       for (let part = 1; part <= stage.split; part += 1) {
@@ -1908,7 +1922,11 @@ export async function runWorkflow({
           stage,
           hint,
           beatRangeBrief(part, stage.split, beatsCount) + rangeNote + extraText + injectionsFor(stage, part, stage.split, beatsCount),
-          { part, sections: stage.split, beatsCount, range: beatRangeOf(part, stage.split, beatsCount) }
+          {
+            part, sections: stage.split, beatsCount, range: beatRangeOf(part, stage.split, beatsCount),
+            // 只给第 1 发；后 3 发沿用已定的人格分析，不再每发要求。
+            ensureTools: part === 1 ? personaGate : []
+          }
         )
         const parsed = parseJsonLoose(rawPart)
         if (!parsed || !Array.isArray(parsed.beats) || !parsed.beats.length) {
@@ -1924,6 +1942,19 @@ export async function runWorkflow({
               const thesis = text(value.thesis).trim()
               const cuts = (Array.isArray(value.cuts) ? value.cuts : []).map((item) => text(item).trim()).filter(Boolean)
               if (why || thesis || cuts.length) intent = { why, thesis, cuts }
+            }
+            continue
+          }
+          if (key === 'personaAnalysis') {
+            // 只在第 1 发取（同 intent 口径）；缺包/无有效字段就不写假节。
+            if (part === 1 && persona.available && typeof value === 'object' && !Array.isArray(value)) {
+              const next = {
+                stance: text(value.stance).trim(),
+                taste: text(value.taste).trim(),
+                refuse: text(value.refuse).trim(),
+                why: text(value.why).trim()
+              }
+              if (Object.values(next).some(Boolean)) personaAnalysis = next
             }
             continue
           }
@@ -1943,6 +1974,7 @@ export async function runWorkflow({
         }
       }
       if (intent) meta.intent = intent
+      if (personaAnalysis) meta.personaAnalysis = personaAnalysis
       if (stage.id === 'S4') return { outputs: { beats: merged, innovation: meta.innovation || '' } }
       if (stage.id === 'S4.8' || stage.role === 'editor') {
         if (planShape || planExit || planRows.length) {
@@ -1959,6 +1991,9 @@ export async function runWorkflow({
         }
         const knowledgeNotes = mergeKnowledgeNotes(knowledgeRows)
         if (knowledgeNotes.length) meta.knowledge = knowledgeNotes
+        // OS-320c：选题产出（S0.5）随主编单下发——写手每节 read_editor_order 都读得到 topic。
+        const topicOut = stageOutputOf('S0.5')?.topic
+        if (topicOut && !meta.topic) meta.topic = topicOut
         const rhythmOut = { ...meta, beats: merged }
         if (stage.role === 'editor' && editor && typeof agentComplete === 'function' && merged.length) {
           const consistency = await editorConsistencyPass(stage, rhythmOut)
@@ -2457,6 +2492,9 @@ export async function runWorkflow({
       habitCard: Boolean(persona.habits),
       habits: persona.habits || '',
       intent: rhythm && rhythm.intent && typeof rhythm.intent === 'object' ? rhythm.intent : null,
+      // OS-320c：主编在写 intent 前调人格工具所得；缺包/未产出为 null，透明包不写假节。
+      analysis: persona.available && rhythm && rhythm.personaAnalysis && typeof rhythm.personaAnalysis === 'object'
+        ? rhythm.personaAnalysis : null,
       calls: reportPersonaCalls
     }
     // OS-318：她翻过什么书（主编查的知识库：过程 + 写进主编单的出处与要点）。
@@ -2486,7 +2524,7 @@ export async function runWorkflow({
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）。随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）。随正文另存透明交付.md。艺术读数只读不拦。',
       persona: {
         id: personaSummary.id,
         name: personaSummary.name,
@@ -2495,6 +2533,7 @@ export async function runWorkflow({
         habitCard: personaSummary.habitCard,
         habits: personaSummary.habits,
         intent: personaSummary.intent,
+        analysis: personaSummary.analysis,
         calls: personaSummary.calls
       },
       knowledge: {

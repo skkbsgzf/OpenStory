@@ -130,7 +130,7 @@ export function toolCallSignature(name, args) {
  * @param {string|Array} opts.user 本轮用户消息（string 或 OpenAI content array；默认 string）
  * @param {Array} opts.tools 工具列表 `{name, description, parameters, run}`
  * @param {number} [opts.maxTurns=10]
- * @param {Array} [opts.ensureTools] 交卷前最低工具要求：[{ tool?: 'name', any?: true, nudge: '...' }]
+ * @param {Array} [opts.ensureTools] 交卷前最低工具要求：[{ tool?: 'name', any?: true, anyOf?: ['name',...], nudge: '...' }]
  * @param {number} [opts.toolResultLimit=0] OS-317 能力／OS-320a 默认关闭：显式正数才截断单条工具结果
  * @param {boolean} [opts.foldOldTools=false] OS-317 能力／OS-320a 默认关闭：显式 true 才折叠最近 6 条以外的 tool 消息
  */
@@ -213,12 +213,19 @@ export async function runAgentSession({
       emptyTurns = 0
       // 蓝图的「写手是 Agent」不是口头声明：交卷前检查它是否真用工具取了上下文/自检。
       const missing = (ensureTools || []).find((rule) => {
+        // OS-320c：指定工具集合——用过集合里任意一个就算满足（旧 tool/any 分支语义逐字不变）。
+        if (rule.anyOf) {
+          const names = Array.isArray(rule.anyOf) ? rule.anyOf : []
+          if (names.some((name) => usedNames.has(name))) return false
+          return !asked.has(rule.key || 'anyOf:' + names.join('|'))
+        }
         if (rule.tool && usedNames.has(rule.tool)) return false
         if (rule.any && usedNames.size > 0) return false
         return !asked.has(rule.key || rule.tool || 'any:' + String(rule.any))
       })
       if (missing && nudged < 3) {
-        const key = missing.key || missing.tool || 'any:' + String(missing.any)
+        const key = missing.key || missing.tool
+          || (missing.anyOf ? 'anyOf:' + (Array.isArray(missing.anyOf) ? missing.anyOf.join('|') : String(missing.anyOf)) : 'any:' + String(missing.any))
         asked.add(key)
         nudged += 1
         history.push({ role: 'assistant', content })
@@ -428,7 +435,7 @@ export function buildTransparencyMarkdown({
     }
   }
   // OS-317：作家人格与谋意（先谋意，再谋篇）——放在「全篇定调」之前：先看她是谁、想说什么，再看怎么排。
-  if (persona && (persona.available || persona.intent)) {
+  if (persona && (persona.available || persona.intent || persona.analysis)) {
     lines.push('### 作家人格与谋意（先谋意，再谋篇）')
     const who = persona.name ? `${persona.name}${persona.realName ? `（${persona.realName}）` : ''}` : (persona.id || '—')
     const cards = []
@@ -450,6 +457,20 @@ export function buildTransparencyMarkdown({
     if (intent && intent.thesis) lines.push(`- **我真正想说的是（thesis）**：${String(intent.thesis).replace(/\n/g, ' ')}`)
     if (intent && Array.isArray(intent.cuts) && intent.cuts.length) {
       lines.push(`- **这一次的取舍（cuts）**：${intent.cuts.map((cut) => String(cut || '').replace(/\n/g, ' ').trim()).filter(Boolean).join(' ／ ')}`)
+    }
+    // OS-320c：她怎么看这篇（人格分析）——主编写 intent 前调人格工具所得，有才写。
+    const analysis = persona.analysis && typeof persona.analysis === 'object' ? persona.analysis : null
+    if (analysis) {
+      lines.push('- **她怎么看这篇（人格分析）**：')
+      for (const [label, value] of [
+        ['立场与判断', analysis.stance],
+        ['品味依据', analysis.taste],
+        ['她会绕开的写法', analysis.refuse],
+        ['为什么是她想讲的', analysis.why]
+      ]) {
+        const body = String(value ?? '').replace(/\n/g, ' ').trim()
+        if (body) lines.push(`  - ${label}：${body}`)
+      }
     }
     const calls = Array.isArray(persona.calls) ? persona.calls : []
     const recallBits = []
@@ -515,6 +536,10 @@ export function buildTransparencyMarkdown({
   }
   if (rhythm) {
     lines.push('### 全篇定调')
+    if (rhythm.topic && typeof rhythm.topic === 'object') {
+      const t = rhythm.topic
+      lines.push(`- **选题（讲哪一件事）**：${t.title || '—'}｜切口：${t.angle || '—'}｜此刻：${t.whyNow || '—'}｜读者：${t.reader || '—'}｜承诺：${t.promise || '—'}`)
+    }
     lines.push(`- **arc（节奏弧线）**：${rhythm.arc || '—'}`)
     lines.push(`- **voice（叙述基调）**：${rhythm.voice || '—'}`)
     if (rhythm.consistency) {

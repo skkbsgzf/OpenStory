@@ -70,7 +70,7 @@
 | V6 | knowledge-base · test | `os264KnowledgeAsk` 的端到端用例（空命中回 `noEvidence`、任务球回 jobId 可查）在**全量并行**下偶发失败 | 2026-12-12 处置 OS-290 遗留项时，`number-anchors --check` 的内部全量跑出现 1 挂（632.8ms）；单跑 8/8 必绿，同一提交下 `npm test` 连跑两次 1441/1438/0 挂——判为测试时序抖动（与 V5 同类），非产品缺陷，未改该用例 |
 | V11 | workflow · 磁盘格式 | **OS-300 的编排态瘦身改了 `record.stages[].output` 的形状**：正文不再存 `output.text` 全文，改为 `output.textPreview`（前 200 字）＋`output.textChars`。历史 record 里仍有 `output.text`，读侧没有统一兼容口 | 已核：面板只读 `score`，MCP 不读 `output.text`，`summarizeRun` 只数阶段——当前**没有消费方**读全文，所以不构成缺陷；但任何「事后从编排态取正文」的脚本都会拿到 `undefined`。真要取正文请读 `正文/` | 待裁定（要么一次性兼容读 `output.text ?? output.textPreview`，要么就这样往前看）。OS-303 复核：新加的闸读正文走的是 `writers.readChapter` 读盘，**没有**去翻 `output.text`，该兼容口仍无消费方 |
 | V12 | workflow · 真跑 | **人格驱动工具习惯未真跑闭环**：OS-317 交付后（habits 卡＋工具习惯）的两例真跑（`tmp/quality-lab/runs/20261216163633-jia-yan-xm1217`、`20261216171316-fu-zhen-xm1217`）均 `done`，`audit ok:true`，`intent`/`plan`/`persona` 都进了透明包，但**没有读稿结论**，也没验证「她是否真按习惯卡调工具（而非查表）」 | 两例 run 产出：家宴 2057 字（form 100/craft 83/score 84.7）、复诊 1717 字（form 66/craft 77/score 75.9，字数 1404 低于 1600–2000）。质量结论待作者读稿 |
-| V13 | workflow · knowledge-base · persona | **OS-318／OS-319 知识库桥与人格工具归属未真跑模型读稿**：单测／桩已过（`workflowKnowledge.test.mjs`、`workflowStudyNote.test.mjs`、`knowledgeDesk.test.mjs`）；真模型下主编是否真翻书、是否真写 study 笔记、写手是否真按主编单写，待与 V12 一并真跑 | 上述三份单测全过；真跑结论待作者读稿（与 V12 同批） |
+| V13 | workflow · knowledge-base · persona | **OS-318／OS-319 知识库桥与人格工具归属未真跑模型读稿**：单测／桩已过（`workflowKnowledge.test.mjs`、`workflowStudyNote.test.mjs`、`knowledgeDesk.test.mjs`）；真模型下主编是否真翻书、是否真写 study 笔记、写手是否真按主编单写，待与 V12 一并真跑 | 上述三份单测全过；OS-320c 起真工具路径上主编写 intent 前被强制至少调一次人格工具，`transparency.persona.calls` 非空且人格分析进主编单/每节切片/透明包（`test/workflowRunner.test.mjs` 真 run 桩断言）；**真模型读稿结论仍待作者亲验**（与 V12 同批） |
 
 ## 三、缺陷（必须为 0）
 

@@ -83,6 +83,8 @@ function s5Body(prompt = '') {
 const BODY_WITH_PLAN = ['1、', '“你拿着。”他说。', '2、', '她把钥匙放在桌上。', '3、', ...S5_CLIMAX].join('\n\n')
 
 const STAGE_JSON = {
+  // OS-320c：选题阶段的独立产出（题名/切口/此刻/读者/承诺），经 shapeOutputs 落 record.stages[].output.topic。
+  'S0.5': { title: '退还钥匙那天', angle: '从退租时把屋子擦干净的三处动作切入', whyNow: '搬离季里体面最容易被误读', reader: '有过合租散场经历的女性', promise: '看清一场不吵的清算怎么替自己留住体面' },
   S0: { reader: '三十岁上下的女性读者', situation: '刚搬出共同租的房子', wantsToSee: '想看她怎么把账算清', pov: '我', readerPosition: '当事人', cost: '体面', resonance: ['搬家'], thrill: ['对账'], tears: ['照片'], laugh: [], thrillScore: 2, viable: '成立', diagnosis: '撤离式清算' },
   S1: { why: '我一直在想退租那天，租客把屋子擦得比住进来还干净，地脚线、门后胶印、灶台油泥，三处别人不会看的地方她都擦了。', confusion: '为什么一个人要走，反而更怕被说一句你走得多难看？', wantsToUnderstand: ['通知几天'], provenance: 'user-input' },
   S2: { lifeDetails: Array.from({ length: 8 }, (_, i) => ({ detail: '第' + (i + 1) + '条具体生活细节，够长够具体', where: '出处' + i, kind: i % 2 ? 'process' : 'life' })), works: [{ title: 'A', good: '好', bad: '缺' }, { title: 'B', good: '好', bad: '缺' }, { title: 'C', good: '好', bad: '缺' }] },
@@ -150,13 +152,13 @@ async function withRoot(run) {
   try { return await run(root) } finally { await rm(root, { recursive: true, force: true }) }
 }
 
-test('workflow：十三段全过（含四道闸＋S4.8 主编单），产物写进 record，status=done', async () => {
+test('workflow：十四段全过（含选题＋四道闸＋S4.8 主编单），产物写进 record，status=done', async () => {
   await withRoot(async (root) => {
     const out = await runWorkflow({ root, bookId: 'b1', input: { idea: '撤离', characters: ['沈青桐'], tropes: ['白月光'] }, llm: stubLlm(), craft, thresholds: { maxRounds: 1 } })
     assert.equal(out.ok, true)
     assert.equal(out.record.status, 'done', JSON.stringify(out.record.events.slice(-3)))
-    assert.equal(out.record.stages.length, 13)
-    assert.equal(out.record.summary.passed, 13)
+    assert.equal(out.record.stages.length, 14, '默认定义 14 段（OS-320c 加选题 S0.5）')
+    assert.equal(out.record.summary.passed, 14)
     const disk = JSON.parse(await readFile(recordPath(root, 'b1'), 'utf-8'))
     assert.equal(disk.spec, 'openstory.craft-workflow@1')
     assert.equal(disk.status, 'done')
@@ -234,7 +236,7 @@ test('OS-296 真句柄：能力解析拿到的 craft.workflow 足以驱动整条
     const out = await runWorkflow({ root, bookId: 'real-handle', input: { idea: '撤离' }, llm: stubLlm(), craft: handle, thresholds: { maxRounds: 1 } })
     assert.equal(out.ok, true, JSON.stringify(out.record ? out.record.events.slice(-3) : out))
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
-    assert.equal(out.record.stages.length, 13, '默认定义 13 段（含 S4.8 主编单，score:none 不进 craft 词表；OS-308 去掉默认可读性闸）')
+    assert.equal(out.record.stages.length, 14, '默认定义 14 段（OS-320c 加选题 S0.5；含 S4.8 主编单，score:none 不进 craft 词表；OS-308 去掉默认可读性闸）')
   })
 })
 
@@ -1124,7 +1126,8 @@ test('OS-309 收敛：阈值低于目标也不会反复打回重做；改稿轮�
       return { content: `${part}、\n\n他把碗放下。\n\n他走了。`, toolCalls: [] }
     }
     const out = await runWorkflow({
-      root, bookId: 'aql-converge', input: { idea: '测试' },
+      // OS-320c：这条用例验的是 AQL 收敛，不验人格工具；给它缺包身份，避免强制人格工具改变调用计数。
+      root, bookId: 'aql-converge', input: { idea: '测试', persona: 'nobody' },
       llm: async () => '{}', agentComplete, craft, definition,
       thresholds: { maxRounds: 3, maxAttempts: 3, craftTarget: 100, formTarget: 100, wordsMin: 5000, wordsMax: 8000 }
     })
@@ -1489,6 +1492,7 @@ test('OS-311 写手节内自造二级小节号（「5、」「6、」独立成�
 /* ── OS-315：事实一致性修补（S4.8 全篇校对 / 回批见前文与拍表 / 改稿等量改写） ── */
 
 test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修拍间矛盾；校对失败保留原主编单', async () => {
+  // OS-320c：本例验的是拍间矛盾校对桩，桩本身不调人格工具；给它缺包身份，避免强制人格工具让四发变五发。
   const build = (checkReply) => {
     const definition = {
       spec: 'openstory.workflow-def@1',
@@ -1546,7 +1550,7 @@ test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修�
     }))
     const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
     const out = await runWorkflow({
-      root, bookId: 'os315-ok', input: { idea: '复诊' },
+      root, bookId: 'os315-ok', input: { idea: '复诊', persona: 'nobody' },
       llm: async () => '{}', agentComplete, craft, definition, writers,
       thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
     })
@@ -1579,7 +1583,7 @@ test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修�
     const { definition, agentComplete } = build(new Error('校对网络瞬断'))
     const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
     const out = await runWorkflow({
-      root, bookId: 'os315-fail', input: { idea: '复诊' },
+      root, bookId: 'os315-fail', input: { idea: '复诊', persona: 'nobody' },
       llm: async () => '{}', agentComplete, craft, definition, writers,
       thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
     })
@@ -2584,4 +2588,223 @@ test('OS-320d §5.3：续跑合并旧节/轨迹/人格与知识调用，透明�
     assert.match(lastMd, /第 1\/2 节/u)
     assert.match(lastMd, /第 2\/2 节/u)
   })
+})
+
+// ── OS-320c：真正的选题＋人格分析前置（topic / personaAnalysis / 强制人格工具） ───
+
+/** OS-320c 集成桩共用的写手分支：每节自己读主编单切片、check_draft 自检后交正文。 */
+function os320cWriterTurn({ toolMsgs, slices, body }) {
+  const names = toolMsgs.map((m) => m.name)
+  if (!names.includes('read_editor_order')) {
+    return { content: '', toolCalls: [{ id: 'o1', name: 'read_editor_order', arguments: '{}' }] }
+  }
+  if (!names.includes('check_draft')) {
+    slices.push(JSON.parse(toolMsgs.find((m) => m.name === 'read_editor_order').content))
+    return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: body }) }] }
+  }
+  return { content: body, toolCalls: [] }
+}
+
+test('OS-320c：选题 S0.5 产出 topic（五字段）进 record 与透明包，并随主编单下发', async () => {
+  await withRoot(async (root) => {
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os320c-topic', input: { idea: '撤离' }, llm: stubLlm(), craft, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const row = out.record.stages.find((s) => s.id === 'S0.5')
+    assert.ok(row && row.status === 'passed', '选题是一段独立产出')
+    assert.deepEqual(row.output.topic, STAGE_JSON['S0.5'], 'topic 五字段落盘')
+    for (const key of ['title', 'angle', 'whyNow', 'reader', 'promise']) assert.ok(row.output.topic[key], '缺 topic.' + key)
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.deepEqual(rhythm.topic, STAGE_JSON['S0.5'], '选题随主编单下发（写手每节可读）')
+    assert.match(transparent[0].md, /### 全篇定调\n- \*\*选题（讲哪一件事）\*\*：退还钥匙那天/u)
+  })
+})
+
+test('OS-320c：S4.8 第 1 发没调人格工具被 nudge，调 persona_stance 后交卷；人格分析进主编单/透明包/每节切片', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1', id: 'os320c-persona', name: '选题＋人格分析', version: 1,
+      stages: [
+        { id: 'S0.5', label: '选题', score: 'none', prompt: '只输出 JSON' },
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', split: 2, prompt: '定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 2, prompt: '写' }
+      ]
+    }
+    const TOPIC = STAGE_JSON['S0.5']
+    const PA = {
+      stance: '体面是普通人最后的自尊',
+      taste: '落在可核对的手上动作',
+      refuse: '把情绪写成旁白',
+      why: '她想写普通人的体面'
+    }
+    const INTENT = { why: '我看见一个人把屋子擦干净', thesis: '走的时候还想体面', cuts: ['深写三处动作'] }
+    const beats = Array.from({ length: 12 }, (_, k) => ({
+      i: k + 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写动作', context: '承接'
+    }))
+    const seen = { sawNudge: false, slices: [] }
+    const agentComplete = async ({ stageId, messages }) => {
+      const toolMsgs = messages.filter((m) => m.role === 'tool')
+      const names = toolMsgs.map((m) => m.name)
+      const lastUser = String([...messages].reverse().find((m) => m.role === 'user')?.content || '')
+      const sawNudge = messages.some((m) => m.role === 'user' && String(m.content || '').includes('先看看她怎么看这件事'))
+      if (sawNudge) seen.sawNudge = true
+      if (stageId === 'S0.5') return { content: JSON.stringify(TOPIC), toolCalls: [] }
+      if (stageId === 'S4.8') {
+        const ranges = [...lastUser.matchAll(/只给第 (\d+)–(\d+) 拍/gu)]
+        const range = ranges.length
+          ? { from: Number(ranges[ranges.length - 1][1]), to: Number(ranges[ranges.length - 1][2]) }
+          : { from: 1, to: 12 }
+        const mine = beats.filter((b) => b.i >= range.from && b.i <= range.to)
+        if (!names.includes('persona_stance')) {
+          // 第 1 次交卷没带人格工具结果 → 被 nudge；nudge 之后先真调一次工具。
+          if (!sawNudge) return { content: JSON.stringify({ arc: '先压后松', voice: '克制', beats: mine }), toolCalls: [] }
+          return { content: '', toolCalls: [{ id: 'p1', name: 'persona_stance', arguments: JSON.stringify({ question: '走的时候要不要把话挑明？' }) }] }
+        }
+        return {
+          content: JSON.stringify({
+            arc: '先压后松', voice: '克制',
+            ...(range.from === 1 ? { intent: INTENT, personaAnalysis: PA } : {}),
+            beats: mine
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S4.8.check') return { content: JSON.stringify({ fixes: [], summary: '无矛盾' }), toolCalls: [] }
+      if (stageId === 'S5') return os320cWriterTurn({ toolMsgs, slices: seen.slices, body: '1、\n\n她把钥匙放在桌上。' })
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os320c-persona', input: { idea: '撤离' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    assert.equal(seen.sawNudge, true, '第 1 发没用人格工具就被 nudge（真强制，不只是提示词）')
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.deepEqual(rhythm.topic, TOPIC, '选题进主编单')
+    assert.deepEqual(rhythm.intent, INTENT, 'intent 仍是第 1 发产出')
+    assert.deepEqual(rhythm.personaAnalysis, PA, '人格分析只取第 1 发并合并进 rhythm')
+    const tp = out.record.transparency.persona
+    assert.ok(tp.calls.length >= 1 && tp.calls.some((c) => c.by === 'editor' && c.tool === 'persona_stance'), '人格工具真跑并记进 calls')
+    assert.deepEqual(tp.analysis, PA, 'record.transparency.persona.analysis 带人格分析')
+    for (const key of ['stance', 'taste', 'refuse', 'why']) assert.ok(tp.analysis[key], 'analysis 缺 ' + key)
+    const md = transparent[0].md
+    assert.match(md, /### 作家人格与谋意（先谋意，再谋篇）[\s\S]*?- \*\*她怎么看这篇（人格分析）\*\*：/u)
+    assert.match(md, /体面是普通人最后的自尊/u)
+    assert.equal(seen.slices.length, 2, '两节各读一次切片')
+    for (const slice of seen.slices) {
+      assert.deepEqual(slice.topic, TOPIC, '写手切片含 topic')
+      assert.deepEqual(slice.personaAnalysis, PA, '写手切片含 personaAnalysis')
+      assert.deepEqual(slice.intent, INTENT, '写手切片含 intent')
+    }
+  })
+})
+
+test('OS-320c：人格包缺失（persona:nobody）不 nudge、不写人格分析节，流程照常 done', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1', id: 'os320c-no-persona', name: '缺包降级', version: 1,
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', split: 1, prompt: '定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, prompt: '写' }
+      ]
+    }
+    const seen = { nudged: false, slices: [] }
+    const agentComplete = async ({ stageId, messages }) => {
+      const toolMsgs = messages.filter((m) => m.role === 'tool')
+      if (messages.some((m) => m.role === 'user' && String(m.content || '').includes('先看看她怎么看这件事'))) seen.nudged = true
+      if (stageId === 'S4.8') {
+        return {
+          content: JSON.stringify({
+            arc: '先压后松', voice: '克制',
+            // 即便模型写了假分析，缺包时也必须被忽略。
+            personaAnalysis: { stance: '假分析', taste: '假分析', refuse: '假分析', why: '假分析' },
+            beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写动作', context: '承接' }]
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S5') return os320cWriterTurn({ toolMsgs, slices: seen.slices, body: '1、\n\n她把钥匙放在桌上。' })
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os320c-no-persona', input: { idea: '撤离', persona: 'nobody' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    assert.equal(seen.nudged, false, '缺包不强制人格工具')
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.equal(rhythm.personaAnalysis, undefined, '缺包不把假分析写进主编单')
+    const tp = out.record.transparency.persona
+    assert.equal(tp.available, false)
+    assert.equal(tp.calls.length, 0)
+    assert.equal(tp.analysis, null)
+    assert.equal(transparent[0].md.includes('她怎么看这篇（人格分析）'), false, '缺包不写人格分析节')
+    assert.equal(seen.slices[0].personaAnalysis, null, '旧切片缺省给 null，不报错')
+  })
+})
+
+test('OS-320c runAgentSession.anyOf：集合内任一工具即满足；旧 tool / any 规则逐字不变', async () => {
+  const tools = [{ name: 'read_persona', description: '', parameters: { type: 'object', properties: {} }, run: async () => ({ ok: true, text: '她怎么看' }) }]
+  let turn = 0
+  const complete = async ({ messages }) => {
+    turn += 1
+    const hasTool = messages.some((m) => m.role === 'tool' && m.name === 'read_persona')
+    const nudged = messages.some((m) => m.role === 'user' && String(m.content || '').includes('请调一次'))
+    if (hasTool) return { content: '交卷', toolCalls: [] }
+    if (nudged) return { content: '', toolCalls: [{ id: 't1', name: 'read_persona', arguments: '{}' }] }
+    return { content: '先不交', toolCalls: [] }
+  }
+  const res = await runAgentSession({
+    complete, tools, maxTurns: 6,
+    ensureTools: [{ key: 'pa', anyOf: ['persona_stance', 'read_persona'], nudge: '请调一次 read_persona' }]
+  })
+  assert.equal(res.ok, true)
+  assert.equal(res.nudges, 1, '没用集合内工具时 nudge 一次')
+  assert.ok(res.usedTools.includes('read_persona'))
+  // 旧语义：any:true 只要用过任意工具就放行，不 nudge。
+  let turnB = 0
+  const completeB = async ({ messages }) => {
+    turnB += 1
+    if (messages.some((m) => m.role === 'tool')) return { content: '交卷', toolCalls: [] }
+    return { content: '', toolCalls: [{ id: 't2', name: 'read_persona', arguments: '{}' }] }
+  }
+  const resB = await runAgentSession({
+    complete: completeB, tools, maxTurns: 6,
+    ensureTools: [{ key: 'ctx', any: true, nudge: '请调工具' }]
+  })
+  assert.equal(resB.ok, true)
+  assert.equal(resB.nudges, 0, '旧 any:true 行为未变')
+  // 旧语义：tool:'name' 只认指定工具。
+  const completeC = async ({ messages }) => {
+    if (messages.some((m) => m.role === 'tool' && m.name === 'read_persona')) return { content: '交卷', toolCalls: [] }
+    return { content: '', toolCalls: [{ id: 't3', name: 'read_persona', arguments: '{}' }] }
+  }
+  const resC = await runAgentSession({
+    complete: completeC, tools, maxTurns: 6,
+    ensureTools: [{ key: 'check', tool: 'check_draft', nudge: '请调 check_draft' }]
+  })
+  assert.equal(resC.ok, true)
+  assert.ok(resC.nudges >= 1, '旧 tool 规则仍按指定名字判定')
 })

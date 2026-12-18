@@ -53,6 +53,9 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   const order = {
     arc: '前松后紧', voice: '克制',
     intent: { why: '想讲退租那天的体面', thesis: '账清了人才能走', cuts: ['不写争吵'] },
+    // OS-320c：选题与人格分析随切片整段下发，不进 beats 过滤。
+    topic: { title: '退还钥匙那天', angle: '从擦干净的三处动作切入', whyNow: '搬离季', reader: '合租散场的女性', promise: '留住体面' },
+    personaAnalysis: { stance: '体面是最后的自尊', taste: '喜欢具体的手上动作', refuse: '把情绪写成旁白', why: '她想写普通人的体面' },
     plan: {
       shape: '两口气', exit: '停在关门上',
       beats: Array.from({ length: 12 }, (_, k) => ({ i: k + 1, mood: '拍' + (k + 1) + '的情绪' }))
@@ -68,6 +71,8 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   assert.deepEqual(slice.plan.beats.map((b) => b.i), [3, 4, 5])
   assert.equal(slice.beats.some((b) => b.i === 2 || b.i === 6), false, '不夹带区间外拍')
   assert.deepEqual(slice.intent, order.intent)
+  assert.deepEqual(slice.topic, order.topic, '选题整段进切片（不按拍过滤）')
+  assert.deepEqual(slice.personaAnalysis, order.personaAnalysis, '人格分析整段进切片（不按拍过滤）')
   assert.equal(slice.arc, '前松后紧')
   assert.equal(slice.voice, '克制')
   assert.equal(slice.plan.shape, '两口气')
@@ -79,7 +84,9 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   const empty = sectionSliceOf(null, {})
   assert.deepEqual(empty, {
     sliceVersion: 1, section: { from: null, to: null }, intent: null, arc: '', voice: '',
-    plan: { shape: '', exit: '', beats: [] }, beats: [], rubric: [], motifs: [], knowledge: []
+    plan: { shape: '', exit: '', beats: [] }, beats: [], rubric: [], motifs: [], knowledge: [],
+    // OS-320c：topic / personaAnalysis 是新增的全篇切片字段，旧 order 没有就给 null。
+    topic: null, personaAnalysis: null
   })
 })
 
