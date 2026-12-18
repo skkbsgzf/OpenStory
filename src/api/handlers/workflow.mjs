@@ -15,7 +15,7 @@ import { resolveCapability } from '../../host/capabilityBindings.mjs'
 import { runTextOnce } from '../../host/providerTasks.mjs'
 import { logFilePath } from '../../protocol/changelog.mjs'
 import { logModuleForDir } from '../../protocol/naming.mjs'
-import { runWorkflow, readRecord, writeRecord, recordPath, sha256 } from '../../host/workflowRunner.mjs'
+import { runWorkflow, readRecord, writeRecord, recordPath, sha256, mergeWorkflowInput } from '../../host/workflowRunner.mjs'
 import { loadSkills, suiteSkillDirs } from '../../services/skills.mjs'
 // 注意：不要 import services/systemPrompt.mjs（它经 moduleHooks 反引 handlerTable → api/registry，
 // 与 registry 形成循环依赖，registry 顶层展开 workflowHandlers 时会 TDZ）。套件目录直接从 skills.mjs 取。
@@ -519,7 +519,8 @@ async function workflowStart(ctx) {
   const seeded = existing.record || { spec: 'openstory.craft-workflow@1', bookId, runId: 'run-' + Date.now().toString(36), stages: [], events: [] }
   seeded.jobId = job.id
   seeded.status = 'running'
-  seeded.input = input
+  // OS-320d §5.1：续跑只把确实给了的非空字段并进旧输入；idea:'resume' 等占位不入库。
+  seeded.input = mergeWorkflowInput(seeded.input, input, { existing: Boolean(existing.record) && request.resume === true })
   seeded.definitionId = definition.id
   await writeRecord(root, bookId, seeded)
 

@@ -5,7 +5,7 @@ import { mkdtemp, rm, readFile, mkdir, writeFile, readdir } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  runWorkflow, readRecord, recordPath, parseReviewNotes
+  runWorkflow, readRecord, writeRecord, recordPath, parseReviewNotes
 } from '../src/host/workflowRunner.mjs'
 import {
   readabilityLint, textureProbes, rubricCheck, exemplarSectionOf, runAgentSession,
@@ -2402,4 +2402,186 @@ test('OS-320a 验收点 4：18 节委派逐字等于 renderRequirementTemplate �
     assert.equal(delegation, expected, '第 ' + (i + 1) + ' 节委派逐字等于模板渲染')
     assert.equal(delegation.includes('{{'), false, '第 ' + (i + 1) + ' 节无残留占位符')
   }
+})
+
+// ── OS-320d：续跑不丢——输入合并＋partial 落透明包/process＋跨次合并 ─────────────
+
+const OS320D_EDITOR_JSON = JSON.stringify({
+  arc: '先松后紧',
+  voice: '克制',
+  plan: { shape: '一口气收住', exit: '收在关门的动作上', beats: [{ i: 1, share: '一成', mood: '压着', transition: '动作接', close: '收在手上', blank: '不写心理' }] },
+  rubric: ['物证先于情绪'],
+  motifs: [{ item: '钥匙', turn: '从摆设变成判决' }],
+  beats: [{ i: 1, treatment: '陈述', feel: '憋屈压在动作里', purpose: '立住人物', note: '写手上的动作', context: '留钩子' }]
+})
+const OS320D_SEC = { 1: '首次正文标记：她把钥匙放在桌上。', 2: '续跑正文标记：她把门关上。' }
+
+function os320dDefinition(sections = 2) {
+  return {
+    spec: 'openstory.workflow-def@1',
+    id: 'os320d-resume',
+    name: 'OS-320d 续跑',
+    onError: 'stop',
+    stages: [
+      { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '定调，只输出 JSON' },
+      { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections, skills: ['story-master-writer'], prompt: '写' },
+      { id: 'S6', label: '归档', score: 'none', prompt: '只输出 JSON：{"archive":"第一章"}' }
+    ]
+  }
+}
+
+function os320dAgentComplete() {
+  return async ({ stageId, messages }) => {
+    const toolNames = (Array.isArray(messages) ? messages : []).filter((m) => m && m.role === 'tool').map((m) => m.name)
+    // 一致性校对那一步交空串：不产生额外预算读数，也不编内容。
+    if (stageId === 'S4.8.check') return { content: '', toolCalls: [] }
+    if (stageId === 'S4.8') {
+      if (!toolNames.includes('recall_persona')) {
+        return { content: '', toolCalls: [
+          { id: 'e1', name: 'recall_persona', arguments: JSON.stringify({ query: '退租 账本', limit: 2 }) },
+          { id: 'e2', name: 'persona_stance', arguments: JSON.stringify({ question: '该不该把账算清？' }) }
+        ] }
+      }
+      if (!toolNames.includes('recall_knowledge')) {
+        return { content: '', toolCalls: [{ id: 'e3', name: 'recall_knowledge', arguments: JSON.stringify({ query: '退租 押金' }) }] }
+      }
+      return { content: OS320D_EDITOR_JSON, toolCalls: [] }
+    }
+    if (stageId === 'S5') {
+      const userText = String([...(Array.isArray(messages) ? messages : [])].reverse().find((m) => m && m.role === 'user')?.content || '')
+      const match = userText.match(/第 (\d+)\/(\d+) 节/u)
+      const part = match ? Number(match[1]) : 1
+      if (!toolNames.includes('read_editor_order')) {
+        return { content: '', toolCalls: [{ id: 'w' + part + 'a', name: 'read_editor_order', arguments: '{}' }] }
+      }
+      if (!toolNames.includes('check_draft')) {
+        return { content: '', toolCalls: [{ id: 'w' + part + 'b', name: 'check_draft', arguments: JSON.stringify({ text: OS320D_SEC[part] || '' }) }] }
+      }
+      return { content: part + '、\n\n' + (OS320D_SEC[part] || ('第' + part + '节正文。')), toolCalls: [] }
+    }
+    return { content: '{}', toolCalls: [] }
+  }
+}
+
+function os320dKnowledge() {
+  return {
+    libraries: async () => ({ ok: true, libraries: [{ id: 'kb-os320d', name: '测试库', enabled: true }] }),
+    documents: async () => ({ ok: true, items: [{ libraryId: 'kb-os320d', documentRef: '退租常识.md', title: '退租常识', summary: '押金与凭证', tags: ['退租'] }] }),
+    read: async () => ({ ok: true, text: '退租要点' })
+  }
+}
+
+function os320dWriters(transparent, hashes = {}) {
+  return {
+    hashes,
+    writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+    writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+  }
+}
+
+/** 预算恰好在 S5 两节写完之后耗尽：停在下一道 S6 之前，S5 产物与透明包已落。 */
+function os320dBudget() {
+  const s1 = '1、\n\n' + OS320D_SEC[1]
+  const s2 = '2、\n\n' + OS320D_SEC[2]
+  return Math.ceil(OS320D_EDITOR_JSON.length / 2) + Math.ceil(s1.length / 2) + Math.ceil(s2.length / 2)
+}
+
+function os320dRun(root, bookId, input, thresholds, transparent) {
+  return runWorkflow({
+    root,
+    bookId,
+    input,
+    llm: async () => JSON.stringify({ archive: '第一章' }),
+    agentComplete: os320dAgentComplete(),
+    knowledge: os320dKnowledge(),
+    craft,
+    definition: os320dDefinition(),
+    writers: os320dWriters(transparent),
+    thresholds
+  })
+}
+
+test('OS-320d §5.1：partial 后续跑用占位入参不覆盖原输入（idea/characters/style/literary）', async () => {
+  const transparent = []
+  await withRoot(async (root) => {
+    const input = { idea: '原想法', characters: ['甲'], style: 'style-wangbuliao-baiyue', literary: { brief: '原需求' } }
+    const first = await os320dRun(root, 'd-input', input, { maxRounds: 1, maxAttempts: 1, tokenBudget: os320dBudget() }, transparent)
+    assert.equal(first.record.status, 'partial', JSON.stringify((first.record.events || []).slice(-3)))
+    assert.ok(first.record.stages.find((s) => s.id === 'S5'), 'S5 两节已写，停在 S6 前')
+
+    const second = await os320dRun(root, 'd-input', { idea: 'resume', characters: [], style: '', literary: '' }, { maxRounds: 1, maxAttempts: 1 }, transparent)
+    assert.equal(second.record.status, 'done', JSON.stringify((second.record.events || []).slice(-3)))
+    assert.equal(second.record.input.idea, '原想法', 'resume 占位 idea 不入库')
+    assert.deepEqual(second.record.input.characters, ['甲'], '空数组不覆盖原人物')
+    assert.equal(second.record.input.style, 'style-wangbuliao-baiyue', '空串不覆盖原文风')
+    assert.equal(second.record.input.literary?.brief, '原需求', '空串不覆盖原文学需求')
+    assert.ok(second.record.transparency.writer.sections.length >= 2, 'S5 即便被判 fresh 跳过，旧节也不丢')
+  })
+})
+
+test('OS-320d §5.2：deadline/tokenBudget 停在 partial 也落 transparency 与 process（含透明包 md）', async () => {
+  const transparent = []
+  await withRoot(async (root) => {
+    const out = await os320dRun(root, 'd-partial', { idea: '撤离', characters: ['甲'] }, { maxRounds: 1, maxAttempts: 1, tokenBudget: os320dBudget() }, transparent)
+    assert.equal(out.record.status, 'partial')
+    const tp = out.record.transparency
+    assert.ok(tp, 'partial 也必须有 transparency')
+    assert.equal(tp.version, 3)
+    assert.deepEqual(tp.writer.sections.map((s) => Number(s.part)), [1, 2], '已写的两节都进了透明交付摘要')
+    assert.ok(tp.editor.stageTraces.length >= 1, '主编轨迹也在')
+    const proc = out.record.process
+    assert.ok(proc, 'partial 也必须有 process')
+    assert.equal(typeof proc.judgment, 'string', 'auditProcess 形状：judgment')
+    assert.ok(Array.isArray(proc.findings), 'auditProcess 形状：findings')
+    assert.equal(proc.agents.blueprint.writerSubagentSections, 2)
+    assert.equal(transparent.length, 1, '已有 S5 产物→partial 也写出透明包 md')
+    assert.match(transparent[0].md, /首次正文标记/u)
+    assert.match(transparent[0].md, /续跑正文标记/u)
+  })
+})
+
+test('OS-320d §5.3：续跑合并旧节/轨迹/人格与知识调用，透明包含旧节与续跑节', async () => {
+  const transparent = []
+  await withRoot(async (root) => {
+    const first = await os320dRun(root, 'd-merge', { idea: '撤离', characters: ['甲'] }, { maxRounds: 1, maxAttempts: 1, tokenBudget: os320dBudget() }, transparent)
+    assert.equal(first.record.status, 'partial')
+    const firstTp = first.record.transparency
+    const firstTurns = first.record.process.agents.blueprint.editorTurns
+    assert.ok(firstTp.persona.calls.length >= 1, '首次起跑有作家人格调用')
+    assert.ok(firstTp.knowledge.calls.length >= 1, '首次起跑有知识库调用')
+    assert.ok(firstTp.editor.stageTraces.length >= 1)
+
+    // 模拟首次运行产出的一个「续跑不会再写」的旧节：验证合并确实保住旧数据（新按 part 覆盖同 part）。
+    const stored = structuredClone((await readRecord(root, 'd-merge')).record)
+    stored.transparency.writer.sections.push({
+      part: 99, total: 99, from: 12, to: 12,
+      delegation: '首次独有指令XYZ：把钥匙收回抽屉', turns: 3, checks: 1,
+      stats: { chars: 18, paras: [18], avgPara: 18 }, toolCalls: []
+    })
+    await writeRecord(root, 'd-merge', stored)
+
+    const second = await runWorkflow({
+      root, bookId: 'd-merge', input: { idea: 'resume', characters: [], style: '' },
+      llm: async () => '{}', agentComplete: os320dAgentComplete(), knowledge: os320dKnowledge(),
+      craft, definition: os320dDefinition(),
+      // 让 S5 的正文产物判定为 stale→续跑重写全部节（否则 passedAndFresh 跳过，writerSession 为空）。
+      writers: os320dWriters(transparent, { '001-未命名.md': 'stale-hash' }),
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(second.record.status, 'done', JSON.stringify((second.record.events || []).slice(-3)))
+    const merged = second.record.transparency
+    const parts = merged.writer.sections.map((section) => Number(section.part)).sort((a, b) => a - b)
+    assert.deepEqual(parts, [1, 2, 99], '旧节（part 99）＋续跑新节都在，按 part 去重')
+    assert.ok(merged.writer.sections.find((section) => section.part === 99).delegation.includes('首次独有指令XYZ'))
+    assert.ok(merged.editor.stageTraces.length >= firstTp.editor.stageTraces.length, '旧主编轨迹不丢')
+    assert.ok(second.record.process.agents.blueprint.editorTurns >= firstTurns, '轮次累计旧+新')
+    assert.ok(merged.persona.calls.length >= firstTp.persona.calls.length, '人格调用不丢')
+    assert.ok(merged.knowledge.calls.length >= firstTp.knowledge.calls.length, '知识库调用不丢')
+    const lastMd = transparent[transparent.length - 1].md
+    assert.match(lastMd, /首次独有指令XYZ/u, '透明包含旧节指令')
+    assert.match(lastMd, /首次正文标记/u)
+    assert.match(lastMd, /续跑正文标记/u)
+    assert.match(lastMd, /第 1\/2 节/u)
+    assert.match(lastMd, /第 2\/2 节/u)
+  })
 })

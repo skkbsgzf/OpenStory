@@ -44,6 +44,63 @@ export const WORKFLOW_SPEC = 'openstory.craft-workflow@1'
 /** 预览长度：编排态里留一小段正文，够人认出是哪一稿，又不构成第二真源。 */
 const PREVIEW_CHARS = 200
 
+/**
+ * OS-320d §5.1：输入字段合并——只把「确实给了且非空」的字段写进 record.input。
+ * 空串／空数组／null／undefined 不覆盖旧值；resume 的 `idea:'resume'` 之类占位也不覆盖。
+ * 控制键（resume/workflowId/root…）永不进正文输入。首次起跑（existing=false）不认占位，
+ * 免得作者真把「resume」当故事想法时第一次就被吞掉。
+ */
+const INPUT_CONTROL_KEYS = new Set(['resume', 'workflowId', 'bookId', 'root', 'thresholds', 'definition', 'record', 'seed'])
+const RESUME_PLACEHOLDER = 'resume'
+
+function isEmptyInputValue(value) {
+  if (value === undefined || value === null) return true
+  if (typeof value === 'string') return value.trim() === ''
+  if (Array.isArray(value)) return value.length === 0
+  if (typeof value === 'object') return Object.keys(value).length === 0
+  return false
+}
+
+export function mergeWorkflowInput(base, incoming, { existing = false } = {}) {
+  const out = { ...(base && typeof base === 'object' && !Array.isArray(base) ? base : {}) }
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return out
+  for (const [key, value] of Object.entries(incoming)) {
+    if (INPUT_CONTROL_KEYS.has(key)) continue
+    if (isEmptyInputValue(value)) continue
+    if (existing && typeof value === 'string' && value.trim().toLowerCase() === RESUME_PLACEHOLDER) continue
+    out[key] = value
+  }
+  return out
+}
+
+/** OS-320d §5.3：按 key 去重合并且「新的覆盖旧的同 key」，保序（旧在先，新追加）。 */
+function mergeByKey(previous, incoming, keyOf) {
+  const out = []
+  const index = new Map()
+  const put = (row) => {
+    if (!row || typeof row !== 'object') return
+    const key = keyOf(row)
+    if (key === undefined || key === null || key === '') { out.push(row); return }
+    if (index.has(key)) out[index.get(key)] = row
+    else { index.set(key, out.length); out.push(row) }
+  }
+  for (const row of Array.isArray(previous) ? previous : []) put(row)
+  for (const row of Array.isArray(incoming) ? incoming : []) put(row)
+  return out
+}
+
+/** OS-320d §5.3：调用事实按对象引用保序去重（同一对象重复引用只留一条）。 */
+function mergeCallFacts(previous, incoming) {
+  const seen = new Set()
+  const out = []
+  for (const row of [...(Array.isArray(previous) ? previous : []), ...(Array.isArray(incoming) ? incoming : [])]) {
+    if (!row || seen.has(row)) continue
+    seen.add(row)
+    out.push(row)
+  }
+  return out
+}
+
 let builtinSkillCache = null
 function builtinSkillBodies() {
   if (!builtinSkillCache) {
@@ -369,7 +426,8 @@ export async function runWorkflow({
     }
 
   record.definitionId = def.id
-  record.input = { ...(record.input || {}), ...input }
+  // OS-320d §5.1：续跑把「空字段／resume 占位」挡在 record.input 之外，不覆盖上一次的真实输入。
+  record.input = mergeWorkflowInput(record.input, input, { existing: Boolean(loaded && loaded.spec === WORKFLOW_SPEC) })
   // OS-306：文学需求归一（文字或 {brief, pacing, devices[]}）；形状不对记警告并忽略，不拦整条流水线。
   let literary = null
   try {
@@ -2088,7 +2146,14 @@ export async function runWorkflow({
 
       const result = await runOneStage(stage)
       if (result && result.cancelled) { record.status = 'cancelled'; pushEvent(record, 'cancel', '作者取消'); await writeRecord(root, bookId, record); return { ok: true, record } }
-      if (result && result.stopped) { record.status = 'partial'; pushEvent(record, 'stop', result.stopped); await writeRecord(root, bookId, record); return { ok: true, record } }
+      if (result && result.stopped) {
+        record.status = 'partial'
+        pushEvent(record, 'stop', result.stopped)
+        // OS-320d §5.2：预算/死线硬停也把当次已产出的透明交付与遵循度审计落进 record。
+        await assembleRunArtifacts()
+        await writeRecord(root, bookId, record)
+        return { ok: true, record }
+      }
       // 闸未跑 ≠ 闸通过，也 ≠ 段失败：记一条 warn 就走，不给假的 pass 读数（OS-299 第三条）。
       if (result && result.skipped) {
         pushEvent(record, 'warn', stageId + ' ' + (result.note || '闸未跑'))
@@ -2188,11 +2253,13 @@ export async function runWorkflow({
   }
 
   // OS-308 返工：流程遵循度审计（主编单完整性 + 写手兑现）＋真 agent 运行轨迹汇总。
-  const hasRoles = def.stages.some((stage) => stage.role === 'editor' || stage.role === 'writer')
-  const finalS5Row = (record.stages || []).find((row) => row.id === 'S5')
-  const finalText = String(rawOutputs.S5?.text || finalS5Row?.output?.textPreview || (writers.readChapter ? await writers.readChapter() : '') || '')
-  let transparencyMarkdown = ''
-  if (hasRoles) {
+  // OS-320d：抽成函数声明（提升）——正常 done 与 partial 硬停都走同一套组装，partial 也落透明包/process。
+  async function assembleRunArtifacts() {
+    const hasRoles = def.stages.some((stage) => stage.role === 'editor' || stage.role === 'writer')
+    if (!hasRoles) return
+    const finalS5Row = (record.stages || []).find((row) => row.id === 'S5')
+    const finalText = String(rawOutputs.S5?.text || finalS5Row?.output?.textPreview || (writers.readChapter ? await writers.readChapter() : '') || '')
+    let transparencyMarkdown = ''
     const rhythm = rawOutputs['S4.8']?.rhythm || (record.stages || []).find((row) => row.id === 'S4.8')?.output?.rhythm || null
     const beats = Array.isArray(rawOutputs.S4?.beats) && rawOutputs.S4.beats.length ? rawOutputs.S4.beats : findBeats(record)
     const body = String(rawOutputs.S5?.text || (writers.readChapter ? await writers.readChapter() : '') || '')
@@ -2205,7 +2272,25 @@ export async function runWorkflow({
       : { judgment: 'heuristic', ok: true, director: { complete: false, beats: beats.length, orderBeats: 0, orderCoverage: 0, fields: {}, arc: false, voice: false }, writer: {}, findings: [], diagnosis: { owner: 'editor', retryTarget: 'S4.8', fails: 0 } }
     const editorStage = def.stages.find((stage) => stage.role === 'editor') || null
     const writerStage = def.stages.find((stage) => stage.role === 'writer') || null
-    const writerSections = writerSession?.sections || []
+    // OS-320d §5.3：续跑时 record 上带着上一次的透明交付——按 part/stageId/id 合并「旧+新」，新的覆盖旧的同键。
+    const priorT = record.transparency && typeof record.transparency === 'object' ? record.transparency : null
+    const writerSections = priorT?.writer?.sections?.length
+      ? mergeByKey(priorT.writer.sections, writerSession?.sections || [], (row) => (row && row.part != null ? String(row.part) : null))
+      : (writerSession?.sections || [])
+    const reportTraces = priorT?.editor?.stageTraces?.length
+      ? mergeByKey(priorT.editor.stageTraces, editor?.traces || [], (row) => row && row.stageId)
+      : (editor?.traces || [])
+    const reportPersonaCalls = mergeCallFacts(priorT?.persona?.calls, personaCalls)
+    const reportKnowledgeCalls = mergeCallFacts(priorT?.knowledge?.calls, knowledgeCalls)
+    // studyNotes 按 id 去重（跨次是不同对象，不能按引用）；calls 是按引用保序 concat。
+    const reportStudyNotes = priorT?.studyNotes?.length
+      ? mergeByKey(priorT.studyNotes, studyNotes, (row) => row && row.id != null ? String(row.id) : null)
+      : (studyNotes || [])
+    // 累计口径：旧账（上一次透明包/审计里的计数）＋本次内存会话的计数；不靠 trace 反推，避免丢失重试轮次。
+    const reportEditorTurns = (Number(priorT?.editor?.turns) || 0) + (editor?.turns || 0)
+    const reportEditorToolCalls = (Number(priorT?.editor?.toolCalls) || 0) + (editor?.toolCallCount || 0)
+    const reportWriterTurns = (Number(priorT?.writer?.totalTurns) || 0) + (writerSession?.totalTurns || 0)
+    const reportWriterToolCalls = (Number(priorT?.writer?.totalToolCalls) || 0) + (writerSession?.totalToolCalls || 0)
     const writerToolEvents = writerSections.flatMap((section) => section.toolCalls || [])
     const ctxTools = writerToolEvents.filter((call) => call.name !== 'check_draft' && call.name !== 'measure_text').length
     const selfChecks = writerSections.reduce((sum, section) => sum + (Number(section.checks) || 0), 0)
@@ -2266,10 +2351,10 @@ export async function runWorkflow({
     }
     const agents = {
       blueprint: {
-        editorPersistentSession: Boolean(editor && editor.traces.length > 0),
-        editorStageCalls: editor?.traces?.length || 0,
-        editorTurns: editor?.turns || 0,
-        editorToolCalls: editor?.toolCallCount || 0,
+        editorPersistentSession: reportTraces.length > 0,
+        editorStageCalls: reportTraces.length,
+        editorTurns: reportEditorTurns,
+        editorToolCalls: reportEditorToolCalls,
         writerSubagentSections: writerSections.length,
         writerContextToolCalls: ctxTools,
         writerSelfChecks: selfChecks,
@@ -2281,24 +2366,24 @@ export async function runWorkflow({
         writerEditorReviewNotes: reviewNotesTotal,
         writerEditorReviewFixes: reviewFixesTotal
       },
-      editor: editor ? {
+      editor: (editor || reportTraces.length) ? {
         session: 'persistent',
-        stages: editor.traces.length,
-        turns: editor.turns,
-        toolCalls: editor.toolCallCount,
-        skills: editor.skills,
-        routedSkills: editor.routedSkills || [],
-        styleId: editor.styleId,
-        toolManifest: editor.toolManifest,
-        persona: editor.persona || null
+        stages: reportTraces.length,
+        turns: reportEditorTurns,
+        toolCalls: reportEditorToolCalls,
+        skills: editor?.skills || priorT?.editor?.skills || [],
+        routedSkills: editor?.routedSkills || priorT?.editor?.routedSkills || [],
+        styleId: editor?.styleId || priorT?.editor?.styleId || '',
+        toolManifest: editor?.toolManifest || priorT?.editor?.toolManifest || [],
+        persona: editor?.persona || null
       } : null,
-      writer: writerSession ? {
+      writer: (writerSession || writerSections.length) ? {
         session: 'subagent',
         sectionCount: writerSections.length,
-        totalTurns: writerSession.totalTurns,
-        totalToolCalls: writerSession.totalToolCalls,
-        toolManifest: writerSession.toolManifest,
-        routedSkills: writerSession.routedSkills || [],
+        totalTurns: reportWriterTurns,
+        totalToolCalls: reportWriterToolCalls,
+        toolManifest: writerSession?.toolManifest || priorT?.writer?.toolManifest || [],
+        routedSkills: writerSession?.routedSkills || priorT?.writer?.routedSkills || [],
         contextToolCalls: ctxTools,
         selfChecks,
         revisionsAfterCheck: revisions,
@@ -2339,24 +2424,25 @@ export async function runWorkflow({
       + ' · 问题 ' + audit.findings.length + ' 条（归主编维度复核）')
 
     // 透明交付包：随正文一起交给作者（主编怎么想 + 写手实际指令/工具/落笔形态）。
-    const editorSummary = editor ? {
-      stageCount: editor.traces.length,
-      turns: editor.turns,
-      toolCalls: editor.toolCallCount,
-      skills: editor.skills,
-      routedSkills: editor.routedSkills || [],
-      styleId: editor.styleId,
-      toolManifest: editor.toolManifest,
-      stageTraces: editor.traces,
-      systemPrompt: editor.system
+    // OS-320d：续跑若没有新会话（S5 判定 fresh 被跳过），旧摘要仍要在——只取并集，不因为本轮没产出就丢。
+    const editorSummary = (editor || reportTraces.length) ? {
+      stageCount: reportTraces.length,
+      turns: reportEditorTurns,
+      toolCalls: reportEditorToolCalls,
+      skills: editor?.skills || priorT?.editor?.skills || [],
+      routedSkills: editor?.routedSkills || priorT?.editor?.routedSkills || [],
+      styleId: editor?.styleId || priorT?.editor?.styleId || '',
+      toolManifest: editor?.toolManifest || priorT?.editor?.toolManifest || [],
+      stageTraces: reportTraces,
+      systemPrompt: editor?.system || ''
     } : null
-    const writerSummary = writerSession ? {
+    const writerSummary = (writerSession || writerSections.length) ? {
       sectionCount: writerSections.length,
-      totalTurns: writerSession.totalTurns,
-      totalToolCalls: writerSession.totalToolCalls,
-      toolManifest: writerSession.toolManifest,
-      routedSkills: writerSession.routedSkills || [],
-      systemPrompt: writerSession.system,
+      totalTurns: reportWriterTurns,
+      totalToolCalls: reportWriterToolCalls,
+      toolManifest: writerSession?.toolManifest || priorT?.writer?.toolManifest || [],
+      routedSkills: writerSession?.routedSkills || priorT?.writer?.routedSkills || [],
+      systemPrompt: writerSession?.system || '',
       sections: writerSections
     } : null
     const metricsForReport = rawOutputs.S5?.metrics || finalS5Row?.output?.metrics
@@ -2371,13 +2457,13 @@ export async function runWorkflow({
       habitCard: Boolean(persona.habits),
       habits: persona.habits || '',
       intent: rhythm && rhythm.intent && typeof rhythm.intent === 'object' ? rhythm.intent : null,
-      calls: personaCalls
+      calls: reportPersonaCalls
     }
     // OS-318：她翻过什么书（主编查的知识库：过程 + 写进主编单的出处与要点）。
     const knowledgeNotes = rhythm && Array.isArray(rhythm.knowledge) ? normalizeKnowledgeNotes(rhythm.knowledge) : []
     const knowledgeSummary = {
       available: knowledgeReady,
-      calls: knowledgeCalls,
+      calls: reportKnowledgeCalls,
       notes: knowledgeNotes
     }
     transparencyMarkdown = buildTransparencyMarkdown({
@@ -2394,7 +2480,7 @@ export async function runWorkflow({
       persona: personaSummary,
       knowledge: knowledgeSummary,
       // OS-319c：本次写过的笔记（标题＋from／要点），透明包单列「她写过什么笔记」一节。
-      studyNotes,
+      studyNotes: reportStudyNotes,
       toolBelonging: toolWarnings
     })
     record.transparency = {
@@ -2416,8 +2502,8 @@ export async function runWorkflow({
         calls: knowledgeSummary.calls,
         notes: knowledgeSummary.notes
       },
-      // OS-319c：本次写过的笔记（{id,title,kind,tags,from,revision,file}[]），无笔记时省略。
-      ...(studyNotes.length ? { studyNotes } : {}),
+      // OS-319c：本次写过的笔记（{id,title,kind,tags,from,revision,file}[]），无笔记时省略；续跑合并旧笔记。
+      ...(reportStudyNotes.length ? { studyNotes: reportStudyNotes } : {}),
       // OS-319b：工具归属翻译告警（人格声明的宿主没有／宿主有但人格没声明），随透明包如实交付。
       toolBelonging: {
         editor: (toolWarnings.editor || []).map((item) => item.message),
@@ -2445,7 +2531,8 @@ export async function runWorkflow({
       art,
       agents
     }
-    if (typeof writers.writeTransparency === 'function' && transparencyMarkdown) {
+    // OS-320d §5.2：partial 也写——但只在本轮已有 S5 产物时写，没产出就不编透明包。
+    if (typeof writers.writeTransparency === 'function' && transparencyMarkdown && (finalS5Row || finalText)) {
       try {
         const ref = (finalS5Row?.artifacts || []).find((artifact) => artifact?.kind === 'prose')?.ref
           || (writers.readChapter ? '' : '')
@@ -2459,6 +2546,9 @@ export async function runWorkflow({
       }
     }
   }
+
+  // OS-320d：正常走完也组装（此前只在正常结尾组装一次）。
+  await assembleRunArtifacts()
 
   const summary = craft.summarizeRun(record, stageIds)
   record.status = summary.done ? 'done' : 'partial'
