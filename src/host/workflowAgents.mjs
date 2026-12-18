@@ -63,15 +63,18 @@ function serializeToolResult(value) {
 }
 
 /**
- * OS-317 · L2 工具结果预算（只是裁剪，不报错、不拦路）：
- * - 单次工具结果超过 limit 字就截断加尾注（默认 1,600 字，Read 全文都能装下）；
- * - 会话结束把「最近 keep 条以外」的 tool 消息内容折叠为一行
+ * OS-317 · L2 工具结果预算（裁剪/折叠能力保留，但 OS-320a 起默认全关）：
+ * - 单次工具结果只有显式传正数 limit 才截断加尾注；缺省 limit=0（或非有限数、负数）＝不截；
+ * - 会话结束只有显式 foldOldTools:true 才把「最近 keep 条以外」的 tool 消息内容折叠为一行
  *   `（前面翻过的，只记得这些）name(args) → 摘要 80 字（原 N 字）`——物理裁剪，用她的口吻记着
  *   （role / tool_call_id / name 原样保留，不破坏 OpenAI 的调用配对）。
+ *
+ * 作者口径（2026-12-18）：主编单/拍表/知识要点/check_draft 读数被截断＝需求丢失，
+ * 写作链默认必须让它们逐字完整进会话；裁剪只作将来显式调用的成本保护，不当默认。
  */
 const FOLD_PREFIX = '（前面翻过的，只记得这些）'
 
-export function truncateToolResult(value, limit = 1600) {
+export function truncateToolResult(value, limit = 0) {
   const body = str(value)
   const max = Number(limit)
   if (!Number.isFinite(max) || max <= 0 || body.length <= max) return { text: body, truncated: false }
@@ -128,8 +131,8 @@ export function toolCallSignature(name, args) {
  * @param {Array} opts.tools 工具列表 `{name, description, parameters, run}`
  * @param {number} [opts.maxTurns=10]
  * @param {Array} [opts.ensureTools] 交卷前最低工具要求：[{ tool?: 'name', any?: true, nudge: '...' }]
- * @param {number} [opts.toolResultLimit=1600] OS-317：单条工具结果上限（超了截断加尾注）
- * @param {boolean} [opts.foldOldTools=true] OS-317：会话结束把最近 6 条以外的 tool 消息折叠为一行摘要
+ * @param {number} [opts.toolResultLimit=0] OS-317 能力／OS-320a 默认关闭：显式正数才截断单条工具结果
+ * @param {boolean} [opts.foldOldTools=false] OS-317 能力／OS-320a 默认关闭：显式 true 才折叠最近 6 条以外的 tool 消息
  */
 export async function runAgentSession({
   complete,
@@ -142,8 +145,8 @@ export async function runAgentSession({
   thinkingEffort = '',
   maxTurns = 10,
   ensureTools = [],
-  toolResultLimit = 1600,
-  foldOldTools = true
+  toolResultLimit = 0,
+  foldOldTools = false
 }) {
   const toolArgsById = new Map()
   const finish = (result) => {

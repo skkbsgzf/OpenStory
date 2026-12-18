@@ -53,9 +53,9 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 38 | 11,537 |
+| 底座 | `src/host/`＋`src/kernel/` | 38 | 11,567 |
 | 契约 | `src/api/` | 23 | 6,829 |
-| 协议 | `src/protocol/` | 44 | 9,054 |
+| 协议 | `src/protocol/` | 45 | 9,153 |
 | 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,490 |
 | 工作台（class: workbench，12） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/workflow/`＋`src/modules/worldbook/` | 43 | 7,087 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
@@ -71,7 +71,7 @@
 | `public/app.js` 行数 | 9,240 |
 | `public/views/*.mjs` 文件数 | 31 |
 | 契约端点数（`ENDPOINTS` 键数） | 169 |
-| 测试文件数（`test/*.test.mjs`） | 204 |
+| 测试文件数（`test/*.test.mjs`） | 205 |
 
 **模块清单（由 `src/modules/*/module.manifest.json` 自动生成）**
 

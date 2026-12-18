@@ -11,6 +11,7 @@ import {
   readabilityLint, textureProbes, rubricCheck, exemplarSectionOf, runAgentSession,
   truncateToolResult, foldOldToolResults
 } from '../src/host/workflowAgents.mjs'
+import { renderRequirementTemplate, WRITER_SECTION_TEMPLATE } from '../src/protocol/workflowRequirement.mjs'
 import { DEFAULT_WORKFLOW } from '../src/modules/craft/defaultWorkflow.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 import { proseCapability } from '../src/modules/prose/index.mjs'
@@ -2024,7 +2025,7 @@ test('OS-317：人格包缺失降级——warn 一次、不注入核心卡/声�
   })
 })
 
-test('OS-317 L2：工具结果单条上限截断（尾注＋trace 记 truncated）与会话结束折叠最近 6 条以外的 tool 消息', async () => {
+test('OS-317 L2（OS-320a 合法改写）：显式 limit/fold 仍截断折叠；默认不截不折', async () => {
   const short = truncateToolResult('短结果', 1600)
   assert.deepEqual(short, { text: '短结果', truncated: false })
   const cut = truncateToolResult('a'.repeat(2000), 1600)
@@ -2053,13 +2054,37 @@ test('OS-317 L2：工具结果单条上限截断（尾注＋trace 记 truncated�
   assert.equal(foldOldToolResults(history, { keep: 6, argsById }), 0, '已折叠的不再重复折叠')
   assert.equal(history[history.length - 1].content, '最后一句', '非 tool 消息不动')
 
-  // runAgentSession：单条工具结果超 toolResultLimit 截断；会话结束把 7 条里的最早 1 条折叠
+  const echoTool = { name: 'echo', description: 'echo', parameters: { type: 'object', properties: {} }, run: async (args) => ({ value: '回显-' + args.i + '-' + '长'.repeat(150) }) }
+
+  // OS-320a 合法改写①：runAgentSession 默认不传 limit/fold——7 条工具结果逐字完整、trace 无 truncated、旧 tool 消息不折叠。
+  let turnDefault = 0
+  const historyDefault = []
+  let sawFull = false
+  const defaultSession = await runAgentSession({
+    stageId: 'T-default', system: '', history: historyDefault, user: 'go', tools: [echoTool], maxTurns: 10,
+    complete: async ({ messages }) => {
+      turnDefault += 1
+      if (turnDefault <= 7) return { content: '', toolCalls: [{ id: 'd' + turnDefault, name: 'echo', arguments: JSON.stringify({ i: turnDefault }) }] }
+      const toolContents = messages.filter((m) => m.role === 'tool').map((m) => m.content)
+      sawFull = toolContents.length === 7 && toolContents.every((c) => c.includes('长'.repeat(150)) && !c.includes('工具结果过长已截断'))
+      return { content: 'done', toolCalls: [] }
+    }
+  })
+  assert.equal(defaultSession.ok, true)
+  assert.equal(turnDefault, 8)
+  assert.equal(sawFull, true, '默认不截断：7 条工具结果逐字完整')
+  assert.equal(defaultSession.trace.filter((t) => t.kind === 'tool_result').every((t) => !t.truncated), true, '默认 trace 无 truncated:true')
+  const defaultTools = historyDefault.filter((m) => m.role === 'tool')
+  assert.equal(defaultTools.length, 7)
+  assert.equal(defaultTools.every((m) => !m.content.startsWith('（前面翻过的，只记得这些）')), true, '默认不折叠')
+  assert.equal(defaultTools[0].content, JSON.stringify({ value: '回显-1-' + '长'.repeat(150) }), '最早一条也逐字完整')
+
+  // OS-320a 合法改写②：显式传正数 limit 与 foldOldTools:true，仍按 OS-317 旧行为截断＋折叠。
   let turn = 0
   const history2 = []
-  const echoTool = { name: 'echo', description: 'echo', parameters: { type: 'object', properties: {} }, run: async (args) => ({ value: '回显-' + args.i + '-' + '长'.repeat(150) }) }
   let sawCapped = false
   const session = await runAgentSession({
-    stageId: 'T', system: '', history: history2, user: 'go', tools: [echoTool], maxTurns: 10, toolResultLimit: 100,
+    stageId: 'T', system: '', history: history2, user: 'go', tools: [echoTool], maxTurns: 10, toolResultLimit: 100, foldOldTools: true,
     complete: async ({ messages }) => {
       turn += 1
       if (turn <= 7) return { content: '', toolCalls: [{ id: 'i' + turn, name: 'echo', arguments: JSON.stringify({ i: turn }) }] }
@@ -2212,4 +2237,162 @@ test('OS-319b 验收点 2/3：主编清单含四把人格＋知识库、写手�
     const raw = await readFile(join(logDir, (await readdir(logDir))[0]), 'utf8')
     assert.match(raw, /os319b-pack\.json/u, '编排态写入也有 recordChange')
   })
+})
+
+/* ── OS-320a：需求模板逐节交付／工具结果不截断／事实按需投影 ───────────────────── */
+
+test('OS-320a 验收点 2：写手 read_editor_order 逐字收到超 3000 字主编单尾部，默认 trace 无 truncated', async () => {
+  const tail = '【尾部片段-' + '尾'.repeat(3200) + '-结束】'
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1', id: 'os320a-long', name: '长主编单', version: 1,
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '定调' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, prompt: '写' }
+      ]
+    }
+    let orderText = ''
+    const agentComplete = async ({ stageId, messages }) => {
+      const toolMsgs = messages.filter((m) => m.role === 'tool')
+      if (stageId === 'S4.8') {
+        return {
+          content: JSON.stringify({
+            arc: '收住', voice: '克制',
+            intent: { why: '为什么讲这件事', thesis: '要说的那句话', cuts: [] },
+            plan: { shape: '一口气收住', exit: '停在关门的动作上', beats: [{ i: 1, mood: '压着' }] },
+            rubric: ['物证先于情绪'], motifs: [],
+            knowledge: [{ documentRef: 'changshi.md', title: '常识', points: [tail] }],
+            beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: tail, context: '承接' }]
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S5') {
+        if (!toolMsgs.some((m) => m.name === 'read_editor_order')) {
+          return { content: '', toolCalls: [{ id: 'o1', name: 'read_editor_order', arguments: '{}' }] }
+        }
+        orderText = toolMsgs.find((m) => m.name === 'read_editor_order').content
+        if (!toolMsgs.some((m) => m.name === 'check_draft')) {
+          return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把门打开。' }) }] }
+        }
+        return { content: '1、\n\n她把门打开。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-x.md', hash: 'h' }),
+      writeTransparency: async () => ({ ref: '001-x.透明交付.md' })
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os320a-long', input: { idea: '撤离' }, definition,
+      llm: async () => '{}', agentComplete, craft, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    assert.ok(orderText.includes(tail), '工具结果逐字包含超 3000 字长文本的尾部片段')
+    assert.equal(orderText.includes('工具结果过长已截断'), false, '没有截断尾注')
+  })
+  // 生产调用点不传 toolResultLimit；直接以默认参数复跑，证明 trace 不带 truncated:true。
+  const traceSession = await runAgentSession({
+    stageId: 'T-long', system: '', history: [], user: 'go',
+    tools: [{ name: 'long', description: 'long', parameters: { type: 'object', properties: {} }, run: async () => ({ value: tail }) }],
+    complete: async ({ messages }) => messages.some((m) => m.role === 'tool')
+      ? { content: 'done', toolCalls: [] }
+      : { content: '', toolCalls: [{ id: 'x1', name: 'long', arguments: '{}' }] }
+  })
+  assert.equal(traceSession.ok, true)
+  const resultTraces = traceSession.trace.filter((t) => t.kind === 'tool_result')
+  assert.equal(resultTraces.length, 1)
+  assert.equal(resultTraces.every((t) => !t.truncated), true, '默认 trace 无 truncated:true')
+})
+
+test('OS-320a 验收点 3：read_story_facts 顶层 planSteps/addressMap/infoGap/tricks，带 from/to 只回区间拍', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1', id: 'os320a-facts', name: '事实按需', version: 1,
+      stages: [
+        { id: 'S3.5', label: '视角', score: 'none', role: 'editor', prompt: '定视角' },
+        { id: 'S4', label: '拍表', score: 'none', role: 'editor', prompt: '排拍' },
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '定调' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, prompt: '写' }
+      ]
+    }
+    let factsNoRange = null
+    let factsRange = null
+    const agentComplete = async ({ stageId, messages }) => {
+      const toolMsgs = messages.filter((m) => m.role === 'tool')
+      if (stageId === 'S3.5') return { content: JSON.stringify(STAGE_JSON['S3.5']), toolCalls: [] }
+      if (stageId === 'S4') return { content: JSON.stringify(STAGE_JSON.S4), toolCalls: [] }
+      if (stageId === 'S4.8') {
+        return { content: JSON.stringify({ arc: '收住', voice: '克制', beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写', context: '承接' }] }), toolCalls: [] }
+      }
+      if (stageId === 'S5') {
+        const factsMsgs = toolMsgs.filter((m) => m.name === 'read_story_facts')
+        if (factsMsgs.length === 0) return { content: '', toolCalls: [{ id: 'f1', name: 'read_story_facts', arguments: '{}' }] }
+        if (factsMsgs.length === 1) {
+          factsNoRange = JSON.parse(factsMsgs[0].content)
+          return { content: '', toolCalls: [{ id: 'f2', name: 'read_story_facts', arguments: '{"from":2,"to":3}' }] }
+        }
+        if (!toolMsgs.some((m) => m.name === 'check_draft')) {
+          return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把门打开。' }) }] }
+        }
+        factsRange = JSON.parse(factsMsgs[1].content)
+        return { content: '1、\n\n她把门打开。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-f.md', hash: 'h' }),
+      writeTransparency: async () => ({ ref: '001-f.透明交付.md' })
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os320a-facts', input: { idea: '撤离' }, definition,
+      llm: async () => '{}', agentComplete, craft, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    assert.ok(factsNoRange && factsRange, '两次 read_story_facts 都真的被调用')
+    assert.deepEqual(factsNoRange.planSteps, PLAN_STEPS, '顶层 planSteps 五条全部可读')
+    assert.equal(factsNoRange.planSteps.length, 5)
+    assert.deepEqual(factsNoRange.addressMap, STAGE_JSON['S3.5'].addressMap)
+    assert.deepEqual(factsNoRange.infoGap, STAGE_JSON['S3.5'].infoGap)
+    assert.deepEqual(factsNoRange.tricks, STAGE_JSON['S3.5'].tricks)
+    assert.equal(factsNoRange.access, 'read')
+    assert.equal(factsNoRange.from, 'read_story_facts')
+    assert.ok(factsNoRange.source, '收据带 source')
+    assert.equal(factsNoRange.beats.beats.length, 12, '没给区间回全量拍表')
+    assert.deepEqual(factsRange.beats.beats.map((b) => b.i), [2, 3], '给了 from/to 只回区间内拍')
+    assert.deepEqual(factsRange.planSteps, PLAN_STEPS, '区间查询也带顶层 planSteps')
+  })
+})
+
+test('OS-320a 验收点 4：18 节委派逐字等于 renderRequirementTemplate 结果，无 {{ 残留', async () => {
+  const prompts = []
+  await withRoot(async (root) => {
+    const inner = stubLlm()
+    const llm = async (prompt, stageId, maxTokens) => {
+      if (stageId === 'S5') prompts.push(String(prompt))
+      return inner(prompt, stageId, maxTokens)
+    }
+    const out = await runWorkflow({ root, bookId: 'os320a-tpl', input: { idea: '撤离' }, llm, craft, thresholds: { maxRounds: 1, maxAttempts: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+  })
+  assert.equal(prompts.length, 18, '18 节各发一次')
+  for (let i = 0; i < prompts.length; i += 1) {
+    const prompt = prompts[i]
+    const marker = '【任务】\n'
+    const delegation = prompt.slice(prompt.lastIndexOf(marker) + marker.length)
+    const head = delegation.match(/【写手任务 第 (\d+)\/(\d+) 节】覆盖拍 (\d+)–(\d+)/u)
+    assert.ok(head, '第 ' + (i + 1) + ' 节首行正则匹配：' + delegation.slice(0, 80))
+    const tm = delegation.match(/，参考约 (\d+) 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 (\d+)–(\d+) 个汉字），不够时用具体动作\/对话补，不靠重复前文或总结凑字。/u)
+    assert.ok(tm, '第 ' + (i + 1) + ' 节 targetNote 文案原样保留')
+    const targetNote = `，参考约 ${tm[1]} 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 ${tm[2]}–${tm[3]} 个汉字），不够时用具体动作/对话补，不靠重复前文或总结凑字。`
+    const expected = renderRequirementTemplate(WRITER_SECTION_TEMPLATE, {
+      part: Number(head[1]), total: Number(head[2]), from: Number(head[3]), to: Number(head[4]), targetNote, hint: ''
+    })
+    assert.equal(delegation, expected, '第 ' + (i + 1) + ' 节委派逐字等于模板渲染')
+    assert.equal(delegation.includes('{{'), false, '第 ' + (i + 1) + ' 节无残留占位符')
+  }
 })

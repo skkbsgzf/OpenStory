@@ -14,10 +14,21 @@
 | 分支 | `main`＝产品状态（不带工单）· `develop`＝施工状态（工单只在这里）。纪律见 [`COMMON-RULES.md`](COMMON-RULES.md) §0 |
 | 最近入库 | `6f17348` OS-319e 收尾 · `c3e4ebb` OS-319d 作家书桌 · `017d062` OS-319c 读书笔记 · `7b5c783` OS-319b 人格书架与工具归属 · `210710b` OS-319a 人格域数据层 · `8d4d0dc` OS-318 知识库桥 · `5bbe517` OS-317 人格驱动工具习惯 · `751ef63` OS-317 作家人格＋谋意一体化 · `4ffa943` OS-316 谋篇与白描教学 · `9eaa87a` OS-315 事实一致性修补 · `785ddf1` OS-314 质量评测套件 · `5dcfc36` OS-311/312 AQL 收口与 Phase 3 · `b4fd959` OS-310 AQL Phase 2 · `3c24ff2` OS-309 AQL · `c589fc6` OS-308 真 Agent 分工 · `32080e9` OS-307 文学需求优先 |
 | 已验收 | OS-318（创作流水线的知识库桥）＋OS-319 批次（a–e：人格域数据层／书架与工具归属／读书笔记／作家书桌／收尾）＋OS-290～317 全部（2026-12-17 清账归档，见 [`archive/`](archive/)）：OS-290 渲染契约 · OS-291 拍表生产者 · OS-297～299 workflow 定义/落点/自跑 · OS-301～302 v4 十段/定义编辑器 · OS-303 双线叙事闸 · OS-304 人机协同 · OS-305 fact 作素材 · OS-306 文学需求 · OS-307 文学优先 · OS-308 主编/写手分工 · OS-309～312 AQL 三阶段 · OS-314 质量评测套件 · OS-315 一致性修补 · OS-316 谋篇/白描 · OS-317 作家人格；另有 OS-243／244／255 知识库三单 · OS-257 产物与版本中心 · OS-259 世界书插件化 v3.0 · OS-260 大纲插件 · OS-261 分析四模块 P1–P4 · OS-262 分析基础设施 |
-| 排在前面 | 无在役工单（OS-318、OS-319 批次已验收，见 [`archive/`](archive/)；规划底稿 [`docs/plan/persona-fact-parity-batch.md`](../plan/persona-fact-parity-batch.md)） |
-| 待派 | 无（缺口不再以工单记账，见 `KNOWN-GAPS.md`） |
+| 排在前面 | **OS-320 批次（创作需求体系重整：不设阈值、正向传递、占位符需求模板、逐节交付，a–d 四子单）**——见下节；规划见 [`active/OS-320-requirement-first-workflow.md`](active/OS-320-requirement-first-workflow.md) |
+| 待派 | OS-320a（需求模板＋逐节交付＋工具结果按合同投影）→ b（去阈值/去字数/正向化）→ c（选题＋人格分析前置）／d（续跑不丢） |
 | 排在其后 | 功能缺口**不再以工单记账**——见 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)：G1~G4／G7~G16 能力缺口、V1~V13 验证缺口。缺口修好即删行，不排单到看板 |
 | 已知未闭环 | OS-319 批次与 OS-318 全部验收归档；缺口转 [`docs/KNOWN-GAPS.md`](../KNOWN-GAPS.md)（G 能力缺口／V 验证缺口，含 319 批新增 G16／V13）；已收口项保留在 2026-12-07、12-17 与 12-18 记录里 |
+
+## OS-320 · 创作需求体系重整：不设阈值、正向传递、占位符需求模板、逐节交付（批次，2026-12-18）
+
+> 作者口径（原文）：「不卡阈值，不设限制，所有需求尽可能用正向描述传递……创作效率和流程尽可能好，需求不丢，遵循度达标即可。特别是字数约束，我从未要求，没有任何意义。……需求本身的格式你有没有设计过，这个地方得是占位符，书写本来也是一小段一小段的，一定是 agent 一小节一小节交付下去的。」总单：[`active/OS-320-requirement-first-workflow.md`](active/OS-320-requirement-first-workflow.md)
+
+| 子单 | 内容 | 状态 |
+|---|---|---|
+| [OS-320a](active/OS-320-requirement-first-workflow.md) | 需求模板（`workflowRequirement.mjs`：`renderRequirementTemplate`＋`WRITER_SECTION_TEMPLATE`＋`sectionSliceOf`）＋`read_editor_order` 返回本节切片＋`read_story_facts` 顶层带 `planSteps`＋去掉全局 1600 截断与默认折叠 | **施工中** |
+| OS-320b | 去阈值/去字数/去 form-craft 门面分；闸改遵循度复核（`review` 不产 `gate.ok`/不扣分、不重跑；S4.5 用纯人名）；prompt/技能/人格声音卡/quality-lab 正向化（删短句指令与禁令清单）；面板去 `form/craft/degraded` | 待派 |
+| OS-320c | 选题阶段＋人格分析前置（主编写 intent 之前必须调用人格工具、产出进主编单与透明包） | 待派（依赖 a/b） |
+| OS-320d | 续跑不丢：`seeded.input` 合并不覆盖；partial 也落透明包与 process；跨次合并 writer sections/editor traces/persona/knowledge | 待派（可与 c 并行） |
 
 ## OS-319 · 人格域升格为与事实域平级的超级公民（批次总单，2026-12-17）
 

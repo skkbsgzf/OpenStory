@@ -26,6 +26,7 @@ import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { recordChange } from '../protocol/changelog.mjs'
 import { text } from '../protocol/rootPath.mjs'
 import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
+import { renderRequirementTemplate, sectionSliceOf, WRITER_SECTION_TEMPLATE } from '../protocol/workflowRequirement.mjs'
 import {
   runAgentSession, flattenMessages, paragraphStats, readabilityLint,
   textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, exemplarSectionOf,
@@ -1126,9 +1127,9 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单（intent 我为什么讲这件事 why/thesis/cuts、全篇 arc/voice、谋篇单 plan（节奏骨架＋逐拍占比/情绪/转场/收束翻篇/留白＋退场）、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点（照着用，不必自己查）、逐拍 treatment/feel/purpose/note/context）；也返回本节覆盖拍与拍号。',
+        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context；全篇 intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
         parameters: { type: 'object', properties: {} },
-        run: async () => ({ order: orderState(), section: { part, total, from: range?.from, to: range?.to } })
+        run: async () => sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
       },
       {
         name: 'read_beats',
@@ -1151,9 +1152,12 @@ export async function runWorkflow({
       },
       {
         name: 'read_story_facts',
-        description: '读取故事源与上游事实：人物（selfLie/hisLogic）、视角/称呼映射/信息差/伏笔 tricks/计划表 planSteps、拍表，以及经 fact.pack 投影的故事源 fact 条目（每条带 source/access 收据）。',
-        parameters: { type: 'object', properties: {} },
-        run: async () => {
+        description: '按需读取故事源与上游事实：人物（selfLie/hisLogic）、视角/称呼映射 addressMap/信息差 infoGap/伏笔 tricks/计划表 planSteps（都放结果顶层，不埋进 JSON）、文学设定、经 fact.pack 投影的故事源 fact 条目（每条带 source/access 收据）。给 from/to 时只回该区间的 S4 拍；不给则回全量拍表。',
+        parameters: {
+          type: 'object',
+          properties: { from: { type: 'number' }, to: { type: 'number' } }
+        },
+        run: async (args) => {
           // OS-319b 收 B3：不再经 writers 的旧故事源直读口——统一走 fact.store 句柄取条目、
           // prose.write 的 buildFactPackView（factGuard 投影口）取值，结果带来源与访问方式收据。
           let pack = null
@@ -1176,14 +1180,32 @@ export async function runWorkflow({
           const facts = Array.isArray(pack?.effective)
             ? pack.effective.map((entry) => ({ ...entry, source, access: 'read' }))
             : []
+          const perspective = stageOutputOf('S3.5') || null
+          // OS-320a：给区间就只回本区间的 S4 拍，没给则保持旧的全量口径。
+          const from = Number(args?.from)
+          const to = Number(args?.to)
+          const hasRange = Number.isFinite(from) || Number.isFinite(to)
+          let beats = stageOutputOf('S4') || null
+          if (hasRange && beats) {
+            const lo = Number.isFinite(from) ? from : -Infinity
+            const hi = Number.isFinite(to) ? to : Infinity
+            const inRange = (beat) => Number(beat?.i) >= lo && Number(beat?.i) <= hi
+            if (Array.isArray(beats)) beats = beats.filter(inRange)
+            else if (Array.isArray(beats.beats)) beats = { ...beats, beats: beats.beats.filter(inRange) }
+          }
           return {
             characters: stageOutputOf('S3') || null,
-            perspective: stageOutputOf('S3.5') || null,
-            beats: stageOutputOf('S4') || null,
+            perspective,
+            beats,
             literary: literary || null,
             factPack: pack ? { ...pack, ...receipt } : null,
             storySource: pack ? { ...pack, ...receipt } : null,
             facts,
+            // OS-320a：计划表与视角要素一律放顶层，避免深埋 JSON 后被会话裁掉；缺省给空形状。
+            planSteps: Array.isArray(perspective?.planSteps) ? perspective.planSteps : [],
+            addressMap: perspective?.addressMap || {},
+            infoGap: perspective?.infoGap || [],
+            tricks: perspective?.tricks || [],
             ...receipt
           }
         }
@@ -1303,12 +1325,17 @@ export async function runWorkflow({
       const range = scope.range || beatRangeOf(part, total, beatsCount)
       const targetChars = Number(scope.targetChars) || 0
       // OS-311：字数一律按**汉字**计（wordsMin/wordsMax/formScore 都数 cjk）；写「字」会被模型按字符数（含标点）写少一成多。
-      const delegation = [
-        `【写手任务 第 ${part}/${total} 节】覆盖拍 ${range.from}–${range.to}，参考约 ${targetChars} 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 ${t.wordsMin}–${t.wordsMax} 个汉字），不够时用具体动作/对话补，不靠重复前文或总结凑字。`,
-        '请自行调用工具取上下文（主编单、拍表、事实、前文、文风参考、声音样例、技法），不要等别人把材料贴给你。',
-        `先写草稿：写完用 check_draft 自检，发现问题就改稿；最后只交正文：第一行只写小节号「${part}、」，换行写正文，不写解释、不写大纲、不加代码围栏。`,
-        ...(hint ? ['【上一轮的问题，这次修掉】' + hint] : [])
-      ].join('\n')
+      // OS-320a：委派走占位符模板，逐节下发、无残留 {{}}；hint 为空时给 ''（模板末尾不产空行），
+      // 有回批时自带前导换行另起一行。targetNote 的字数文案本单原样保留（320b 才正向化）。
+      const targetNote = `，参考约 ${targetChars} 个汉字（标点、空格不计；check_draft 的 cjk 就是字数；全篇目标 ${t.wordsMin}–${t.wordsMax} 个汉字），不够时用具体动作/对话补，不靠重复前文或总结凑字。`
+      const delegation = renderRequirementTemplate(WRITER_SECTION_TEMPLATE, {
+        part,
+        total,
+        from: range.from,
+        to: range.to,
+        targetNote,
+        hint: hint ? '\n【上一轮的问题，这次修掉】' + hint : ''
+      })
       const checkedDrafts = []
       const toolsFor = () => writerTools(stage, { part, total, range, previousText: scope.previousText || '', checkedDrafts })
       const history = []
