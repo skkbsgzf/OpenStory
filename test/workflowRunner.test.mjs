@@ -208,6 +208,14 @@ test('workflow：tokenBudget 用尽 → partial，不失败、不丢产物', asy
     assert.equal(out.record.stages[0].status, 'passed', 'S0 已产出，预算用尽前的段照常 passed')
     assert.equal('score' in out.record.stages[0], false)
     assert.ok((out.record.events || []).some((ev) => ev.kind === 'stop' && ev.detail === 'tokenBudget'), '必须记下 stop 原因 tokenBudget')
+    // OS-320e：partial 也要写 record.summary（此前只在正常末尾写，硬停时面板 passed/total 缺失）
+    const summary = out.record.summary
+    assert.ok(summary, 'partial 时 record.summary 必须存在')
+    assert.equal(summary.done, false)
+    assert.equal(summary.passed, out.record.stages.filter((s) => s.status === 'passed').length)
+    assert.equal(summary.total, DEFAULT_WORKFLOW.stages.length)
+    assert.ok(summary.failedStages.includes('S0.5') && summary.failedStages.includes('S5'), '未跑的段要列进 failedStages')
+    assert.ok(summary.failedStages.includes('S5.4') || summary.failedStages.includes('S5.6') || summary.failedStages.includes('S6'), 'gate 段也算未跑')
   })
 })
 
@@ -716,7 +724,12 @@ test('OS-307/308：写手会话无句长/文风数字/文学需求原文；主�
       assert.match(prompt, /read_editor_order/u)
     }
     const stage = out.record.stages.find((s) => s.id === 'S5')
-    assert.ok(stage.output.check.style.length > 0, '文风限值仍作为写后 check 读数返回')
+    // OS-320e 合法改写：旧断言「style.length > 0」要求数值阈值回写手；新口径是阈值不进 workflow 侧。
+    // 新断言更强：形状必须是空数组（不许删键让上游读不到），且内容/文风以外的读数仍在。
+    assert.deepEqual(stage.output.check.style, [], '数值阈值不进 workflow 写手侧：check.style 恒为空数组')
+    assert.equal(stage.output.check.mode, 'reference')
+    assert.equal(typeof stage.output.check.content.readings.usedRatio, 'number', '内容兑现读数仍在')
+    assert.equal(typeof stage.output.check.content.readings.copyRatio, 'number')
   })
 })
 
@@ -1061,7 +1074,10 @@ test('OS-309 AQL：默认写手走 draft→运行时回执→revise 同会话改
     // OS-315：改稿轮要求等量改写（不是扩写）＋重复读数进回执，改稿后不许越改越长
     assert.match(reviseUser, /这是等量改写，不是扩写/u)
     assert.match(reviseUser, /改后汉字数只能与草稿持平或更少/u)
-    assert.match(reviseUser, /重复（必须处理，OS-315）：跨节重复 \d+ 处；节内复读 \d+ 处/u)
+    // OS-320e 合法改写：去掉「必须处理」强制字眼，保留同一份重复读数（供参考），并额外断言无强制措辞。
+    assert.match(reviseUser, /重复读数（供参考/u)
+    assert.match(reviseUser, /跨节重复 \d+ 处；节内复读 \d+ 处/u)
+    assert.equal(/必须处理/u.test(reviseUser), false, '改稿回执不再逼写手「必须处理」重复')
     assert.ok(reviseCall.some((m) => m.role === 'tool' && m.name === 'check_draft' && String(m.content).includes('repeat')), 'check_draft 结果要带 repeat 重复探针')
     const s5System = s5Messages[0].filter((m) => m.role === 'system').map((m) => String(m.content)).join('\n')
     assert.match(s5System, /【写手技能·de-ai-writing】/u)
@@ -2807,4 +2823,56 @@ test('OS-320c runAgentSession.anyOf：集合内任一工具即满足；旧 tool 
   })
   assert.equal(resC.ok, true)
   assert.ok(resC.nudges >= 1, '旧 tool 规则仍按指定名字判定')
+})
+
+// ── OS-320e：check_draft 降为可选观察 ────────────────────────────────────────
+test('OS-320e：S5 写手不调 check_draft 也能交稿——ensureTools 只保留取上下文，不再强制自检', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'os320e-no-check',
+      name: '不强制自检',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+      ]
+    }
+    const calls = []
+    const agentComplete = async ({ stageId, messages }) => {
+      calls.push({ stageId, messages: structuredClone(messages) })
+      if (stageId === 'S4.8') {
+        return {
+          content: JSON.stringify({
+            arc: '松到紧', voice: '克制', rubric: ['物证先于情绪'],
+            beats: [{ i: 1, treatment: '陈述', feel: '憋屈压在动作里', purpose: '立住人物', note: '写动作', context: '开场' }]
+          }),
+          toolCalls: []
+        }
+      }
+      // 写手：第 1 发取上下文，第 2 发直接交正文——全程不碰 check_draft。
+      if (!messages.some((m) => m.role === 'tool')) {
+        return { content: '', toolCalls: [{ id: 'w1', name: 'read_editor_order', arguments: '{}' }] }
+      }
+      return { content: '1、\n\n她把旧号纸折好，塞回包里。', toolCalls: [] }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os320e-nocheck', input: { idea: '撤离' },
+      llm: async () => '{}', agentComplete, craft, definition,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    const s5Calls = calls.filter((c) => c.stageId === 'S5')
+    assert.equal(s5Calls.length, 2, '取上下文 1 发 + 交正文 1 发；旧强制 check_draft 会多一次 nudge 回合')
+    const msgs = s5Calls.flatMap((c) => c.messages)
+    const toolMsgs = msgs.filter((m) => m.role === 'tool')
+    assert.ok(toolMsgs.some((m) => m.name === 'read_editor_order'), '取上下文的 any 规则仍在')
+    assert.equal(toolMsgs.some((m) => m.name === 'check_draft'), false, '写手没有调用 check_draft')
+    const userText = msgs.filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
+    assert.equal(userText.includes('交稿前请先调用 check_draft'), false, '没有 S5 ensureTools 的强制自检 nudge')
+    // 注：委派模板那句也已于 OS-320e 收尾改成正向观察（「可以调 check_draft 看一眼读数（只作观察，不设门槛）」）。
+
+    const sys = msgs.filter((m) => m.role === 'system').map((m) => String(m.content)).join('\n')
+    assert.match(sys, /只作观察，不设通过门槛/u, '写手工作方式改成正向观察口径')
+    assert.equal(/通过后才交/u.test(sys), false)
+  })
 })

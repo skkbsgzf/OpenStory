@@ -156,6 +156,64 @@ test('plotGates S5.6：一个爽点拍都没有 → 零样本也进 issues（不
   assert.deepEqual(report.failures, report.issues)
 })
 
+// ── OS-320e：占位句不当旧账/爽点 ────────────────────────────────────────────
+
+const PLACE_FB = () => ({ debt: '无（此拍不插叙，只让旧号纸把「来过一趟」交代掉）', amount: '', prop: '' })
+const PLACE_PAY = () => ({ kind: '无（此拍不设回击）', loss: '', exit: '' })
+const REAL_FB = (debt) => ({ debt, amount: '自付 2,380 元；补充报销 900 多块', prop: '手机里那张收据照片' })
+const REAL_PAY = (kind) => ({ kind, loss: '对方失了「按流程不办」那层壳', exit: '她收好单子就走' })
+
+/** 真跑同款 12 拍最小内联样例：8 条实质旧账（3/4/6/7/8/9/10/11）＋6 条实质回击（6/7/8/10/11/12）。 */
+function os320eBeats() {
+  return [
+    { i: 1, flashback: PLACE_FB(), payoff: PLACE_PAY() },
+    { i: 2, flashback: PLACE_FB(), payoff: PLACE_PAY() },
+    { i: 3, flashback: REAL_FB('三年前那笔住院钱：她妈自己垫了自付部分'), payoff: PLACE_PAY() },
+    { i: 4, flashback: REAL_FB('同上一条：那张单子没交上去'), payoff: PLACE_PAY() },
+    { i: 5, flashback: PLACE_FB(), payoff: PLACE_PAY() },
+    { i: 6, flashback: REAL_FB('出院后她妈把结算单撕了'), payoff: REAL_PAY('回击在下一拍：要一个能负责的名字') },
+    { i: 7, flashback: REAL_FB('撕了单子，把 900 多块一起撕了'), payoff: REAL_PAY('回击：把便签推回去要一个名字') },
+    { i: 8, flashback: REAL_FB('三年前那八天：她妈自己签字、自己垫钱'), payoff: REAL_PAY('回击落在签字证明这件事发生过') },
+    { i: 9, flashback: REAL_FB('出院那天该结的账没结掉'), payoff: PLACE_PAY() },
+    { i: 10, flashback: REAL_FB('900 多块补充报销，今天才补上'), payoff: REAL_PAY('回击落成了纸：她写了名字和日期') },
+    { i: 11, flashback: REAL_FB('三年来她妈没放下过：五张照片、一条语音'), payoff: REAL_PAY('回击带疼：只回四个字「办好了，妈」') },
+    { i: 12, flashback: PLACE_FB(), payoff: REAL_PAY('全身而退：把这张纸收进包里就走') }
+  ]
+}
+
+test('plotGates S4.6（OS-320e）：真跑同款 12 拍——8 实质旧账/6 实质回击、占位不点名 → 0 扣分项且 ok:true', () => {
+  const report = flashbackPairs({ beats: os320eBeats() })
+  assert.deepEqual(report.issues, [], JSON.stringify(report.issues))
+  assert.equal(report.ok, true)
+  assert.deepEqual(report.measured, { flashbacks: 8, payoffs: 6, paired: 8, unpaired: [] })
+  assert.equal(report.issues.some((line) => line.includes('没写金额') || line.includes('没写物证')), false)
+})
+
+test('plotGates S5.6（OS-320e）：真跑同款 12 拍——占位不进 payoffs → ok:true', () => {
+  const report = payoffLanded({ beats: os320eBeats() })
+  assert.equal(report.ok, true, JSON.stringify(report.issues))
+  assert.deepEqual(report.issues, [])
+  assert.equal(report.measured.payoffs, 6)
+  assert.equal(report.measured.climax, 12)
+})
+
+test('plotGates（OS-320e）：全是占位句 → 零样本红 1 条，不逐拍点名金额/物证', () => {
+  const beats = Array.from({ length: 12 }, (_, idx) => ({
+    i: idx + 1, flashback: PLACE_FB(), payoff: PLACE_PAY()
+  }))
+  const fb = flashbackPairs({ beats })
+  assert.equal(fb.ok, false)
+  assert.equal(fb.issues.length, 1, JSON.stringify(fb.issues))
+  assert.match(fb.issues[0], /拍表里没有插叙/u)
+  assert.equal(fb.issues.some((line) => line.includes('没写金额') || line.includes('没写物证')), false)
+  assert.equal(fb.measured.flashbacks, 0)
+
+  const pay = payoffLanded({ beats })
+  assert.equal(pay.ok, false)
+  assert.equal(pay.measured.payoffs, 0)
+  assert.ok(pay.issues.length >= 1)
+})
+
 // ── 白名单 ↔ 实现同源 ────────────────────────────────────────────────────────
 
 test('plotGates：三个闸名都在 GATES 白名单里，且句柄上真有实现（登记了没实现＝能存不能跑）', () => {

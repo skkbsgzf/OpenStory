@@ -1118,7 +1118,7 @@ export async function runWorkflow({
     parts.push([
       '【工作方式（必须照做）】',
       '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
-      '2. 写完草稿后调用 check_draft 自检；check、lint 与 repeat 有问题就自己改稿，再重新 check，通过后才交：lint 尤其看人物第一次出场没先交代称呼、开篇就用没先行词的「他/她」、一句一段碎段、引号混用；repeat.crossSection 非空＝和前文写了同一动作/同一句（同一动作只写一次，删掉或换写法）。',
+      '2. 写完草稿后可以调 check_draft 看一眼读数（只作观察，不设通过门槛）；按主编单与自己的判断决定改哪里，不必反复调同一工具；改定后直接交正文（第一行只写小节号「k、」）。check_draft 的读数包含事实与物证兑现、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一）、重复探针 repeat 与质感 texture——看一遍，自己判断要不要动，没有被非改不可的指标逼着改。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 de-ai-writing 清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
       '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
@@ -1307,7 +1307,7 @@ export async function runWorkflow({
       },
       {
         name: 'check_draft',
-        description: '对当前草稿跑写后复核：事实/物证兑现读数、文风读数、段落统计、可读性 lint（人物首次出场是否先交代称呼、是否一句一段碎段、引号是否统一）、重复探针 repeat（与前一节/前文重复的动作或句子 crossSection、本节内复读 inSection、高频二字词 hotBigrams），以及质感读数 texture（引号对话占比/感官通道/套词/直陈心理/句长波动）与本文 rubric 粗覆盖。lint.warnings 非空或 repeat.crossSection 非空必须改稿（同一动作/同一句前文写过就删改，不要两节各写一遍）；texture/rubric 只是观察读数，不是必须凑的指标——rubric 里的物象名词不是让你反复写进正文打卡的词表。',
+        description: '对当前草稿看读数（只作观察，不设通过门槛）：段落/字数指标、事实与物证兑现读数、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一）、重复探针 repeat（与前一节/前文重复的动作或句子 crossSection、本节内复读 inSection、高频二字词 hotBigrams）、质感读数 texture（引号对话占比/感官通道/套词/直陈心理/句长波动）与本文 rubric 粗覆盖。没有非改不可的项：看过一遍，按主编单与自己的判断决定改哪里，然后把正文交回即可；不必反复调同一工具，lint/repeat/texture/rubric 都是观察读数，不是必须凑的指标——rubric 里的物象名词也不是让你反复写进正文打卡的词表。',
         parameters: {
           type: 'object',
           properties: { text: { type: 'string', description: '要自检的正文草稿' } },
@@ -1412,10 +1412,10 @@ export async function runWorkflow({
         // OS-311：真跑 nian-hui 连续两次 16 轮仍在用工具取上下文/自检未交卷（AGENT_NO_FINAL），
         // 放宽到 24 轮；收敛守卫（重复调用缓存、空转/空回复中止）仍在，不是无上限放任。
         maxTurns: 24,
+        // OS-320e：仍要求至少用过一次工具取上下文；check_draft 不再强制——它是可选观察，不是交稿门槛。
         ensureTools: typeof agentComplete === 'function'
           ? [
-              { key: 'context', any: true, nudge: '你还没有调用任何工具。请先用工具读取主编单、拍表、事实与前文，再落笔写正文。' },
-              { key: 'check', tool: 'check_draft', nudge: '交稿前请先调用 check_draft 检查草稿，有问题改完再交正文。' }
+              { key: 'context', any: true, nudge: '你还没有调用任何工具。请先用工具读取主编单、拍表、事实与前文，再落笔写正文。' }
             ]
           : []
       })
@@ -1461,18 +1461,18 @@ export async function runWorkflow({
             : '—'
           const reviseBrief = [
             `【改稿轮（第 ${round}/${reviseCfg.rounds} 轮）· 第 ${part}/${total} 节】上面是你的草稿。只动语言质感，不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称、不改对白信息。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白；改后汉字数只能与草稿持平或更少，不许越改越长。`,
-            '先读主编单这一节的 feel 与本文 rubric：找出最干、最像「交代」而不是「发生」的两三处，把情绪落到具体动作、物象、触感或潜台词上；可调用 read_exemplars 看声音样例校准语感，可用 check_draft 复检，也可读 read_craft_notes 里的改稿方法。',
+            '先读主编单这一节的 feel 与本文 rubric：找出最干、最像「交代」而不是「发生」的两三处，把情绪落到具体动作、物象、触感或潜台词上；可调用 read_exemplars 看声音样例校准语感，若要复看可用 check_draft 看一眼读数（只作参考），也可读 read_craft_notes 里的改稿方法。',
             '本节情绪落点（feel）：\n' + (feels.join('\n') || '（无）'),
             '本文专属好看标准（rubric）：\n' + rubricLines,
             '草稿读数（**只作观察，不是必须凑的指标；没有可改就原样交回**）：\n- 可读性 lint：' + lintLine
-              + '\n- 重复（必须处理，OS-315）：' + repeatSummary(reviewNow.repeat) + '。与前文或本节内重复的动作、句子一律删掉或换写法；rubric 是味道标准，不是让你把 rubric 里的名词（鱼眼、牛奶箱、半拍之类）每段反复写进正文打卡；同一物象点到即止。'
+              + '\n- 重复读数（供参考，看到前文/本节复写的动作或句子就顺手改掉）：' + repeatSummary(reviewNow.repeat) + '。rubric 是味道标准，不是让你把 rubric 里的名词（鱼眼、牛奶箱、半拍之类）每段反复写进正文打卡；同一物象点到即止。'
               + '\n- 质感：' + textureSummary(reviewNow.texture)
               + (reviewNow.texture.observations.length ? '\n- 观察：' + reviewNow.texture.observations.join('；') : '')
               + '\n- rubric 粗覆盖（关键词读数）：' + rubricLine
               + '\n- 去 AI 味自检（de-ai-writing 清单）：套词/套喻 ' + (reviewNow.texture.slop?.total ?? 0) + ' 处、直陈心理 ' + (reviewNow.texture.telling?.total ?? 0) + ' 处、句长σ ' + (reviewNow.texture.sentence?.std ?? 0)
               + '。对照清单逐条查：套词/套喻、对称连接与排比（不仅…而且／不是…而是）、三连排比、段末/文末升华（人性的…／时代的缩影）、每句一样长或每段一样多（全篇一个速度）、抽象名词壳与虚化副词；'
               + '命中就改成具体动作、物象或人话（不靠堆形容词、不靠机械拆句凑「不均匀」）；没命中就原样交回。',
-            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么；若已无可改，原样交回。交稿前用 check_draft 复检：repeat.crossSection 为空、lint 通过再把正文交回来。`
+            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么；若已无可改，原样交回。若要复看可用 check_draft 观察；读数只作参考，仍以主编单的 feel 与本文 rubric 为准。`
           ].join('\n')
           const reviseRes = await runAgentSession({
             complete: agentModel,
@@ -1589,7 +1589,7 @@ export async function runWorkflow({
             `【主编读稿回批 · 第 ${part}/${total} 节（定点修改，只改下面这几处）】`,
             fixes,
             '只按批注改这几处，其余原样保留；不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称、不改对白信息；不新增与本节前面或前文重复的动作/句子；某条若无法不改事实地落实，就保留原样——批注与拍表事实或上一节已写正文冲突时，保留原样。',
-            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么。改完可用 check_draft 复检：repeat.crossSection 必须为空。`
+            `只交改后的整节正文（第一行只写小节号「${part}、」），不要解释改了什么。改完可看一眼 check_draft 读数（只作参考）。`
           ].join('\n')
           const fixRes = await runAgentSession({
             complete: agentModel,
@@ -1699,8 +1699,10 @@ export async function runWorkflow({
     if (!limits || !limits.ok) {
       return { contract: resolved.capability.buildRenderContract({ beats, mode, ...lit }), note: '文风限值取不到（' + styleId + '）：只施加素材契约（无文风限值）' }
     }
+    // OS-320e：数值阈值不进 workflow 写手侧——只把文风 id/label 带进渲染契约，
+    // 不传 limits。checkRender 的 style 行随之恒为空数组；content.readings/suspicion 保留。
     return {
-      contract: resolved.capability.buildRenderContract({ beats, style: { id: styleId, label: limits.label, limits: limits.limits }, mode, ...lit }),
+      contract: resolved.capability.buildRenderContract({ beats, style: { id: styleId, label: limits.label }, mode, ...lit }),
       note: ''
     }
   }
@@ -2186,6 +2188,8 @@ export async function runWorkflow({
         pushEvent(record, 'stop', result.stopped)
         // OS-320d §5.2：预算/死线硬停也把当次已产出的透明交付与遵循度审计落进 record。
         await assembleRunArtifacts()
+        // OS-320e：partial 也要写 summary——面板「已交付 passed/total」在硬停时不能缺失。
+        record.summary = craft.summarizeRun(record, stageIds)
         await writeRecord(root, bookId, record)
         return { ok: true, record }
       }

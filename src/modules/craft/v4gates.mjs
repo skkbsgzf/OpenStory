@@ -193,6 +193,17 @@ export function firstMentionReport({ beats = [], addressMap = {}, cast = [] } = 
     return parts.filter((part) => typeof part === 'string').join(' ')
   })
 
+  // OS-320e：代词启发只在「这一拍没有任何实体的名/称呼」时才生效——
+  // 一拍里出现了别家的 label（或本实体的 label），「他/她」就有先行词，不能算另一个未具名实体的代词先现。
+  // 真跑第 1 拍「陈穗…她」本指陈穗，旧逻辑却把朱桂英/方琴都记成「第 1 拍就用他/她」。
+  const allLabels = []
+  for (const name of names) {
+    const labels = [name, ...(Array.isArray(map[name]) ? map[name] : [])]
+      .map((item) => String(item ?? '').trim()).filter(Boolean)
+    allLabels.push(...labels)
+  }
+  const beatHasLabel = texts.map((line) => allLabels.some((label) => line.includes(label)))
+
   const entities = []
   for (const name of names) {
     const labels = [name, ...(Array.isArray(map[name]) ? map[name] : [])].map((item) => String(item ?? '').trim()).filter(Boolean)
@@ -203,7 +214,7 @@ export function firstMentionReport({ beats = [], addressMap = {}, cast = [] } = 
       const beatNo = Number(rows[index]?.i) || index + 1
       const hit = labels.find((label) => line.includes(label))
       if (hit && nameBeat === null) { nameBeat = beatNo; token = hit }
-      if (pronounBeat === null && /[他她]/u.test(line) && nameBeat === null) pronounBeat = beatNo
+      if (pronounBeat === null && !beatHasLabel[index] && /[他她]/u.test(line) && nameBeat === null) pronounBeat = beatNo
     })
     const ok = nameBeat !== null && (pronounBeat === null || nameBeat <= pronounBeat)
     entities.push({

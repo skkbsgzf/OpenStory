@@ -112,3 +112,59 @@ test('S4.5 首现闸：没有任何具名人物时不许回「通过」', () => 
   assert.equal(out.total, 0)
   assert.ok(out.failures[0].includes('没有任何具名人物'), out.failures.join('｜'))
 })
+
+test('S4.5 首现闸（OS-320e）：首拍已出现别家名/称呼时，代词不算未具名实体的先现', () => {
+  const beats = [
+    { i: 1, function: '陈穗把旧号纸放进包里，她站在黄线后面' },
+    { i: 2, function: '朱桂英坐在走廊的长椅上' },
+    { i: 3, function: '方琴从值班室出来' }
+  ]
+  const out = firstMentionReport({
+    beats,
+    cast: ['陈穗', '朱桂英', '方琴'],
+    addressMap: { 陈穗: ['我'], 朱桂英: ['我妈', '母亲'], 方琴: ['方护士'] }
+  })
+  assert.equal(out.ok, true, JSON.stringify(out.failures))
+  assert.equal(out.covered, 3)
+  assert.equal(out.total, 3)
+  assert.deepEqual(out.failures, [])
+  for (const name of ['朱桂英', '方琴']) {
+    const entity = out.entities.find((row) => row.name === name)
+    assert.equal(entity.pronounFirstAt, null, name + ' 不该被记成第 1 拍就用代词')
+    assert.equal(entity.firstBeat, name === '朱桂英' ? 2 : 3)
+  }
+})
+
+test('S4.5 首现闸（OS-320e）：真跑同款 4 实体（带描述 cast + addressMap）→ covered 4/4、failures []', () => {
+  // 内联真跑同款最小样例（不读 tmp 绝对路径）：cast 带描述、addressMap 含别名与「她」。
+  const beats = [
+    { i: 1, function: '陈穗第二次来医保大厅，她在包里翻身份证；窗口里那个女的工牌上写着徐敏' },
+    { i: 2, function: '徐敏抬头说系统里查不到，她把屏幕侧过来一点' },
+    { i: 3, function: '我妈朱桂英当年自己垫了自付部分，母亲没跟任何人提过' },
+    { i: 4, function: '病区的护士方琴翻了护理记录，方护士把复印件递过来' },
+    { i: 5, function: '她把身份证推进去，陈穗问了一句名字打错了吗' },
+    { i: 6, function: '徐敏低头按鼠标，陈穗站在黄线后面等' },
+    { i: 7, function: '她接过便签，朱桂英的收据照片还在包里' },
+    { i: 8, function: '方琴翻到那一行，她把复印件推过来' },
+    { i: 9, function: '陈穗把便签推回去，要一个能负责的名字' },
+    { i: 10, function: '徐敏签了名，她替她拨了内线' },
+    { i: 11, function: '她关掉相册，朱桂英那五张照片还在手机里' },
+    { i: 12, function: '方琴把记录合上，陈穗起身拎包' }
+  ]
+  const out = firstMentionReport({
+    beats,
+    cast: ['陈穗', '徐敏（医保窗口经办，九年窗口经验）'],
+    addressMap: {
+      陈穗: ['我'],
+      朱桂英: ['我妈', '母亲'],
+      徐敏: ['工牌上写着徐敏', '她'],
+      方琴: ['病区的护士', '方护士']
+    }
+  })
+  assert.equal(out.total, 4, '带描述的 cast 取纯人名后共 4 个实体')
+  assert.equal(out.covered, 4, JSON.stringify(out.failures))
+  assert.deepEqual(out.failures, [])
+  assert.equal(out.ok, true)
+  assert.deepEqual(out.entities.map((row) => row.name).sort(), ['朱桂英', '方琴', '徐敏', '陈穗'].sort())
+  assert.equal(out.entities.find((row) => row.name === '徐敏').firstBeat, 1, '带描述 cast 走 pureName 匹配')
+})

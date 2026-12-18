@@ -99,5 +99,5 @@ export function sectionSliceOf(order, { from, to } = {}) {
 export const WRITER_SECTION_TEMPLATE = [
   '【写手任务 第 {{part}}/{{total}} 节】覆盖拍 {{from}}–{{to}}{{targetNote}}',
   '请自行调用工具取上下文（主编单、拍表、事实、前文、文风参考、声音样例、技法），不要等别人把材料贴给你。',
-  '先写草稿：写完用 check_draft 自检，发现问题就改稿；最后只交正文：第一行只写小节号「{{part}}、」，换行写正文，不写解释、不写大纲、不加代码围栏。{{hint}}'
+  '先写草稿：写完可以调 check_draft 看一眼读数（只作观察，不设门槛）；最后只交正文：第一行只写小节号「{{part}}、」，换行写正文，不写解释、不写大纲、不加代码围栏。{{hint}}'
 ].join('\n')

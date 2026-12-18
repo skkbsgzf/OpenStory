@@ -53,10 +53,10 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 38 | 11,710 |
+| 底座 | `src/host/`＋`src/kernel/` | 38 | 11,714 |
 | 契约 | `src/api/` | 23 | 6,829 |
 | 协议 | `src/protocol/` | 45 | 9,157 |
-| 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,207 |
+| 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,229 |
 | 工作台（class: workbench，12） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/workflow/`＋`src/modules/worldbook/` | 43 | 7,087 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |

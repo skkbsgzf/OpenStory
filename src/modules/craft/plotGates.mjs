@@ -36,6 +36,17 @@ function beatNo(beat, index) {
 }
 
 /**
+ * OS-320e：模型按 schema 填空时爱用「无（此拍不插叙…）」/「无（此拍不设回击）」这类占位句。
+ * 它们表示**这一拍没有实质旧账/爽点**，不能再当真条目去查金额物证、配对或 loss/exit，
+ * 否则真跑会冒出 8 条「没写金额/物证」+ 1 条「旧账后无回击」的假项。
+ * 口径：trim 后为空，或以 无/不插叙/不设回击/没有 开头（含「无（…）」/「无(…)」）均视为占位。
+ */
+function isPlaceholderKind(s) {
+  const v = text(s).trim()
+  return !v || /^(?:无|不插叙|不设回击|没有)/u.test(v)
+}
+
+/**
  * 落地锚：引号串、数字、3 字 n-gram 三路。
  * 与 `prose.render` 的 anchorsOf 同思路但**不复用**——跨模块 import 实现是边界违规（R-b），
  * 而且闸要的只是「这句话有没有落到正文里」，不需要质量判定的那套细节。
@@ -101,9 +112,9 @@ export function flashbackPairs({ beats = [] } = {}) {
   rows.forEach((beat, index) => {
     const no = beatNo(beat, index)
     const flash = beat?.flashback
-    if (flash && typeof flash === 'object' && !Array.isArray(flash)) flashcards.push({ no, beat, flash })
+    if (flash && typeof flash === 'object' && !Array.isArray(flash) && !isPlaceholderKind(flash.debt)) flashcards.push({ no, beat, flash })
     const pay = beat?.payoff
-    if (pay && typeof pay === 'object' && !Array.isArray(pay)) payoffs.push({ no, beat, pay })
+    if (pay && typeof pay === 'object' && !Array.isArray(pay) && !isPlaceholderKind(pay.kind)) payoffs.push({ no, beat, pay })
   })
 
   const issues = []
@@ -237,7 +248,7 @@ export function payoffLanded({ beats = [], brief = null } = {}, { minPayoffs = 3
   const payoffs = []
   rows.forEach((beat, index) => {
     const pay = beat?.payoff
-    if (pay && typeof pay === 'object' && !Array.isArray(pay)) {
+    if (pay && typeof pay === 'object' && !Array.isArray(pay) && !isPlaceholderKind(pay.kind)) {
       payoffs.push({
         no: beatNo(beat, index),
         kind: text(pay.kind).trim(),

@@ -214,3 +214,69 @@
 - **合法改写逐条（worker 回报，逐条核对）**：① `workflowRunner.test.mjs:160,239` 段数 13→14 且 passed 数同改；② `test/workflowSpec.test.mjs:75` `stageIds` 加 S0.5（顺序断言更强）；③ `test/workflowDefinitions.test.mjs:54,323` 同步；④ `test/workflowViews.test.mjs` `ALL_IDS`/`BUILTIN.stageIds` 加 S0.5；⑤ `test/workflowRequirement.test.mjs` 空切片形状加两字段（旧字段保留）；⑥ `OS-309`/`OS-315` 两例桩输入加 `persona:'nobody'`（不验人格工具的用例，避免强制 nudge 改调用计数，原断言一条未删/未放宽）；⑦ 其余 `OS-317` 人格用例、`OS-306/308`、`craftWorkflow` 原样绿。`test/workflowRunner.test.mjs` 净增 4 例（2608/2631/2717/2768）。
 - **范围**：改 `src/modules/craft/defaultWorkflow.mjs`、`src/host/workflowRunner.mjs`、`src/host/workflowAgents.mjs`、`src/protocol/workflowRequirement.mjs`、`public/views/workflowViews.mjs`（仅 STAGE_LABEL/FALLBACK_STAGE_IDS，`app.js` 未动）、测试 5 文件、`docs/KNOWN-GAPS.md`（V13 处置列补 320c 结论）＋生成物回写；未越界、未改冻结格式/端点/MCP。
 - **挂账**：人格工具强制只在 `agentComplete` 真工具链路径生效（纯 `llm` 桩无工具可调，不 nudge、不写假分析——与既有 OS-317「无工具调用」口径一致）；真模型下「她是否真按人格判断写、选题质量」仍留 V13，待批次末真跑验证。
+
+---
+
+## 11. OS-320 批次真跑记录（2026-12-18，主 agent 亲跑；跑完发现的新问题转 OS-320e）
+
+样本：隔离临时库＋临时 LOCALAPPDATA＋port 0，默认定义 14 段（S0→S6，S5 sections=3 短篇档位，无字数阈值），模型 deepseek-v4.1-flash；运行目录 `tmp/os320-run/run-20261218060623`（gitignored）。
+
+| 项 | 实况 |
+|---|---|
+| 结果 | **status=partial**（40 分钟 deadline 在 S5 写完、进 S5.4 前触发）；通过段 S0,S0.5,S1,S2,S3,S3.5,S4,S4.5,S4.6,S4.8,S5（11/14） |
+| 耗时 | 全程 46.0 分：S0 64.6s · S0.5 6.6s · S1 24.1s · S2 69.9s · S3 24.6s · S3.5 33.4s · S4 138.2s · S4.5/S4.6 0s · **S4.8 451s（7.5 分）** · **S5 1945.6s（32.4 分，3 节）**；产出 `正文/001-她.md` 10,334 字节（汉字 2,888）＋透明包 `.001-她.透明交付.md` 70,996 字 |
+| 需求不丢 | S0.5 `topic` 5 字段 ✓；S4.8 `personaAnalysis` 四键（stance/taste/refuse/why）✓，`persona.calls=10`（recall_persona×4、persona_stance×1、read_persona 等；主编写 intent 前真调了人格工具）；`knowledge.calls=6`、主编单 `knowledge` 2 篇 6 要点 ✓；写手 3 节 `read_editor_order` 切片含 topic/personaAnalysis/intent ✓；委派无字数句 ✓ |
+| 透明包/process | partial 也落了 `transparency`（editor 17 条 stageTraces / 26 turns / 12 tool calls；writer 3 节 72 turns / 70 tool calls）与 `process`（audit 遵循蓝图 0 findings）；但 `record.summary` 缺失 |
+| 文风 | 句均 16.4 字、≤15 字句占 56.3%（模型自选，非短句指令所致，voice 卡已改）；S5 check `reference` 读数：usedRatio 0.75/copyRatio 0、suspicion 0 |
+
+**真跑暴露的新问题（→ OS-320e，本批追加子单）**：
+1. **写手 check_draft 自检死循环**：3 节分别调 `check_draft` **7 / 14 / 22 次（共 43 次，占 70 次工具调用 61%、72 轮 65%）**，把 S5 拖到 32.4 分钟——`check_draft` 描述 + 写手工作方式第 2 条 + 改稿回执「交稿前用 check_draft 复检：repeat.crossSection 为空、lint 通过再把正文交回来」+ `ensureTools` nudge 四处都在逼它「改到过为止」；实际终稿 lint.ok=true、repeat 全空。这是作者点名的「自造检测项」仍在线。
+2. **S4.5 首现复核仍误报 2 条**：`firstMentionReport` 的代词启发式把任何 `他/她` 记到「尚未具名的每个实体」——第 1 拍「她」指陈穗，却被记成朱桂英「第 1 拍就用他/她」、方琴「第 1 拍就用」。修法：该拍已出现别家实体名/称呼时不把代词归给未具名实体（模拟验证 4 实体全 ok）。
+3. **S4.6 插叙配对复核误报 9 条**：模型按「无（此拍不插叙…）」/「无（此拍不设回击）」填写占位，`flashbackPairs` 当作真旧账/真回击去查金额物证与配对（8 条缺金额/物证 + 1 条无回击）。修法：占位句（无/不插叙/不设回击/没有…）不算旧账/回击（模拟：8 条真旧账 6 条真回击、0 缺项）。
+4. **partial 没写 `record.summary`**：OS-320d 的 `result.stopped` 分支只 assemble+writeRecord，没 `record.summary = summarizeRun(...)` → 面板「已交付 passed/total」在 partial 时缺失。
+5. **数值阈值从 check_draft 漏回写手上下文**：`check` 结果带 `style` 行（「句均 13–26」「短句占比 ≥40%」「对话占比 22–38%」「段均 ≤28」等），写手每调一次 `check_draft` 就看一遍——与「不卡阈值」冲突（OS-305/307 只做到不进 prompt，没挡住进工具结果）。
+
+---
+
+## 12. 追加子单 OS-320e · 真跑复盘修正：去掉 check_draft 强制自检循环、复核误报与阈值漏回（验收面：agentic）
+
+依赖：OS-320a–d 已验收（c707b6d2f 等）。允许改动面：
+
+- `src/host/workflowRunner.mjs`（写手系统工作方式 2、`check_draft` 描述与其返回体、S5 draft 的 `ensureTools`、revise/fix 回执里「check_draft 复检/必须为空」句、改稿回执 `repeat（必须处理）`句、`buildContract` 不向 workflow 传 `style.limits`、partial 分支补 `record.summary`）
+- `src/host/workflowAgents.mjs`（如需：texture/readability 文案）
+- `src/modules/craft/v4gates.mjs`（`firstMentionReport` 代词归属：该拍已出现另一实体名/称呼则不算；`pureName` 保持）
+- `src/modules/craft/plotGates.mjs`（`flashbackPairs` / `payoffLanded`：占位句「无…／不插叙／不设回击／没有…」不算实质旧账/回击；`planLanding` 不变；`ok` 判定按实质条目）
+- `src/modules/prose/render.mjs`（如需：`checkRender` 不加新字段也可不改；本单优先在 workflow 侧不传 limits）
+- 测试：`test/workflowRunner.test.mjs`、`test/v4gates.test.mjs`、`test/plotGates.test.mjs`、`test/craftWorkflow.test.mjs`、`test/workflowRequirement.test.mjs`、`test/workflowKnowledge.test.mjs`、`test/workflowStudyNote.test.mjs`、`test/proseRender*.test.mjs`（如受影响逐条合法改写并说明）
+- 收尾生成物同上
+
+设计与验收点（逐条可执行）：
+
+1. **check_draft 降为纯读数、不逼改稿**：
+   - `check_draft` description 改为「对当前草稿看读数：…；读数只作观察，不设通过门槛，没有非改不可的项；看一遍、决定改哪里，然后交正文」；删「必须改稿」「通过后才交」字样。
+   - 写手系统工作方式第 2 条改「写完草稿后可以调 check_draft 看一眼读数（只作观察）；按主编单与自己的判断改，不必反复调同一工具；改定后交正文」。
+   - S5 draft 的 `ensureTools` 去掉 `check` 强制项（保留 `context` 的 any 项或同样去掉？→ 保留「至少用过一次工具取上下文」，删「必须 check_draft」那条）；revise 回执删「交稿前用 check_draft 复检：repeat.crossSection 为空、lint 通过再把正文交回来」，改「若想复看可用 check_draft 观察；读数之外仍以主编单与 feel 为准」；fix 回执删「repeat.crossSection 必须为空」句；改稿回执「重复（必须处理，OS-315）」改「重复读数（供参考：前文/本节复写的动作或句子，看到就顺手改掉）」。
+   - 验收：`grep -n "必须改稿\|通过后才交\|repeat.crossSection 为空\|repeat.crossSection 必须为空\|必须处理" src/host/workflowRunner.mjs` = 0；单测断言 S5 的 `ensureTools` 不再含 `tool:'check_draft'`（旧 `ensureTools` any 规则保留）；`test/workflowRunner.test.mjs:1063`（改后汉字数句）保留或等价（见 4 的改写说明）。
+2. **首现复核不误报**：`firstMentionReport` 代词归属——只有当某拍**没有**出现任何其他实体的名/称呼时，才把该拍的 `他/她` 记为「该未具名实体代词先现」；该拍已出现别家实体则跳过。用真跑数据（cast 陈穗／ antagonist 徐敏（带描述）／addressMap 含 朱桂英、方琴）复算：`covered 4/4、failures []`。单测：带两个实体、首拍用「陈穗…她」时 朱桂英/方琴 不再被记 pronounFirstAt=1；原有「先代词后名字必须报」用例仍成立（单实体场景）。
+3. **插叙/爽点复核不把占位句当旧账**：`flashbackPairs` 与 `payoffLanded` 里 `无（…）`/`不插叙`/`不设回击`/`没有…` 开头的 debt 或 kind 视为「本拍无旧账/无回击」（不进 flashcards/payoffs）；`ok` 只按实质条目判定；零实质插叙仍按既有「零样本要报」口径？——与真跑口径对齐：若拍表里有字段但全是占位句，则视为「拍表没有实质插叙」仍报 1 条（保留零样本红）或在降噪口径下 `ok:false` 一条（选定并在回报写明），但不能报「第 k 拍缺金额」这类逐拍假项。验收：用真跑 S4 拍表复算 → 不再出现 8 条「没写金额/没写物证」假项；`test/plotGates.test.mjs` 原 3 例语义保留并新增占位句用例（合法改写逐条说明）。
+4. **partial 写 `record.summary`**：`result.stopped` 分支 `assembleRunArtifacts` 后加 `record.summary = craft.summarizeRun(record, stageIds)` 再 `writeRecord`；单测断言 partial 时 `record.summary.passed` = 已过段数、`done=false`、`failedStages` 含未跑段 id。
+5. **数值阈值不再漏回写手**：`workflowRunner.buildContract` 不把 `text.styleLimits` 的逐条数字限值交给 workflow 的 contract（可由 `buildRenderContract({... style:{id,label}, ...})` 不传 `limits`，或传空数组）；`check_draft` 返回体不再含 `check.style` 行（或 style 为空数组）；`test/workflowRunner.test.mjs:719` 的 `stage.output.check.style.length > 0` 合法改写为「check 不含 style 数值限值（或 style 为空）＋check.content.readings 仍在」；`proseRender`/`proseRenderEndpoint` 的既有接口测试不改（那是独立 API，不属于 workflow 写作指令）。验收：真跑同款 S5 check 结果无「句均 13–26/短句占比 ≥40%/对话占比 22–38%/段均 ≤28/感叹号 ≤6」字样；`check.content.readings`（usedRatio/copyRatio/coverage）与 suspicion 仍在。
+6. **门禁**：`npm test` 全绿（0 挂）；`node tools/acceptance/acceptance.mjs` 35/0/0；`arch-stats/number-anchors/arch-map/api-doc --check` 全绿；`git diff --stat public/app.js` 空；不改端点/MCP/冻结格式。
+7. **合法改写逐条说明**：所有触碰的测试断言逐条在回报列出（旧断言不弱于新断言）。
+
+不做：不重跑真模型（批次末主 agent 复跑）；不改 `checkRender` 的 API 读数字段口径（`proseRenderEndpoint` 仍按原样）；不改 S4.8/S0.5 prompt 内容。
+
+---
+
+## 13. OS-320e 验收记录（2026-12-18，主 agent 复核）
+
+**结论：验收通过（agentic 面）**；另主 agent 收尾补齐了委派模板/技能/S5 prompt 三处残留强制句（见下）。
+
+- **验收点 1（check_draft 纯读数）**：`grep -n "必须改稿\|通过后才交\|repeat.crossSection 为空\|repeat.crossSection 必须为空\|必须处理\|发现问题就改稿\|有硬伤就改\|改完再查" src/host/workflowRunner.mjs src/modules/craft/defaultWorkflow.mjs src/protocol/workflowRequirement.mjs skills/story-master-writer/SKILL.md` → **0 命中**；`grep -n "tool: 'check_draft'" src/host/workflowRunner.mjs` → 0；`workflowRunner.mjs:1121` 工作方式第 2 条、`:1310` check_draft 描述改观察口径；S5 draft `ensureTools` 只剩 `{key:'context', any:true}`（`:1415-1419`）；`reviseBrief`（`:1464,:1468,:1475`）与 `fixBrief`（`:1592`）去掉强制复检句。新例 `test/workflowRunner.test.mjs:2829`（不调 check_draft 直接交稿 → done、无 nudge、system 含「只作观察，不设通过门槛」）。**主 agent 收尾同步**：`src/protocol/workflowRequirement.mjs:102` 委派模板「写完用 check_draft 自检，发现问题就改稿」→「可以调 check_draft 看一眼读数（只作观察，不设门槛）」；`skills/story-master-writer/SKILL.md:22`「自检改稿…有硬伤就改，改完再查」→「按需看读数…观察，不设通过门槛」；`src/modules/craft/defaultWorkflow.mjs:225` S5 prompt「写完用 check_draft 自检」→「可以调 check_draft 看一眼读数（只作观察…不设通过门槛）」；`test/workflowRequirement.test.mjs:41` 断言同步（并新增「无『发现问题就改稿』」反证）。
+- **验收点 2（S4.5 不误报）**：`src/modules/craft/v4gates.mjs:196-205,217` 增 `beatHasLabel`——某拍已出现任一实体 label 时，该拍的 `他/她` 不记给未具名实体；`test/v4gates.test.mjs` +2 例（双实体首拍、真跑同款 4 实体带描述 cast＋addressMap → covered 4/4、failures []）。主 agent 用真跑 S4 拍表/S3.5 addressMap/带描述 antagonist 独立复算：`firstMentionReport → ok true, covered 4, total 4, failures []`（修前 2 条误报）。
+- **验收点 3（S4.6/S5.6 占位句不算实质条目）**：`src/modules/craft/plotGates.mjs:38-47,115,116,251` `isPlaceholderKind`（空/`无…`/`不插叙…`/`不设回击…`/`没有…` 视为无实质旧账/爽点）；`test/plotGates.test.mjs` +3 例（真跑同款 12 拍 → flashbackPairs ok true/8 旧账/6 回击/paired 8/issues 0；payoffLanded ok true/payoffs 6；全占位 → 零样本红 1 条不逐拍点名）。主 agent 独立用真跑 S4 拍表复算：flashbackPairs ok true（8/6/8/0 条）、payoffLanded ok true（6 条）——修前 9 条误报清零。
+- **验收点 4（partial 写 summary）**：`src/host/workflowRunner.mjs:2188-2193` `result.stopped` 分支 `assembleRunArtifacts()` 后 `record.summary = craft.summarizeRun(record, stageIds)`；`test/workflowRunner.test.mjs:208-216`（tokenBudget 用尽例）断言 `summary.done===false`、`passed`=已过段数、`failedStages` 含未跑段。
+- **验收点 5（阈值不漏回写手）**：`src/host/workflowRunner.mjs:1702-1706` `buildContract` 只传 `style:{id,label}`（不传 `limits`）；`test/workflowRunner.test.mjs:724-733` 断言 `stage.output.check.style` deepEqual `[]`、`mode==='reference'`、`content.readings.usedRatio/copyRatio` 仍是 number（旧「style.length>0」断言合法改写为更强形状断言）；`proseRender*.test.mjs` 未改（独立 API 照旧）。
+- **验收点 6（门禁）**：主 agent 独立重跑 `npm test` → **1714 例 / 1711 过 / 0 挂 / 3 跳过**（worker 回报 1714/1711；另一次全量出现 1 例瞬时挂、复跑与单跑均绿——`chapters.test.mjs` 单例 8/8，如实记录）；`node tools/acceptance/acceptance.mjs` → **35 过 / 0 挂 / 0 警**；`arch-stats --check ✓`；`number-anchors --check ✓`（1714／35／169／app.js 9,240）；`arch:map:check ✓`；`api-doc --check ✓`；`git diff --stat public/app.js` 空。
+- **验收点 7（合法改写逐条）**：① `test/workflowRunner.test.mjs:724` 旧 `style.length>0` → `deepEqual([],…)`＋mode/readings（更强）；② `:1077`「重复（必须处理…）」→「重复读数（供参考…）」＋保留逐项计数＋新增无「必须处理」反证；③ `:1063` 汉字数句原样保留；④ `:208` 原 partial 用例仅追加 summary 断言；⑤ `test/workflowRequirement.test.mjs:41` 委派模板文案改写（由主 agent 收尾）＋反证。无删除/skip/放宽。
+- **范围**：改 `src/host/workflowRunner.mjs`、`src/modules/craft/{v4gates,plotGates,defaultWorkflow}.mjs`、`src/protocol/workflowRequirement.mjs`、`skills/story-master-writer/SKILL.md`、测试 4 文件＋生成物回写；未越界、未动端点/MCP/冻结格式/`public/`。
