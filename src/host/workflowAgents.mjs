@@ -407,25 +407,7 @@ export function buildTransparencyMarkdown({
   lines.push('')
   lines.push('> 先看谋意、编排与逐拍，再对照正文；写手实际收到的指令与工具轨迹放在附录。')
   lines.push('')
-  if (editor) {
-    lines.push(`主编会话：**持久单会话**（跨 ${editor.stageCount || 0} 段，${editor.turns ?? 0} 轮模型调用，工具调用 ${editor.toolCalls ?? 0} 次）。上下文天然带着自己之前产出的定调，不是每段重灌一份上游 JSON。`)
-    lines.push('')
-    lines.push('实际收到的系统上下文：')
-    lines.push(`- 作者输入＋文学需求（${literary ? '有' : '无'}）`)
-    lines.push(`- 文艺技能：${(editor.skills || []).join('、') || '无'}`)
-    lines.push(`- 文风参考：${editor.styleId || '无'}`)
-    lines.push(`- 工具：${(editor.toolManifest || []).join('、') || '（本轮未调用）'}`)
-    lines.push('')
-    if (editor.stageTraces?.length) {
-      lines.push('| 段 | 模型轮次 | 工具调用 | 产物摘要 |')
-      lines.push('|---|---|---|---|')
-      for (const row of editor.stageTraces) {
-        const tools = row.toolNames?.length ? row.toolNames.join('、') : '—'
-        lines.push(`| ${row.stageId} | ${row.turns ?? '—'} | ${tools} | ${String(row.outputPreview || '').replace(/\|/g, '/').slice(0, 90)} |`)
-      }
-      lines.push('')
-    }
-  }
+  // OS-323：主编会话轨迹是「系统怎么跑的」，不是「她为什么想讲这一篇」——挪到附录，谋意节只留人格与意图。
   // OS-317：作家人格与谋意（先谋意，再谋篇）——放在「全篇定调」之前：先看她是谁、想说什么，再看怎么排。
   if (persona && (persona.available || persona.intent || persona.analysis)) {
     lines.push('### 作家人格与谋意（先谋意，再谋篇）')
@@ -437,9 +419,11 @@ export function buildTransparencyMarkdown({
       cards.push(persona.voiceCard ? '声音卡已交写手' : '声音卡未加载')
     }
     lines.push(`- **作家**：${who}${cards.length ? ' · ' + cards.join(' · ') : ''}`)
+    // OS-323：习惯卡每次都一样，不是这一篇的谋意——压成指针，全文在 personas/<id>/persona.json。
     if (persona.habits) {
-      lines.push('- **她的习惯（常驻习惯卡）**：')
-      for (const row of String(persona.habits).split(/\n+/u).map((line) => line.trim()).filter(Boolean)) lines.push(`  > ${row}`)
+      const habitLines = String(persona.habits).split(/\n+/u).map((line) => line.trim()).filter(Boolean)
+      const groups = habitLines.filter((line) => !line.startsWith('-')).length
+      lines.push(`- **她的习惯（常驻习惯卡）**：${groups} 组 · ${habitLines.filter((line) => line.startsWith('-')).length} 条，全文见 \`personas/${persona.id || 'xiaoman'}/persona.json\`（本包不重印）`)
     }
     const intent = persona.intent && typeof persona.intent === 'object' ? persona.intent : null
     if (intent && intent.why) {
@@ -609,8 +593,28 @@ export function buildTransparencyMarkdown({
     lines.push(`读数：汉字 ${metrics.cjk ?? '—'}／段 ${metrics.paras ?? '—'}／节 ${metrics.sections ?? '—'}；check：${check ? (check.ok ? '通过' : '未通过') : '—'}${check?.content ? `（coverage=${check.content.coverage}，usedRatio=${check.content.readings?.usedRatio ?? '—'}）` : ''}`)
     lines.push('')
   }
-  lines.push('## 附录 A · 写手 Agent 实际收到的指令与工具')
+  lines.push('## 附录 A · 执行轨迹（主编会话与写手指令）')
   lines.push('')
+  // OS-323：主编会话轨迹从谋意节挪来——它回答「系统怎么跑的」，不回答「她为什么想讲」。
+  if (editor) {
+    lines.push(`主编会话：**持久单会话**（跨 ${editor.stageCount || 0} 段，${editor.turns ?? 0} 轮模型调用，工具调用 ${editor.toolCalls ?? 0} 次）。上下文天然带着自己之前产出的定调，不是每段重灌一份上游 JSON。`)
+    lines.push('')
+    lines.push('实际收到的系统上下文：')
+    lines.push(`- 作者输入＋文学需求（${literary ? '有' : '无'}）`)
+    lines.push(`- 文艺技能：${(editor.skills || []).join('、') || '无'}`)
+    lines.push(`- 文风参考：${editor.styleId || '无'}`)
+    lines.push(`- 工具：${(editor.toolManifest || []).join('、') || '（本轮未调用）'}`)
+    lines.push('')
+    if (editor.stageTraces?.length) {
+      lines.push('| 段 | 模型轮次 | 工具调用 | 产物摘要 |')
+      lines.push('|---|---|---|---|')
+      for (const row of editor.stageTraces) {
+        const tools = row.toolNames?.length ? row.toolNames.join('、') : '—'
+        lines.push(`| ${row.stageId} | ${row.turns ?? '—'} | ${tools} | ${String(row.outputPreview || '').replace(/\|/g, '/').slice(0, 90)} |`)
+      }
+      lines.push('')
+    }
+  }
   if (writer) {
     lines.push(`写手是主编派出的 subagent：每节一个独立会话（共 ${writer.sectionCount || 0} 节），共 ${writer.totalTurns ?? 0} 轮模型调用、${writer.totalToolCalls ?? 0} 次工具调用。被允许调用的工具：${(writer.toolManifest || []).join('、') || '无'}。${writer.routedSkills?.length ? `按体裁/阶段路由的可读技法：${writer.routedSkills.join('、')}。` : ''}`)
     lines.push('')
@@ -694,11 +698,18 @@ export function buildTransparencyMarkdown({
     lines.push('')
   }
   if (process) {
-    lines.push('## 附录 B · 流程遵循度审计')
+    lines.push('## 附录 B · 流程遵循度审计（摘要）')
     lines.push('')
-    lines.push('```json')
-    lines.push(JSON.stringify(process, null, 2))
-    lines.push('```')
+    // OS-323：完整 JSON 是回归门与审计读的，人只要结论——摘要留三行，全文在 record.process。
+    const d = process.director || {}
+    const w = process.writer || {}
+    const findings = Array.isArray(process.findings) ? process.findings : []
+    lines.push(`- **结论**：${process.ok ? '通过' : '有问题'}（judgment: ${String(process.judgment || '—')}）`)
+    lines.push(`- **主编维度**：beats ${d.beats ?? '—'}／${d.orderBeats ?? '—'} · 字段 ${d.fields ? Object.values(d.fields).filter((v) => v === 1).length + '/' + Object.keys(d.fields).length : '—'} · rubric ${d.rubric?.count ?? '—'} 条 · motifs ${d.motifs?.count ?? '—'} 个`)
+    lines.push(`- **写手维度**：物证锚定 ${w.orderAnchored ?? '—'} · 计划兑现 ${w.planLanded ?? '—'} · 可疑金额 ${w.suspiciousAmounts ?? '—'} · 跨节/节内重复 ${w.repeat?.crossSection?.length ?? 0}/${w.repeat?.inSection?.length ?? 0}`)
+    lines.push(`- **问题（findings）**：${findings.length ? findings.map((f) => String(f && (f.message || f.issue || f)).replace(/\n/g, ' ').slice(0, 160)).join('；') : '无'}`)
+    lines.push('')
+    lines.push('> 完整审计 JSON（含逐条 rubric 覆盖、motifs 读数、texture、agents 轨迹）见 `record.process`，本包不重印。')
     lines.push('')
   }
   return lines.join('\n')
