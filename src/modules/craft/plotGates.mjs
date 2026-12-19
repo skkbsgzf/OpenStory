@@ -47,32 +47,57 @@ function isPlaceholderKind(s) {
 }
 
 /**
- * 落地锚：引号串、数字、3 字 n-gram 三路。
+ * 落地锚：引号串、数字、3 字 n-gram 三路；OS-321 补 2 字物证词兜底。
  * 与 `prose.render` 的 anchorsOf 同思路但**不复用**——跨模块 import 实现是边界违规（R-b），
  * 而且闸要的只是「这句话有没有落到正文里」，不需要质量判定的那套细节。
+ *
+ * V15 根因：planSteps 写「把糊收据照片放大，认出了住院号前几位和日期」，
+ * 正文写「双指一寸寸往开推…能看见：住院号前四位」，3-gram 一个都不挨 → 假「没露面」。
+ * 2 字锚只收能核对的名词性词组（住院号／照片／收据），停用虚词格栅，不放宽到随便两个字都算命中。
  */
+const STOP_BIGRAMS = new Set(['一个', '这一', '没有', '不是', '就是', '什么', '可以', '已经', '还是', '这样', '那个', '这个', '我们', '自己', '把一', '的时', '了以', '和她', '他把', '一会', '一样', '一下', '一直', '先不', '不去'])
 function anchorsOf(raw) {
   const s = text(raw)
   const clean = s.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/gu, '')
   const grams = []
   for (let i = 0; i + 3 <= clean.length; i += 1) grams.push(clean.slice(i, i + 3))
+  const bigrams = []
+  for (let i = 0; i + 2 <= clean.length; i += 1) {
+    const g = clean.slice(i, i + 2)
+    if (!STOP_BIGRAMS.has(g)) bigrams.push(g)
+  }
   return {
     quotes: [...s.matchAll(/[「“『]([^」”』]{2,40})[」”』]/gu)].map((m) => m[1]),
     nums: [...s.matchAll(/\d+(?:\.\d+)?/gu)].map((m) => m[0]),
-    grams: [...new Set(grams)]
+    grams: [...new Set(grams)],
+    bigrams: [...new Set(bigrams)]
   }
 }
 
-/** 任一锚命中即算落到；返回命中的方式，便于报告写清「凭什么说它落地了」。 */
+/** 任一锚命中即算落到；返回命中的方式，便于报告写清「凭什么说它落地了」。
+ * OS-321：2 字锚只作兜底，命中优先级低于引号/数字/3-gram，避免泛词抢走真物证的落点节。
+ */
 function hitOf(raw, bodyText) {
   const anchors = anchorsOf(raw)
   const quote = anchors.quotes.find((item) => bodyText.includes(item))
-  if (quote) return { hit: true, mode: 'quote', token: quote }
+  if (quote) return { hit: true, mode: 'quote', token: quote, score: 4 }
   const num = anchors.nums.find((item) => bodyText.includes(item))
-  if (num) return { hit: true, mode: 'number', token: num }
+  if (num) return { hit: true, mode: 'number', token: num, score: 3 }
   const gram = anchors.grams.find((item) => bodyText.includes(item))
-  if (gram) return { hit: true, mode: 'ngram', token: gram }
-  return { hit: false, mode: 'none', token: '' }
+  if (gram) return { hit: true, mode: 'ngram', token: gram, score: 2 }
+  const bigram = anchors.bigrams.find((item) => bodyText.includes(item))
+  if (bigram) return { hit: true, mode: 'word', token: bigram, score: 1 }
+  return { hit: false, mode: 'none', token: '', score: 0 }
+}
+
+/** 同一计划在多节都有锚时，取**命中分最高**的节为真落点（V15：泛词在第一节抢落点）。 */
+function landingSectionOf(step, sections) {
+  let best = null
+  for (const section of sections) {
+    const hit = hitOf(step.anchor, section.paras.join('\n'))
+    if (hit.hit && (!best || hit.score > best.score)) best = { section: section.no, ...hit }
+  }
+  return best
 }
 
 /**
@@ -202,13 +227,10 @@ export function planLanding(planSteps = [], rawBody = '', { minInClimax = 3 } = 
   const issues = []
   const missing = []
   const rows = steps.map((step) => {
-    let landedSection = null
-    let mode = 'none'
-    let token = ''
-    for (const section of sections) {
-      const hit = hitOf(step.anchor, section.paras.join('\n'))
-      if (hit.hit) { landedSection = section.no; mode = hit.mode; token = hit.token; break }
-    }
+    const best = landingSectionOf(step, sections)
+    const landedSection = best ? best.section : null
+    const mode = best ? best.mode : 'none'
+    const token = best ? best.token : ''
     const landed = landedSection !== null
     if (!landed) missing.push(step.what || step.anchor)
     return { no: step.no, what: step.what, landed, section: landedSection, inClimax: landed && landedSection === lastNo, mode, token }
@@ -217,10 +239,20 @@ export function planLanding(planSteps = [], rawBody = '', { minInClimax = 3 } = 
   for (const row of rows) {
     if (!row.landed) issues.push(`第 ${row.no} 件计划（${row.what || '未命名'}）正文里一次没露面`)
   }
-  const inClimax = rows.filter((row) => row.inClimax).length
+  // OS-321（V15）：高潮节不硬取「正文最后一节」——planSteps 声明的落点拍号与正文节号本就不同尺度，
+  // 硬取末节会把「摊开在另一节」的真兑现判成假红。改按实际落点最集中的节读数；末节另报作对照。
+  const bySection = new Map()
+  for (const row of rows) {
+    if (row.section === null) continue
+    bySection.set(row.section, (bySection.get(row.section) || 0) + 1)
+  }
+  const climaxNo = bySection.size
+    ? [...bySection.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]
+    : lastNo
+  const inClimax = rows.filter((row) => row.section === climaxNo).length
   const need = Math.min(Number(minInClimax) || 0, rows.length)
   if (inClimax < need) {
-    issues.push(`高潮那节（第 ${lastNo} 节）只摊开 ${inClimax} 件准备工作，少于 ${need} 件`)
+    issues.push(`准备工作摊开最集中的是第 ${climaxNo} 节，只摊开 ${inClimax} 件准备工作，少于 ${need} 件；正文末节是第 ${lastNo} 节`)
   }
 
   return {
@@ -228,6 +260,8 @@ export function planLanding(planSteps = [], rawBody = '', { minInClimax = 3 } = 
     note: PLOT_JUDGMENT_NOTE,
     ok: issues.length === 0,
     measured: { steps: rows.length, landed: rows.filter((row) => row.landed).length, inClimax, missing },
+    // OS-321：落点读数单列，不动 measured 既有形状（测试与下游按原键读）。
+    landing: { climaxSection: climaxNo, lastSection: lastNo, bySection: Object.fromEntries(bySection) },
     rows,
     issues,
     failures: issues

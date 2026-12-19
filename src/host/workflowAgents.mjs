@@ -403,17 +403,9 @@ export function buildTransparencyMarkdown({
   lines.push('')
   lines.push('> 生成：workflow 运行时（OS-308 返工）。伴随正文交付：主编怎么想、写手实际收到什么指令与工具、每次落笔的段落长度。')
   lines.push('')
-  lines.push('## 一、成品正文')
+  lines.push('## 一、谋意（她为什么想讲这一篇）')
   lines.push('')
-  lines.push('```markdown')
-  lines.push(str(text).trim())
-  lines.push('```')
-  lines.push('')
-  if (metrics) {
-    lines.push(`读数：汉字 ${metrics.cjk ?? '—'}／段 ${metrics.paras ?? '—'}／节 ${metrics.sections ?? '—'}；check：${check ? (check.ok ? '通过' : '未通过') : '—'}${check?.content ? `（coverage=${check.content.coverage}，usedRatio=${check.content.readings?.usedRatio ?? '—'}）` : ''}`)
-    lines.push('')
-  }
-  lines.push('## 二、主编怎么想')
+  lines.push('> 先看谋意、编排与逐拍，再对照正文；写手实际收到的指令与工具轨迹放在附录。')
   lines.push('')
   if (editor) {
     lines.push(`主编会话：**持久单会话**（跨 ${editor.stageCount || 0} 段，${editor.turns ?? 0} 轮模型调用，工具调用 ${editor.toolCalls ?? 0} 次）。上下文天然带着自己之前产出的定调，不是每段重灌一份上游 JSON。`)
@@ -534,6 +526,8 @@ export function buildTransparencyMarkdown({
     }
     lines.push('')
   }
+  lines.push('## 二、编排与逐拍（主编怎么想）')
+  lines.push('')
   if (rhythm) {
     lines.push('### 全篇定调')
     if (rhythm.topic && typeof rhythm.topic === 'object') {
@@ -556,6 +550,18 @@ export function buildTransparencyMarkdown({
       lines.push('### 谋篇单（先谋后落：占比·情绪·转场·收束翻篇·留白）')
       lines.push('')
       if (plan.shape) lines.push(`- **节奏骨架（shape）**：${String(plan.shape).replace(/\n/g, ' ')}`)
+      // OS-321：编排层——把拍装成节的决策，放在逐拍主编单之前，先看分节再看落拍。
+      if (Array.isArray(plan.parts) && plan.parts.length) {
+        lines.push('')
+        lines.push('**分节编排（拍怎么装成节）**：')
+        lines.push('')
+        lines.push('| 节 | 拍 | 这一节干什么 | 情绪怎么走 | 交给下一节什么 |')
+        lines.push('|---|---|---|---|---|')
+        plan.parts.forEach((row, index) => {
+          const cell = (v) => String(v || '').replace(/\|/g, '/').replace(/\n/g, ' ')
+          lines.push(`| ${cell(row.part ?? index + 1)} | ${cell(row.from)}–${cell(row.to)} | ${cell(row.function)} | ${cell(row.turn)} | ${cell(row.handoff)} |`)
+        })
+      }
       if (Array.isArray(plan.beats) && plan.beats.length) {
         lines.push('')
         lines.push('| 拍 | 占比 | 情绪 | 转场效果 | 收束与翻篇 | 留白落点 |')
@@ -593,22 +599,37 @@ export function buildTransparencyMarkdown({
       lines.push('')
     }
   }
-  lines.push('## 三、写手 Agent 实际收到的指令与工具')
+  lines.push('## 三、成品正文')
+  lines.push('')
+  lines.push('```markdown')
+  lines.push(str(text).trim())
+  lines.push('```')
+  lines.push('')
+  if (metrics) {
+    lines.push(`读数：汉字 ${metrics.cjk ?? '—'}／段 ${metrics.paras ?? '—'}／节 ${metrics.sections ?? '—'}；check：${check ? (check.ok ? '通过' : '未通过') : '—'}${check?.content ? `（coverage=${check.content.coverage}，usedRatio=${check.content.readings?.usedRatio ?? '—'}）` : ''}`)
+    lines.push('')
+  }
+  lines.push('## 附录 A · 写手 Agent 实际收到的指令与工具')
   lines.push('')
   if (writer) {
     lines.push(`写手是主编派出的 subagent：每节一个独立会话（共 ${writer.sectionCount || 0} 节），共 ${writer.totalTurns ?? 0} 轮模型调用、${writer.totalToolCalls ?? 0} 次工具调用。被允许调用的工具：${(writer.toolManifest || []).join('、') || '无'}。${writer.routedSkills?.length ? `按体裁/阶段路由的可读技法：${writer.routedSkills.join('、')}。` : ''}`)
     lines.push('')
-    lines.push('写手系统人设（节选）：')
+    // OS-321：透明件先看思考，不再重印 9000 字技能全文。
+    // 只留写手人设本体（工作方法/必过项/工具——实际约束），其余技能按标题列清单；
+    // 全文仍在 record.transparency.writer.systemPrompt，需要时按那里查，不丢信息。
+    const writerSystem = str(writer.systemPrompt || '')
+    const workAt = writerSystem.indexOf('【工作方式（必须照做）】')
+    const intro = workAt > 0 ? writerSystem.slice(0, writerSystem.indexOf('【写手人设与技能】') > 0 && writerSystem.indexOf('【写手人设与技能】') < workAt ? writerSystem.indexOf('【写手人设与技能】') : workAt) : ''
+    const work = workAt > 0 ? writerSystem.slice(workAt) : ''
+    const core = (intro + (work ? '\n\n' + work : '')).trim() || writerSystem.slice(0, 3000)
+    const skillTitles = [...writerSystem.matchAll(/^# (.+)$/gm)].map((m) => m[1]).filter((s) => s && !s.startsWith('写手 Agent'))
+    lines.push(`写手系统人设（实际约束，${core.length}/${writerSystem.length} 字）：`)
     lines.push('')
     lines.push('```text')
-    // OS-311：截 1600 字只够看人设与第一份技能，看不见「工作方式（必须照做）」1–5 条；
-    // 放宽到 6000 字并在截断时注明原文长度，透明包才能读到实际约束。
-    // OS-314：写手技能增挂 de-ai-writing 后系统提示变长，节选上限 6000→9000，保证工作方式 1–6 条仍全文可见。
-    const writerSystem = str(writer.systemPrompt || '')
-    const writerSystemShown = writerSystem.slice(0, 9000)
-    lines.push(writerSystemShown)
-    if (writerSystem.length > writerSystemShown.length) lines.push(`…（节选前 ${writerSystemShown.length}/${writerSystem.length} 字）`)
+    lines.push(core.trim())
     lines.push('```')
+    lines.push('')
+    if (skillTitles.length) lines.push(`随挂技能（全文见 record.transparency.writer.systemPrompt，本包不重印）：${skillTitles.join('、')}。`)
     lines.push('')
     for (const section of writer.sections || []) {
       lines.push(`### 第 ${section.part}/${section.total} 节（覆盖拍 ${section.from}–${section.to}）`)
@@ -673,7 +694,7 @@ export function buildTransparencyMarkdown({
     lines.push('')
   }
   if (process) {
-    lines.push('## 四、流程遵循度审计')
+    lines.push('## 附录 B · 流程遵循度审计')
     lines.push('')
     lines.push('```json')
     lines.push(JSON.stringify(process, null, 2))

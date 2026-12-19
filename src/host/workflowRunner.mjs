@@ -1186,7 +1186,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺）、personaAnalysis（她怎么看这篇：立场/品味/绕开的写法/为什么想讲）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
+        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺）、personaAnalysis（她怎么看这篇：立场/品味/绕开的写法/为什么想讲）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
         parameters: { type: 'object', properties: {} },
         run: async () => sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
       },
@@ -1899,6 +1899,8 @@ export async function runWorkflow({
       const meta = {}
       // OS-316：谋篇单 plan 与拍一样分区间产出——shape/exit 每发都带（取非空），plan.beats 合并去重按拍号排序。
       const planRows = []
+      // OS-321：编排层 plan.parts（拍怎么装成节）与 plan.beats 同样按发合并、去重排序。
+      const planParts = []
       let planShape = ''
       let planExit = ''
       // OS-317：谋意 intent 只在第 1 发产出（why 一次写完整，后三发沿用不改）；合并取首发，缺省不报错。
@@ -1966,6 +1968,9 @@ export async function runWorkflow({
             for (const row of Array.isArray(value.beats) ? value.beats : []) {
               if (row && Number.isFinite(Number(row.i))) planRows.push(row)
             }
+            for (const part of Array.isArray(value.parts) ? value.parts : []) {
+              if (part && typeof part === 'object' && Number.isFinite(Number(part.from))) planParts.push(part)
+            }
             continue
           }
           if (key === 'knowledge') {
@@ -1989,7 +1994,16 @@ export async function runWorkflow({
               return true
             })
             .sort((a, b) => Number(a.i) - Number(b.i))
-          meta.plan = { shape: planShape, exit: planExit, beats: planBeats }
+          const seenPart = new Set()
+          const planPartsOut = planParts
+            .filter((part) => {
+              const key = Number(part.from) + '-' + Number(part.to)
+              if (seenPart.has(key)) return false
+              seenPart.add(key)
+              return true
+            })
+            .sort((a, b) => Number(a.from) - Number(b.from))
+          meta.plan = { shape: planShape, exit: planExit, beats: planBeats, parts: planPartsOut }
         }
         const knowledgeNotes = mergeKnowledgeNotes(knowledgeRows)
         if (knowledgeNotes.length) meta.knowledge = knowledgeNotes
@@ -2562,6 +2576,8 @@ export async function runWorkflow({
         session: 'subagent', sections: writerSummary.sectionCount, totalTurns: writerSummary.totalTurns,
         totalToolCalls: writerSummary.totalToolCalls, toolManifest: writerSummary.toolManifest,
         routedSkills: writerSummary.routedSkills,
+        // OS-321：写手系统提示全文留档（透明件只印实际约束一节，全文从这里查，不重印也不丢）。
+        systemPrompt: writerSummary.systemPrompt || '',
         sections: writerSummary.sections.map((section) => ({
           part: section.part, total: section.total, from: section.from, to: section.to,
           delegation: section.delegation, turns: section.turns, checks: section.checks,

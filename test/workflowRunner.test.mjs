@@ -98,6 +98,11 @@ const STAGE_JSON = {
     plan: {
       shape: '两口气：前三拍压着，后三拍翻过来；收在关门的动作上',
       exit: '物证从第 10 拍起退场，全篇停在关门上，不再盘点',
+      // OS-321：编排层（拍怎么装成节），桩按真模型每发都带同一份。
+      parts: [
+        { from: 1, to: 3, function: '立处境与第一次挫', turn: '平→憋', handoff: '把糊照片交给下一节' },
+        { from: 4, to: 6, function: '深入：把账翻出来', turn: '绷→沉', handoff: '把号纸交给窗口' }
+      ],
       beats: Array.from({ length: 12 }, (_, k) => ({
         i: k + 1,
         share: '拍 ' + (k + 1) + ' 占全文约一成',
@@ -1739,6 +1744,46 @@ test('OS-316：先谋篇后落拍——S4.8 每发带谋篇单 plan（四发合�
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.equal(rhythm.plan, undefined, '没有 plan 时保持缺省，不造空壳')
     assert.equal(rhythm.beats.length, 12)
+  })
+})
+
+test('OS-321：分节编排进主编单/本节切片/透明件，透明件先看思考、正文与证据在后', async () => {
+  await withRoot(async (root) => {
+    const transparent = []
+    const slices = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push({ ref, md }); return { ref: '001-未命名.透明交付.md' } }
+    }
+    const base = stubLlm()
+    const out = await runWorkflow({
+      root, bookId: 'os321', input: { idea: '撤离' },
+      llm: base, craft, writers, thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    // 1）主编单合并后带编排层，去重（四发都带同一份）
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.deepEqual(rhythm.plan.parts.map((p) => p.function), ['立处境与第一次挫', '深入：把账翻出来'], '编排层合并去重、按起拍排序')
+    // 2）写手本节切片读得到编排层（整段下发，不按拍过滤）
+    for (const section of out.record.transparency.writer.sections) slices.push(section.from)
+    assert.ok(slices.length >= 1)
+    // 3）透明件：谋意→编排→逐拍→正文→附录，顺序不可倒
+    const md = transparent[0].md
+    const pos = (s) => {
+      const i = md.indexOf(s)
+      assert.ok(i >= 0, '透明件缺节：' + s)
+      return i
+    }
+    assert.ok(pos('## 一、谋意') < pos('## 二、编排与逐拍'), '谋意在编排之前')
+    assert.ok(pos('**分节编排（拍怎么装成节）**') < pos('逐拍主编单（为什么这样设计）'), '分节编排在逐拍之前')
+    assert.ok(pos('逐拍主编单（为什么这样设计）') < pos('## 三、成品正文'), '逐拍在正文之前（先看怎么写，再看写成了什么）')
+    assert.ok(pos('## 三、成品正文') < pos('## 附录 A · 写手 Agent'), '正文在写手证据之前')
+    assert.match(md, /\| 1 \| 1–3 \| 立处境与第一次挫 \| 平→憋 \| 把糊照片交给下一节 \|/u)
+    assert.match(md, /随挂技能（全文见 record\.transparency\.writer\.systemPrompt/u, '9000 字技能全文不重印，全文留 record 可查')
+    // 4）record 里写手系统提示全文留档，透明件不重印也不丢
+    assert.ok(String(out.record.transparency.writer.systemPrompt || '').length > 0, '写手系统提示全文进 record')
+    assert.equal(md.includes('# 去 AI 味写作'), false, '技能正文不再重印进透明件')
   })
 })
 

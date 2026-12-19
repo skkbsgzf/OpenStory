@@ -59,7 +59,9 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
     personaAnalysis: { stance: '体面是最后的自尊', taste: '喜欢具体的手上动作', refuse: '把情绪写成旁白', why: '她想写普通人的体面' },
     plan: {
       shape: '两口气', exit: '停在关门上',
-      beats: Array.from({ length: 12 }, (_, k) => ({ i: k + 1, mood: '拍' + (k + 1) + '的情绪' }))
+      beats: Array.from({ length: 12 }, (_, k) => ({ i: k + 1, mood: '拍' + (k + 1) + '的情绪' })),
+      // OS-321：编排层整段下发，写手读得到每节功能与交接，不按拍过滤。
+      parts: [{ from: 1, to: 6, function: '立处境与第一次挫', turn: '平→憋', handoff: '把糊照片交给下一节' }]
     },
     beats: Array.from({ length: 12 }, (_, k) => ({ i: k + 1, note: '拍' + (k + 1) + '的写法' })),
     rubric: ['物证先于情绪'], motifs: [{ item: '账本', turn: '从账到证' }],
@@ -78,6 +80,7 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   assert.equal(slice.voice, '克制')
   assert.equal(slice.plan.shape, '两口气')
   assert.equal(slice.plan.exit, '停在关门上')
+  assert.deepEqual(slice.plan.parts, order.plan.parts, '编排层整段进切片（不按拍过滤）')
   assert.deepEqual(slice.rubric, order.rubric)
   assert.deepEqual(slice.motifs, order.motifs)
   assert.deepEqual(slice.knowledge, order.knowledge)
@@ -85,7 +88,7 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   const empty = sectionSliceOf(null, {})
   assert.deepEqual(empty, {
     sliceVersion: 1, section: { from: null, to: null }, intent: null, arc: '', voice: '',
-    plan: { shape: '', exit: '', beats: [] }, beats: [], rubric: [], motifs: [], knowledge: [],
+    plan: { shape: '', exit: '', beats: [], parts: [] }, beats: [], rubric: [], motifs: [], knowledge: [],
     // OS-320c：topic / personaAnalysis 是新增的全篇切片字段，旧 order 没有就给 null。
     topic: null, personaAnalysis: null
   })

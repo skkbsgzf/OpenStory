@@ -111,6 +111,25 @@ test('plotGates S5.4：正文一次没提 → 逐件点名，且额外报「高�
   assert.ok(report.issues.some((line) => line.includes('只摊开 0 件准备工作')))
 })
 
+test('plotGates S5.4（OS-321/V15）：正文改写后按物证词认落点，高潮节按实际落点最集中的节读，不硬取末节', () => {
+  // 真跑病案：planSteps 写「把糊收据照片放大，认出了住院号前几位和日期」，
+  // 正文改写成「双指一寸寸往开推…能看见：住院号前四位」——3-gram 全不挨，旧判定误报「一次没露面」。
+  const plans = [
+    { when: '上周', what: '把糊收据照片放大认出住院号前几位和日期', evidence: '手机相册里那张放大的照片截图' },
+    { when: '前天', what: '把住院号写在号纸背面', evidence: '号纸背面抄着的住院号' }
+  ]
+  const body = [
+    '1、', '', '她把那张糊照片铺满屏，双指一寸寸往开推，能看见住院号前四位和日期。',
+    '', '2、', '', '她把号纸背面抄着的住院号递进去。',
+    '', '3、', '', '她把结算单收进袋子，起身。'
+  ].join('\n')
+  const report = planLanding(plans, body)
+  assert.equal(report.measured.landed, 2, '改写后的正文仍认得出两件计划落地')
+  assert.equal(report.issues.length, 0, JSON.stringify(report.issues))
+  assert.equal(report.landing.lastSection, 3, '正文末节仍是第 3 节')
+  assert.equal(report.landing.climaxSection, 1, '落点最集中的是第 1 节，不硬取末节')
+})
+
 test('plotGates S5.4：没有计划表 → 报红（编剧没交代主角在筹划），不许当「没问题」', () => {
   const report = planLanding([], BODY)
   assert.equal(report.ok, false)

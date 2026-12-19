@@ -81,7 +81,9 @@ export function sectionSliceOf(order, { from, to } = {}) {
     plan: {
       shape: plan.shape ?? '',
       exit: plan.exit ?? '',
-      beats: planBeats.filter(inRange)
+      beats: planBeats.filter(inRange),
+      // OS-321：分节编排整段下发（拍怎么装成节是全局决策，不按拍过滤），写手读得到本节功能/情绪走向/交接。
+      parts: Array.isArray(plan.parts) ? plan.parts : []
     },
     beats: beats.filter(inRange),
     rubric: Array.isArray(src.rubric) ? src.rubric : [],

@@ -131,7 +131,8 @@ export const DEFAULT_WORKFLOW = Object.freeze({
       // OS-308 蓝图：所有文艺审美质量与艺术家气质集中在主编段——高思考档、
       // 注入文艺编排技能与文风参考，读全量上游产物，输出逐拍主编单。
       // 写手（S5）只执行主编单，不再接收文学需求原文或文风限值，避免前后打架。
-      // 输出 S4.8.rhythm = {arc, voice, intent:{why,thesis,cuts}, plan:{shape, beats:[{i,share,mood,transition,close,blank}], exit}, rubric, motifs, beats:[{i,treatment,feel,purpose,note,context}]}。
+      // 输出 S4.8.rhythm = {arc, voice, intent:{why,thesis,cuts}, plan:{shape, beats:[{i,share,mood,transition,close,blank}], exit, parts:[{from,to,function,turn,close,handoff}]}, rubric, motifs, beats:[{i,treatment,feel,purpose,note,context}]}。
+      // OS-321：plan.parts 是编排层——把拍装成节的决策（每节干什么、情绪怎么走、收在哪、交给下一节什么）；节数由工作流定，主编建议、写手按实际节数取值。
       // OS-317：先谋意（intent：我为什么讲这件事、cut 什么深写/什么一笔带过/什么不写），再谋篇（plan）过艺术自审，再落逐拍 detail；intent 只在第 1 发产出。
       // OS-316：先谋篇（plan）过艺术自审，再落逐拍 detail；计划骨架来自 rhythm-design，白描/留白正例来自 plain-painting。
       // 分 4 发排拍（每发 3 拍）：带 high 思考档＋逐拍四字段，单发 12 拍会撞 provider 120s 上限。
@@ -168,6 +169,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
         + '`close`＝这一拍收在哪一个动作/实物/声音上、哪一句是「这页翻过」的信号；'
         + '`blank`＝这一拍哪里故意不写（留白落点）；'
         + '`exit`＝退场与收束（前面用过的物象从哪一拍起退场、全篇最后停在哪一个动作/物象上，让余味交给读者）。'
+        + '**编排层 `plan.parts`（OS-321）：想清楚这些拍怎么装成节，按功能与情绪分段。**每一节给四件东西：`from`/`to`＝建议的起止拍号（工作流实际节数可能与你不一，写手按实际分节取值，不硬套）；`function`＝这一节在全局干什么（开场立处境／第一次挫／深入／翻案／收束，各节功能各有分工）；`turn`＝节内情绪怎么走（起→落，与相邻节的起落要接得上）；`handoff`＝这一节收在哪、把什么交给下一节（物证、钩子、没说完的话）。把变奏配到节上：全篇陈述为主，哪些节放深入、哪些节留白、哪一节做转场，由 cuts 与情绪弧线决定，不是每节一套同样手法。'
         + '写完 `plan` 按艺术自审四问过一遍（松紧有没有交替？每个转场有没有可见的记号？每个收束是不是落在动作/实物/声音上？留白有没有落点？），按答案把 `plan` 调顺，再展开成逐拍 beats 的 detail。'
         + '只排给定区间的拍（i 用真实拍号），逐拍给出五件东西（在 plan 校准之后）：'
         + '① treatment 取 陈述|留白|深入|转场之一；'
@@ -195,7 +197,8 @@ export const DEFAULT_WORKFLOW = Object.freeze({
         + '"personaAnalysis":{"stance":"她的立场条与判断（引 persona_stance 的 lens/ask/avoid 或 taste 摘录）","taste":"她这篇的品味依据","refuse":"她会绕开的写法（never/avoid）","why":"为什么这篇是她想讲的"},'
         + '"plan":{"shape":"全篇节奏骨架：分几口气、哪里松哪里紧、在哪收住",'
         + '"beats":[{"i":1,"share":"这一拍占全文的份量（如：约两成，开篇铺底）","mood":"这一拍的情绪（一个词或半句）","transition":"怎么进、怎么出：手法＋具体载体（物象/动作/声音/场景直切/时间跳切/意识流/蒙太奇）","close":"收在哪一个动作/实物/声音上、哪一句是翻篇信号","blank":"这一拍故意不写什么（留白落点）"}],'
-        + '"exit":"退场与收束：哪些物象从哪一拍起退场、全篇最后停在哪，余味交给读者"},'
+        + '"exit":"退场与收束：哪些物象从哪一拍起退场、全篇最后停在哪，余味交给读者",'
+        + '"parts":[{"from":1,"to":3,"function":"这一节在全局干什么（不与其他节重复）","turn":"节内情绪从哪走到哪","handoff":"收在哪、把什么交给下一节"}]},'
         + '"rubric":["本文专属好看标准1","标准2","标准3"],'
         + '"motifs":[{"item":"要回响的物象","turn":"第一次出现是什么，后面每次怎么变，哪一拍起退场"}],'
         + '"knowledge":[{"libraryId":"知识库 id","documentRef":"篇目 ref","title":"篇名","points":["要写手照着用的具体事实或骨架"]}],'
