@@ -347,12 +347,15 @@ async function workflowStart(ctx) {
         // 这种情况是额度问题而不是「模型不会写」，翻倍再要一次；两次都空才算真失败。
         let budget = maxTokens
         const reasoningEffort = text(options.thinkingEffort).trim()
+        // OS-322：阶段温度透传给 provider（底层 providerTasks 已支持，默认 0.2）。
+        const temperature = Number.isFinite(Number(options.temperature)) ? Number(options.temperature) : undefined
         for (let attempt = 1; attempt <= 3; attempt += 1) {
           try {
             const out = await runTextOnce({
               prompt,
               maxTokens: budget,
-              ...(reasoningEffort ? { reasoningEffort } : {})
+              ...(reasoningEffort ? { reasoningEffort } : {}),
+              ...(Number.isFinite(temperature) ? { temperature } : {})
             }, env)
             const body = out && typeof out.text === 'string' ? out.text : ''
             if (!body.trim()) throw Object.assign(new Error('模型没有返回内容'), { code: 'AGENT_UPSTREAM_ERROR' })
@@ -378,7 +381,7 @@ async function workflowStart(ctx) {
         throw Object.assign(new Error('模型连续三次只回思考内容'), { code: 'PROVIDER_EMPTY_RESULT' })
       }
       // OS-308 返工：真 agent 会话的模型步（带 tools/tool_calls 的 messages 请求）。
-      const agentComplete = async ({ messages, tools, maxTokens, thinkingEffort, stageId }) => {
+      const agentComplete = async ({ messages, tools, maxTokens, thinkingEffort, stageId, temperature }) => {
         update('调模型：' + stageId)
         let budget = Math.max(1024, Number(maxTokens) || 4000)
         const reasoningEffort = text(thinkingEffort).trim()
@@ -388,7 +391,8 @@ async function workflowStart(ctx) {
               messages,
               ...(Array.isArray(tools) && tools.length ? { tools } : {}),
               maxTokens: budget,
-              ...(reasoningEffort ? { reasoningEffort } : {})
+              ...(reasoningEffort ? { reasoningEffort } : {}),
+              ...(Number.isFinite(Number(temperature)) ? { temperature: Number(temperature) } : {})
             }, env)
             return { content: text(out?.text || ''), toolCalls: Array.isArray(out?.toolCalls) ? out.toolCalls : [] }
           } catch (error) {

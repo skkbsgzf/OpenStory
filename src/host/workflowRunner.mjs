@@ -519,9 +519,12 @@ export async function runWorkflow({
   const editorEnabled = def.stages.some((stage) => stage.role === 'editor')
   const editorStageDefs = def.stages.filter((stage) => stage.role === 'editor')
 
-  const agentModel = async ({ stageId, messages, tools, maxTokens, thinkingEffort }) => {
+  const agentModel = async ({ stageId, messages, tools, maxTokens, thinkingEffort, temperature }) => {
     const stageDef = def.stages.find((stage) => stage.id === stageId)
     const role = text(stageDef?.role).trim()
+    // OS-322：温度按阶段取，调用方可显式传；不传时回退到定义里的 stage.temperature。
+    const temp = Number.isFinite(Number(temperature)) ? Number(temperature)
+      : (Number.isFinite(Number(stageDef?.temperature)) ? Number(stageDef.temperature) : undefined)
     let reply
     if (typeof agentComplete === 'function') {
       reply = await agentComplete({
@@ -530,12 +533,14 @@ export async function runWorkflow({
         tools: Array.isArray(tools) ? tools : [],
         maxTokens,
         ...(text(thinkingEffort).trim() ? { thinkingEffort: text(thinkingEffort).trim() } : {}),
+        ...(Number.isFinite(temp) ? { temperature: temp } : {}),
         ...(role ? { role } : {})
       })
     } else {
       const prompt = flattenMessages(messages)
       const raw = await llm(prompt, stageId, maxTokens, {
         ...(text(thinkingEffort).trim() ? { thinkingEffort: text(thinkingEffort).trim() } : {}),
+        ...(Number.isFinite(temp) ? { temperature: temp } : {}),
         ...(role ? { role } : {})
       })
       reply = { content: raw, toolCalls: [] }
@@ -1563,6 +1568,7 @@ export async function runWorkflow({
           tools: editorTools(),
           maxTokens: 2400,
           thinkingEffort: reviewCfg.effort || 'high',
+          temperature: stage.temperature,
           maxTurns: 4,
           ensureTools: []
         })
@@ -1600,6 +1606,7 @@ export async function runWorkflow({
             tools: toolsFor(),
             maxTokens: S5_SECTION_TOKENS,
             thinkingEffort: reviewCfg.effort || 'high',
+            temperature: stage.temperature,
             maxTurns: 8,
             ensureTools: []
           })
@@ -1670,6 +1677,7 @@ export async function runWorkflow({
     const maxTokens = stage.split ? SPLIT_STAGE_TOKENS : 4000
     const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens, {
       ...(text(stage.thinkingEffort).trim() ? { thinkingEffort: text(stage.thinkingEffort).trim() } : {}),
+      ...(Number.isFinite(Number(stage.temperature)) ? { temperature: Number(stage.temperature) } : {}),
       ...(text(stage.role).trim() ? { role: text(stage.role).trim() } : {})
     })
     usedTokens += Math.ceil(String(raw || '').length / 2)
@@ -1854,6 +1862,7 @@ export async function runWorkflow({
           tools: editorTools(),
           maxTokens: 3000,
           thinkingEffort: text(editorStage.thinkingEffort).trim() || 'high',
+          temperature: editorStage.temperature,
           maxTurns: 4,
           ensureTools: []
         })

@@ -378,6 +378,13 @@ export function validateWorkflowDefinition(raw) {
         if (!THINKING_EFFORTS.includes(effort)) errors.push(`${where}：thinkingEffort 只能是 ${THINKING_EFFORTS.join('／')}（读到 ${effort}）`)
         else out.thinkingEffort = effort
       }
+      // OS-322：生成温度（0–2）按阶段配置——证据层压住、起火层放开。与 thinkingEffort 一样是定义数据，
+      // 执行器透传给 provider；不传时 provider 用自己的默认（providerTasks 目前 0.2）。
+      if (stage.temperature !== undefined && stage.temperature !== null && text(stage.temperature).trim() !== '') {
+        const temp = Number(stage.temperature)
+        if (!Number.isFinite(temp) || temp < 0 || temp > 2) errors.push(`${where}：temperature 必须是 0–2 的数字（读到 ${stage.temperature}）`)
+        else out.temperature = temp
+      }
       if (stage.context !== undefined && stage.context !== null && text(stage.context).trim() !== '') {
         const contextMode = text(stage.context).trim()
         if (contextMode !== 'full') errors.push(`${where}：context 目前只支持 'full'（全量上游产物）`)

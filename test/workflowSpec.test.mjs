@@ -364,6 +364,23 @@ test('OS-308：role/thinkingEffort/context/skills/order 定义字段的校验口
   assert.match(mk({ skills: 'editor-in-chief' }).errors.join('；'), /skills 必须是技能名数组/u)
 })
 
+test('OS-322：temperature 是 stage 定义数据（0–2），越界与非数字都拒收', () => {
+  const mk = (stage) => validateWorkflowDefinition({ id: 'r1', name: 'n', stages: [{ id: 'S0', prompt: 'p', ...stage }] })
+  assert.equal(mk({ temperature: 0.2 }).ok, true)
+  assert.equal(mk({ temperature: 0.2 }).definition.stages[0].temperature, 0.2)
+  assert.equal(mk({ temperature: 1.1 }).definition.stages[0].temperature, 1.1)
+  assert.equal(mk({ temperature: 2 }).definition.stages[0].temperature, 2)
+  assert.match(mk({ temperature: -0.1 }).errors.join('；'), /temperature 必须是 0–2/u)
+  assert.match(mk({ temperature: 2.1 }).errors.join('；'), /temperature 必须是 0–2/u)
+  assert.match(mk({ temperature: 'hot' }).errors.join('；'), /temperature 必须是 0–2/u)
+  const def = C.defaultWorkflow()
+  const byId = Object.fromEntries(def.stages.map((s) => [s.id, s.temperature]))
+  assert.equal(byId.S0, 0.2, '证据/选题层低温')
+  assert.equal(byId.S2, 0.2, '研究层低温')
+  assert.equal(byId['S4.8'], 0.5, '主编判断居中')
+  assert.equal(byId.S5, 1.1, '写手落笔高温')
+})
+
 test('OS-305：contract 可写 true（默认 reference）或 {mode}；mode 写错/写非对象直接拒', () => {
   const base = () => ({
     spec: WORKFLOW_DEF_SPEC,

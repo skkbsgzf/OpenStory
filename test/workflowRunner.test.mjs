@@ -749,12 +749,12 @@ test('OS-308 返工：主编是一个持久会话——跨段上下文自带自�
       name: '持久主编',
       stages: [
         { id: 'S0', label: '初定', score: 'none', prompt: '只输出 JSON：{"brief":"ok"}' },
-        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', temperature: 0.5, prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
       ]
     }
-    const agentComplete = async ({ stageId, messages, tools, thinkingEffort }) => {
-      calls.push({ stageId, messages: structuredClone(messages), tools: (tools || []).map((t) => t?.function?.name || t?.name), thinkingEffort })
+    const agentComplete = async ({ stageId, messages, tools, thinkingEffort, temperature }) => {
+      calls.push({ stageId, messages: structuredClone(messages), tools: (tools || []).map((t) => t?.function?.name || t?.name), thinkingEffort, temperature })
       if (stageId === 'S0') return { content: JSON.stringify({ brief: '旧产出记号-ALPHA' }), toolCalls: [] }
       if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '松到紧', voice: '克制', rubric: ['物证先出现', '动作替情绪', '结尾收住'], beats: [{ i: 1, treatment: '陈述', feel: '憋屈压在动作里', purpose: '立住人物并埋钩子', note: '写动作', context: '接前文' }] }), toolCalls: [] }
       return { content: '正文\n\n她坐下。', toolCalls: [] }
@@ -768,8 +768,10 @@ test('OS-308 返工：主编是一个持久会话——跨段上下文自带自�
     assert.ok(s48Calls[0].messages.some((m) => m.role === 'assistant' && String(m.content).includes('旧产出记号-ALPHA')), '旧产出应作为 assistant 历史消息存在')
     assert.equal(JSON.stringify(s48Calls[0].messages).includes('【前序全部产物】'), false, '不再把上游 JSON 当新提示词重灌')
     assert.equal(s48Calls[0].thinkingEffort, 'high')
+    assert.equal(s48Calls[0].temperature, 0.5, 'OS-322：主编阶段温度透传到 agentComplete')
     assert.ok((s48Calls[0].tools || []).includes('read_story_state'), '主编有工具，但不必每次都用')
     const s5Calls = calls.filter((c) => c.stageId === 'S5')
+    assert.equal(s5Calls[0].temperature, 1.1, 'OS-322：写手阶段温度透传到 agentComplete')
     assert.ok(s5Calls[0].tools.includes('read_editor_order'))
     assert.ok(s5Calls[0].tools.includes('check_draft'))
     const wp = JSON.stringify(s5Calls[0].messages)

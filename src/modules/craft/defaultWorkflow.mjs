@@ -32,9 +32,11 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     tokenBudget: 480000,
     deadlineMs: 7200000
   }),
+  // OS-322：阶段温度（0–2）分层——证据/结构层 0.2 压住，主编判断 0.5，写手落笔 1.1 放开。不设硬闸，按定义数据透传给 provider。
   stages: Object.freeze([
     Object.freeze({
       id: 'S0',
+      temperature: 0.2,
       label: '读者体验',
       score: 'craft',
       prompt: '你是女频短篇的策划。基于作者给的想法/人物/梗，给出读者体验规划：她是谁、此刻处在什么境况、打开这篇想看到什么、代入谁、代入后获得什么位置，这个选择要付什么代价；再给出共鸣、爽、泪、笑各落在哪里，以及这篇成不成立的一句话判决与诊断。只输出 JSON：'
@@ -44,6 +46,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S0.5',
+      temperature: 0.2,
       label: '选题（讲哪一件事）',
       score: 'none',
       // OS-320c：读者体验之后、一件具体的事之前先定「讲哪一件事」——作者只给念头/人物/梗也能产出可核对的 topic。
@@ -56,6 +59,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S1',
+      temperature: 0.2,
       label: '一件具体的事',
       score: 'craft',
       prompt: '写一件具体的事（不是主题），第一人称，像亲眼看到的一瞬：写在什么场景、谁做了什么动作、你当时站在哪里。再写一个你真答不上来、来自作者输入或资料的困惑。只输出 JSON：'
@@ -64,6 +68,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S2',
+      temperature: 0.2,
       label: '研究（细节＋同类）',
       score: 'craft',
       prompt: '基于上面的关切做研究，给出可核对的生活细节与同类作品：每个细节写清它发生在哪、谁说过、能拿什么核对；同类作品写清它好在哪、缺在哪。只输出 JSON：'
@@ -72,6 +77,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S3',
+      temperature: 0.2,
       label: '人物（selfLie／hisLogic）',
       score: 'craft',
       prompt: '定人物：主角有一件她深信不疑、却经不起对照的自我欺骗；对手有一套他真心觉得站得住、读者也能读懂的道理。只输出 JSON：'
@@ -80,6 +86,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S3.5',
+      temperature: 0.2,
       label: '视角与信息差（称呼映射＋账本）',
       score: 'craft',
       prompt: '把"上帝知道的事"翻译成"读者能知道的事"：给全三样——'
@@ -95,6 +102,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S4',
+      temperature: 0.2,
       label: '拍表（12 拍＋代价＋创新）',
       score: 'craft',
       // OS-303：每拍多了 flashback／payoff 两组字段，单发输出几乎翻倍——分 2 节时实测撞 provider
@@ -111,6 +119,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S4.5',
+      temperature: 0.2,
       label: '首现校验（闸）',
       score: 'craft',
       // 闸段：不问模型。跑 v4gates.firstMentionReport——读者第一次遇到每个实体能不能认出。
@@ -119,6 +128,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S4.6',
+      temperature: 0.2,
       label: '插叙配对（闸）',
       score: 'craft',
       // 闸段：不问模型。每条旧账都要有金额与物证，且它之后必须有一次回击（v4「铺垫不能白铺垫」）。
@@ -126,6 +136,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S4.8',
+      temperature: 0.5,
       label: '主编单（审美·详略·镜头·上下文）',
       score: 'none',
       // OS-308 蓝图：所有文艺审美质量与艺术家气质集中在主编段——高思考档、
@@ -206,6 +217,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S5',
+      temperature: 1.1,
       label: '成稿（写手 Agent 按主编单写作）',
       score: 'craft',
       sections: 18,
@@ -244,6 +256,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
     }),
     Object.freeze({
       id: 'S6',
+      temperature: 0.2,
       label: '归档记分',
       score: 'craft',
       prompt: '只输出 JSON：{"archive":"一句话归档说明","craft":["品类覆盖"],"design":["设计"],"novelty":["新意"]}'
