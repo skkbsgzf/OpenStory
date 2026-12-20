@@ -1351,8 +1351,13 @@ export async function runWorkflow({
       const part = Number(scope.part) || 1
       const isContinue = Boolean(stage.split && part > 1)
       const userParts = []
-      if (!isContinue) userParts.push(String(stage.prompt || ''))
-      else userParts.push(`【继续 ${stage.id} · 第 ${part}/${stage.split} 发】沿用你上一发的决定与 JSON 形状，只补本发要求的区间，不重复已写内容。`)
+      if (!isContinue) {
+        userParts.push(String(stage.prompt || ''))
+        // OS-325：立意全程可见——agent 分支（有主编段时所有非写手段都走这里）也要读到 S0.5 的 intent。
+        const s05out = stageOutputOf('S0.5')
+        const early = s05out?.intent || s05out?.topic?.intent
+        if (early && typeof early === 'object') userParts.push('【立意（S0.5 定的，后面各段照它筛素材）】\n' + JSON.stringify(early, null, 1))
+      } else userParts.push(`【继续 ${stage.id} · 第 ${part}/${stage.split} 发】沿用你上一发的决定与 JSON 形状，只补本发要求的区间，不重复已写内容。`)
       if (text(extra).trim()) userParts.push(text(extra).trim())
       if (hint) userParts.push('【上一轮的问题，这次修掉】' + hint)
       const user = userParts.filter(Boolean).join('\n\n')
@@ -1553,7 +1558,9 @@ export async function runWorkflow({
           '读稿时优先看六类硬伤，有就列：① 同一张凭证/旧账第二次出场又重抄面额、日期或内容（应只写人物反应与物证位置）；② 人物立场/态度转变没有可见触发或过渡拍；③ 账目关系（谁欠谁、每笔多少、凭证是什么、今天要办的新事）交代不清，或与下面「本区间拍表事实」/「读过的前文」不是同一个口径（前文说程母垫的钱、本节写成「住院费是你垫的」；前文说「今天办完，明天退号」，本节不能变成「号已经退掉了」）；④ 同一件物证/人物位置前后接不上（如牛奶箱前在门口、后文却出现在桌边），或位置移动缺动作交接；也看开篇或前文抛出的悬念人物（如「门内一侧靠墙坐着一个背影」）到这一节有没有交代、会不会被晾着不管；⑤ 读起来像「机器写的」的指纹：AI 套词/套喻（仿佛、空气中弥漫、命运的齿轮、嘴角勾起一抹）、对称连接与排比（不仅……而且、不是……而是、三连排比）、段末/文末升华（「人性的……」「时代的缩影」）、全篇每句一样长或每段一样多（一个速度）——命中就指出具体句子，要求改成具体动作、物象或人话；⑥ 重复（复读）：同一动作、同一句式或同一物象描写在本节里写了两遍，或与前一节/前文重复（如「妈伸出去夹菜的手停在半路」两节各写一遍），以及同一物象词（鱼眼、牛奶箱、半拍）在短篇幅里打卡式反复出现——对照下面的自动重复读数与前面已写正文，指出原句并要求删掉或换写法。',
           '本区间拍表事实（账目、债主、物证、时序以它为准；若主编单 note 与拍表冲突，指出来，让写手按拍表与前文已写正文为准）：\n' + (beatFacts.length ? JSON.stringify(beatFacts, null, 1) : '（拍表无本区间条目）'),
           '读过的前文：\n' + (priorExcerpt ? priorExcerpt : '（这是第 1 节，无前文）'),
-          '自动重复读数（供参考，不是让你照抄）：' + repeatSummary(repeatReading) + (repeatReading.crossSection.length ? '。跨节重复的原句已在上面「读过的前文」里可以对照。' : '。'),
+          '自动重复读数：' + repeatSummary(repeatReading) + (repeatReading.crossSection.length
+            ? '。跨节重复是**必查项**：上面列出的每一句原句，都要在批注里点名（引用原句），要求删掉或换一个不重复的说法；同一动作只写一次。'
+            : '。节内复读同样按上面的原句点名处理。'),
           '本节情绪落点（feel）：\n' + (feels.join('\n') || '（无）'),
           '本文专属好看标准（rubric）：\n' + rubricLines,
           '交稿正文（原文如下）：\n' + finalContent,
@@ -1668,6 +1675,12 @@ export async function runWorkflow({
         '梗：' + (record.input.tropes || []).join('、'),
         ...literaryLines(literary),
         '',
+        // OS-325：立意（S0.5.intent）全程可见——它决定人物、拍表与写法，不能只在紧挨着的一两段里出现。
+        ...((() => {
+          const o = stageOutputOf('S0.5')
+          const v = o?.intent || o?.topic?.intent
+          return v && typeof v === 'object' ? ['【立意（S0.5 定的，后面各段照它筛素材）】', JSON.stringify(v, null, 1), ''] : []
+        })()),
         '【前序产物】',
         JSON.stringify(record.stages.map((s) => ({ id: s.id, output: s.output })).slice(-3), null, 1).slice(0, 4000),
         hint ? '\n【上一轮的问题，这次修掉】' + hint : '',
@@ -1989,7 +2002,15 @@ export async function runWorkflow({
           if (String(value).trim() !== '') meta[key] = value
         }
       }
-      if (intent) meta.intent = intent
+      // OS-325：立意前移——S0.5 已产出 intent 时沿用，拍表之后才谋意的旧定义保持原行为。
+      const s05 = stageOutputOf('S0.5')
+      const earlyIntent = s05?.intent || s05?.topic?.intent
+      if (earlyIntent && typeof earlyIntent === 'object' && !Array.isArray(earlyIntent)) {
+        const why = text(earlyIntent.why).trim()
+        const thesis = text(earlyIntent.thesis).trim()
+        const cuts = (Array.isArray(earlyIntent.cuts) ? earlyIntent.cuts : []).map((item) => text(item).trim()).filter(Boolean)
+        if (why || thesis || cuts.length) meta.intent = { why, thesis, cuts }
+      } else if (intent) meta.intent = intent
       if (personaAnalysis) meta.personaAnalysis = personaAnalysis
       if (stage.id === 'S4') return { outputs: { beats: merged, innovation: meta.innovation || '' } }
       if (stage.id === 'S4.8' || stage.role === 'editor') {

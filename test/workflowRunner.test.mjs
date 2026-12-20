@@ -1296,7 +1296,7 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
     // OS-315：回批补拍表事实、前文摘录、自动重复读数与第 ⑥ 类硬伤（重复/复读）
     assert.match(reviewBrief, /本区间拍表事实（账目、债主、物证、时序以它为准/u)
     assert.match(reviewBrief, /读过的前文：\n（这是第 1 节，无前文）/u)
-    assert.match(reviewBrief, /自动重复读数（供参考，不是让你照抄）/u)
+    assert.match(reviewBrief, /自动重复读数：/u)
     assert.match(reviewBrief, /⑥ 重复（复读）/u)
     const s48Prompt = DEFAULT_WORKFLOW.stages.find((item) => item.id === 'S4.8').prompt
     assert.match(s48Prompt, /同一张凭证（借条／收据／账本）第二次出场只写人物反应与物证位置/u)
@@ -1686,7 +1686,8 @@ test('OS-315 主编回批看得见前文与拍表事实：第 2 节回批带前�
     assert.match(second, /三年前程母塞卡让她离开程砚/u, '第 2 节回批要带拍 2 的 flashback 旧账')
     assert.match(second, /当众退回银行卡并摊出旧账/u, '第 2 节回批要带拍 2 的 payoff')
     assert.match(second, /"amount": "三万"/u)
-    assert.match(second, /自动重复读数（供参考，不是让你照抄）：跨节重复 2 处/u)
+    assert.match(second, /自动重复读数：跨节重复 2 处/u)
+    assert.match(second, /跨节重复是\*\*必查项\*\*：上面列出的每一句原句，都要在批注里点名/u, 'OS-325：跨节重复列为必查项')
     assert.match(second, /她把住院缴费单压回病历夹/u, '重复读数要给出原句')
     assert.match(second, /纸角已经卷了边/u)
     assert.match(second, /⑥ 重复（复读）/u)
@@ -1801,6 +1802,34 @@ test('OS-321：分节编排进主编单/本节切片/透明件，透明件先看
     assert.match(md, /  - 塑造意义：/u)
     assert.match(md, /  - 写法指令：/u)
     assert.equal(md.includes('| 拍 | treatment | feel（情绪落点） | purpose（塑造意义） | note（写法指令） | context（上下文配合） |'), false, '逐拍大表头不再出现')
+  })
+})
+
+test('OS-325：立意前移到 S0.5——S4.8 沿用早期 intent，后续阶段提示词能看到立意', async () => {
+  await withRoot(async (root) => {
+    const prompts = []
+    const early = {
+      why: '我为什么想讲退租那天的体面',
+      thesis: '账清了人才能走',
+      cuts: ['不写争吵', '深写擦地脚线']
+    }
+    const base = stubLlm({
+      patch: {
+        'S0.5': { ...STAGE_JSON['S0.5'], intent: early },
+        'S4.8': { ...STAGE_JSON['S4.8'], intent: { why: '主编后补的', thesis: '后补的', cuts: ['后补'] } }
+      }
+    })
+    const llm = async (prompt, stageId, maxTokens) => {
+      prompts.push({ stageId, prompt: String(prompt) })
+      return base(prompt, stageId, maxTokens)
+    }
+    const out = await runWorkflow({ root, bookId: 'os325', input: { idea: '撤离' }, llm, craft, thresholds: { maxRounds: 1, maxAttempts: 1 } })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.deepEqual(rhythm.intent, early, 'S4.8 沿用 S0.5 的立意，不采用后补的')
+    const s1 = prompts.find((p) => p.stageId === 'S1')
+    assert.ok(s1 && s1.prompt.includes('【立意（S0.5 定的，后面各段照它筛素材）】'), 'S1 提示词能看到立意')
+    assert.ok(s1.prompt.includes('账清了人才能走'), '立意内容真进了后续阶段')
   })
 })
 
