@@ -560,11 +560,49 @@ export function buildTransparencyMarkdown({
     }
     lines.push('### 逐拍主编单（为什么这样设计）')
     lines.push('')
-    lines.push('| 拍 | treatment | feel（情绪落点） | purpose（塑造意义） | note（写法指令） | context（上下文配合） |')
-    lines.push('|---|---|---|---|---|---|')
-    for (const beat of rhythm.beats || []) {
-      const cell = (v) => String(v || '').replace(/\|/g, '/').replace(/\n/g, ' ')
-      lines.push(`| ${beat.i} | ${cell(beat.treatment)} | ${cell(beat.feel)} | ${cell(beat.purpose)} | ${cell(beat.note)} | ${cell(beat.context)} |`)
+    const beats = Array.isArray(rhythm.beats) ? rhythm.beats : []
+    const parts = rhythm.plan && Array.isArray(rhythm.plan.parts) ? rhythm.plan.parts : []
+    // OS-324：6 拍×5 列大表横向读太重——有分节编排时按节分组、每拍一小段，跟「分节编排」对齐；
+    // 没有 parts（旧定义/旧 record/测试桩）保留原表格，兼容不丢。
+    if (parts.length) {
+      parts.forEach((part, index) => {
+        const lo = Number(part.from)
+        const hi = Number(part.to)
+        const inPart = beats.filter((beat) => {
+          const i = Number(beat.i)
+          return Number.isFinite(i) && i >= lo && i <= hi
+        })
+        lines.push(`**第 ${part.part ?? index + 1} 节（拍 ${lo}–${hi}）**：${String(part.function || '').replace(/\n/g, ' ')}`)
+        lines.push('')
+        lines.push(`> 情绪：${String(part.turn || '—').replace(/\n/g, ' ')}　｜　交给下一节：${String(part.handoff || '—').replace(/\n/g, ' ')}`)
+        lines.push('')
+        for (const beat of inPart) {
+          const one = (v) => String(v || '—').replace(/\n/g, ' ').trim()
+          lines.push(`- **拍 ${beat.i} · ${one(beat.treatment)}**`)
+          lines.push(`  - 塑造意义：${one(beat.purpose)}`)
+          lines.push(`  - 写法指令：${one(beat.note)}`)
+          lines.push(`  - 上下文配合：${one(beat.context)}`)
+          lines.push(`  - 情绪落点：${one(beat.feel)}`)
+        }
+        lines.push('')
+      })
+      const orphan = beats.filter((beat) => !parts.some((p) => Number(beat.i) >= Number(p.from) && Number(beat.i) <= Number(p.to)))
+      if (orphan.length) {
+        lines.push('**未归节的拍**：')
+        lines.push('')
+        for (const beat of orphan) {
+          const one = (v) => String(v || '—').replace(/\n/g, ' ').trim()
+          lines.push(`- **拍 ${beat.i} · ${one(beat.treatment)}**：${one(beat.purpose)}｜${one(beat.note)}｜${one(beat.context)}｜${one(beat.feel)}`)
+        }
+        lines.push('')
+      }
+    } else {
+      lines.push('| 拍 | treatment | feel（情绪落点） | purpose（塑造意义） | note（写法指令） | context（上下文配合） |')
+      lines.push('|---|---|---|---|---|---|')
+      for (const beat of beats) {
+        const cell = (v) => String(v || '').replace(/\|/g, '/').replace(/\n/g, ' ')
+        lines.push(`| ${beat.i} | ${cell(beat.treatment)} | ${cell(beat.feel)} | ${cell(beat.purpose)} | ${cell(beat.note)} | ${cell(beat.context)} |`)
+      }
     }
     lines.push('')
     if (Array.isArray(rhythm.rubric) && rhythm.rubric.length) {

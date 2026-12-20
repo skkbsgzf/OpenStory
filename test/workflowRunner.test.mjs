@@ -1796,6 +1796,11 @@ test('OS-321：分节编排进主编单/本节切片/透明件，透明件先看
     assert.match(md, /## 附录 B · 流程遵循度审计（摘要）/u)
     assert.match(md, /完整审计 JSON.*见 `record\.process`/u)
     assert.equal(md.includes('```json'), false, '审计 JSON 不重印进透明件')
+    // 6）OS-324：有分节编排时逐拍主编单按节叙述，不再用 6 拍×5 列大表
+    assert.match(md, /\*\*第 1 节（拍 1–3）\*\*：立处境与第一次挫/u)
+    assert.match(md, /  - 塑造意义：/u)
+    assert.match(md, /  - 写法指令：/u)
+    assert.equal(md.includes('| 拍 | treatment | feel（情绪落点） | purpose（塑造意义） | note（写法指令） | context（上下文配合） |'), false, '逐拍大表头不再出现')
   })
 })
 
