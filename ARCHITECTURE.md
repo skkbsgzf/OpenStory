@@ -53,8 +53,8 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 38 | 12,027 |
-| 契约 | `src/api/` | 23 | 6,847 |
+| 底座 | `src/host/`＋`src/kernel/` | 38 | 12,039 |
+| 契约 | `src/api/` | 23 | 6,849 |
 | 协议 | `src/protocol/` | 45 | 9,535 |
 | 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,290 |
 | 工作台（class: workbench，12） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/workflow/`＋`src/modules/worldbook/` | 43 | 7,087 |
@@ -71,7 +71,7 @@
 | `public/app.js` 行数 | 9,240 |
 | `public/views/*.mjs` 文件数 | 31 |
 | 契约端点数（`ENDPOINTS` 键数） | 169 |
-| 测试文件数（`test/*.test.mjs`） | 205 |
+| 测试文件数（`test/*.test.mjs`） | 206 |
 
 **模块清单（由 `src/modules/*/module.manifest.json` 自动生成）**
 

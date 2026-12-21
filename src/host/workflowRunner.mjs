@@ -1420,7 +1420,9 @@ export async function runWorkflow({
       if (text(extra).trim()) userParts.push(text(extra).trim())
       if (hint) userParts.push('【上一轮的问题，这次修掉】' + hint)
       const user = userParts.filter(Boolean).join('\n\n')
-      const maxTokens = stage.role === 'editor' ? EDITOR_STAGE_TOKENS : (stage.split ? SPLIT_STAGE_TOKENS : 4000)
+      // OS-328：带 high 默认思考档的上游（deepseek-flash 官方接口）会把 4000 额度先花在思考上，S0/S0.5 的 JSON 半句断掉；
+      // 基线抬到 8000（同分拍段），截断另有 PROVIDER_TRUNCATED_RESULT 翻倍重试兜底。
+      const maxTokens = stage.role === 'editor' ? EDITOR_STAGE_TOKENS : (stage.split ? SPLIT_STAGE_TOKENS : 8000)
       const res = await runAgentSession({
         complete: agentModel,
         stageId: stage.id,
@@ -1767,7 +1769,7 @@ export async function runWorkflow({
         extra
       ].join('\n')
     }
-    const maxTokens = stage.split ? SPLIT_STAGE_TOKENS : 4000
+    const maxTokens = stage.split ? SPLIT_STAGE_TOKENS : 8000
     const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens, {
       ...(text(stage.thinkingEffort).trim() ? { thinkingEffort: text(stage.thinkingEffort).trim() } : {}),
       // OS-326：阶段温度由定义基准＋四个指数换算；不再直接读裸 temperature 字段。

@@ -89,6 +89,7 @@ export async function runTextOnce(input, env = process.env) {
   }
   const payload = await response.json()
   const message = payload?.choices?.[0]?.message ?? {}
+  const finishReason = text(payload?.choices?.[0]?.finish_reason)
   const content = typeof message.content === 'string' ? message.content : ''
   const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : []
   if (toolCalls.length) {
@@ -108,6 +109,11 @@ export async function runTextOnce(input, env = process.env) {
     // 报错必须点明这一点，否则只会看到笼统的「空内容」。
     const hint = message.reasoning_content ? '（本次只有 reasoning_content，content 为空——maxTokens 可能太小）' : ''
     throw Object.assign(new Error(`text provider 返回空内容${hint}`), { code: 'PROVIDER_EMPTY_RESULT' })
+  }
+  // 截断不是「模型不会写」：带 reasoning 的上游把额度先花在思考上，JSON 或正文会半句断掉（finish_reason=length）。
+  // 显式报出来，调用方据此翻倍额度重试，而不是把半截产物当正常交卷。
+  if (finishReason === 'length') {
+    throw Object.assign(new Error(`text provider 输出被额度截断（finish_reason=length，content ${content.length} 字）`), { code: 'PROVIDER_TRUNCATED_RESULT' })
   }
   return { text: content, model: text(payload.model || model), usage: payload.usage ?? null }
 }

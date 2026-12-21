@@ -66,14 +66,31 @@
   ② 端到端：写手草稿含三类硬伤，`check_draft` 结果带 `lint.sentence` 与原句，改稿回执出现「句式点名」并引用原句，草稿原样交回也不打回（`attempts=1`、`passed`）。
 - 全量：见 §5 与看板数字锚。
 
+## 3.1 切到 DeepSeek 官方接口（deepseek-flash）后的截断问题与修复（2026-12-21 下午）
+
+作者提供官方 key（模型 V4.1-Flash，接口模型 id `deepseek-flash`）后切 provider 配置重跑，首跑仍在 S0.5 失败：
+
+- **现象**：S0.5 报「模型没有返回可解析的 JSON」；S0 首试同样截断（2229 字断在句中）。临时加环境变量 `OS_DEBUG_RAW` 把 `callStage` 原文落盘诊断，确认每条被截断的 JSON 都断在半句——`deepseek-flash` 官方接口默认 `reasoning_effort: high`，**思考 token 占满 `max_tokens`（非主编段基线 4000）**，`finish_reason=length`，而旧代码对「有内容但被截断」无任何识别，半截 JSON 直接被当作正常交卷。
+- **修复**（`providerTasks.mjs`＋`handlers/workflow.mjs`＋`workflowRunner.mjs`）：
+  1. `runTextOnce` 读 `choices[0].finish_reason`；`finish_reason === 'length'` 且非工具调用时抛 `PROVIDER_TRUNCATED_RESULT`（附「content N 字」），不再把截断内容当正常结果。
+  2. `workflow.mjs` 的 LLM 回退与 `agentComplete` 两个重试循环：`PROVIDER_EMPTY_RESULT` 与 `PROVIDER_TRUNCATED_RESULT` 都翻倍额度重试（4000→8000→16000），进度日志区分「输出被额度截断」与「思考吃满额度」。
+  3. `workflowRunner` 非主编、非分拍段的 `maxTokens` 基线 4000 → 8000（与分拍段同档）；回退 LLM 路径同改。主编段 12000、分拍段 8000 不变。
+  4. 新增 `test/providerTasks.test.mjs` 两例：`finish_reason=length` 报 `PROVIDER_TRUNCATED_RESULT`；`stop` 正常返回、空内容仍报 `PROVIDER_EMPTY_RESULT`。
+- **重跑结果（`k3-sword-os328i-20261221090827`）**：**done**，10.5 分钟，正文 **2683 字**（2 节）；段耗时 S0 33s／S0.5 37.9s／S4 63s／S4.8 169.8s／S5 257.1s；写手 2 节／23 轮／22 次工具调用；改稿 2/2、主编回批 6 条/改 2 节；审计问题 0。
+  - 句式读数：两节终稿 `subjectless 0 / abstractAgent 0 / chopChain 0`；第一节 `revisedAfterCheck=true`（草稿经改稿回执后重写）。
+  - 分岔：S0.5 摆出 **10 条走向**（A–J，发散 90）并选中 A「换主角身份（器库磨剑三年的借调外门何瑛）」，理由与逐条落选原因进了透明件最前；透明件题名取到《庚字七号》。
+  - 逐节温度：S5 两节 1.37 / 1.37（第三人称限知、严肃 40、发散 90、克制 35、推进 70）。
+  - 本轮同时修掉透明件「工具归属 写手：[object Object]」：`buildTransparencyMarkdown` 兼容告警对象 `{code,tool,message}` 与字符串两种形态。
+- **未变的口径**：`OS_DEBUG_RAW` 诊断改动已撤回，不入代码。
+
 ## 5. 真跑结果与全量数字
 
-- 全量单测：**1730 例 / 1727 过 / 3 跳过 / 0 挂**；`node tools/acceptance/acceptance.mjs`：35 过 / 0 挂 / 0 警（`arch:stats` 回写后）。
-- 新真跑：**未完成（provider 月度额度 429）**，见 §3；2026-12-21 的失败目录 `tmp/os326-creative/runs/k3-sword-os328*-*` 留在本地不入库。
-- 余留：额度恢复（或换 provider）后按同题同参数重跑，并对比 deep1 的句式读数。
+- 全量单测：**1732 例 / 1728 过 / 3 跳过 / 0 挂**（新增 `test/providerTasks.test.mjs` 2 例）；`node tools/acceptance/acceptance.mjs`：35 过 / 0 挂 / 0 警（`arch:stats` 回写后）。
+- 新真跑：**完成**，见 §3.1（`k3-sword-os328i-20261221090827`，2683 字，句式读数全 0、改稿 2/2）；2026-12-21 的失败目录 `tmp/os326-creative/runs/k3-sword-os328*-*` 留在本地不入库。
+- 对照 deep1（OS-327，2343 字，`subjectless 1 / abstractAgent 3`）：新稿在更长的篇幅里三类读数均为 0，且改稿回执确实触发（第一节 `revisedAfterCheck`）。
 
 ## 6. 未做 / 余留
 
 - 抽象主语/动词词表是确定性词表，不是句法分析器：词表外的拟人写法抓不到、边界句靠阈值与「只观察」兜底；**不做文学硬闸**（作者口径不变）。
-- 透明件「工具归属 写手：[object Object]」小瑕疵未修（不属本单）。
-- 仅断剑一题真跑验证句式优化；长稿多节的句式是否稳定、低发散参数对照仍待后续。
+- 仅断剑一题真跑验证句式优化；长稿多节的句式是否稳定、低发散参数对照、其他题（末世/无限流等）仍待后续。
+- `deepseek-flash` 默认思考档 high，非主编段 8000 基线是本次实测够用的一档；更长 JSON 产出（如更多分岔、多节）仍可能触发截断重试，届时看日志「输出被额度截断」。

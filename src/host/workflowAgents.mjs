@@ -589,7 +589,11 @@ export function buildTransparencyMarkdown({
     lines.push('### 工具归属（人格声明 ∩ 宿主可用）')
     for (const role of ['editor', 'writer']) {
       const items = Array.isArray(toolBelonging[role]) ? toolBelonging[role] : []
-      for (const message of items) lines.push(`- ${role === 'editor' ? '主编' : '写手'}：${String(message).replace(/\n/g, ' ')}`)
+      // 条目可能是字符串，也可能是 translateToolBelonging 的告警对象 {code,tool,message}——两种都取到人话再印。
+      for (const message of items) {
+        const line = typeof message === 'string' ? message : str(message?.message ?? '')
+        if (line) lines.push(`- ${role === 'editor' ? '主编' : '写手'}：${line.replace(/\n/g, ' ')}`)
+      }
     }
     lines.push('')
   }

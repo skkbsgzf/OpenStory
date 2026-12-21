@@ -372,9 +372,10 @@ async function workflowStart(ctx) {
             if (!body.trim()) throw Object.assign(new Error('模型没有返回内容'), { code: 'AGENT_UPSTREAM_ERROR' })
             return body
           } catch (error) {
-            if (attempt < 3 && error?.code === 'PROVIDER_EMPTY_RESULT') {
+            // OS-328：思考吃满（空内容）或输出被额度截断（finish_reason=length，半截 JSON/正文）都翻倍额度重试。
+            if (attempt < 3 && (error?.code === 'PROVIDER_EMPTY_RESULT' || error?.code === 'PROVIDER_TRUNCATED_RESULT')) {
               budget = Math.min(16000, Math.round(budget * 2))
-              update('思考吃满额度，加预算重试：' + stageId)
+              update((error.code === 'PROVIDER_TRUNCATED_RESULT' ? '输出被额度截断，加预算重试：' : '思考吃满额度，加预算重试：') + stageId)
               continue
             }
             const retryWait = transientModelRetryMs(error, attempt)
@@ -407,9 +408,10 @@ async function workflowStart(ctx) {
             }, env)
             return { content: text(out?.text || ''), toolCalls: Array.isArray(out?.toolCalls) ? out.toolCalls : [] }
           } catch (error) {
-            if (attempt < 3 && error?.code === 'PROVIDER_EMPTY_RESULT') {
+            // OS-328：同上——空内容或 finish_reason=length 的截断产物都翻倍额度重试（4000→8000→16000）。
+            if (attempt < 3 && (error?.code === 'PROVIDER_EMPTY_RESULT' || error?.code === 'PROVIDER_TRUNCATED_RESULT')) {
               budget = Math.min(16000, Math.round(budget * 2))
-              update('思考吃满额度，加预算重试：' + stageId)
+              update((error.code === 'PROVIDER_TRUNCATED_RESULT' ? '输出被额度截断，加预算重试：' : '思考吃满额度，加预算重试：') + stageId)
               continue
             }
             const retryWait = transientModelRetryMs(error, attempt)
