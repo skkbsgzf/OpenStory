@@ -15,6 +15,9 @@ export const workflowEndpoints = {
         genre: 'string?',
         // OS-306：文学需求——文字，或 {brief?, pacing?, devices?[]}。比例是意图不是阈值（由 S4.8 节奏单落实）。
         literary: 'string|object?',
+        // OS-326：作者参数面板——{person:'first'|'third-limited'|'third-omniscient', seriousness/divergence/restraint/pace:0–100}。
+        // 人称由起点定死，全篇不换；四个指数在运行时换算成内部 temperature（不向作者暴露），写手逐节再按拍子手法微调。
+        params: 'object?',
         maxAttempts: 'number?',
         maxRounds: 'number?',
         tokenBudget: 'number?',

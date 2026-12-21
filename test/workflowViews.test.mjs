@@ -125,3 +125,34 @@ test('workflowViews：闸段显示「遵循度复核：N 条提示（首条摘�
   assert.equal(html.includes('degraded'), false)
   assert.equal(html.includes('软指标'), false)
 })
+
+// ── OS-326：作者参数面板（人称起点定死＋四个指数）────────────────────────────
+
+test('OS-326：参数面板渲染人称与四个指数；有记录时按 record.input.params 回显', () => {
+  const plain = workflowHtml({ root: '/lib/a', definitions: [BUILTIN], record: null })
+  assert.ok(plain.includes('id="wf-person"'), '人称下拉要在')
+  assert.ok(plain.includes('<option value="first" selected>第一人称</option>'), '默认人称第一人称')
+  for (const [key, label] of [['seriousness', '严肃指数'], ['divergence', '发散指数'], ['restraint', '克制指数'], ['pace', '推进指数']]) {
+    assert.ok(plain.includes('id="wf-' + key + '"'), key + ' 滑块要在')
+    assert.ok(plain.includes(label), label + ' 标签要在')
+    assert.ok(plain.includes('id="wf-' + key + '-val">50</output>'), key + ' 默认 50 要回显')
+  }
+  assert.match(plain, /温度/u)
+  assert.match(plain, /作者只看指数/u)
+
+  const filled = workflowHtml({
+    root: '/lib/a',
+    definitions: [BUILTIN],
+    record: {
+      definitionId: 'craft-default',
+      status: 'done',
+      stages: [],
+      input: { params: { person: 'third-limited', seriousness: 80, divergence: 20, restraint: 65, pace: 35 } }
+    }
+  })
+  assert.ok(filled.includes('<option value="third-limited" selected>第三人称限知</option>'))
+  assert.ok(filled.includes('id="wf-seriousness" data-wf-index="1" type="range" min="0" max="100" step="5" value="80"'))
+  assert.ok(filled.includes('id="wf-divergence" data-wf-index="1" type="range" min="0" max="100" step="5" value="20"'))
+  assert.ok(filled.includes('id="wf-seriousness-val">80</output>'))
+  assert.ok(filled.includes('id="wf-pace-val">35</output>'))
+})

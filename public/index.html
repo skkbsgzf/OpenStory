@@ -3536,6 +3536,13 @@ html:has(.doc-workspace-sticky.has-analyze) #job-ball-host { right: calc(var(--r
 .wf-field textarea, .wf-field input { font-size: var(--ui-fs-md); line-height: var(--ui-lh-normal); padding: var(--ui-row-py) var(--ui-ctl-px); border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); resize: vertical; }
 .wf-field textarea:focus, .wf-field input:focus { outline: none; border-color: var(--accent); }
 .wf-actions { display: flex; align-items: center; gap: calc(8px * var(--ui-scale)); }
+/* OS-326：作者参数面板——人称定死＋四个指数（0–100 滑块） */
+.wf-params { display: flex; flex-direction: column; gap: calc(8px * var(--ui-scale)); padding: calc(10px * var(--ui-scale)) calc(12px * var(--ui-scale)); border: 1px solid var(--hair); border-radius: var(--radius-sm); background: var(--surface-card); }
+.wf-params h4 { margin: 0; font-size: var(--ui-fs-sm); color: var(--ink-2); font-weight: 600; }
+.wf-params .wf-field small { font-size: var(--ui-fs-2xs); color: var(--meta); line-height: var(--ui-lh-normal); }
+.wf-params .wf-field input[type="range"] { padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+.wf-index-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wf-index-val { font-size: var(--ui-fs-xs); color: var(--accent); font-variant-numeric: tabular-nums; }
 .wf-status { font-size: var(--ui-fs-xs); color: var(--meta); }
 .wf-error { font-size: var(--ui-fs-xs); color: var(--warn); line-height: var(--ui-lh-normal); }
 .wf-hint { margin: 0; font-size: var(--ui-fs-xs); color: var(--meta); line-height: var(--ui-lh-normal); }

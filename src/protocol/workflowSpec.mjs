@@ -240,6 +240,145 @@ export function normalizeLiterary(raw) {
   return { brief, pacing, devices }
 }
 
+/* ---------- OS-326：作者参数面板（起点定死的人称＋四个指数；temperature 由运行时换算） ---------- */
+
+/** 人称（起点定死，全篇不换）。 */
+export const PERSON_MODES = Object.freeze(['first', 'third-limited', 'third-omniscient'])
+export const PERSON_LABELS = Object.freeze({
+  first: '第一人称',
+  'third-limited': '第三人称限知',
+  'third-omniscient': '第三人称全知'
+})
+export const PERSON_NOTES = Object.freeze({
+  first: '正文里的「我」始终是主视角；由这一项定死，不随温度或段落变化',
+  'third-limited': '只写主视角看见、听见与知道的事；由这一项定死，不随温度或段落变化',
+  'third-omniscient': '叙述者可进入多个人物的内心；由这一项定死，不随温度或段落变化'
+})
+
+/**
+ * 四个面向作者的指数（0–100，50 为均衡）。`weight` 是换算内部温度时的最大偏移量：
+ * 严肃越高越冷、发散越高越热、克制（白描留白）越高越冷、推进（快刀）越高略热。
+ * 作者只调指数，temperature 留在运行时内部。
+ */
+export const INDEX_PARAMS = Object.freeze({
+  seriousness: Object.freeze({ label: '严肃指数', low: '口语化、带吐槽', high: '庄重正式（论文、公告感）', weight: -0.16 }),
+  divergence: Object.freeze({ label: '发散指数', low: '严谨、细节闭环', high: '天马行空、出乎意料', weight: 0.16 }),
+  restraint: Object.freeze({ label: '克制指数', low: '直给、浓烈', high: '白描、留白', weight: -0.08 }),
+  pace: Object.freeze({ label: '推进指数', low: '慢镜铺陈', high: '快刀推进', weight: 0.05 })
+})
+export const INDEX_KEYS = Object.freeze(Object.keys(INDEX_PARAMS))
+export const PARAM_KEYS = Object.freeze(['person', ...INDEX_KEYS])
+export const WORKFLOW_PARAM_DEFAULTS = Object.freeze({ person: 'first', seriousness: 50, divergence: 50, restraint: 50, pace: 50 })
+
+function clampIndex(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return 50
+  return Math.round(Math.max(0, Math.min(100, n)))
+}
+
+function clampTemperature(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return 0.2
+  return Math.round(Math.max(0, Math.min(2, n)) * 100) / 100
+}
+
+function safeParams(raw) {
+  try {
+    return normalizeWorkflowParams(raw)
+  } catch {
+    return { ...WORKFLOW_PARAM_DEFAULTS }
+  }
+}
+
+/**
+ * 作者参数归一：缺省补默认（人称 first／指数 50）；未知键、坏枚举、越界都抛 TypeError
+ * （端点转 400 INVALID_ENTRY；编排器内部兜底为默认值并记 warn）。
+ */
+export function normalizeWorkflowParams(raw) {
+  if (raw === undefined || raw === null) return { ...WORKFLOW_PARAM_DEFAULTS }
+  if (!isObject(raw)) throw new TypeError('params 只能是对象 {person, seriousness, divergence, restraint, pace}')
+  for (const key of Object.keys(raw)) {
+    if (!PARAM_KEYS.includes(key)) throw new TypeError(`params 不认字段 ${key}（可选：${PARAM_KEYS.join('／')}）`)
+  }
+  const out = { ...WORKFLOW_PARAM_DEFAULTS }
+  if (raw.person !== undefined && raw.person !== null && raw.person !== '') {
+    const person = text(raw.person).trim()
+    if (!PERSON_MODES.includes(person)) throw new TypeError(`params.person 只能是 ${PERSON_MODES.join('／')}（读到 ${person}）`)
+    out.person = person
+  }
+  for (const key of INDEX_KEYS) {
+    const value = raw[key]
+    if (value === undefined || value === null || value === '') continue
+    const n = Number(value)
+    if (!Number.isFinite(n) || n < 0 || n > 100) throw new TypeError(`params.${key} 必须是 0–100 的数字（读到 ${value}）`)
+    out[key] = Math.round(n)
+  }
+  return out
+}
+
+/** 单个指数的可读说明（面板、透明件共用）。 */
+export function describeParamIndex(key, value) {
+  const spec = INDEX_PARAMS[key]
+  if (!spec) return null
+  const n = clampIndex(value)
+  const side = n > 66 ? `偏高→${spec.high}` : n < 34 ? `偏低→${spec.low}` : `均衡（偏低→${spec.low}；偏高→${spec.high}）`
+  return { key, label: spec.label, value: n, side }
+}
+
+/** 参数面板注入提示词的那一块（主编与写手共用同一份文案）。 */
+export function renderWorkflowParamsBrief(params) {
+  const p = safeParams(params)
+  const lines = ['【作者参数（起点定死，全篇照此）】']
+  lines.push(`- 人称：${PERSON_LABELS[p.person]}（${PERSON_NOTES[p.person]}）`)
+  for (const key of INDEX_KEYS) {
+    const d = describeParamIndex(key, p[key])
+    lines.push(`- ${d.label} ${d.value}/100：${d.side}`)
+  }
+  lines.push('这四个指数由运行时换算成内部温度；写手每节按这一节拍子的手法再微调温度。人称只由「人称」这一项决定。')
+  return lines.join('\n')
+}
+
+/** 四个指数对内部温度的偏移（默认全 50 时为 0）。 */
+export function paramsTemperatureOffset(params) {
+  const p = safeParams(params)
+  let offset = 0
+  for (const key of INDEX_KEYS) offset += INDEX_PARAMS[key].weight * ((p[key] - 50) / 50)
+  return Math.round(offset * 1000) / 1000
+}
+
+/** 阶段基准温度：定义里显式写了 temperature 就用它；没写时按角色回退（主编 0.5／写手 1.1／其余 0.2）。 */
+export function baseStageTemperature(stage) {
+  if (Number.isFinite(Number(stage?.temperature))) return Number(stage.temperature)
+  if (stage?.role === 'writer') return 1.1
+  if (stage?.role === 'editor') return 0.5
+  return 0.2
+}
+
+/** 阶段温度 = 定义基准 ＋ 四个指数换算的偏移，夹在 0–2。 */
+export function resolveStageTemperature(stage, params) {
+  return clampTemperature(baseStageTemperature(stage) + paramsTemperatureOffset(params))
+}
+
+/**
+ * 写手逐节动态温度：阶段温度 ＋ 本节拍子的手法信号（深入/转场升温、留白降温；陈述不动），
+ * 摆动幅度随发散指数放大（0.5×–1.5×）。只读主编单给的 treatment，不看模型输出。
+ */
+export function resolveSectionTemperature(stage, params, { beats = [] } = {}) {
+  const p = safeParams(params)
+  const list = Array.isArray(beats) ? beats : []
+  let signal = 0
+  for (const beat of list) {
+    const treatment = text(beat?.treatment).trim()
+    if (treatment === '深入') signal += 1
+    else if (treatment === '转场') signal += 0.5
+    else if (treatment === '留白') signal -= 1
+  }
+  const unit = list.length ? signal / list.length : 0
+  const swing = 0.5 + p.divergence / 100
+  const delta = unit * 0.12 * swing
+  return clampTemperature(baseStageTemperature(stage) + paramsTemperatureOffset(p) + delta)
+}
+
 function isObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }

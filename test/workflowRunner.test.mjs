@@ -2968,3 +2968,102 @@ test('OS-320e：S5 写手不调 check_draft 也能交稿——ensureTools 只保
     assert.equal(/通过后才交/u.test(sys), false)
   })
 })
+
+/* ── OS-326：作者参数面板（人称起点定死＋四个指数；温度由运行时换算并逐节微调）────────── */
+
+test('OS-326：参数面板进主编与写手提示词；写手逐节温度随拍子与指数动态变化，透明包可核对', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'params-panel',
+      name: '参数面板',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', temperature: 0.5, prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
+      ]
+    }
+    const beats = Array.from({ length: 12 }, (_, k) => ({
+      i: k + 1,
+      treatment: k < 6 ? '深入' : '留白',
+      feel: '压在动作里',
+      purpose: '推进',
+      note: '写动作',
+      context: '接前文'
+    }))
+    const calls = []
+    const agentComplete = async ({ stageId, messages, temperature }) => {
+      calls.push({ stageId, temperature, messages: structuredClone(messages) })
+      if (stageId === 'S4.8') {
+        return { content: JSON.stringify({ arc: '先紧后松', voice: '克制', rubric: ['物证先出现', '动作替情绪', '结尾收住'], beats }), toolCalls: [] }
+      }
+      if (stageId === 'S5') return { content: '1、\n\n她把碗放下。', toolCalls: [] }
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-参数.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push(md); return { ref: '001-参数.透明交付.md' } }
+    }
+    const params = { person: 'third-limited', seriousness: 80, divergence: 70, restraint: 60, pace: 40 }
+    const out = await runWorkflow({
+      root, bookId: 'params-run',
+      input: { idea: '测试', params },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-5)))
+    assert.deepEqual(out.record.input.params, params, '作者参数随编排态落盘')
+
+    const editorCall = calls.find((c) => c.stageId === 'S4.8')
+    const editorText = JSON.stringify(editorCall.messages)
+    assert.match(editorText, /【作者参数（起点定死，全篇照此）】/u, '主编要读到作者参数面板')
+    assert.match(editorText, /人称：第三人称限知/u)
+    assert.match(editorText, /由这一项定死，不随温度或段落变化/u)
+    assert.match(editorText, /严肃指数 80\/100/u)
+    assert.equal(editorCall.temperature, 0.44, '主编温度＝0.5＋指数偏移 -0.058，取两位')
+
+    const writerCalls = calls.filter((c) => c.stageId === 'S5')
+    const callOfSection = (part) => writerCalls.find((c) => JSON.stringify(c.messages).includes(`第 ${part}/2 节`))
+    const section1Call = callOfSection(1)
+    const section2Call = callOfSection(2)
+    assert.ok(section1Call && section2Call, '两节各有写手会话')
+    const writerText = JSON.stringify(section1Call.messages)
+    assert.match(writerText, /人称：第三人称限知/u, '写手同样读到起点定死的人称')
+    assert.match(writerText, /发散指数 70\/100/u)
+    // 偏移 -0.058：基准 1.042；第 1 节全「深入」→ +0.144，第 2 节全「留白」→ -0.144
+    assert.ok(Math.abs(section1Call.temperature - 1.19) < 0.011, '深入节升温：' + section1Call.temperature)
+    assert.ok(Math.abs(section2Call.temperature - 0.9) < 0.011, '留白节降温：' + section2Call.temperature)
+    assert.ok(section1Call.temperature > section2Call.temperature, '同一写手段逐节温度必须真的不同')
+
+    const sections = out.record.transparency.writer.sections
+    assert.deepEqual(sections.map((s) => s.temperature), [section1Call.temperature, section2Call.temperature], 'record.transparency 记下每节温度')
+    assert.equal(out.record.transparency.params.person, 'third-limited')
+    assert.match(transparent[0], /## 〇、作者参数（起点定死）/u)
+    assert.match(transparent[0], /人称\*\*：第三人称限知/u)
+    assert.match(transparent[0], /严肃指数\*\*：80\/100/u)
+    assert.match(transparent[0], /本节温度 1\.19/u)
+    assert.match(transparent[0], /本节温度 0\.9/u)
+  })
+})
+
+test('OS-326：坏参数形状不拦流水线——按默认值跑并记 warn；无 params 时默认人称第一人称', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'params-bad',
+      name: '参数兜底',
+      stages: [{ id: 'S0', label: '初定', score: 'none', prompt: '只输出 JSON：{"brief":"ok"}' }]
+    }
+    const out = await runWorkflow({
+      root, bookId: 'params-bad',
+      input: { idea: '测试', params: { person: 'god', seriousness: 120 } },
+      llm: async () => '{"brief":"ok"}', craft, definition,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done')
+    assert.equal(out.record.input.params.person, 'first', '坏参数回默认第一人称')
+    assert.equal(out.record.input.params.seriousness, 50)
+    assert.ok((out.record.events || []).some((e) => e.kind === 'warn' && /作者参数形状不对/u.test(String(e.detail || ''))), '坏参数要留 warn，不静默吞')
+  })
+})

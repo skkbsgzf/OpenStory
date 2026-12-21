@@ -16,6 +16,8 @@
  */
 
 import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe } from '../protocol/textProbes.mjs'
+// OS-326：透明件「作者参数」一节复用面板同一份标签与区间文案，不另抄一套。
+import { describeParamIndex, INDEX_KEYS, PERSON_LABELS, PERSON_NOTES, WORKFLOW_PARAM_DEFAULTS } from '../protocol/workflowSpec.mjs'
 
 // OS-312（AQL Phase 3）：probes/rubric 共享真源搬到 `src/protocol/textProbes.mjs`，
 // 工作流、文本分析（编辑点评面板）与 chapter-rewrite 技能用同一套算法；这里只转供，不复制第二份。
@@ -143,6 +145,9 @@ export async function runAgentSession({
   tools = [],
   maxTokens = 4000,
   thinkingEffort = '',
+  // OS-326：session 级温度透传给 complete（OS-322 起调用方就在传，但此前这一层没往下带——
+  // 主编/写手分节与 .review/.fix/.check 后缀调用显式给的温度因此被丢掉，只能回退到 stageId 同名阶段）。
+  temperature = undefined,
   maxTurns = 10,
   ensureTools = [],
   toolResultLimit = 0,
@@ -186,7 +191,8 @@ export async function runAgentSession({
       messages,
       ...(schemas.length ? { tools: schemas } : {}),
       maxTokens,
-      thinkingEffort
+      thinkingEffort,
+      ...(Number.isFinite(Number(temperature)) ? { temperature: Number(temperature) } : {})
     })
     const content = str(reply?.content)
     const rawCalls = Array.isArray(reply?.toolCalls) ? reply.toolCalls : []
@@ -388,6 +394,7 @@ export function buildTransparencyMarkdown({
   text = '',
   rhythm = null,
   literary = null,
+  params = null,
   editor = null,
   writer = null,
   check = null,
@@ -403,6 +410,20 @@ export function buildTransparencyMarkdown({
   lines.push('')
   lines.push('> 生成：workflow 运行时（OS-308 返工）。伴随正文交付：主编怎么想、写手实际收到什么指令与工具、每次落笔的段落长度。')
   lines.push('')
+  // OS-326：作者参数（起点定死）——人称与四个指数是作者在面板上定的；温度只在内部换算，逐节微调见附录 A。
+  if (params && typeof params === 'object') {
+    const p = { ...WORKFLOW_PARAM_DEFAULTS, ...params }
+    lines.push('## 〇、作者参数（起点定死）')
+    lines.push('')
+    const person = PERSON_LABELS[p.person] || String(p.person || '—')
+    lines.push(`- **人称**：${person}（${PERSON_NOTES[p.person] || '由起点定死'}）`)
+    for (const key of INDEX_KEYS) {
+      const d = describeParamIndex(key, p[key])
+      if (d) lines.push(`- **${d.label}**：${d.value}/100（${d.side}）`)
+    }
+    lines.push('- **温度（运行时内部换算，不面向作者）**：由上面四个指数换算并叠加在定义阶段温度上；写手逐节再按该节拍子的手法微调（见附录 A 各节「本节温度」）。')
+    lines.push('')
+  }
   lines.push('## 一、谋意（她为什么想讲这一篇）')
   lines.push('')
   lines.push('> 先看谋意、编排与逐拍，再对照正文；写手实际收到的指令与工具轨迹放在附录。')
@@ -682,7 +703,7 @@ export function buildTransparencyMarkdown({
       lines.push(str(section.delegation || ''))
       lines.push('```')
       lines.push('')
-      lines.push(`本节目击：${section.turns ?? '—'} 轮，工具调用 ${section.toolCalls?.length || 0} 次${section.checks ? `，自检 ${section.checks} 次` : ''}；落笔 ${section.stats?.chars ?? '—'} 字／${section.stats?.paras?.length ?? 0} 段，平均段长 ${section.stats?.avgPara ?? '—'} 字，各段字数：${(section.stats?.paras || []).join(', ') || '—'}。`)
+      lines.push(`本节目击：${section.turns ?? '—'} 轮，工具调用 ${section.toolCalls?.length || 0} 次${section.checks ? `，自检 ${section.checks} 次` : ''}；落笔 ${section.stats?.chars ?? '—'} 字／${section.stats?.paras?.length ?? 0} 段，平均段长 ${section.stats?.avgPara ?? '—'} 字，各段字数：${(section.stats?.paras || []).join(', ') || '—'}${typeof section.temperature === 'number' ? `；本节温度 ${section.temperature}` : ''}。`)
       if (section.revise?.enabled) {
         lines.push(`改稿轮（OS-309）：启用 ${section.revise.rounds ?? 0} 轮${section.revise.ok ? '·已交稿' : (section.revise.error ? '·未交稿，退回草稿（' + section.revise.error + '）' : '')}；草稿 ${section.draftStats?.chars ?? '—'} 字／${section.draftStats?.paras?.length ?? 0} 段 → 终稿 ${section.stats?.chars ?? '—'} 字／${section.stats?.paras?.length ?? 0} 段；${section.revise.revised ? '**改稿后正文有变化**' : '改稿后正文未变（或已足够）'}。`)
       } else {

@@ -25,7 +25,14 @@ import {
   normalizeLiterary,
   GATES,
   GATE_NOTES,
-  resolveRef
+  resolveRef,
+  normalizeWorkflowParams,
+  WORKFLOW_PARAM_DEFAULTS,
+  describeParamIndex,
+  renderWorkflowParamsBrief,
+  paramsTemperatureOffset,
+  resolveStageTemperature,
+  resolveSectionTemperature
 } from '../src/protocol/workflowSpec.mjs'
 import { STEP_ADAPTER_NAMES } from '../src/host/workflowSteps.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
@@ -508,4 +515,76 @@ test('OS-310：写手 review 字段（主编读稿回批）校验——只允许
   const editor = validateWorkflowDefinition({ id: 'rw2', name: 'n', stages: [{ id: 'S4.8', prompt: '定调', role: 'editor', thinkingEffort: 'high', review: true }] })
   assert.equal(editor.ok, false)
   assert.match(editor.errors.join('；'), /review 只适用于 role:'writer'/u)
+})
+
+test('OS-326：作者参数面板归一——缺省补默认、部分字段可给、未知键与越界都抛错', () => {
+  assert.deepEqual(normalizeWorkflowParams(undefined), { ...WORKFLOW_PARAM_DEFAULTS })
+  assert.deepEqual(normalizeWorkflowParams({}), { person: 'first', seriousness: 50, divergence: 50, restraint: 50, pace: 50 })
+  assert.deepEqual(
+    normalizeWorkflowParams({ person: 'third-limited', seriousness: 80, divergence: 20 }),
+    { person: 'third-limited', seriousness: 80, divergence: 20, restraint: 50, pace: 50 },
+    '只给部分指数，其余补齐默认'
+  )
+  assert.equal(normalizeWorkflowParams({ seriousness: 33.6 }).seriousness, 34, '指数取整')
+  assert.throws(() => normalizeWorkflowParams(42), /params 只能是对象/u)
+  assert.throws(() => normalizeWorkflowParams({ person: 'second' }), /params\.person 只能是 first／third-limited／third-omniscient/u)
+  assert.throws(() => normalizeWorkflowParams({ seriousness: 101 }), /params\.seriousness 必须是 0–100/u)
+  assert.throws(() => normalizeWorkflowParams({ divergence: -1 }), /params\.divergence 必须是 0–100/u)
+  assert.throws(() => normalizeWorkflowParams({ pace: 'fast' }), /params\.pace 必须是 0–100/u)
+  assert.throws(() => normalizeWorkflowParams({ temperature: 0.7 }), /params 不认字段 temperature/u, '温度是内部参数，不进作者面板')
+})
+
+test('OS-326：四个指数换算内部温度——严肃/克制越高越冷，发散/推进越高越热，默认全 50 不动基准', () => {
+  const writer = { id: 'S5', role: 'writer', temperature: 1.1 }
+  const editor = { id: 'S4.8', role: 'editor', temperature: 0.5 }
+  const evidence = { id: 'S2', temperature: 0.2 }
+  assert.equal(paramsTemperatureOffset(undefined), 0)
+  assert.equal(resolveStageTemperature(writer, undefined), 1.1, '默认参数不改 OS-322 的分层')
+  assert.equal(resolveStageTemperature(editor, undefined), 0.5)
+  assert.equal(resolveStageTemperature(evidence, undefined), 0.2)
+
+  const strict = normalizeWorkflowParams({ seriousness: 100, divergence: 0, restraint: 100, pace: 0 })
+  const loose = normalizeWorkflowParams({ seriousness: 0, divergence: 100, restraint: 0, pace: 100 })
+  assert.ok(paramsTemperatureOffset(strict) < paramsTemperatureOffset(loose))
+  assert.ok(resolveStageTemperature(writer, strict) < 1.1, '严肃/严谨/白描/慢镜把写手温度压下去')
+  assert.ok(resolveStageTemperature(writer, loose) > 1.1, '口语/天马行空/直给/快刀把写手温度抬上去')
+  assert.equal(resolveStageTemperature(writer, strict), 0.65, '1.1 - 0.45，夹在 0–2')
+  assert.equal(resolveStageTemperature(writer, loose), 1.55)
+  assert.equal(resolveStageTemperature({ id: 'X', temperature: 2 }, loose), 2, '上限仍夹在 2')
+  assert.equal(resolveStageTemperature({ id: 'X', temperature: 0.1 }, strict), 0, '下限仍夹在 0')
+  // 没写 temperature 的自定义定义按角色回退（与 OS-322 的默认分层一致）
+  assert.equal(resolveStageTemperature({ id: 'S5', role: 'writer' }, undefined), 1.1)
+  assert.equal(resolveStageTemperature({ id: 'S4.8', role: 'editor' }, undefined), 0.5)
+  assert.equal(resolveStageTemperature({ id: 'P1' }, undefined), 0.2)
+})
+
+test('OS-326：写手逐节动态温度——深入/转场升温、留白降温，发散指数越高摆幅越大', () => {
+  const writer = { id: 'S5', role: 'writer', temperature: 1.1 }
+  const deep = resolveSectionTemperature(writer, undefined, { beats: [{ treatment: '深入' }, { treatment: '深入' }] })
+  const plain = resolveSectionTemperature(writer, undefined, { beats: [{ treatment: '陈述' }, { treatment: '陈述' }] })
+  const blank = resolveSectionTemperature(writer, undefined, { beats: [{ treatment: '留白' }, { treatment: '留白' }] })
+  assert.equal(plain, 1.1, '陈述不动温度')
+  assert.ok(deep > plain && plain > blank, '同一个写手段在不同拍子组合下温度不同')
+
+  const calm = normalizeWorkflowParams({ divergence: 0 })
+  const wild = normalizeWorkflowParams({ divergence: 100 })
+  const delta = (p) => resolveSectionTemperature(writer, p, { beats: [{ treatment: '深入' }] }) - resolveStageTemperature(writer, p)
+  assert.ok(Math.abs(delta(wild)) > Math.abs(delta(calm)), '发散越高，逐节摆动越大')
+  assert.equal(resolveSectionTemperature(writer, undefined, { beats: [] }), 1.1, '没有拍子就回基准')
+})
+
+test('OS-326：参数面板注入文案——人称起点定死、四个指数可读、温度只说明内部换算', () => {
+  const p = normalizeWorkflowParams({ person: 'third-limited', seriousness: 80, divergence: 20 })
+  const brief = renderWorkflowParamsBrief(p)
+  assert.match(brief, /【作者参数（起点定死，全篇照此）】/u)
+  assert.match(brief, /人称：第三人称限知/u)
+  assert.match(brief, /由这一项定死，不随温度或段落变化/u)
+  assert.match(brief, /严肃指数 80\/100：偏高→庄重正式/u)
+  assert.match(brief, /发散指数 20\/100：偏低→严谨、细节闭环/u)
+  assert.match(brief, /克制指数 50\/100：均衡/u)
+  assert.match(brief, /推进指数 50\/100：均衡/u)
+  assert.match(brief, /由运行时换算成内部温度/u)
+  assert.equal(/temperature\s*[=:]\s*[\d.]/u.test(brief), false, '文案不把裸温度数字丢给作者看')
+  assert.equal(describeParamIndex('seriousness', 65).side.startsWith('均衡'), true)
+  assert.equal(describeParamIndex('unknown', 50), null)
 })

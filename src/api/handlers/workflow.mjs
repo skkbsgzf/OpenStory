@@ -19,7 +19,7 @@ import { runWorkflow, readRecord, writeRecord, recordPath, sha256, mergeWorkflow
 import { loadSkills, suiteSkillDirs } from '../../services/skills.mjs'
 // 注意：不要 import services/systemPrompt.mjs（它经 moduleHooks 反引 handlerTable → api/registry，
 // 与 registry 形成循环依赖，registry 顶层展开 workflowHandlers 时会 TDZ）。套件目录直接从 skills.mjs 取。
-import { normalizeLiterary } from '../../protocol/workflowSpec.mjs'
+import { normalizeLiterary, normalizeWorkflowParams } from '../../protocol/workflowSpec.mjs'
 import { listWorkflowDefinitions, readWorkflowDefinition, writeWorkflowDefinition } from '../../host/workflowDefinitions.mjs'
 import { workflowStorage } from '../../host/workflowStorage.mjs'
 import { HOST_TOOLS } from '../../host/hostTools.mjs'
@@ -280,6 +280,15 @@ async function workflowStart(ctx) {
   } catch (error) {
     return sendError(res, API_ERROR_CODES.INVALID_ENTRY, error.message)
   }
+  // OS-326：作者参数面板（人称＋四个指数）——只认白名单键与区间，坏形状 400，不静默丢。
+  let params = null
+  if (request.params !== undefined && request.params !== null) {
+    try {
+      params = normalizeWorkflowParams(request.params)
+    } catch (error) {
+      return sendError(res, API_ERROR_CODES.INVALID_ENTRY, error.message)
+    }
+  }
 
   const existing = await readRecord(root, bookId)
   if (!existing.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, existing.message)
@@ -310,7 +319,9 @@ async function workflowStart(ctx) {
     genre: text(request.genre).trim(),
     style: text(request.style).trim(),
     // OS-306：文学需求随编排态一起存（续跑也带得上）；空则不占字段。
-    ...(literary ? { literary } : {})
+    ...(literary ? { literary } : {}),
+    // OS-326：作者参数面板随编排态一起存（续跑只给部分字段时编排器按旧值补齐）。
+    ...(params ? { params } : {})
   }
   const thresholds = thresholdsOf(request)
   const target = recordPath(root, bookId)

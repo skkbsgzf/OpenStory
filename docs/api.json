@@ -1,6 +1,6 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-18T07:44:21.246Z",
+  "at": "2026-12-21T01:49:31.905Z",
   "stats": {
     "modules": 24,
     "workbench": 12,
@@ -6045,6 +6045,7 @@
           "tropes": "array?",
           "genre": "string?",
           "literary": "string|object?",
+          "params": "object?",
           "maxAttempts": "number?",
           "maxRounds": "number?",
           "tokenBudget": "number?",

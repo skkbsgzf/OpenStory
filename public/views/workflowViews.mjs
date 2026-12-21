@@ -91,6 +91,25 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     + '<div class="wf-error" id="wf-json-error">' + esc(editorError) + '</div>'
     + '<p class="wf-hint">保存前先校验形状：坏定义不落盘，错误逐条回在这里。内置定义不可覆盖（换了 id 另存），覆盖库内定义会先留 .history 备份。</p>'
     + '</details>'
+  // OS-326：作者参数面板——人称起点定死；四个可理解的指数（0–100）在运行时换算成内部温度。
+  const rawParams = record && record.input && record.input.params && typeof record.input.params === 'object' ? record.input.params : {}
+  const PERSON_OPTIONS = [['first', '第一人称'], ['third-limited', '第三人称限知'], ['third-omniscient', '第三人称全知']]
+  const person = PERSON_OPTIONS.some(([value]) => value === rawParams.person) ? rawParams.person : 'first'
+  const idx = (key) => (Number.isFinite(Number(rawParams[key])) ? Math.max(0, Math.min(100, Math.round(Number(rawParams[key])))) : 50)
+  const indexRow = (key, label, hint) => '<label class="wf-field wf-index"><span class="wf-index-head"><span>' + esc(label) + '</span><output class="wf-index-val" id="wf-' + key + '-val">' + idx(key) + '</output></span>'
+    + '<input id="wf-' + key + '" data-wf-index="1" type="range" min="0" max="100" step="5" value="' + idx(key) + '"' + (busy ? ' disabled' : '') + '>'
+    + '<small>' + esc(hint) + '</small></label>'
+  const paramsPanel = '<div class="wf-params">'
+    + '<h4>参数面板（人称起点定死＋四个指数）</h4>'
+    + '<label class="wf-field"><span>人称（起点定死，全篇不换）</span><select id="wf-person"' + (busy ? ' disabled' : '') + '>'
+    + PERSON_OPTIONS.map(([value, label]) => '<option value="' + value + '"' + (value === person ? ' selected' : '') + '>' + label + '</option>').join('')
+    + '</select></label>'
+    + indexRow('seriousness', '严肃指数', '低＝口语化、带吐槽；高＝庄重正式（论文、公告感）')
+    + indexRow('divergence', '发散指数', '低＝严谨、细节闭环；高＝天马行空、出乎意料')
+    + indexRow('restraint', '克制指数', '低＝直给、浓烈；高＝白描、留白')
+    + indexRow('pace', '推进指数', '低＝慢镜铺陈；高＝快刀推进')
+    + '<p class="wf-hint">四个指数由运行时换算成内部温度（作者只看指数）；写手逐节按这一节的拍子手法再微调温度。人称只由这一项定死。</p>'
+    + '</div>'
   return [
     '<div class="wf-panel" data-root="' + esc(root) + '">',
     '<div class="wf-form">',
@@ -99,6 +118,7 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     '<label class="wf-field"><span>故事想法</span><textarea id="wf-idea" rows="5" placeholder="一句具体的事，不要主题。例：退租那天，租客把屋子擦得比住进来时还干净。">' + esc(record && record.input ? record.input.idea : '') + '</textarea></label>',
     '<label class="wf-field"><span>人物名（逗号分隔）</span><input id="wf-characters" type="text" placeholder="沈青桐，周砚" value="' + esc(record && record.input ? (record.input.characters || []).join('，') : '') + '"></label>',
     '<label class="wf-field"><span>梗（逗号分隔）</span><input id="wf-tropes" type="text" placeholder="撤离式清算，白月光" value="' + esc(record && record.input ? (record.input.tropes || []).join('，') : '') + '"></label>',
+    paramsPanel,
     '<div class="wf-actions">',
     '<button class="btn-primary" data-wf="start"' + (busy ? ' disabled' : '') + '>开始创作</button>',
     '<button class="btn-ghost" data-wf="cancel"' + (busy ? '' : ' disabled') + '>停止</button>',
@@ -178,12 +198,24 @@ export function bindWorkflow({ getRoot, request, read } = {}) {
     const idea = (document.getElementById('wf-idea') || {}).value || ''
     const characters = String((document.getElementById('wf-characters') || {}).value || '').split(/[，,]/).map((s) => s.trim()).filter(Boolean)
     const tropes = String((document.getElementById('wf-tropes') || {}).value || '').split(/[，,]/).map((s) => s.trim()).filter(Boolean)
+    // OS-326：参数面板随起跑提交——人称起点定死；四个指数 0–100（缺省 50）。
+    const paramIndex = (key) => {
+      const n = Number((document.getElementById('wf-' + key) || {}).value)
+      return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 50
+    }
+    const params = {
+      person: String((document.getElementById('wf-person') || {}).value || 'first'),
+      seriousness: paramIndex('seriousness'),
+      divergence: paramIndex('divergence'),
+      restraint: paramIndex('restraint'),
+      pace: paramIndex('pace')
+    }
     if (startBtn) {
       if (!idea.trim()) return
       // workflowId 跟着下拉走：作者在库内/指定目录放了自己的定义，就该能直接跑它。
       const workflowId = String((document.getElementById('wf-definition') || {}).value || '').trim()
       try {
-        await request('/api/workflow/start', { method: 'POST', body: { root, bookId: root.split(/[\\/]/).pop(), idea, characters, tropes, workflowId } })
+        await request('/api/workflow/start', { method: 'POST', body: { root, bookId: root.split(/[\\/]/).pop(), idea, characters, tropes, params, workflowId } })
       } catch { /* 错误已由 request 落到面板顶部那行 wf-error，这里不再重复 */ }
       return
     }
@@ -236,6 +268,12 @@ export function bindWorkflow({ getRoot, request, read } = {}) {
 
   // 打字就更新草稿：面板每轮轮询都会重渲染，靠这个变量把未保存的编辑带过去。
   document.addEventListener('input', (event) => {
-    if (event.target && event.target.id === 'wf-json') draftJson = String(event.target.value ?? '')
+    const target = event.target
+    if (target && target.id === 'wf-json') draftJson = String(target.value ?? '')
+    // OS-326：指数滑块旁边即时回显当前数值（不重渲染整块面板）。
+    if (target && target.dataset && target.dataset.wfIndex === '1') {
+      const out = document.getElementById(target.id + '-val')
+      if (out) out.textContent = String(target.value ?? '')
+    }
   }, true)
 }

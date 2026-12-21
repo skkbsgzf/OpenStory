@@ -26,7 +26,7 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { recordChange } from '../protocol/changelog.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, normalizeWorkflowParams, renderWorkflowParamsBrief, resolveStageTemperature, resolveSectionTemperature } from '../protocol/workflowSpec.mjs'
 import { renderRequirementTemplate, sectionSliceOf, WRITER_SECTION_TEMPLATE } from '../protocol/workflowRequirement.mjs'
 import {
   runAgentSession, flattenMessages, paragraphStats, readabilityLint,
@@ -429,7 +429,21 @@ export async function runWorkflow({
 
   record.definitionId = def.id
   // OS-320d §5.1：续跑把「空字段／resume 占位」挡在 record.input 之外，不覆盖上一次的真实输入。
+  // OS-326：作者参数面板——续跑时只给部分字段就按旧值补齐（旧的四个指数不因只改人称被冲回 50）。
+  const prevRawParams = loaded && loaded.spec === WORKFLOW_SPEC && loaded.input && typeof loaded.input.params === 'object'
+    ? loaded.input.params : null
   record.input = mergeWorkflowInput(record.input, input, { existing: Boolean(loaded && loaded.spec === WORKFLOW_SPEC) })
+  let params
+  try {
+    const incomingParams = input && typeof input === 'object' && input.params && typeof input.params === 'object' && !Array.isArray(input.params)
+      ? input.params : null
+    params = normalizeWorkflowParams(prevRawParams && incomingParams ? { ...prevRawParams, ...incomingParams } : (record.input?.params ?? incomingParams))
+  } catch (error) {
+    pushEvent(record, 'warn', '作者参数形状不对，按默认值跑：' + String(error?.message || error).slice(0, 120))
+    params = normalizeWorkflowParams(undefined)
+  }
+  record.input.params = params
+  // OS-326：temperature 不进作者面板——阶段温度＝定义基准＋四个指数偏移；写手逐节再按本节拍子手法微调。
   // OS-306：文学需求归一（文字或 {brief, pacing, devices[]}）；形状不对记警告并忽略，不拦整条流水线。
   let literary = null
   try {
@@ -523,8 +537,9 @@ export async function runWorkflow({
     const stageDef = def.stages.find((stage) => stage.id === stageId)
     const role = text(stageDef?.role).trim()
     // OS-322：温度按阶段取，调用方可显式传；不传时回退到定义里的 stage.temperature。
+    // OS-326：回退值由定义基准＋作者参数（四个指数）换算；写手分节调用会显式传逐节温度。
     const temp = Number.isFinite(Number(temperature)) ? Number(temperature)
-      : (Number.isFinite(Number(stageDef?.temperature)) ? Number(stageDef.temperature) : undefined)
+      : (stageDef ? resolveStageTemperature(stageDef, params) : undefined)
     let reply
     if (typeof agentComplete === 'function') {
       reply = await agentComplete({
@@ -765,6 +780,8 @@ export async function runWorkflow({
     ].join('\n'))
     const litLines = literaryLines(literary)
     if (litLines.length) systemParts.push(litLines.join('\n'))
+    // OS-326：作者参数面板——人称在起点定死，四个指数按可读文案进主编 system；温度不向作者暴露。
+    systemParts.push(renderWorkflowParamsBrief(params))
     // OS-312（AQL Phase 3）：按体裁沉淀的 rubric 库（8 例真跑主编单原话），只在命中同体裁时给参考——
     // 是启发不是模板：主编仍须按本文写出 3 条专属标准；无命中不硬塞。
     const rubricLibEntry = rubricLibraryFor({ idea: record.input.idea, genre: record.input.genre, title: record.input.title, styleId })
@@ -1120,6 +1137,8 @@ export async function runWorkflow({
     if (persona.available && persona.voice) parts.push(`【作家·声音卡】\n${persona.voice.trim()}`)
     // OS-317 追加：习惯卡常驻写手——工具怎么用由她的习惯带着走（不写进「必须照做」）。
     if (persona.available && persona.habits) parts.push(`【作家·习惯卡】\n${persona.habits}`)
+    // OS-326：作者参数面板随写手 system 常驻——人称起点定死，四个指数管文风松紧；温度只由运行时换算。
+    parts.push(renderWorkflowParamsBrief(params))
     parts.push([
       '【工作方式（必须照做）】',
       '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
@@ -1408,6 +1427,11 @@ export async function runWorkflow({
       const checkedDrafts = []
       const toolsFor = () => writerTools(stage, { part, total, range, previousText: scope.previousText || '', checkedDrafts })
       const history = []
+      // OS-326：写手逐节动态温度——按本节覆盖的拍 treatment（深入/转场升温、留白降温）在指数偏移上再微调。
+      const sectionOrder = orderOf(stage) || {}
+      const sectionBeats = (Array.isArray(sectionOrder.beats) ? sectionOrder.beats : [])
+        .filter((beat) => Number(beat?.i) >= Number(range.from) && Number(beat?.i) <= Number(range.to))
+      const sectionTemperature = resolveSectionTemperature(stage, params, { beats: sectionBeats })
       const draftRes = await runAgentSession({
         complete: agentModel,
         stageId: stage.id,
@@ -1419,6 +1443,7 @@ export async function runWorkflow({
         tools: toolsFor(),
         maxTokens: S5_SECTION_TOKENS,
         thinkingEffort: text(stage.thinkingEffort).trim(),
+        temperature: sectionTemperature,
         // OS-311：真跑 nian-hui 连续两次 16 轮仍在用工具取上下文/自检未交卷（AGENT_NO_FINAL），
         // 放宽到 24 轮；收敛守卫（重复调用缓存、空转/空回复中止）仍在，不是无上限放任。
         maxTurns: 24,
@@ -1493,6 +1518,7 @@ export async function runWorkflow({
             tools: toolsFor(),
             maxTokens: S5_SECTION_TOKENS,
             thinkingEffort: reviseCfg.effort || text(stage.thinkingEffort).trim(),
+            temperature: sectionTemperature,
             maxTurns: 10,
             ensureTools: []
           })
@@ -1575,7 +1601,7 @@ export async function runWorkflow({
           tools: editorTools(),
           maxTokens: 2400,
           thinkingEffort: reviewCfg.effort || 'high',
-          temperature: stage.temperature,
+          temperature: sectionTemperature,
           maxTurns: 4,
           ensureTools: []
         })
@@ -1613,7 +1639,7 @@ export async function runWorkflow({
             tools: toolsFor(),
             maxTokens: S5_SECTION_TOKENS,
             thinkingEffort: reviewCfg.effort || 'high',
-            temperature: stage.temperature,
+            temperature: sectionTemperature,
             maxTurns: 8,
             ensureTools: []
           })
@@ -1650,6 +1676,8 @@ export async function runWorkflow({
         draftStats: paragraphStats(draftContent),
         draftChars: draftContent.length,
         finalChars: finalContent.length,
+        // OS-326：本节实际用的动态温度（透明件「本节温度」与 record.transparency 可核对）。
+        temperature: sectionTemperature,
         lint: readabilityLint(finalContent, { cast: castLabels(), priorText: text(scope.previousText) }),
         repeat: repetitionProbe(finalContent, text(scope.previousText)),
         review: {
@@ -1674,6 +1702,8 @@ export async function runWorkflow({
         '人物名：' + (record.input.characters || []).join('、'),
         '梗：' + (record.input.tropes || []).join('、'),
         ...literaryLines(literary),
+        // OS-326：作者参数面板（人称定死＋四个指数）——无角色定义/非 agent 路径也照此读。
+        renderWorkflowParamsBrief(params),
         '',
         // OS-325：立意（S0.5.intent）全程可见——它决定人物、拍表与写法，不能只在紧挨着的一两段里出现。
         ...((() => {
@@ -1690,7 +1720,8 @@ export async function runWorkflow({
     const maxTokens = stage.split ? SPLIT_STAGE_TOKENS : 4000
     const raw = await llm([stage.prompt, ctx].join('\n\n'), stage.id, maxTokens, {
       ...(text(stage.thinkingEffort).trim() ? { thinkingEffort: text(stage.thinkingEffort).trim() } : {}),
-      ...(Number.isFinite(Number(stage.temperature)) ? { temperature: Number(stage.temperature) } : {}),
+      // OS-326：阶段温度由定义基准＋四个指数换算；不再直接读裸 temperature 字段。
+      temperature: resolveStageTemperature(stage, params),
       ...(text(stage.role).trim() ? { role: text(stage.role).trim() } : {})
     })
     usedTokens += Math.ceil(String(raw || '').length / 2)
@@ -1875,7 +1906,8 @@ export async function runWorkflow({
           tools: editorTools(),
           maxTokens: 3000,
           thinkingEffort: text(editorStage.thinkingEffort).trim() || 'high',
-          temperature: editorStage.temperature,
+          // OS-326：主编后缀调用也走「定义基准＋指数偏移」。
+          temperature: resolveStageTemperature(editorStage, params),
           maxTurns: 4,
           ensureTools: []
         })
@@ -2558,6 +2590,8 @@ export async function runWorkflow({
       text: finalText,
       rhythm,
       literary,
+      // OS-326：作者参数面板随透明件交付（人称起点定死＋四个指数；温度只以「内部换算」说明出现）。
+      params,
       editor: editorSummary,
       writer: writerSummary,
       check,
@@ -2572,7 +2606,9 @@ export async function runWorkflow({
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）。随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）；OS-326 起附作者参数面板（人称起点定死＋四个指数，逐节动态温度）。随正文另存透明交付.md。艺术读数只读不拦。',
+      // OS-326：起点定死的作者参数（人称＋四个指数）进透明包摘要。
+      params: { ...params },
       persona: {
         id: personaSummary.id,
         name: personaSummary.name,
@@ -2611,6 +2647,7 @@ export async function runWorkflow({
         sections: writerSummary.sections.map((section) => ({
           part: section.part, total: section.total, from: section.from, to: section.to,
           delegation: section.delegation, turns: section.turns, checks: section.checks,
+          temperature: section.temperature,
           revisedAfterCheck: section.revisedAfterCheck, stats: section.stats,
           draftStats: section.draftStats, review: section.review, repeat: section.repeat,
           revise: section.revise, editorReview: section.editorReview,
