@@ -347,30 +347,74 @@ export function paramsTemperatureOffset(params) {
 }
 
 /**
- * OS-327：选题前「先摆开再选」的广度随发散指数走——发散 0 摆 3 条、50 摆 6 条、70 以上摆 8 条。
- * 只决定 S0.5 摆开几条候选走向，不引入新字段。
+ * OS-327／OS-329：选题前「先摆开再选」的广度随发散指数走——发散 0 摆 3 条、50 摆 4 条、80 起摆 5 条。
+ * OS-329：上限收到 5（3–5 条，宁缺毋滥）：条数越多每条越薄，作者要的是「几条都想看」而不是一张长清单。
  */
 export function exploreCandidateCount(params) {
   const p = safeParams(params)
-  return Math.max(3, Math.min(8, 3 + Math.round(p.divergence / 20)))
+  return Math.max(3, Math.min(5, 3 + Math.round(p.divergence / 40)))
+}
+
+/** OS-329：交互式分岔的入参白名单——作者选定的方向＋作者亲手补的细节（label 只作展示）。 */
+export const IDEATION_KEYS = Object.freeze(['label', 'direction', 'notes'])
+
+export function normalizeIdeation(raw) {
+  if (raw === undefined || raw === null) return null
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new TypeError('ideation 必须是对象（label／direction／notes）')
+  for (const key of Object.keys(raw)) {
+    if (!IDEATION_KEYS.includes(key)) throw new TypeError(`ideation 不认字段 ${key}（可选：${IDEATION_KEYS.join('／')}）`)
+  }
+  const out = {}
+  for (const key of IDEATION_KEYS) {
+    const value = raw[key]
+    if (value === undefined || value === null) continue
+    if (typeof value !== 'string') throw new TypeError(`ideation.${key} 必须是文字`)
+    const v = value.trim()
+    if (v.length > 6000) throw new TypeError(`ideation.${key} 太长（上限 6000 字）`)
+    if (v) out[key] = v
+  }
+  if (!out.direction) throw new TypeError('ideation.direction 必填（作者选定的灵感走向）')
+  return out
 }
 
 /**
- * OS-327：S0.5 的「怎么想」提示块——把发散指数翻成可执行的摆法：
- * 先摆开互不相同的走向（换身份/隐藏能力/逆向幌子/规则漏洞/代价转移…），写清思考链，再选。
- * 这是剧情创作的思考链，不是选题填空表。
+ * OS-329：交互式分岔——作者已经在候选里选了一条、并可能亲手补了细节。
+ * 这一块注入 S0.5 最前：沿作者选定的方向写实，不换赛道、不再摆别的候选。
  */
-export function renderExploreBrief(params) {
+export function renderIdeationBrief(ideation) {
+  if (!ideation || typeof ideation !== 'object') return ''
+  const direction = text(ideation.direction).trim()
+  const notes = text(ideation.notes).trim()
+  if (!direction && !notes) return ''
+  const lines = ['【作者已参与分岔（交互式；这条必须走，不换赛道）】']
+  if (text(ideation.label).trim()) lines.push(`- 作者选的是：${text(ideation.label).trim()}`)
+  if (direction) lines.push(`- 作者选定的灵感：${direction}`)
+  if (notes) lines.push(`- 作者补充的细节（必须落进去）：${notes}`)
+  lines.push('沿作者选定的方向把它写实、补齐细节：explore 里只放这一条（id 记 A，source 记 user，把 spark/chain 写具体），不要再摆别的候选；pick.chosen 记 A，pick.why 写这条最亮的一下与立得住的情理；然后照常写 topic 与 intent。')
+  return lines.join('\n')
+}
+
+/**
+ * OS-327／OS-329：S0.5 的「怎么想」提示块——把发散指数翻成可执行的摆法与收束流程：
+ * 种子 → 扩散 3–5 条（每条 move/take/spark/chain，不写风险、不逐条写落选理由）→ 收束（选最亮的一条＋吸 1–2 个亮点）。
+ * 这是剧情创作的思考链，不是选题填空表。作者已参与分岔时，只注入作者的方向与补充细节。
+ */
+export function renderExploreBrief(params, ideation = null) {
   const p = safeParams(params)
-  const n = exploreCandidateCount(p)
   const d = describeParamIndex('divergence', p.divergence)
   const lines = [`【这一题怎么想（发散指数 ${d.value}/100：${d.side}）】`]
-  lines.push(`先不急着定答案。对着题目摆开至少 ${n} 条互不相同的走向，再从中挑一条。`)
-  lines.push('每条走向要是一次「换一个故事」的提议，不是同一走向换个说法：换主角身份或视角、给谁一项别人不知道的能力/系统/信息差、逆向把题面当幌子或设局、钻规则或流程的空子、让对手或代价替你走完……也可以想别的路。')
-  lines.push('每条都要说清：这个走向是什么（用「也许主角是…，而当时恰巧…」的思考句写出来）、这样写的好处在哪、要落实哪些细节、最容易塌在哪。不要先定一个答案再去补细节。')
-  if (p.divergence >= 70) lines.push('发散指数偏高：至少两条走向要敢掀掉题面的一层（身份反转、能力/系统、逆向设局之类），彼此不要同一种套路；越出人意料越好，但每条都要能自圆其说。')
-  else if (p.divergence <= 30) lines.push('发散指数偏低：走向收在题面世界里，不引入超自然或系统；靠身份、信息差、规则细节翻出意外，每一条都要把细节闭环说得清。')
-  lines.push('摆完再选：说清选中哪条、为什么它最「意料之外、情理之中」，没选中的每条为什么不如它。')
+  const userBrief = renderIdeationBrief(ideation)
+  if (userBrief) {
+    lines.push(userBrief)
+    return lines.join('\n')
+  }
+  const n = exploreCandidateCount(p)
+  lines.push(`先不急着定答案。先找题目里最扎你的一下（一个画面、一句台词、一个物件）当种子，从它往外扩散出 ${n} 条互不相同的走向（摆 ${n} 条就够，宁缺毋滥），再收束成一条。`)
+  lines.push('每条走向只写四件东西：move 路数（换主角身份或视角、给谁一项别人不知道的能力/系统/信息差、逆向把题面当幌子或设局、钻规则或流程的空子、代价转移……也可以想别的路）；take 一句话说清它是什么；spark 最亮的那一下（这一条里最让人眼前一亮、最想看到的画面、动作或台词，必须具体到能看见）；chain 思考链（也许主角是…，而当时恰巧…；这样写的好处在于…；要落的细节有…）。')
+  lines.push('不写「最容易塌在哪」，也不逐条写落选理由。每条走向先问「我想不想看这一幕」，不是「读者会不会喜欢」；读者定位不能当否决票；越安全、越四平八稳的走向越要警惕。')
+  if (p.divergence >= 70) lines.push('发散指数偏高：至少两条要敢掀掉题面的一层（身份反转、隐藏能力、逆向设局之类），彼此不要同一种套路；最亮的那一下越具体越好。')
+  else if (p.divergence <= 30) lines.push('发散指数偏低：走向收在题面世界里，不引入超自然或系统；靠身份、信息差、规则细节翻出意外，每条都要把细节闭环说得清。')
+  lines.push('摆完收束：pick.chosen 选那条最让你眼前一亮、最想动笔的；pick.why 说清为什么是它（最亮的一下＋立得住的情理）；pick.merged 写清从其余走向里吸进来的 1–2 个亮点 {from,what}；pick.nearMiss 只给最接近的至多 2 条各一句为什么没走它。')
   return lines.join('\n')
 }
 

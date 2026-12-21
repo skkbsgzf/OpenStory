@@ -50,8 +50,8 @@ export function renderRequirementTemplate(template, slots = {}) {
 /**
  * 整份主编单（S4.8 的 rhythm）→ 只含本节范围的切片。
  *
- * 保留全篇 topic（这篇讲哪一件事）／personaAnalysis（她怎么看这篇）／intent／arc／voice／rubric／motifs／knowledge
- * （这些正是「需求不丢」的载体；topic 与人格分析是 OS-320c 新增，旧 order 没有就给 null），
+ * 保留全篇 topic（这篇讲哪一件事）／personaNote（OS-329 主编真用上人格工具时记的一两句；旧 order 的 personaAnalysis 一并兼容）／intent／arc／voice／rubric／motifs／knowledge
+ * （这些正是「需求不丢」的载体；topic 与人格字段是 OS-320c 新增，旧 order 没有就给 null／''），
  * 只把 plan.beats 与 beats 按 `Number(row.i) ∈ [from,to]` 收窄，绝不夹带区间外的拍。
  * `order` 为空也回稳定形状；缺省字段给 null／''／[]。
  */
@@ -73,8 +73,10 @@ export function sectionSliceOf(order, { from, to } = {}) {
     sliceVersion: READ_ORDER_SLICE_VERSION,
     section: { from: lo, to: hi },
     intent: src.intent ?? null,
-    // OS-320c：选题与人格分析是「全篇需求」，跟 intent 一样原样下发到每一节（不进 beats 过滤）。
+    // OS-320c／OS-329：选题与人格笔记是「全篇需求」，跟 intent 一样原样下发到每一节（不进 beats 过滤）。
     topic: src.topic ?? null,
+    personaNote: src.personaNote ?? '',
+    // 旧 order 的 personaAnalysis 保留给历史记录，不删字段。
     personaAnalysis: src.personaAnalysis ?? null,
     arc: src.arc ?? '',
     voice: src.voice ?? '',

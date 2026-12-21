@@ -19,7 +19,7 @@ import { runWorkflow, readRecord, writeRecord, recordPath, sha256, mergeWorkflow
 import { loadSkills, suiteSkillDirs } from '../../services/skills.mjs'
 // 注意：不要 import services/systemPrompt.mjs（它经 moduleHooks 反引 handlerTable → api/registry，
 // 与 registry 形成循环依赖，registry 顶层展开 workflowHandlers 时会 TDZ）。套件目录直接从 skills.mjs 取。
-import { normalizeLiterary, normalizeWorkflowParams } from '../../protocol/workflowSpec.mjs'
+import { normalizeLiterary, normalizeWorkflowParams, normalizeIdeation } from '../../protocol/workflowSpec.mjs'
 import { listWorkflowDefinitions, readWorkflowDefinition, writeWorkflowDefinition } from '../../host/workflowDefinitions.mjs'
 import { workflowStorage } from '../../host/workflowStorage.mjs'
 import { HOST_TOOLS } from '../../host/hostTools.mjs'
@@ -290,6 +290,16 @@ async function workflowStart(ctx) {
     }
   }
 
+  // OS-329：交互式分岔——作者选定的方向＋亲手补的细节；只认白名单键，坏形状 400，不静默丢。
+  let ideation = null
+  if (request.ideation !== undefined && request.ideation !== null) {
+    try {
+      ideation = normalizeIdeation(request.ideation)
+    } catch (error) {
+      return sendError(res, API_ERROR_CODES.INVALID_ENTRY, error.message)
+    }
+  }
+
   const existing = await readRecord(root, bookId)
   if (!existing.ok) return sendError(res, API_ERROR_CODES.INVALID_ENTRY, existing.message)
   const running = existing.record && existing.record.status === 'running' && Number(existing.record.leaseUntil || 0) > Date.now()
@@ -321,7 +331,9 @@ async function workflowStart(ctx) {
     // OS-306：文学需求随编排态一起存（续跑也带得上）；空则不占字段。
     ...(literary ? { literary } : {}),
     // OS-326：作者参数面板随编排态一起存（续跑只给部分字段时编排器按旧值补齐）。
-    ...(params ? { params } : {})
+    ...(params ? { params } : {}),
+    // OS-329：交互式分岔（作者选定方向与补充细节）随编排态一起存。
+    ...(ideation ? { ideation } : {})
   }
   const thresholds = thresholdsOf(request)
   const target = recordPath(root, bookId)

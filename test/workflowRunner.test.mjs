@@ -1890,21 +1890,21 @@ test('OS-321：分节编排进主编单/本节切片/透明件，透明件先看
       assert.ok(i >= 0, '透明件缺节：' + s)
       return i
     }
-    assert.ok(pos('## 一、谋意') < pos('## 二、编排与逐拍'), '谋意在编排之前')
+    assert.ok(pos('## 一、剧情灵感大纲') < pos('## 二、逐拍细单（剧情细节）'), '大纲在逐拍细单之前')
     assert.ok(pos('**分节编排（拍怎么装成节）**') < pos('逐拍主编单（为什么这样设计）'), '分节编排在逐拍之前')
     assert.ok(pos('逐拍主编单（为什么这样设计）') < pos('## 三、成品正文'), '逐拍在正文之前（先看怎么写，再看写成了什么）')
-    assert.ok(pos('## 三、成品正文') < pos('## 附录 A · 执行轨迹'), '正文在执行证据之前')
+    assert.ok(pos('## 三、成品正文') < pos('## 附录 A · 作家人格、查书、笔记与执行轨迹'), '正文在执行证据之前')
     assert.match(md, /\| 1 \| 1–3 \| 立处境与第一次挫 \| 平→憋 \| 把糊照片交给下一节 \|/u)
     assert.match(md, /随挂技能（全文见 record\.transparency\.writer\.systemPrompt/u, '9000 字技能全文不重印，全文留 record 可查')
     // 4）record 里写手系统提示全文留档，透明件不重印也不丢
     assert.ok(String(out.record.transparency.writer.systemPrompt || '').length > 0, '写手系统提示全文进 record')
     assert.equal(md.includes('# 去 AI 味写作'), false, '技能正文不再重印进透明件')
-    // 5）OS-323：谋意节只留人格与意图，会话流水挪到附录；审计只印摘要不重印 JSON
-    const atMou = md.indexOf('## 一、谋意')
-    const atBian = md.indexOf('## 二、编排与逐拍')
-    const atFuLu = md.indexOf('## 附录 A · 执行轨迹')
+    // 5）OS-323／OS-329：主文只留大纲与逐拍，会话流水、人格、查书都挪到附录；审计只印摘要不重印 JSON
+    const atMou = md.indexOf('## 一、剧情灵感大纲')
+    const atBian = md.indexOf('## 二、逐拍细单（剧情细节）')
+    const atFuLu = md.indexOf('## 附录 A · 作家人格、查书、笔记与执行轨迹')
     const mou = md.slice(atMou, atBian)
-    assert.equal(mou.includes('主编会话：**持久单会话**'), false, '会话流水不在谋意节')
+    assert.equal(mou.includes('主编会话：**持久单会话**'), false, '会话流水不在大纲节')
     assert.ok(md.slice(atFuLu).includes('主编会话：**持久单会话**'), '会话流水在附录')
     assert.match(md, /## 附录 B · 流程遵循度审计（摘要）/u)
     assert.match(md, /完整审计 JSON.*见 `record\.process`/u)
@@ -2015,10 +2015,14 @@ test('OS-317：作家人格常驻（主编核心卡／写手声音卡）＋先�
     assert.deepEqual(tp.calls, [])
     assert.deepEqual(tp.intent, OS317_INTENT)
     const md = transparent[0].md
-    const atPersona = md.indexOf('### 作家人格与谋意（先谋意，再谋篇）')
-    const atTone = md.indexOf('### 全篇定调')
-    assert.ok(atPersona > 0, '透明包要有作家人格与谋意一节')
-    assert.ok(atTone > 0 && atPersona < atTone, '作家人格与谋意排在「全篇定调」之前')
+    const atPersona = md.indexOf('### 作家人格（她是谁、怎么想）')
+    const atAppendix = md.indexOf('## 附录 A · 作家人格、查书、笔记与执行轨迹')
+    assert.ok(atPersona > 0, '透明包附录要有作家人格一节（OS-329 降为附录）')
+    assert.ok(atPersona > atAppendix, '作家人格在附录 A 里，不再占主文')
+    assert.ok(md.indexOf('- **我真正想说的是（thesis）**：走的时候还想体面，是普通人最后的自尊。') > 0, '立意（thesis）留在主文大纲里')
+    // OS-329：人格工具不再强制（S4.8 首发的 user 提示里没有旧 nudge 文案）。
+    assert.ok(s48.some((p) => p.includes('人格是权重，不是打卡')), '主编提示词写明人格是权重不是打卡')
+    assert.equal(s48.some((p) => p.includes('先看看她怎么看这件事')), false, '不再用 nudge 强制调人格工具')
     assert.match(md, /- \*\*作家\*\*：小满（周婷） · 核心卡已进主编 system · 习惯卡已进主编与写手 · 声音卡已交写手/u)
     // OS-323：习惯卡每次都一样，不是这一篇的谋意——透明件只留组数/条数与指针，全文在 persona.json。
     assert.match(md, /- \*\*她的习惯（常驻习惯卡）\*\*：\d+ 组 · \d+ 条，全文见 `personas\/xiaoman\/persona\.json`/u)
@@ -2253,6 +2257,7 @@ test('OS-317：人格包缺失降级——warn 一次、不注入核心卡/声�
     assert.equal(tp.intent, null)
     assert.equal(tp.calls.length, 0)
     assert.equal(transparent[0].md.includes('### 作家人格与谋意'), false, '缺包且无 intent 时不写人格节')
+    assert.equal(transparent[0].md.includes('### 作家人格（她是谁、怎么想）'), false, '缺包且无 intent 时不写人格节')
   })
 })
 
@@ -2844,14 +2849,14 @@ test('OS-320c：选题 S0.5 产出 topic（五字段）进 record 与透明包�
     for (const key of ['title', 'angle', 'whyNow', 'reader', 'promise']) assert.ok(row.output.topic[key], '缺 topic.' + key)
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.deepEqual(rhythm.topic, STAGE_JSON['S0.5'], '选题随主编单下发（写手每节可读）')
-    assert.match(transparent[0].md, /### 全篇定调\n- \*\*选题（讲哪一件事）\*\*：退还钥匙那天/u)
+    assert.match(transparent[0].md, /### 题目与切口\n- \*\*题名\*\*：退还钥匙那天/u)
   })
 })
 
-test('OS-320c：S4.8 第 1 发没调人格工具被 nudge，调 persona_stance 后交卷；人格分析进主编单/透明包/每节切片', async () => {
+test('OS-329：人格工具不再强制——真调了 persona_stance 才记 personaNote，进主编单/透明件附录/每节切片', async () => {
   await withRoot(async (root) => {
     const definition = {
-      spec: 'openstory.workflow-def@1', id: 'os320c-persona', name: '选题＋人格分析', version: 1,
+      spec: 'openstory.workflow-def@1', id: 'os320c-persona', name: '选题＋人格笔记', version: 1,
       stages: [
         { id: 'S0.5', label: '选题', score: 'none', prompt: '只输出 JSON' },
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', split: 2, prompt: '定调，只输出 JSON' },
@@ -2859,12 +2864,7 @@ test('OS-320c：S4.8 第 1 发没调人格工具被 nudge，调 persona_stance �
       ]
     }
     const TOPIC = STAGE_JSON['S0.5']
-    const PA = {
-      stance: '体面是普通人最后的自尊',
-      taste: '落在可核对的手上动作',
-      refuse: '把情绪写成旁白',
-      why: '她想写普通人的体面'
-    }
+    const NOTE = '她嫌那句解释太完整，让把话咽回去。'
     const INTENT = { why: '我看见一个人把屋子擦干净', thesis: '走的时候还想体面', cuts: ['深写三处动作'] }
     const beats = Array.from({ length: 12 }, (_, k) => ({
       i: k + 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写动作', context: '承接'
@@ -2883,15 +2883,14 @@ test('OS-320c：S4.8 第 1 发没调人格工具被 nudge，调 persona_stance �
           ? { from: Number(ranges[ranges.length - 1][1]), to: Number(ranges[ranges.length - 1][2]) }
           : { from: 1, to: 12 }
         const mine = beats.filter((b) => b.i >= range.from && b.i <= range.to)
+        // 主编自己决定要不要问人格：这里模拟她真调了一次 persona_stance（没有 nudge 逼她）。
         if (!names.includes('persona_stance')) {
-          // 第 1 次交卷没带人格工具结果 → 被 nudge；nudge 之后先真调一次工具。
-          if (!sawNudge) return { content: JSON.stringify({ arc: '先压后松', voice: '克制', beats: mine }), toolCalls: [] }
           return { content: '', toolCalls: [{ id: 'p1', name: 'persona_stance', arguments: JSON.stringify({ question: '走的时候要不要把话挑明？' }) }] }
         }
         return {
           content: JSON.stringify({
             arc: '先压后松', voice: '克制',
-            ...(range.from === 1 ? { intent: INTENT, personaAnalysis: PA } : {}),
+            ...(range.from === 1 ? { intent: INTENT, personaNote: NOTE } : {}),
             beats: mine
           }),
           toolCalls: []
@@ -2913,28 +2912,29 @@ test('OS-320c：S4.8 第 1 发没调人格工具被 nudge，调 persona_stance �
       thresholds: { maxRounds: 1, maxAttempts: 1 }
     })
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
-    assert.equal(seen.sawNudge, true, '第 1 发没用人格工具就被 nudge（真强制，不只是提示词）')
+    assert.equal(seen.sawNudge, false, '不再用 nudge 强制调人格工具（人格是权重，不是打卡）')
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.deepEqual(rhythm.topic, TOPIC, '选题进主编单')
     assert.deepEqual(rhythm.intent, INTENT, 'intent 仍是第 1 发产出')
-    assert.deepEqual(rhythm.personaAnalysis, PA, '人格分析只取第 1 发并合并进 rhythm')
+    assert.equal(rhythm.personaNote, NOTE, 'personaNote 只取第 1 发并合并进 rhythm')
+    assert.equal(rhythm.personaAnalysis, undefined, '不再收四格 personaAnalysis')
     const tp = out.record.transparency.persona
     assert.ok(tp.calls.length >= 1 && tp.calls.some((c) => c.by === 'editor' && c.tool === 'persona_stance'), '人格工具真跑并记进 calls')
-    assert.deepEqual(tp.analysis, PA, 'record.transparency.persona.analysis 带人格分析')
-    for (const key of ['stance', 'taste', 'refuse', 'why']) assert.ok(tp.analysis[key], 'analysis 缺 ' + key)
+    assert.equal(tp.note, NOTE, 'record.transparency.persona.note 带 personaNote')
     const md = transparent[0].md
-    assert.match(md, /### 作家人格与谋意（先谋意，再谋篇）[\s\S]*?- \*\*她怎么看这篇（人格分析）\*\*：/u)
-    assert.match(md, /体面是普通人最后的自尊/u)
+    assert.match(md, /### 作家人格（她是谁、怎么想）[\s\S]*?- \*\*她怎么看这篇（只记她改掉的写法）\*\*：她嫌那句解释太完整/u)
+    assert.ok(md.indexOf('### 作家人格（她是谁、怎么想）') > md.indexOf('## 三、成品正文'), '人格退到附录（成品正文之后），主文不再露脸')
     assert.equal(seen.slices.length, 2, '两节各读一次切片')
     for (const slice of seen.slices) {
       assert.deepEqual(slice.topic, TOPIC, '写手切片含 topic')
-      assert.deepEqual(slice.personaAnalysis, PA, '写手切片含 personaAnalysis')
+      assert.equal(slice.personaNote, NOTE, '写手切片含 personaNote')
+      assert.equal(slice.personaAnalysis, null, '旧字段保留为 null')
       assert.deepEqual(slice.intent, INTENT, '写手切片含 intent')
     }
   })
 })
 
-test('OS-320c：人格包缺失（persona:nobody）不 nudge、不写人格分析节，流程照常 done', async () => {
+test('OS-329：人格包缺失（persona:nobody）不强制、不写人格节，流程照常 done', async () => {
   await withRoot(async (root) => {
     const definition = {
       spec: 'openstory.workflow-def@1', id: 'os320c-no-persona', name: '缺包降级', version: 1,
@@ -2951,8 +2951,8 @@ test('OS-320c：人格包缺失（persona:nobody）不 nudge、不写人格分�
         return {
           content: JSON.stringify({
             arc: '先压后松', voice: '克制',
-            // 即便模型写了假分析，缺包时也必须被忽略。
-            personaAnalysis: { stance: '假分析', taste: '假分析', refuse: '假分析', why: '假分析' },
+            // 即便模型写了假笔记，缺包时也必须被忽略。
+            personaNote: '假笔记：缺包时也不该落盘',
             beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写动作', context: '承接' }]
           }),
           toolCalls: []
@@ -2975,13 +2975,14 @@ test('OS-320c：人格包缺失（persona:nobody）不 nudge、不写人格分�
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
     assert.equal(seen.nudged, false, '缺包不强制人格工具')
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
-    assert.equal(rhythm.personaAnalysis, undefined, '缺包不把假分析写进主编单')
+    assert.equal(rhythm.personaNote, undefined, '缺包不把假笔记写进主编单')
     const tp = out.record.transparency.persona
     assert.equal(tp.available, false)
     assert.equal(tp.calls.length, 0)
-    assert.equal(tp.analysis, null)
+    assert.equal(tp.note, '')
     assert.equal(transparent[0].md.includes('她怎么看这篇（人格分析）'), false, '缺包不写人格分析节')
-    assert.equal(seen.slices[0].personaAnalysis, null, '旧切片缺省给 null，不报错')
+    assert.equal(seen.slices[0].personaAnalysis, null, '旧切片字段缺省给 null，不报错')
+    assert.equal(seen.slices[0].personaNote, '', '切片 personaNote 缺省给空串')
   })
 })
 
@@ -3151,9 +3152,8 @@ test('OS-326：参数面板进主编与写手提示词；写手逐节温度随�
     const sections = out.record.transparency.writer.sections
     assert.deepEqual(sections.map((s) => s.temperature), [section1Call.temperature, section2Call.temperature], 'record.transparency 记下每节温度')
     assert.equal(out.record.transparency.params.person, 'third-limited')
-    assert.match(transparent[0], /## 〇、作者参数（起点定死）/u)
-    assert.match(transparent[0], /人称\*\*：第三人称限知/u)
-    assert.match(transparent[0], /严肃指数\*\*：80\/100/u)
+    // OS-329：作者参数压成「大纲」起首的一行，不再单开「〇、」一章。
+    assert.match(transparent[0], /## 一、剧情灵感大纲\n\n> 作者参数（起点定死）：第三人称限知｜严肃指数 80｜发散指数 70｜克制指数 60｜推进指数 40/u)
     assert.match(transparent[0], /本节温度 1\.19/u)
     assert.match(transparent[0], /本节温度 0\.9/u)
   })
@@ -3180,9 +3180,9 @@ test('OS-326：坏参数形状不拦流水线——按默认值跑并记 warn；
   })
 })
 
-/* ── OS-327：选题先摆开再选——分岔思考链进 S0.5 提示与后续阶段、透明件最前 ───────────── */
+/* ── OS-327／OS-329：选题先「种子→扩散→收束」，分岔进 S0.5 提示与后续阶段、透明件最前 ──────── */
 
-test('OS-327：选题先摆开再选——发散指数决定摆几条；分岔进透明件最前；rhythm.topic 取到真正题名', async () => {
+test('OS-327／OS-329：种子→扩散 5 条→收束；分岔进透明件最前；rhythm.topic 取到真正题名', async () => {
   await withRoot(async (root) => {
     const definition = {
       spec: 'openstory.workflow-def@1',
@@ -3194,17 +3194,23 @@ test('OS-327：选题先摆开再选——发散指数决定摆几条；分岔�
         { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
       ]
     }
+    const seed = '那句「我从不向弱者出手」还没落地，剑先碎了一地'
     const explore = [
-      { id: 'A', move: '换主角身份', take: '主角是磨剑房的杂役', chain: '也许主角是磨剑房的杂役，而当时恰巧她手里有漆；这样写的好处在于不用打赢也能翻案；要考虑的细节有账册与漆钱。', risk: '杂役动机会太顺' },
-      { id: 'B', move: '逆向幌子', take: '对手的剑本来就是水货', chain: '也许这把剑三年前就裂了，而当时恰巧没人肯说；这样写的好处在于剑碎不是阴谋，是瞒了三年；要考虑的细节有漆的来源与磨剑房账册。', risk: '需要把漆的来源埋清' }
+      { id: 'A', move: '换主角身份', take: '主角是磨剑房的杂役', spark: '她蹲下去捡碎片时，断面还带着她早上磨过的那道亮', chain: '也许主角是磨剑房的杂役，而当时恰巧她手里有漆；这样写的好处在于不用打赢也能翻案；要考虑的细节有账册与漆钱。' },
+      { id: 'B', move: '逆向幌子', take: '对手的剑本来就是水货', spark: '剑从剑尖到剑柄一节一节裂开，像有人从里面数着节拍掰断', chain: '也许这把剑三年前就裂了，而当时恰巧没人肯说；这样写的好处在于剑碎不是阴谋，是瞒了三年；要考虑的细节有漆的来源与磨剑房账册。' }
     ]
-    const pick = { chosen: 'B', why: '最意料之外、情理之中：剑碎不是阴谋，是有人替它瞒了三年', dropped: [{ id: 'A', why: '还是常见的外门弟子逆袭' }] }
+    const pick = {
+      chosen: 'B',
+      why: '最亮的一下是剑像被数着节拍掰断；情理上它瞒了三年，比她递呈单更冷',
+      merged: [{ from: 'A', what: '她捡碎片时认出自己早上磨过的那道亮' }],
+      nearMiss: [{ id: 'A', why: '还是常见的外门弟子逆袭' }]
+    }
     const topic = { title: '剑裂在第七寸', angle: '从台上那声脆响切进去', whyNow: '想写一个不靠赢的人', reader: '看武侠也看职场的人', promise: '看清一次当众碎掉的体面' }
     const intent = { why: '这篇想写不靠赢也能把名字要回来', thesis: '有些碎不是塌，是终于露出来', cuts: ['深写台上一瞬', '一笔带过宗门规矩', '不写复仇'] }
     const calls = []
     const agentComplete = async ({ stageId, temperature, messages }) => {
       calls.push({ stageId, temperature, messages: structuredClone(messages) })
-      if (stageId === 'S0.5') return { content: JSON.stringify({ explore, pick, topic, intent }), toolCalls: [] }
+      if (stageId === 'S0.5') return { content: JSON.stringify({ seed, explore, pick, topic, intent }), toolCalls: [] }
       if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '先紧后松', voice: '克制', rubric: ['物证先出现', '动作替情绪', '结尾收住'], beats: [{ i: 1, treatment: '深入', feel: '憋', purpose: '立处境', note: '写碎声', context: '接前' }] }), toolCalls: [] }
       if (stageId === 'S5') return { content: '1、\n\n剑断的时候，她先把台下的名字看了一遍。', toolCalls: [] }
       return { content: '{}', toolCalls: [] }
@@ -3224,15 +3230,20 @@ test('OS-327：选题先摆开再选——发散指数决定摆几条；分岔�
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
 
     const s05Text = JSON.stringify(calls.find((c) => c.stageId === 'S0.5').messages)
-    assert.match(s05Text, /先不急着定答案/u, 'S0.5 先摆开再选')
+    assert.match(s05Text, /先找题目里最扎你的一下/u, 'S0.5 先找种子再扩散')
     assert.match(s05Text, /发散指数 80\/100/u, '发散指数进 S0.5 提示')
-    assert.match(s05Text, /至少 7 条互不相同的走向/u, '发散 80 → 摆 7 条')
+    assert.match(s05Text, /扩散出 5 条互不相同的走向/u, '发散 80 → 摆 5 条（3–5 上限）')
+    assert.match(s05Text, /spark 最亮的那一下/u)
+    assert.match(s05Text, /读者定位不能当否决票/u)
 
     const editorText = JSON.stringify(calls.find((c) => c.stageId === 'S4.8').messages)
     assert.match(editorText, /【选题前的分岔/u, '主编段读得到 S0.5 摆过的走向')
+    assert.match(editorText, /种子：那句「我从不向弱者出手」还没落地/u)
     assert.match(editorText, /B｜逆向幌子【选中】/u)
     assert.match(editorText, /A｜换主角身份/u)
-    assert.match(editorText, /没选：还是常见的外门弟子逆袭/u)
+    assert.match(editorText, /最亮的一下：剑从剑尖到剑柄一节一节裂开/u)
+    assert.match(editorText, /从别的走向吸进来的亮点：A 的 她捡碎片时认出自己早上磨过的那道亮/u)
+    assert.match(editorText, /没走它：还是常见的外门弟子逆袭/u)
 
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.equal(rhythm.topic.title, '剑裂在第七寸', 'rhythm.topic 是真正的题名对象，不再多包一层')
@@ -3241,14 +3252,124 @@ test('OS-327：选题先摆开再选——发散指数决定摆几条；分岔�
     const tp = out.record.transparency
     assert.equal(tp.topic.title, '剑裂在第七寸', '透明包记录选题')
     assert.equal(tp.explore.candidates.length, 2, '透明包记录摆开的走向')
+    assert.equal(tp.explore.seed, seed, '透明包记录种子')
     assert.equal(tp.explore.pick.chosen, 'B')
+    assert.equal(tp.explore.pick.merged[0].from, 'A')
+    assert.equal(tp.explore.pick.nearMiss[0].id, 'A')
     const md = transparent[0]
-    const at = md.indexOf('### 选题前的分岔（先摆开，再选）')
-    assert.ok(at > 0 && at < md.indexOf('### 作家人格与谋意'), '分岔排在人格与谋意之前，先看怎么想')
+    const at = md.indexOf('### 先摆开，再选（分岔）')
+    assert.ok(at > 0 && at < md.indexOf('## 二、逐拍细单（剧情细节）'), '分岔在逐拍细单之前（先看怎么想）')
+    assert.ok(md.indexOf('### 种子（题目里最扎我的一下）') > 0)
     assert.match(md, /\*\*B｜逆向幌子（选中）\*\*/u)
+    assert.match(md, /- \*\*最亮的一下\*\*：剑从剑尖到剑柄一节一节裂开/u)
     assert.match(md, /也许这把剑三年前就裂了/u, '思考链原样进透明件')
-    assert.match(md, /为什么选 B/u)
-    assert.match(md, /没选的走向/u)
-    assert.match(md, /- \*\*选题（讲哪一件事）\*\*：剑裂在第七寸｜切口：从台上那声脆响切进去/u, '选题栏不再全是「—」')
+    assert.match(md, /### 收束（选了哪条、吸了哪几点）/u)
+    assert.match(md, /- \*\*为什么选 B\*\*/u)
+    assert.match(md, /- \*\*从别的走向吸进来的亮点\*\*：A 的 她捡碎片时认出自己早上磨过的那道亮/u)
+    assert.match(md, /- \*\*没走它\*\*：A：还是常见的外门弟子逆袭/u)
+    assert.match(md, /### 题目与切口\n- \*\*题名\*\*：剑裂在第七寸/u, '题名/切口进大纲')
+  })
+})
+
+test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选定）；场面/心里按时机进拍单与切片、进关键场面；一致性校对可改 stage/inner', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'os329-ideation-stage',
+      name: '交互式分岔＋场面心里',
+      stages: [
+        { id: 'S0.5', label: '选题', score: 'none', prompt: '沿作者选定的灵感写实' },
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', temperature: 0.5, split: 1, prompt: '出主编单' },
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
+      ]
+    }
+    const ideation = {
+      label: 'C 活剑靶',
+      direction: '主角是外门唯一没开脉的活剑靶，被当试剑石用了七年，身上每一道疤都是别人的名字；碎剑后她撕开前襟指着最新那道疤：上一剑，也是你。',
+      notes: '多点心里话：主角的吐槽、盘算、害怕，以及对手心里的轻蔑与高傲，写得看得见。'
+    }
+    const TOPIC = { title: '第七年试剑', angle: '从台上那道新疤切进去', whyNow: '想写一个把弱摊开成物证的人', reader: '看女频也看爽文的人', promise: '看一个人把自己受过的每一剑当众认领' }
+    const INTENT = { why: '这一篇想写：弱不是形容词，是可数的', thesis: '他们每试一剑，都替我记了一次名字', cuts: ['深写台上一瞬', '一笔带过七年', '不写和解'] }
+    const explore = [{ id: 'A', move: '换主角身份', take: '活剑靶', spark: '她撕开前襟，指着那道还没结痂的新疤：上一剑，也是你', chain: '也许主角七年只做一件事——站在那儿让人试剑；而当时恰巧她记住了每一剑；好处在于弱变成可数的物证；要落的细节有黑布、药渣、新疤。', source: 'user' }]
+    const pick = { chosen: 'A', why: '最亮的是她把新疤指给对方看；情理是她记得每一剑', merged: [], nearMiss: [] }
+    const beats = [
+      { i: 1, treatment: '深入', feel: '憋', purpose: '立处境', note: '台上立定', context: '接抽签', stage: '台下一千多双眼睛，鼓声停在那句“从不向弱者出手”上', inner: '首席心里在想：又一个来凑数的外门' },
+      { i: 2, treatment: '陈述', feel: '解气', purpose: '反转', note: '撕开前襟', context: '接碎剑', stage: '', inner: '' }
+    ]
+    const calls = []
+    const slices = []
+    const agentComplete = async ({ stageId, messages }) => {
+      calls.push({ stageId, messages: structuredClone(messages) })
+      const toolMsgs = messages.filter((m) => m.role === 'tool')
+      if (stageId === 'S0.5') return { content: JSON.stringify({ seed: '新疤', explore, pick, topic: TOPIC, intent: INTENT }), toolCalls: [] }
+      if (stageId === 'S4.8') {
+        return { content: JSON.stringify({ arc: '先压后炸', voice: '冷', personaNote: '', plan: { shape: '两拍收住', exit: '停在疤上', beats: [{ i: 1, share: '一半', mood: '压着', transition: '动作接', close: '停在疤上', blank: '不写七年' }, { i: 2, share: '一半', mood: '炸开', transition: '声音接', close: '停在台下安静', blank: '不写和解' }], parts: [{ from: 1, to: 2, function: '立处境再翻', turn: '压→炸', handoff: '停在疤上' }] }, rubric: ['每道疤都有来处'], motifs: [], beats }), toolCalls: [] }
+      }
+      if (stageId === 'S4.8.check') {
+        return { content: JSON.stringify({ fixes: [{ i: 2, field: 'inner', why: '拍 1 给了首席的轻蔑，拍 2 碎剑时要接住他的心里落差', to: '首席心里那点轻蔑卡在喉咙里：她怎么会有他上次的剑气' }], summary: '补一处心里' }), toolCalls: [] }
+      }
+      if (stageId === 'S5') {
+        if (!toolMsgs.some((m) => m.name === 'read_editor_order')) {
+          return { content: '', toolCalls: [{ id: 'r1', name: 'read_editor_order', arguments: '{}' }] }
+        }
+        slices.push(JSON.parse(toolMsgs.find((m) => m.name === 'read_editor_order').content))
+        return { content: '1、\n\n台下一千多双眼睛。', toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-活剑靶.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push(md); return { ref: '001-活剑靶.透明交付.md' } }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os329-run',
+      input: { idea: '断剑', ideation, params: { person: 'first', divergence: 90 } },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+    assert.deepEqual(out.record.input.ideation, ideation, 'ideation 随编排态落盘')
+
+    // 1）S0.5：只注入作者方向与补充细节，不再摆别的候选
+    const s05Text = JSON.stringify(calls.find((c) => c.stageId === 'S0.5').messages)
+    assert.match(s05Text, /【作者已参与分岔（交互式；这条必须走，不换赛道）】/u)
+    assert.match(s05Text, /作者选定的灵感：主角是外门唯一没开脉的活剑靶/u)
+    assert.match(s05Text, /作者补充的细节（必须落进去）：多点心里话/u)
+    assert.equal(s05Text.includes('扩散出 5 条'), false, '作者已选时不重新摆开候选')
+
+    // 2）S4.8：不再强制调人格工具；拍单收 stage/inner，可选字段没被裁掉
+    const s48calls = calls.filter((c) => c.stageId === 'S4.8')
+    assert.equal(s48calls.length, 1, 'S4.8 主调用一次（split=1）')
+    assert.equal(JSON.stringify(s48calls[0].messages).includes('先看看她怎么看这篇'), false, '没有强制人格的 nudge')
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.equal(rhythm.beats[0].stage, beats[0].stage, 'stage 保留在主编单')
+    assert.equal(rhythm.beats[0].inner, beats[0].inner, 'inner 保留在主编单')
+    assert.equal(rhythm.consistency.applied[0].field, 'inner', '一致性校对允许改 inner')
+    assert.equal(rhythm.beats[1].inner, '首席心里那点轻蔑卡在喉咙里：她怎么会有他上次的剑气', '校对后的 inner 落进主编单')
+
+    // 3）写手切片读到 stage/inner
+    assert.equal(slices.length, 1)
+    assert.equal(slices[0].beats[0].stage, beats[0].stage, '切片带 stage')
+    assert.equal(slices[0].beats[0].inner, beats[0].inner, '切片带 inner')
+    assert.equal(slices[0].beats[1].stage, '', '没给的拍保持空，不硬凑')
+    assert.equal(slices[0].personaNote, '', '没用上人格工具就没有 personaNote')
+
+    // 4）透明件：作者参与分岔在最前；关键场面与心里进大纲；逐拍细单带场面/心里
+    const tp = out.record.transparency
+    assert.equal(tp.explore.user.label, 'C 活剑靶')
+    assert.equal(tp.explore.user.notes, ideation.notes)
+    const md = transparent[0]
+    const atUser = md.indexOf('### 作者参与分岔（交互式）')
+    assert.ok(atUser > 0 && atUser < md.indexOf('### 先摆开，再选（分岔）'), '作者参与写在分岔最前')
+    assert.match(md, /- \*\*作者选定\*\*：C 活剑靶/u)
+    assert.match(md, /- \*\*作者补充的细节\*\*：多点心里话/u)
+    assert.match(md, /\*\*A｜换主角身份（选中）（作者选定）\*\*/u)
+    assert.match(md, /### 关键场面与心里（先看这几拍）/u)
+    assert.match(md, /- \*\*拍 1 · 深入\*\*：场面：台下一千多双眼睛/u)
+    assert.match(md, /- \*\*拍 2 · 陈述\*\*：心里：首席心里那点轻蔑卡在喉咙里/u)
+    assert.match(md, /  - 场面：台下一千多双眼睛/u, '逐拍细单带场面')
+    assert.match(md, /  - 心里：首席心里在想：又一个来凑数的外门/u, '逐拍细单带心里')
   })
 })

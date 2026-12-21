@@ -26,7 +26,7 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { recordChange } from '../protocol/changelog.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, normalizeWorkflowParams, renderWorkflowParamsBrief, renderExploreBrief, resolveStageTemperature, resolveSectionTemperature } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, normalizeWorkflowParams, renderWorkflowParamsBrief, renderExploreBrief, normalizeIdeation, resolveStageTemperature, resolveSectionTemperature } from '../protocol/workflowSpec.mjs'
 import { renderRequirementTemplate, sectionSliceOf, WRITER_SECTION_TEMPLATE } from '../protocol/workflowRequirement.mjs'
 import {
   runAgentSession, flattenMessages, paragraphStats, readabilityLint,
@@ -443,6 +443,15 @@ export async function runWorkflow({
     params = normalizeWorkflowParams(undefined)
   }
   record.input.params = params
+  // OS-329：交互式分岔（作者选定的灵感方向＋亲手补的细节）；形状不对记 warn 并忽略，不拦整条流水线。
+  let ideation = null
+  try {
+    ideation = normalizeIdeation(record.input?.ideation)
+  } catch (error) {
+    pushEvent(record, 'warn', '分岔的 ideation 形状不对被忽略：' + String(error?.message || error).slice(0, 120))
+  }
+  if (ideation) record.input.ideation = ideation
+  else if (record.input && 'ideation' in record.input) delete record.input.ideation
   // OS-326：temperature 不进作者面板——阶段温度＝定义基准＋四个指数偏移；写手逐节再按本节拍子手法微调。
   // OS-306：文学需求归一（文字或 {brief, pacing, devices[]}）；形状不对记警告并忽略，不拦整条流水线。
   let literary = null
@@ -512,6 +521,7 @@ export async function runWorkflow({
   }
   const stageOutputOf = (id) => rawOutputs[id] || (record.stages || []).find((row) => row.id === id)?.output || null
   // OS-327：S0.5 的选题包（先摆开的走向 explore＋取舍 pick）——旧形状（直接是 topic 字段）也能读。
+  // OS-329：多了 seed（种子）与 pick.merged／nearMiss（吸进来的亮点、最接近的落选）。
   const s05Pack = () => {
     const raw = stageOutputOf('S0.5')?.topic
     const parsed = raw && typeof raw === 'object' ? raw : {}
@@ -519,31 +529,38 @@ export async function runWorkflow({
     return {
       parsed,
       topic: nestedTopic || parsed,
+      seed: text(parsed.seed).trim(),
       explore: Array.isArray(parsed.explore) ? parsed.explore : [],
       pick: parsed.pick && typeof parsed.pick === 'object' && !Array.isArray(parsed.pick) ? parsed.pick : null
     }
   }
-  // 分岔摘要（供后续阶段与透明件）：每条走向一行，选中的标出来；没选的带一句原因。
+  // 分岔摘要（供后续阶段与透明件）：每条走向写「是什么／最亮的一下／思考链」；选中的标出来；
+  // OS-329：从别的走向吸进来的亮点（merged），最接近的至多两条（nearMiss）各一句。
   const exploreBrief = () => {
     const pack = s05Pack()
     if (!pack.explore.length) return ''
     const chosen = text(pack.pick?.chosen).trim()
-    const dropped = new Map((Array.isArray(pack.pick?.dropped) ? pack.pick.dropped : [])
+    const near = new Map((Array.isArray(pack.pick?.nearMiss) ? pack.pick.nearMiss : [])
       .filter((row) => row && typeof row === 'object')
       .map((row) => [text(row.id).trim(), text(row.why).trim()]))
     const lines = ['【选题前的分岔（S0.5 摆过哪些走向、为什么选这条；后面各段照选中的那条走）】']
+    if (pack.seed) lines.push(`种子：${pack.seed}`)
     pack.explore.forEach((row, index) => {
       if (!row || typeof row !== 'object') return
       const id = text(row.id).trim() || String.fromCharCode(65 + index)
       const head = `${id}${text(row.move).trim() ? '｜' + text(row.move).trim() : ''}`
       const mark = chosen && id === chosen ? '【选中】' : ''
-      lines.push(`- ${head}${mark}：${text(row.take).trim()}${text(row.chain).trim() ? '｜' + text(row.chain).trim() : ''}`)
-      if (!chosen || id !== chosen) {
-        const why = dropped.get(id) || text(row.risk).trim()
-        if (why) lines.push(`  （没选：${why}）`)
-      }
+      lines.push(`- ${head}${mark}：${text(row.take).trim()}`)
+      if (text(row.spark).trim()) lines.push(`  最亮的一下：${text(row.spark).trim()}`)
+      if (text(row.chain).trim()) lines.push(`  思考链：${text(row.chain).trim()}`)
+      if (chosen && id !== chosen && near.get(id)) lines.push(`  没走它：${near.get(id)}`)
     })
     if (text(pack.pick?.why).trim()) lines.push(`选它的理由：${text(pack.pick.why).trim()}`)
+    const merged = (Array.isArray(pack.pick?.merged) ? pack.pick.merged : [])
+      .filter((row) => row && typeof row === 'object')
+      .map((row) => `${text(row.from).trim() ? text(row.from).trim() + ' 的 ' : ''}${text(row.what).trim()}`)
+      .filter(Boolean)
+    if (merged.length) lines.push(`从别的走向吸进来的亮点：${merged.join('；')}`)
     return lines.join('\n')
   }
   const warnedSkills = new Set()
@@ -1237,7 +1254,7 @@ export async function runWorkflow({
         section: { part, total, from: range?.from, to: range?.to },
         beats: (Array.isArray(order.beats) ? order.beats : [])
           .filter((beat) => Number(beat?.i) >= Number(range?.from) && Number(beat?.i) <= Number(range?.to))
-          .map((beat) => ({ i: beat.i, treatment: beat.treatment || '', feel: beat.feel || '', purpose: beat.purpose || '', note: beat.note || '', context: beat.context || '' })),
+          .map((beat) => ({ i: beat.i, treatment: beat.treatment || '', feel: beat.feel || '', purpose: beat.purpose || '', note: beat.note || '', context: beat.context || '', stage: beat.stage || '', inner: beat.inner || '' })),
         rubric: Array.isArray(order.rubric) ? order.rubric : [],
         motifs: Array.isArray(order.motifs) ? order.motifs : []
       }
@@ -1245,7 +1262,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺）、personaAnalysis（她怎么看这篇：立场/品味/绕开的写法/为什么想讲）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
+        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context，以及**可选**的 stage（场面：谁在场、群众反应、环境与声音）与 inner（心里：谁心里在想什么、给后面哪一下垫刀）——主编只在该放的那一拍填，没填就是不必写、不硬凑；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺）、personaNote（主编真用上人格工具时记下的一两句，可空）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
         parameters: { type: 'object', properties: {} },
         run: async () => sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
       },
@@ -1407,8 +1424,8 @@ export async function runWorkflow({
       const userParts = []
       if (!isContinue) {
         userParts.push(String(stage.prompt || ''))
-        // OS-327：选题段先摆开再选——摆开几条由发散指数决定（指数高多摆、大胆；指数低少摆、收在题面里）。
-        if (stage.id === 'S0.5') userParts.push(renderExploreBrief(params))
+        // OS-327／OS-329：选题段先找种子、摆开再选——摆开几条由发散指数决定；作者已参与分岔时只注入作者的方向与补充细节。
+        if (stage.id === 'S0.5') userParts.push(renderExploreBrief(params, ideation))
         // OS-325：立意全程可见——agent 分支（有主编段时所有非写手段都走这里）也要读到 S0.5 的 intent。
         const s05out = stageOutputOf('S0.5')
         const early = s05out?.intent || s05out?.topic?.intent
@@ -1931,7 +1948,9 @@ export async function runWorkflow({
           feel: beat.feel || '',
           purpose: beat.purpose || '',
           note: beat.note || '',
-          context: beat.context || ''
+          context: beat.context || '',
+          ...(text(beat.stage).trim() ? { stage: beat.stage } : {}),
+          ...(text(beat.inner).trim() ? { inner: beat.inner } : {})
         }))
       }
       const user = [
@@ -1944,8 +1963,8 @@ export async function runWorkflow({
         '④ 人物：note/context 里不许出现 S3 人物表之外的具名人物；需要群像就写「亲戚」「有人」。人物表：' + (cast.length ? cast.join('、') : '（素材未给）') + '。',
         '⑤ 钩子：note/context 里抛出的悬念人物或物件（如「门内一侧留一个背影」「守候者」）必须在后一拍交代或回收；没有回收就删掉或改成不悬空的写法。',
         '⑥ 谋篇单与逐拍：`plan` 里定的每拍 close（收束与翻篇）与 plan.exit（哪些物象从哪一拍起退场、全篇最后停在哪）必须被 beats 兑现——plan 已声明退场的物象，后面的拍不许再回头点名或盘点；plan 写明的翻篇点之后，后面的拍不许再把那件事翻回来（矛盾时改 beats 的 note/context，不改 plan）。',
-        '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context 五个字段，只改拍与拍之间的矛盾。若发现 beats 偏离了 intent 的 cuts（说该一笔带过的写长了、说干脆不写的又写了），改那几拍的 note/context 把它收回来。',
-        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
+        '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context/stage/inner 七个字段，只改拍与拍之间的矛盾（stage/inner 的时机与内容也要前后不打架：前拍已给过的群众反应，后拍别当没发生）。若发现 beats 偏离了 intent 的 cuts（说该一笔带过的写长了、说干脆不写的又写了），改那几拍的 note/context 把它收回来。',
+        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
       ].join('\n')
       const historyBefore = editor.history.length
       try {
@@ -1956,7 +1975,9 @@ export async function runWorkflow({
           history: editor.history,
           user,
           tools: editorTools(),
-          maxTokens: 3000,
+          // OS-329 真跑暴露：high 思考档下 3000 额度连 3 次都不够（finish_reason=length，content 5299 字），
+          // 校对整段被丢掉。抬到与单发段同基线 8000，截断仍由宿主翻倍重试兜底（8000→16000）。
+          maxTokens: 8000,
           thinkingEffort: text(editorStage.thinkingEffort).trim() || 'high',
           // OS-326：主编后缀调用也走「定义基准＋指数偏移」。
           temperature: resolveStageTemperature(editorStage, params),
@@ -1978,7 +1999,7 @@ export async function runWorkflow({
         const applied = []
         for (const fix of fixes) {
           const i = Number(fix?.i)
-          const field = ['treatment', 'feel', 'purpose', 'note', 'context'].includes(fix?.field) ? fix.field : ''
+          const field = ['treatment', 'feel', 'purpose', 'note', 'context', 'stage', 'inner'].includes(fix?.field) ? fix.field : ''
           const to = text(fix?.to).trim()
           if (!Number.isFinite(i) || !field || !to) continue
           const target = (rhythmObj.beats || []).find((beat) => Number(beat?.i) === i)
@@ -2011,16 +2032,8 @@ export async function runWorkflow({
       let planExit = ''
       // OS-317：谋意 intent 只在第 1 发产出（why 一次写完整，后三发沿用不改）；合并取首发，缺省不报错。
       let intent = null
-      // OS-320c：人格分析同 intent——只在第 1 发取，人格包不可用时忽略，不写假分析。
-      let personaAnalysis = null
-      // OS-320c：第 1 发写 intent 之前真强制一次人格工具（只在 agentComplete 路径——只有它有工具链）。
-      const personaGate = stage.role === 'editor' && persona.available && typeof agentComplete === 'function'
-        ? [{
-            key: 'personaAnalysis',
-            anyOf: ['persona_stance', 'read_persona', 'recall_persona'],
-            nudge: '先看看她怎么看这件事：调一次 persona_stance 或 read_persona，再把判断写进主编单的 personaAnalysis。'
-          }]
-        : []
+      // OS-329：人格是权重不是打卡——不再强制第 1 发调人格工具；只在真用上时记 personaNote（一两句）。
+      let personaNote = ''
       // OS-318：主编单的 knowledge 字段（查到的出处与要点）各发都可带，合并去重（同库同篇 points 合）。
       const knowledgeRows = []
       for (let part = 1; part <= stage.split; part += 1) {
@@ -2034,8 +2047,8 @@ export async function runWorkflow({
           beatRangeBrief(part, stage.split, beatsCount) + rangeNote + extraText + injectionsFor(stage, part, stage.split, beatsCount),
           {
             part, sections: stage.split, beatsCount, range: beatRangeOf(part, stage.split, beatsCount),
-            // 只给第 1 发；后 3 发沿用已定的人格分析，不再每发要求。
-            ensureTools: part === 1 ? personaGate : []
+            // OS-329：人格工具不再强制（ensureTools 留空），行为照旧。
+            ensureTools: []
           }
         )
         const parsed = parseJsonLoose(rawPart)
@@ -2055,16 +2068,11 @@ export async function runWorkflow({
             }
             continue
           }
-          if (key === 'personaAnalysis') {
-            // 只在第 1 发取（同 intent 口径）；缺包/无有效字段就不写假节。
-            if (part === 1 && persona.available && typeof value === 'object' && !Array.isArray(value)) {
-              const next = {
-                stance: text(value.stance).trim(),
-                taste: text(value.taste).trim(),
-                refuse: text(value.refuse).trim(),
-                why: text(value.why).trim()
-              }
-              if (Object.values(next).some(Boolean)) personaAnalysis = next
+          if (key === 'personaNote') {
+            // OS-329：只在真用上人格工具时记一两句；缺包或没调就留空，不写假分析。
+            if (part === 1 && persona.available) {
+              const note = text(value).trim()
+              if (note) personaNote = note
             }
             continue
           }
@@ -2095,7 +2103,7 @@ export async function runWorkflow({
         const cuts = (Array.isArray(earlyIntent.cuts) ? earlyIntent.cuts : []).map((item) => text(item).trim()).filter(Boolean)
         if (why || thesis || cuts.length) meta.intent = { why, thesis, cuts }
       } else if (intent) meta.intent = intent
-      if (personaAnalysis) meta.personaAnalysis = personaAnalysis
+      if (personaNote) meta.personaNote = personaNote
       if (stage.id === 'S4') return { outputs: { beats: merged, innovation: meta.innovation || '' } }
       if (stage.id === 'S4.8' || stage.role === 'editor') {
         if (planShape || planExit || planRows.length) {
@@ -2625,9 +2633,9 @@ export async function runWorkflow({
       habitCard: Boolean(persona.habits),
       habits: persona.habits || '',
       intent: rhythm && rhythm.intent && typeof rhythm.intent === 'object' ? rhythm.intent : null,
-      // OS-320c：主编在写 intent 前调人格工具所得；缺包/未产出为 null，透明包不写假节。
-      analysis: persona.available && rhythm && rhythm.personaAnalysis && typeof rhythm.personaAnalysis === 'object'
-        ? rhythm.personaAnalysis : null,
+      // OS-329：人格工具不再强制；只有主编真用上、写了 personaNote 才有这一条，否则 null。
+      note: persona.available && rhythm && typeof rhythm.personaNote === 'string'
+        ? rhythm.personaNote.trim() : '',
       calls: reportPersonaCalls
     }
     // OS-318：她翻过什么书（主编查的知识库：过程 + 写进主编单的出处与要点）。
@@ -2641,18 +2649,33 @@ export async function runWorkflow({
     const exploreSummary = (() => {
       const pack = s05Pack()
       if (!pack.explore.length) return null
+      const pick = pack.pick && typeof pack.pick === 'object' ? pack.pick : null
       return {
+        seed: pack.seed || '',
+        // OS-329：作者参与分岔的方向与补充细节（交互式）；没参与就没有这一项。
+        ...(ideation ? { user: { label: ideation.label || '', direction: ideation.direction || '', notes: ideation.notes || '' } } : {}),
         candidates: pack.explore.filter((row) => row && typeof row === 'object').map((row) => ({
           id: text(row.id).trim(),
           move: text(row.move).trim(),
           take: text(row.take).trim(),
+          spark: text(row.spark).trim(),
           chain: text(row.chain).trim(),
-          risk: text(row.risk).trim()
-        })).filter((row) => row.take || row.chain),
-        pick: pack.pick ? {
-          chosen: text(pack.pick.chosen).trim(),
-          why: text(pack.pick.why).trim(),
-          dropped: (Array.isArray(pack.pick.dropped) ? pack.pick.dropped : [])
+          risk: text(row.risk).trim(),
+          source: text(row.source).trim()
+        })).filter((row) => row.take || row.chain || row.spark),
+        pick: pick ? {
+          chosen: text(pick.chosen).trim(),
+          why: text(pick.why).trim(),
+          merged: (Array.isArray(pick.merged) ? pick.merged : [])
+            .filter((row) => row && typeof row === 'object')
+            .map((row) => ({ from: text(row.from).trim(), what: text(row.what).trim() }))
+            .filter((row) => row.what),
+          nearMiss: (Array.isArray(pick.nearMiss) ? pick.nearMiss : [])
+            .filter((row) => row && typeof row === 'object')
+            .map((row) => ({ id: text(row.id).trim(), why: text(row.why).trim() }))
+            .filter((row) => row.why),
+          // 旧记录兼容（OS-327 的 dropped 逐条落选理由；OS-329 不再要求）。
+          dropped: (Array.isArray(pick.dropped) ? pick.dropped : [])
             .filter((row) => row && typeof row === 'object')
             .map((row) => ({ id: text(row.id).trim(), why: text(row.why).trim() }))
         } : null
@@ -2696,7 +2719,9 @@ export async function runWorkflow({
         habitCard: personaSummary.habitCard,
         habits: personaSummary.habits,
         intent: personaSummary.intent,
-        analysis: personaSummary.analysis,
+        // OS-329：人格工具不再强制；只有真用上时的一两句 personaNote（旧记录可能带 analysis，保留兼容）。
+        note: personaSummary.note || '',
+        ...(personaSummary.analysis ? { analysis: personaSummary.analysis } : {}),
         calls: personaSummary.calls
       },
       knowledge: {

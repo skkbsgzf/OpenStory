@@ -248,12 +248,12 @@ test('OS-318 runWorkflow：主编有 recall_knowledge／read_knowledge，写手�
     assert.equal(rhythm.knowledge[0].revision, 'abc123')
     assert.match(seen.writerOrderRead, /changshi\.md/u, '写手从 read_editor_order 读到主编备的资料')
     assert.match(seen.writerOrderRead, /劳动仲裁要先申请仲裁再诉讼/u, '写手读到的是要点（主编写进主编单的）')
-    // 4）透明包：她翻过什么书一节，排在「全篇定调」之前；record.transparency.knowledge 有过程与要点
+    // 4）透明包：她翻过什么书收进附录 A（OS-329 主文只留大纲与逐拍细单）；record.transparency.knowledge 有过程与要点
     const md = transparent[0]
     const atBooks = md.indexOf('### 她翻过什么书（知识库：主编查好书交给写手）')
-    const atTone = md.indexOf('### 全篇定调')
+    const atAppendix = md.indexOf('## 附录 A · 作家人格、查书、笔记与执行轨迹')
     assert.ok(atBooks > 0, '透明包要有她翻过什么书一节')
-    assert.ok(atTone > 0 && atBooks < atTone, '她翻过什么书排在「全篇定调」之前')
+    assert.ok(atAppendix > 0 && atBooks > atAppendix, '她翻过什么书收在附录 A')
     assert.match(md, /翻书架\("劳动仲裁 竞业"\) → dushi-nvpin:changshi\.md/u)
     assert.match(md, /读《都市女频 · 高频硬常识与硬伤清单》/u)
     assert.match(md, /劳动仲裁要先申请仲裁再诉讼/u)

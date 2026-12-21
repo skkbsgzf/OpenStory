@@ -33,6 +33,8 @@ import {
   paramsTemperatureOffset,
   exploreCandidateCount,
   renderExploreBrief,
+  normalizeIdeation,
+  renderIdeationBrief,
   resolveStageTemperature,
   resolveSectionTemperature
 } from '../src/protocol/workflowSpec.mjs'
@@ -592,32 +594,48 @@ test('OS-326：参数面板注入文案——人称起点定死、四个指数�
   assert.equal(describeParamIndex('unknown', 50), null)
 })
 
-/* ── OS-327：选题前「先摆开再选」——发散指数决定摆开几条，不是一次填表 ─────────────── */
+/* ── OS-327／OS-329：选题前「种子→扩散→收束」＋交互式分岔 ───────────────────────── */
 
-test('OS-327：发散指数决定摆开几条走向（3–8，默认 6；越高越敢掀题面）', () => {
-  assert.equal(exploreCandidateCount(undefined), 6, '默认发散 50 摆 6 条')
+test('OS-329：种子→扩散 3–5 条（最亮的一下）→收束；作者参与分岔只沿作者方向写实', () => {
+  assert.equal(exploreCandidateCount(undefined), 4, '默认发散 50 摆 4 条')
   assert.equal(exploreCandidateCount({ divergence: 0 }), 3)
-  assert.equal(exploreCandidateCount({ divergence: 100 }), 8)
-  assert.ok(exploreCandidateCount({ divergence: 90 }) > exploreCandidateCount({ divergence: 20 }))
+  assert.equal(exploreCandidateCount({ divergence: 100 }), 5, '上限收到 5 条（3–5，宁缺毋滥）')
+  assert.ok(exploreCandidateCount({ divergence: 90 }) >= exploreCandidateCount({ divergence: 20 }))
 
   const defaultBrief = renderExploreBrief(undefined)
   assert.match(defaultBrief, /【这一题怎么想（发散指数 50\/100/u)
-  assert.match(defaultBrief, /先不急着定答案/u)
-  assert.match(defaultBrief, /至少 6 条互不相同的走向/u)
-  assert.match(defaultBrief, /换主角身份或视角/u)
-  assert.match(defaultBrief, /能力\/系统\/信息差/u)
-  assert.match(defaultBrief, /逆向把题面当幌子或设局/u)
-  assert.match(defaultBrief, /规则或流程的空子/u)
-  assert.match(defaultBrief, /也许主角是…，而当时恰巧…/u)
-  assert.match(defaultBrief, /不要先定一个答案再去补细节/u)
+  assert.match(defaultBrief, /先找题目里最扎你的一下/u)
+  assert.match(defaultBrief, /扩散出 4 条互不相同的走向/u)
+  assert.match(defaultBrief, /spark 最亮的那一下/u)
+  assert.match(defaultBrief, /最亮的一下/u)
+  assert.match(defaultBrief, /不写「最容易塌在哪」/u)
+  assert.match(defaultBrief, /我想不想看这一幕/u)
+  assert.match(defaultBrief, /读者定位不能当否决票/u)
+  assert.match(defaultBrief, /pick\.merged/u)
+  assert.match(defaultBrief, /pick\.nearMiss/u)
   assert.equal(/temperature\s*[=:]\s*[\d.]/u.test(defaultBrief), false, '不把裸温度丢给作者/模型')
 
   const wild = renderExploreBrief({ divergence: 95 })
-  assert.match(wild, /至少 8 条/u)
+  assert.match(wild, /扩散出 5 条/u)
   assert.match(wild, /发散指数偏高/u)
-  assert.match(wild, /至少两条走向要敢掀掉题面的一层/u)
   const tight = renderExploreBrief({ divergence: 0 })
-  assert.match(tight, /至少 3 条/u)
+  assert.match(tight, /扩散出 3 条/u)
   assert.match(tight, /发散指数偏低/u)
-  assert.match(tight, /不引入超自然或系统/u)
+
+  assert.equal(normalizeIdeation(undefined), null)
+  assert.deepEqual(
+    normalizeIdeation({ label: 'C 活剑靶', direction: '主角是活剑靶', notes: '多点心里话' }),
+    { label: 'C 活剑靶', direction: '主角是活剑靶', notes: '多点心里话' }
+  )
+  assert.throws(() => normalizeIdeation({ direction: '' }), /direction 必填/u)
+  assert.throws(() => normalizeIdeation({ direction: 'x', foo: 1 }), /不认字段 foo/u)
+  assert.throws(() => normalizeIdeation({ direction: 1 }), /必须是文字/u)
+
+  const withUser = renderExploreBrief({ divergence: 95 }, { label: 'C 活剑靶', direction: '主角是活剑靶', notes: '多点心里话' })
+  assert.match(withUser, /【作者已参与分岔/u)
+  assert.match(withUser, /作者选定的灵感：主角是活剑靶/u)
+  assert.match(withUser, /作者补充的细节（必须落进去）：多点心里话/u)
+  assert.match(withUser, /不要再摆别的候选/u)
+  assert.equal(withUser.includes('扩散出 5 条'), false, '作者已选时不重新摆开')
+  assert.match(renderIdeationBrief({ direction: '某一走向' }), /某一走向/u)
 })

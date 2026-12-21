@@ -144,9 +144,9 @@ test('OS-319c 1–6：write_study_note 工具边界／落盘／回流召回／�
     const md = transparent[0].md
     const atBooks = md.indexOf('### 她翻过什么书')
     const atStudy = md.indexOf('### 她写过什么笔记')
-    const atTone = md.indexOf('### 全篇定调')
-    assert.ok(atBooks > 0 && atStudy > 0 && atTone > 0, '三节都在透明包里')
-    assert.ok(atBooks < atStudy && atStudy < atTone, '笔记节排在「她翻过什么书」之后、「全篇定调」之前')
+    const atAppendix = md.indexOf('## 附录 A · 作家人格、查书、笔记与执行轨迹')
+    assert.ok(atBooks > 0 && atStudy > 0 && atAppendix > 0, '三节都在透明包里')
+    assert.ok(atAppendix < atBooks && atBooks < atStudy, '查书与笔记收在附录 A，笔记节排在「她翻过什么书」之后')
     assert.match(md, /关于体面的笔记/u, '透明包列标题')
     assert.match(md, /来自 [^\n]+/u, '透明包列 from／要点')
 

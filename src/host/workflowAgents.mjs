@@ -435,65 +435,126 @@ export function buildTransparencyMarkdown({
   lines.push('')
   lines.push('> 生成：workflow 运行时（OS-308 返工）。伴随正文交付：主编怎么想、写手实际收到什么指令与工具、每次落笔的段落长度。')
   lines.push('')
-  // OS-326：作者参数（起点定死）——人称与四个指数是作者在面板上定的；温度只在内部换算，逐节微调见附录 A。
+  // OS-329：透明件改版——主文只留「剧情灵感大纲」（一屏能读完）与「逐拍细单」（剧情细节）；
+  // 人格、查书、笔记、工具归属与执行轨迹收进附录 A，不再让每样工具都在主文露一次脸。
+  const appendixExtra = []
+  lines.push('## 一、剧情灵感大纲')
+  lines.push('')
   if (params && typeof params === 'object') {
     const p = { ...WORKFLOW_PARAM_DEFAULTS, ...params }
-    lines.push('## 〇、作者参数（起点定死）')
-    lines.push('')
     const person = PERSON_LABELS[p.person] || String(p.person || '—')
-    lines.push(`- **人称**：${person}（${PERSON_NOTES[p.person] || '由起点定死'}）`)
-    for (const key of INDEX_KEYS) {
+    const idx = INDEX_KEYS.map((key) => {
       const d = describeParamIndex(key, p[key])
-      if (d) lines.push(`- **${d.label}**：${d.value}/100（${d.side}）`)
-    }
-    lines.push('- **温度（运行时内部换算，不面向作者）**：由上面四个指数换算并叠加在定义阶段温度上；写手逐节再按该节拍子的手法微调（见附录 A 各节「本节温度」）。')
+      return d ? `${d.label} ${d.value}` : ''
+    }).filter(Boolean).join('｜')
+    lines.push(`> 作者参数（起点定死）：${person}｜${idx}。温度由运行时内部换算，不面向作者；逐节温度见附录 A。`)
     lines.push('')
   }
-  lines.push('## 一、谋意（她为什么想讲这一篇）')
-  lines.push('')
-  lines.push('> 先看谋意、编排与逐拍，再对照正文；写手实际收到的指令与工具轨迹放在附录。')
-  lines.push('')
-  // OS-327：选题前先摆开的走向与取舍——把「先摆开、再选」的思考链放最前，避免透明件只剩一张定完的选题表。
+  const topicObj = rhythm && rhythm.topic && typeof rhythm.topic === 'object' ? rhythm.topic : null
+  if (topicObj && Object.keys(topicObj).length) {
+    lines.push('### 题目与切口')
+    lines.push(`- **题名**：${topicObj.title || '—'}`)
+    lines.push(`- **切口**：${topicObj.angle || '—'}`)
+    lines.push(`- **此刻**：${topicObj.whyNow || '—'}`)
+    lines.push(`- **读者**：${topicObj.reader || '—'}｜**承诺**：${topicObj.promise || '—'}`)
+    lines.push('')
+  }
+  // OS-329：作者参与了分岔（交互式）——把作者选定的灵感与亲手补的细节写在最前。
+  const userPick = explore && explore.user && typeof explore.user === 'object' ? explore.user : null
+  if (userPick && (str(userPick.direction).trim() || str(userPick.notes).trim())) {
+    lines.push('### 作者参与分岔（交互式）')
+    if (str(userPick.label).trim()) lines.push(`- **作者选定**：${str(userPick.label).trim()}`)
+    if (str(userPick.direction).trim()) lines.push(`> ${str(userPick.direction).trim()}`)
+    if (str(userPick.notes).trim()) lines.push(`- **作者补充的细节**：${str(userPick.notes).trim()}`)
+    lines.push('')
+  }
+  if (str(explore?.seed).trim()) {
+    lines.push('### 种子（题目里最扎我的一下）')
+    lines.push('')
+    lines.push(`> ${str(explore.seed).trim()}`)
+    lines.push('')
+  }
+  // OS-329：先摆开的走向（每条：是什么／最亮的一下／思考链）与收束（选了哪条、吸了哪几点、最接近的没走哪条）。
   const exploreRows = Array.isArray(explore?.candidates) ? explore.candidates.filter((row) => row && typeof row === 'object') : []
   if (exploreRows.length) {
     const pick = explore.pick && typeof explore.pick === 'object' ? explore.pick : {}
     const chosen = str(pick.chosen).trim()
-    const dropped = new Map((Array.isArray(pick.dropped) ? pick.dropped : [])
-      .filter((row) => row && typeof row === 'object')
-      .map((row) => [str(row.id).trim(), str(row.why).trim()]))
-    lines.push('### 选题前的分岔（先摆开，再选）')
+    lines.push('### 先摆开，再选（分岔）')
     lines.push('')
-    lines.push('> 这一篇不是一次填表定下来的：先把几条互不相同的走向摆开，逐条写清「为什么意外、靠什么立住、要落哪些细节、最容易塌在哪」，再挑一条往下写。')
+    lines.push('> 每条走向只写：是什么、最亮的一下、思考链；不写风险、不逐条写落选理由。摆完再收束成一条。')
     lines.push('')
     exploreRows.forEach((row, index) => {
       const id = str(row.id).trim() || String.fromCharCode(65 + index)
       const move = str(row.move).trim()
       const selected = chosen && id === chosen
-      lines.push(`**${id}${move ? '｜' + move : ''}${selected ? '（选中）' : ''}**`)
+      const sourceMark = str(row.source).trim() === 'user' ? '（作者选定）' : ''
+      lines.push(`**${id}${move ? '｜' + move : ''}${selected ? '（选中）' : ''}${sourceMark}**`)
       lines.push('')
-      if (str(row.chain).trim()) lines.push(`> ${str(row.chain).trim()}`)
+      const spark = str(row.spark).trim()
+      const take = str(row.take).trim()
+      const chain = str(row.chain).trim()
+      const risk = str(row.risk).trim()
+      if (spark) lines.push(`- **最亮的一下**：${spark}`)
+      if (take) lines.push(`- **走向**：${take}`)
+      if (chain) {
+        lines.push('- **思考链**：')
+        for (const rowText of chain.split(/\n+/u).map((s) => s.trim()).filter(Boolean)) lines.push(`  > ${rowText}`)
+      }
+      if (risk) lines.push(`- **最容易塌**：${risk}`)
       lines.push('')
-      const bits = []
-      if (str(row.take).trim()) bits.push(`走向：${str(row.take).trim()}`)
-      if (str(row.risk).trim()) bits.push(`最容易塌：${str(row.risk).trim()}`)
-      if (bits.length) lines.push(bits.join('　｜　'))
-      if (bits.length) lines.push('')
     })
-    if (str(pick.why).trim()) {
-      lines.push(`- **为什么选 ${chosen || '它'}**：${str(pick.why).trim()}`)
+    lines.push('### 收束（选了哪条、吸了哪几点）')
+    lines.push('')
+    if (str(pick.why).trim()) lines.push(`- **为什么选 ${chosen || '它'}**：${str(pick.why).trim()}`)
+    const merged = (Array.isArray(pick.merged) ? pick.merged : [])
+      .filter((row) => row && typeof row === 'object' && str(row.what).trim())
+      .map((row) => `${str(row.from).trim() ? str(row.from).trim() + ' 的 ' : ''}${str(row.what).trim()}`)
+    if (merged.length) lines.push(`- **从别的走向吸进来的亮点**：${merged.join(' ｜ ')}`)
+    const nearMap = new Map()
+    for (const row of Array.isArray(pick.nearMiss) ? pick.nearMiss : []) {
+      if (row && typeof row === 'object' && str(row.id).trim() && str(row.why).trim()) nearMap.set(str(row.id).trim(), str(row.why).trim())
     }
-    const others = exploreRows.map((row, index) => ({ id: str(row.id).trim() || String.fromCharCode(65 + index), row })).filter((item) => item.id !== chosen)
-    const dropLines = others.map(({ id, row }) => {
-      const why = dropped.get(id) || str(row.risk).trim()
-      return why ? `${id}：${why}` : ''
-    }).filter(Boolean)
-    if (dropLines.length) lines.push(`- **没选的走向**：${dropLines.join(' ｜ ')}`)
+    // 旧记录兼容（OS-327 的 dropped）
+    for (const row of Array.isArray(pick.dropped) ? pick.dropped : []) {
+      if (row && typeof row === 'object' && str(row.id).trim() && str(row.why).trim() && !nearMap.has(str(row.id).trim())) nearMap.set(str(row.id).trim(), str(row.why).trim())
+    }
+    const nearLines = [...nearMap.entries()].map(([id, why]) => `${id}：${why}`)
+    if (nearLines.length) lines.push(`- **没走它**：${nearLines.join(' ｜ ')}`)
     lines.push('')
   }
-  // OS-323：主编会话轨迹是「系统怎么跑的」，不是「她为什么想讲这一篇」——挪到附录，谋意节只留人格与意图。
-  // OS-317：作家人格与谋意（先谋意，再谋篇）——放在「全篇定调」之前：先看她是谁、想说什么，再看怎么排。
-  if (persona && (persona.available || persona.intent || persona.analysis)) {
-    lines.push('### 作家人格与谋意（先谋意，再谋篇）')
+  // 立意 intent（从主编单或人格摘要取）：放进大纲，让人一屏知道这一篇真正想说什么。
+  const intentObj = (rhythm && rhythm.intent && typeof rhythm.intent === 'object') ? rhythm.intent
+    : (persona && persona.intent && typeof persona.intent === 'object' ? persona.intent : null)
+  if (intentObj && (str(intentObj.why).trim() || str(intentObj.thesis).trim() || (Array.isArray(intentObj.cuts) && intentObj.cuts.length))) {
+    lines.push('### 这一篇真正想说的')
+    lines.push('')
+    if (str(intentObj.thesis).trim()) lines.push(`- **我真正想说的是（thesis）**：${String(intentObj.thesis).replace(/\n/g, ' ')}`)
+    if (str(intentObj.why).trim()) {
+      lines.push('- **我为什么想讲这件事（why）**：')
+      for (const row of String(intentObj.why).split(/\n+/u).map((s) => s.trim()).filter(Boolean)) lines.push(`  > ${row}`)
+    }
+    if (Array.isArray(intentObj.cuts) && intentObj.cuts.length) {
+      lines.push(`- **这一次的取舍（cuts）**：${intentObj.cuts.map((cut) => String(cut || '').replace(/\n/g, ' ').trim()).filter(Boolean).join(' ／ ')}`)
+    }
+    lines.push('')
+  }
+  // 关键场面与心里：只列主编真正放了 stage／inner 的拍（时机判断的结果，先看这几拍）。
+  const keyBeats = (Array.isArray(rhythm?.beats) ? rhythm.beats : [])
+    .filter((beat) => beat && (str(beat.stage).trim() || str(beat.inner).trim()))
+  if (keyBeats.length) {
+    lines.push('### 关键场面与心里（先看这几拍）')
+    lines.push('')
+    for (const beat of keyBeats.slice(0, 8)) {
+      const bits = []
+      if (str(beat.stage).trim()) bits.push(`场面：${String(beat.stage).replace(/\n/g, ' ').trim()}`)
+      if (str(beat.inner).trim()) bits.push(`心里：${String(beat.inner).replace(/\n/g, ' ').trim()}`)
+      lines.push(`- **拍 ${beat.i} · ${beat.treatment || '—'}**：${bits.join('　｜　')}`)
+    }
+    lines.push('')
+  }
+  // ── 附录素材（人格／查书／笔记／工具归属）：只列真用上的，全部挪到附录 A ──────────────
+  if (persona && (persona.available || persona.intent || persona.note || persona.analysis)) {
+    appendixExtra.push('### 作家人格（她是谁、怎么想）')
     const who = persona.name ? `${persona.name}${persona.realName ? `（${persona.realName}）` : ''}` : (persona.id || '—')
     const cards = []
     if (persona.available) {
@@ -501,26 +562,18 @@ export function buildTransparencyMarkdown({
       if (persona.habitCard) cards.push('习惯卡已进主编与写手')
       cards.push(persona.voiceCard ? '声音卡已交写手' : '声音卡未加载')
     }
-    lines.push(`- **作家**：${who}${cards.length ? ' · ' + cards.join(' · ') : ''}`)
-    // OS-323：习惯卡每次都一样，不是这一篇的谋意——压成指针，全文在 personas/<id>/persona.json。
+    appendixExtra.push(`- **作家**：${who}${cards.length ? ' · ' + cards.join(' · ') : ''}`)
     if (persona.habits) {
       const habitLines = String(persona.habits).split(/\n+/u).map((line) => line.trim()).filter(Boolean)
       const groups = habitLines.filter((line) => !line.startsWith('-')).length
-      lines.push(`- **她的习惯（常驻习惯卡）**：${groups} 组 · ${habitLines.filter((line) => line.startsWith('-')).length} 条，全文见 \`personas/${persona.id || 'xiaoman'}/persona.json\`（本包不重印）`)
+      appendixExtra.push(`- **她的习惯（常驻习惯卡）**：${groups} 组 · ${habitLines.filter((line) => line.startsWith('-')).length} 条，全文见 \`personas/${persona.id || 'xiaoman'}/persona.json\`（本包不重印）`)
     }
-    const intent = persona.intent && typeof persona.intent === 'object' ? persona.intent : null
-    if (intent && intent.why) {
-      lines.push('- **我为什么想讲这件事（why）**：')
-      for (const row of String(intent.why).split(/\n+/u).map((s) => s.trim()).filter(Boolean)) lines.push(`  > ${row}`)
-    }
-    if (intent && intent.thesis) lines.push(`- **我真正想说的是（thesis）**：${String(intent.thesis).replace(/\n/g, ' ')}`)
-    if (intent && Array.isArray(intent.cuts) && intent.cuts.length) {
-      lines.push(`- **这一次的取舍（cuts）**：${intent.cuts.map((cut) => String(cut || '').replace(/\n/g, ' ').trim()).filter(Boolean).join(' ／ ')}`)
-    }
-    // OS-320c：她怎么看这篇（人格分析）——主编写 intent 前调人格工具所得，有才写。
+    // OS-329：她怎么看这篇（只在她真用上人格工具、真改了写法时记一两句）；旧记录兼容四格 analysis。
+    const note = str(persona.note).trim()
+    if (note) appendixExtra.push(`- **她怎么看这篇（只记她改掉的写法）**：${note.replace(/\n/g, ' ')}`)
     const analysis = persona.analysis && typeof persona.analysis === 'object' ? persona.analysis : null
-    if (analysis) {
-      lines.push('- **她怎么看这篇（人格分析）**：')
+    if (analysis && !note) {
+      appendixExtra.push('- **她怎么看这篇（人格分析）**：')
       for (const [label, value] of [
         ['立场与判断', analysis.stance],
         ['品味依据', analysis.taste],
@@ -528,7 +581,7 @@ export function buildTransparencyMarkdown({
         ['为什么是她想讲的', analysis.why]
       ]) {
         const body = String(value ?? '').replace(/\n/g, ' ').trim()
-        if (body) lines.push(`  - ${label}：${body}`)
+        if (body) appendixExtra.push(`  - ${label}：${body}`)
       }
     }
     const calls = Array.isArray(persona.calls) ? persona.calls : []
@@ -547,12 +600,12 @@ export function buildTransparencyMarkdown({
         recallBits.push(`${by}展开(${call.section || ''})`)
       }
     }
-    lines.push(`- **她怎么想的**：${recallBits.length ? recallBits.join(' ｜ ') : '（这次没有翻记忆，按核心卡、声音卡与习惯卡判断）'}`)
-    lines.push('')
+    appendixExtra.push(`- **她怎么想的**：${recallBits.length ? recallBits.join(' ｜ ') : '（这次没有翻记忆，按核心卡、声音卡与习惯卡判断）'}`)
+    appendixExtra.push('')
   }
-  // OS-318：她翻过什么书（主编查的知识库出处与要点）——紧接「她怎么想的」：同样是她的判断依据。
+  // OS-318：她翻过什么书（主编查的知识库出处与要点）。
   if (knowledge && ((knowledge.calls && knowledge.calls.length) || (knowledge.notes && knowledge.notes.length))) {
-    lines.push('### 她翻过什么书（知识库：主编查好书交给写手）')
+    appendixExtra.push('### 她翻过什么书（知识库：主编查好书交给写手）')
     const calls = Array.isArray(knowledge.calls) ? knowledge.calls : []
     if (calls.length) {
       const bits = calls.map((call) => {
@@ -561,50 +614,45 @@ export function buildTransparencyMarkdown({
         if (call.tool === 'read_knowledge') return `读《${call.title || call.documentRef || ''}》`
         return ''
       }).filter(Boolean)
-      lines.push(`- **查的过程**：${bits.join(' ｜ ')}`)
+      appendixExtra.push(`- **查的过程**：${bits.join(' ｜ ')}`)
     }
     const notes = Array.isArray(knowledge.notes) ? knowledge.notes : []
     if (notes.length) {
-      lines.push('- **写进主编单的出处与要点（写手照此写）**：')
-      for (const note of notes) {
-        lines.push(`  - ${note.title || note.documentRef}（${note.libraryId} › ${note.documentRef}${note.revision ? ' · rev ' + note.revision : ''}）`)
-        for (const point of note.points || []) lines.push(`    > ${String(point).replace(/\n/g, ' ')}`)
+      appendixExtra.push('- **写进主编单的出处与要点（写手照此写）**：')
+      for (const noteRow of notes) {
+        appendixExtra.push(`  - ${noteRow.title || noteRow.documentRef}（${noteRow.libraryId} › ${noteRow.documentRef}${noteRow.revision ? ' · rev ' + noteRow.revision : ''}）`)
+        for (const point of noteRow.points || []) appendixExtra.push(`    > ${String(point).replace(/\n/g, ' ')}`)
       }
     }
-    lines.push('')
+    appendixExtra.push('')
   }
-  // OS-319c：她写过什么笔记（主编写下的 study 篇目：标题＋from／要点），紧接「她翻过什么书」之后。
+  // OS-319c：她写过什么笔记。
   if (Array.isArray(studyNotes) && studyNotes.length) {
-    lines.push('### 她写过什么笔记')
-    for (const note of studyNotes) {
-      if (!note || !str(note.title).trim()) continue
-      const from = Array.isArray(note.from) ? note.from.map((item) => str(item)).filter(Boolean).join('、') : ''
-      lines.push(`- **${String(note.title).replace(/\n/g, ' ')}**（${str(note.kind || 'note')}｜${str(note.id || '')}｜rev ${note.revision ?? '—'}）：${str(note.file || '')}${from ? '；来自 ' + from : ''}`)
-      if (Array.isArray(note.tags) && note.tags.length) lines.push(`  > 要点：${note.tags.map((tag) => str(tag)).join('、')}`)
+    appendixExtra.push('### 她写过什么笔记')
+    for (const noteRow of studyNotes) {
+      if (!noteRow || !str(noteRow.title).trim()) continue
+      const from = Array.isArray(noteRow.from) ? noteRow.from.map((item) => str(item)).filter(Boolean).join('、') : ''
+      appendixExtra.push(`- **${String(noteRow.title).replace(/\n/g, ' ')}**（${str(noteRow.kind || 'note')}｜${str(noteRow.id || '')}｜rev ${noteRow.revision ?? '—'}）：${str(noteRow.file || '')}${from ? '；来自 ' + from : ''}`)
+      if (Array.isArray(noteRow.tags) && noteRow.tags.length) appendixExtra.push(`  > 要点：${noteRow.tags.map((tag) => str(tag)).join('、')}`)
     }
-    lines.push('')
+    appendixExtra.push('')
   }
-  // OS-319b：工具归属翻译如实呈现——人格声明与宿主可用的差额，一行一条，不藏着。
+  // OS-319b：工具归属翻译如实呈现。
   if (toolBelonging && ((Array.isArray(toolBelonging.editor) && toolBelonging.editor.length) || (Array.isArray(toolBelonging.writer) && toolBelonging.writer.length))) {
-    lines.push('### 工具归属（人格声明 ∩ 宿主可用）')
+    appendixExtra.push('### 工具归属（人格声明 ∩ 宿主可用）')
     for (const role of ['editor', 'writer']) {
       const items = Array.isArray(toolBelonging[role]) ? toolBelonging[role] : []
-      // 条目可能是字符串，也可能是 translateToolBelonging 的告警对象 {code,tool,message}——两种都取到人话再印。
       for (const message of items) {
         const line = typeof message === 'string' ? message : str(message?.message ?? '')
-        if (line) lines.push(`- ${role === 'editor' ? '主编' : '写手'}：${line.replace(/\n/g, ' ')}`)
+        if (line) appendixExtra.push(`- ${role === 'editor' ? '主编' : '写手'}：${line.replace(/\n/g, ' ')}`)
       }
     }
-    lines.push('')
+    appendixExtra.push('')
   }
-  lines.push('## 二、编排与逐拍（主编怎么想）')
+  lines.push('## 二、逐拍细单（剧情细节）')
   lines.push('')
   if (rhythm) {
     lines.push('### 全篇定调')
-    if (rhythm.topic && typeof rhythm.topic === 'object') {
-      const t = rhythm.topic
-      lines.push(`- **选题（讲哪一件事）**：${t.title || '—'}｜切口：${t.angle || '—'}｜此刻：${t.whyNow || '—'}｜读者：${t.reader || '—'}｜承诺：${t.promise || '—'}`)
-    }
     lines.push(`- **arc（节奏弧线）**：${rhythm.arc || '—'}`)
     lines.push(`- **voice（叙述基调）**：${rhythm.voice || '—'}`)
     if (rhythm.consistency) {
@@ -670,6 +718,8 @@ export function buildTransparencyMarkdown({
           lines.push(`  - 写法指令：${one(beat.note)}`)
           lines.push(`  - 上下文配合：${one(beat.context)}`)
           lines.push(`  - 情绪落点：${one(beat.feel)}`)
+          if (str(beat.stage).trim()) lines.push(`  - 场面：${one(beat.stage)}`)
+          if (str(beat.inner).trim()) lines.push(`  - 心里：${one(beat.inner)}`)
         }
         lines.push('')
       })
@@ -679,7 +729,7 @@ export function buildTransparencyMarkdown({
         lines.push('')
         for (const beat of orphan) {
           const one = (v) => String(v || '—').replace(/\n/g, ' ').trim()
-          lines.push(`- **拍 ${beat.i} · ${one(beat.treatment)}**：${one(beat.purpose)}｜${one(beat.note)}｜${one(beat.context)}｜${one(beat.feel)}`)
+          lines.push(`- **拍 ${beat.i} · ${one(beat.treatment)}**：${one(beat.purpose)}｜${one(beat.note)}｜${one(beat.context)}｜${one(beat.feel)}${str(beat.stage).trim() ? '｜场面：' + one(beat.stage) : ''}${str(beat.inner).trim() ? '｜心里：' + one(beat.inner) : ''}`)
         }
         lines.push('')
       }
@@ -689,6 +739,10 @@ export function buildTransparencyMarkdown({
       for (const beat of beats) {
         const cell = (v) => String(v || '').replace(/\|/g, '/').replace(/\n/g, ' ')
         lines.push(`| ${beat.i} | ${cell(beat.treatment)} | ${cell(beat.feel)} | ${cell(beat.purpose)} | ${cell(beat.note)} | ${cell(beat.context)} |`)
+      }
+      for (const beat of beats) {
+        if (!str(beat.stage).trim() && !str(beat.inner).trim()) continue
+        lines.push('', `- **拍 ${beat.i}**${str(beat.stage).trim() ? `　场面：${String(beat.stage).replace(/\n/g, ' ').trim()}` : ''}${str(beat.inner).trim() ? `　心里：${String(beat.inner).replace(/\n/g, ' ').trim()}` : ''}`)
       }
     }
     lines.push('')
@@ -718,8 +772,9 @@ export function buildTransparencyMarkdown({
     lines.push(`读数：汉字 ${metrics.cjk ?? '—'}／段 ${metrics.paras ?? '—'}／节 ${metrics.sections ?? '—'}；check：${check ? (check.ok ? '通过' : '未通过') : '—'}${check?.content ? `（coverage=${check.content.coverage}，usedRatio=${check.content.readings?.usedRatio ?? '—'}）` : ''}`)
     lines.push('')
   }
-  lines.push('## 附录 A · 执行轨迹（主编会话与写手指令）')
+  lines.push('## 附录 A · 作家人格、查书、笔记与执行轨迹')
   lines.push('')
+  for (const line of appendixExtra) lines.push(line)
   // OS-323：主编会话轨迹从谋意节挪来——它回答「系统怎么跑的」，不回答「她为什么想讲」。
   if (editor) {
     lines.push(`主编会话：**持久单会话**（跨 ${editor.stageCount || 0} 段，${editor.turns ?? 0} 轮模型调用，工具调用 ${editor.toolCalls ?? 0} 次）。上下文天然带着自己之前产出的定调，不是每段重灌一份上游 JSON。`)

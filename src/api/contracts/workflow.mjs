@@ -18,6 +18,8 @@ export const workflowEndpoints = {
         // OS-326：作者参数面板——{person:'first'|'third-limited'|'third-omniscient', seriousness/divergence/restraint/pace:0–100}。
         // 人称由起点定死，全篇不换；四个指数在运行时换算成内部 temperature（不向作者暴露），写手逐节再按拍子手法微调。
         params: 'object?',
+        // OS-329：交互式分岔——作者在候选灵感里选定的方向与亲手补的细节 {label?, direction, notes?}；给了就沿它写，不再重新摆开。
+        ideation: 'object?',
         maxAttempts: 'number?',
         maxRounds: 'number?',
         tokenBudget: 'number?',
