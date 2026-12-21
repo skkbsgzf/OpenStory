@@ -15,7 +15,7 @@
  * 编排器 workflowRunner 只提供工具实现与阶段调度，不拼「假 agent 的大提示词」。
  */
 
-import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe } from '../protocol/textProbes.mjs'
+import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, sentenceProbe } from '../protocol/textProbes.mjs'
 // OS-326：透明件「作者参数」一节复用面板同一份标签与区间文案，不另抄一套。
 import { describeParamIndex, INDEX_KEYS, PERSON_LABELS, PERSON_NOTES, WORKFLOW_PARAM_DEFAULTS } from '../protocol/workflowSpec.mjs'
 
@@ -331,6 +331,8 @@ export async function runAgentSession({
  *   1) 首现代词无先行词（人物第一次出场先交代称呼/名字，再用人称代词）；
  *   2) 碎段（一句一段，短段占比过高）；
  *   3) 引号混用（“” 与「」同篇混用）。
+ * OS-328 追加第四类——句式（只观察，点名原句，不设文学硬闸）：
+ *   4) 无主语短句（句首直接上谓语）、非人主语＋动作动词（拟人化的「独立动词」）、短句拼接（一串碎小句）。
  * 只做提示（warnings），不做硬闸：判文学质量仍归主编，写手看到后自己改。
  */
 export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
@@ -367,7 +369,29 @@ export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
   if (hasDouble && hasCorner) {
     warnings.push({ code: 'quotes', message: '引号混用：同一节里同时出现 “ ” 与 「 」；全篇统一一种。' })
   }
-  return { ok: warnings.length === 0, warnings }
+  // OS-328：句式读数——三类硬伤点名原句（只作观察：不判通过/不通过，改哪句归写手与主编）。
+  const sentence = sentenceProbe(body)
+  const quoteSamples = (rows, max = 3) => rows.slice(0, max)
+    .map((row) => '「' + str(row.text).replace(/\s+/gu, '').slice(0, 26) + '」').join('')
+  if (sentence.counts.subjectless >= 2) {
+    warnings.push({
+      code: 'subjectless',
+      message: `无主语短句 ${sentence.counts.subjectless} 处（句首直接上谓语、省掉了主谓）：${quoteSamples(sentence.subjectless)}——叙述句先交代「谁」在做；补回主语，或并进前一句，别让一句只剩谓语。`
+    })
+  }
+  if (sentence.counts.abstractAgent >= 1) {
+    warnings.push({
+      code: 'abstractAgent',
+      message: `非人主语＋动作动词 ${sentence.counts.abstractAgent} 处（抽象名词/身体部位自己做出人的动作）：${sentence.abstractAgent.slice(0, 3).map((row) => '「' + str(row.text).replace(/\s+/gu, '').slice(0, 24) + '」（' + row.subject + '＋' + row.verb + '）').join('')}——把动作还给具体的人（谁在看/谁在停），或改成物象可见的状态。`
+    })
+  }
+  if (sentence.counts.chopChain >= 1) {
+    warnings.push({
+      code: 'chopChain',
+      message: `短句拼接 ${sentence.counts.chopChain} 处（一串碎句连着往下砸）：${sentence.chopChain.slice(0, 3).map((row) => '「' + str(row.text).replace(/\s+/gu, '').slice(0, 30) + '」' + (row.clauses ? `（${row.clauses} 个碎句）` : `（${row.sentences} 个短句）`)).join('')}——并成一句完整的话，给动作一个主语和落点。`
+    })
+  }
+  return { ok: warnings.length === 0, warnings, sentence }
 }
 
 /** 文风包里的「声音样例」段落（## 声音样例 ... 直到下一个二级标题）。没有就返回空串。 */
@@ -764,7 +788,7 @@ export function buildTransparencyMarkdown({
       }
       if (section.lint) {
         lines.push(section.lint.ok
-          ? '可读性 lint（终稿）：通过（人物先交代再代词／无碎段／引号统一）。'
+          ? '可读性 lint（终稿）：通过（人物先交代再代词／无碎段／引号统一／句式无点名）。'
           : '可读性 lint（终稿）：**未通过**——' + (section.lint.warnings || []).map((w) => w.message).join('；'))
       }
       if (section.repeat) {

@@ -270,3 +270,205 @@ export function rubricCheck(input, rubric = []) {
     })
   return { total: items.length, hits: items.filter((item) => item.hit).length, items }
 }
+
+/* ── OS-328：句式读数（sentence probes，只观察、点名原句、不判死）──────────────────
+ * 作者 2026-12-21 指出成稿的句式硬伤：非人独立动词（抽象名词/身体部位当主语＋动作动词）、
+ * 省略主谓宾（无主语短句）、短句拼接（一串碎句）。这三类以前 check_draft 没有任何确定性读数，
+ * 改稿回执只能靠模型自评。这里把三类做成语数得清、能点名原句的读数：
+ *   · subjectless：句首直接上谓语（动词起句），叙述句里没有主语；
+ *   · abstractAgent：小句以抽象名词/身体部位起头，紧接有生动作动词（拟人化的「独立动词」）；
+ *   · chopChain：一句里连着≥4个≤6字的碎小句，或一段里连着≥3个≤8字的短句。
+ * 只返回读数与原句，不返回 ok/pass：改不改、改哪句归写手与主编。
+ */
+const SENTENCE_VERBS = Object.freeze([
+  '蹲下', '站起', '站住', '坐下', '停住', '抬手', '抬头', '低头', '回头', '转身', '伸手', '摊开', '翻开',
+  '合上', '提起来', '放下', '搁下', '扔下', '递过去', '接过去', '走过去', '跑过去', '张了嘴', '张了张口',
+  '落得', '落回', '落在', '落', '砸', '压住', '压', '撞', '割', '烫', '涌', '爬', '攀', '缠', '裹', '揪',
+  '攥', '扯', '推', '拉', '逼', '刺', '戳', '盖', '吞', '啃', '咬', '烧', '顶', '挤', '劈', '撕', '滚',
+  '伸', '探', '挪', '抵', '踩', '拧', '抖', '缩', '躲', '抓', '握', '拎', '提', '放', '搁', '递', '接',
+  '拍', '敲', '摸', '擦', '抹', '端', '盛', '夹', '挑', '剔', '舀', '添', '吃', '喝', '笑', '哭', '骂',
+  '喊', '叫', '说', '问', '答', '看', '望', '盯', '瞥', '瞧', '听', '停', '退', '滑', '掉', '举', '抬',
+  '弯', '张', '闭', '睁', '咽', '喘', '咳', '叹', '翻', '拨', '按', '压', '扣', '撑', '扶', '靠', '坐',
+  '站', '蹲', '跪', '躺', '趴', '侧', '闪', '避', '挡', '拦', '堵', '追', '赶', '扑', '跳', '冲', '闯',
+  '钻', '逃', '溜', '撩', '抬了', '抬着', '递着', '举着', '看着', '等着', '靠着', '按着', '捏着', '攥着'
+])
+const SENTENCE_LEAD_ADVERBS = /^(?:再|又|才|就|便|先|也|还|只|已|刚|跟着|于是|然后|随后|接着|最后|忽然|突然|猛地|慢慢|轻轻|低声|轻声|小声|大声|一边|一面)+/u
+const SENTENCE_DIRECTIONAL = /^(?:往|朝|向)[^，,。；;！？!?]{1,6}?(?:走|去|来|退|进|冲|跑|挪|伸|探|看|望|递|送|压|按|靠|坐|站|躺|半步|一寸|一尺)/u
+const VERB_NOUN_PREFIX = /^(?:抹布|落日|落叶|落地|落雪|落雨|说法|看法|想法|笑话|笑声|哭声|喊声|叫声|听筒|拍子|挑子|镜头|笑脸|把手|抬头纹)/u
+const CONNECTIVE_OPENING = /^(?:说完|说着|说完就|说完又|说着又|听完|想完|说到这里|说到这儿|想到这儿|说到这|又说|又问|又答|又喊|又补|又加|接话|接着说|跟着说)/u
+const PRONOUNS = /[我你他她它咱您]/u
+const ABSTRACT_SUBJECTS = Object.freeze([
+  '沉默', '安静', '寂静', '空气', '气氛', '夜色', '时间', '声音', '声响', '回声', '话音', '语气', '那句话',
+  '这句话', '这一句', '那一句', '这一眼', '那一眼', '目光', '眼神', '视线', '眼睛', '指甲', '脚步',
+  '纸声', '接缝', '断口', '一句话', '两个字', '几个字', '一个字', '膝盖', '嘴角', '眉毛'
+])
+const LOCATIVE_PREFIX = /^(?:心里|心底|喉咙里|嗓子里|脑子里|胸口|嘴里|眼里|耳边)/u
+const AGENTIVE_VERBS = Object.freeze([
+  '落得', '落回', '落在', '落', '砸', '压住', '压', '撞', '割', '烫', '涌', '上来', '爬', '缠', '裹', '揪', '攥',
+  '扯', '推', '拉', '逼', '刺', '戳', '盖', '吞', '啃', '咬', '烧', '顶', '翘', '抖', '颤', '抵', '伸',
+  '探', '挪', '缩', '劈', '撕', '滚', '踩', '拧', '张', '闭', '睁', '咽', '抬', '低', '弯', '转', '扭',
+  '偏', '点', '摇', '停', '退', '滑', '掉', '翻', '掀', '抓', '握', '捏', '拎', '提', '放', '搁', '递',
+  '接', '拍', '敲', '摸', '擦', '抹', '撑', '扶', '喊', '说', '问', '答', '叫', '骂', '笑', '哭', '看',
+  '盯', '望', '瞥', '听'
+])
+const SUBJECT_GAP_OK = /^[一又先就才也还正便已跟然猛慢轻地着那么样自一二三四五六七八九十忽突微缓重用劲很最更]{0,4}/u
+
+function startsWithAny(text, words) {
+  for (const word of words) if (text.startsWith(word)) return word
+  return ''
+}
+
+function isDialogueSentence(raw) {
+  return /^[“"「『]/.test(raw)
+}
+
+function stripLeadAdverbs(text) {
+  let out = text
+  for (let i = 0; i < 3; i += 1) {
+    const next = out.replace(SENTENCE_LEAD_ADVERBS, '')
+    if (next === out) break
+    out = next
+  }
+  return out
+}
+
+function isVerbOpening(clause) {
+  const head = stripLeadAdverbs(clause.replace(/^[\s“”"'「」『』]+/gu, ''))
+  if (!head) return false
+  if (VERB_NOUN_PREFIX.test(head)) return false
+  if (CONNECTIVE_OPENING.test(head)) return false
+  return Boolean(startsWithAny(head, SENTENCE_VERBS)) || SENTENCE_DIRECTIONAL.test(head) || /^连人带/u.test(head)
+}
+
+/** 按句末标点切句，但不切进引号里；右引号紧跟句末标点时在右引号后断句。 */
+function splitSentences(para) {
+  const out = []
+  let buf = ''
+  let depth = 0
+  const opens = new Set(['“', '「', '『', '‘', '"'])
+  const closes = new Set(['”', '」', '』', '’', '"'])
+  const terminal = new Set(['。', '！', '？', '!', '?', '…'])
+  for (let i = 0; i < para.length; i += 1) {
+    const ch = para[i]
+    buf += ch
+    if (opens.has(ch) && !(ch === '"' && depth > 0)) depth += 1
+    else if (closes.has(ch) && depth > 0) {
+      depth -= 1
+      if (depth === 0 && terminal.has(buf[buf.length - 2] || '')) {
+        out.push(buf.trim())
+        buf = ''
+      }
+    } else if (terminal.has(ch) && depth === 0) {
+      // 连续句末标点（……／！？）并进同一句
+      while (i + 1 < para.length && terminal.has(para[i + 1])) {
+        i += 1
+        buf += para[i]
+      }
+      if (i + 1 < para.length && closes.has(para[i + 1])) continue
+      out.push(buf.trim())
+      buf = ''
+    }
+  }
+  if (buf.trim()) out.push(buf.trim())
+  return out.filter(Boolean)
+}
+
+function sentenceUnits(input) {
+  const units = []
+  const paragraphs = str(input).replace(/^\s*\d+、\s*/gmu, '').split(/\n{2,}/u)
+  for (const para of paragraphs) {
+    const rawUnits = splitSentences(para).map((s) => s.trim()).filter(Boolean)
+    for (const raw of rawUnits) {
+      const text = raw.replace(/\s+/gu, '')
+      const han = hanOnly(text)
+      if (!han) continue
+      units.push({ raw, text, han, dialogue: isDialogueSentence(text), para })
+    }
+  }
+  return units
+}
+
+function clauseListOfSentence(text) {
+  return text.split(/[，,；;：:]+/u).map((part) => part.replace(/^[\s“”"'「」『』]+|[\s“”"'「」『』]+$/gu, '').trim()).filter(Boolean)
+}
+
+export function sentenceProbe(input) {
+  const units = sentenceUnits(input)
+  const subjectless = []
+  const abstractAgent = []
+  const chopChain = []
+  for (let i = 0; i < units.length; i += 1) {
+    const unit = units[i]
+    if (unit.dialogue) continue
+    const clauses = clauseListOfSentence(unit.text)
+    const first = stripLeadAdverbs((clauses[0] || unit.text).replace(/^[\s“”"'「」『』]+/gu, ''))
+    // ① 无主语短句：整句≤18字、首小句≤8字、句首直接是谓语（或「往/朝…」方向短语、「连人带…」），
+    //    且首小句里没有代词（有「我/她…」就是有主语）。
+    const firstHan = hanOnly(first)
+    const verb = startsWithAny(first, SENTENCE_VERBS) && !VERB_NOUN_PREFIX.test(first) && !CONNECTIVE_OPENING.test(first)
+    const directional = SENTENCE_DIRECTIONAL.test(first)
+    const bundled = /^连人带/u.test(first)
+    const nominal = /^[^，。]{0,6}(?:的是|的人|的事|的话|的)/u.test(first)
+    if (unit.han.length <= 18 && firstHan.length <= 8 && !nominal && !PRONOUNS.test(first)
+      && !PRONOUNS.test(unit.text.slice(0, 12))
+      && (verb || directional || bundled)) {
+      subjectless.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')) })
+    }
+    // ② 非人主语＋动作动词：小句以抽象名词/身体部位起头，紧接有生动作动词（可带短修饰或处所前缀）
+    for (const clause of clauses) {
+      const rawHead = clause.replace(/^[\s“”"'「」『』]+/gu, '')
+      const locative = rawHead.match(LOCATIVE_PREFIX)
+      const head = locative ? rawHead.slice(locative[0].length) : rawHead
+      const subject = startsWithAny(head, ABSTRACT_SUBJECTS)
+      if (!subject) continue
+      const rest = head.slice(subject.length)
+      const gap = (rest.match(SUBJECT_GAP_OK) || [''])[0]
+      const after = rest.slice(gap.length)
+      const agentVerb = startsWithAny(after, AGENTIVE_VERBS)
+      // 「声音压得很低」是常用说法，不算拟人独立动词
+      if (agentVerb && /^(?:声音|声响|话音|语气)$/u.test(subject) && /^压/u.test(agentVerb)) continue
+      if (agentVerb) {
+        abstractAgent.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')), subject: (locative ? locative[0] : '') + subject, verb: agentVerb })
+        break
+      }
+    }
+    // ③ 短句拼接：一句里连着≥4个≤6字的碎小句，且其中≥3句是谓语起头（没有主语）
+    const short = []
+    const flushShort = () => {
+      if (short.length >= 4 && short.filter((c) => isVerbOpening(c)).length >= 3) {
+        chopChain.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')), sentences: 1, clauses: short.length })
+      }
+      short.length = 0
+    }
+    for (const clause of clauses) {
+      const h = hanOnly(clause)
+      if (h.length > 0 && h.length <= 6) short.push(clause)
+      else flushShort()
+    }
+    flushShort()
+  }
+  // ③b 一段里连着≥3个≤8字的短句
+  const paras = str(input).replace(/^\s*\d+、\s*/gmu, '').split(/\n{2,}/u)
+  for (const para of paras) {
+    const list = splitSentences(para).map((s) => s.trim()).filter(Boolean)
+    let run = []
+    const flush = () => {
+      if (run.length >= 3) chopChain.push({ text: clipClause(run.join(''), 40), sentences: run.length, clauses: 0 })
+      run = []
+    }
+    for (const raw of list) {
+      const text = raw.replace(/\s+/gu, '')
+      const h = hanOnly(text)
+      if (!h) continue
+      if (!isDialogueSentence(text) && h.length <= 8) run.push(raw)
+      else flush()
+    }
+    flush()
+  }
+  return {
+    counts: { subjectless: subjectless.length, abstractAgent: abstractAgent.length, chopChain: chopChain.length },
+    subjectless: subjectless.slice(0, 6),
+    abstractAgent: abstractAgent.slice(0, 6),
+    chopChain: chopChain.slice(0, 6)
+  }
+}

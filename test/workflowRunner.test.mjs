@@ -12,6 +12,7 @@ import {
   truncateToolResult, foldOldToolResults
 } from '../src/host/workflowAgents.mjs'
 import { renderRequirementTemplate, WRITER_SECTION_TEMPLATE } from '../src/protocol/workflowRequirement.mjs'
+import { sentenceProbe } from '../src/protocol/textProbes.mjs'
 import { DEFAULT_WORKFLOW } from '../src/modules/craft/defaultWorkflow.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 import { proseCapability } from '../src/modules/prose/index.mjs'
@@ -936,6 +937,117 @@ test('OS-308 返工：可读性 lint 抓「开篇先代词不交代人物」「�
   const prior = '母亲把酒杯放回桌上。'
   const continued = readabilityLint('她说得像在问明天带不带伞。', { cast: ['母亲'], priorText: prior })
   assert.equal(continued.ok, true)
+})
+
+/* ── OS-328：句式读数——无主语短句／非人主语＋动作动词／短句拼接，点名原句（只观察不判死）── */
+
+test('OS-328 句式读数：三类句式硬伤点名原句；正常叙述不被误报', () => {
+  const bad = [
+    '蹲下，摘，抖掉根上的土，码进篮子；再蹲下。',
+    '脚步踩得实。声音劈着出去，撞在对面石壁上。',
+    '这一眼落得实。',
+    '往前半步。',
+    '看了一会儿，摇了摇头。'
+  ].join('\n\n')
+  const probe = sentenceProbe(bad)
+  assert.ok(probe.counts.subjectless >= 3, JSON.stringify(probe.counts))
+  assert.ok(probe.counts.abstractAgent >= 2, JSON.stringify(probe.counts))
+  assert.ok(probe.counts.chopChain >= 1, JSON.stringify(probe.counts))
+  assert.ok(probe.subjectless.some((row) => /往前半步/u.test(row.text)))
+  assert.ok(probe.abstractAgent.some((row) => /这一眼落得实/u.test(row.text) && row.subject === '这一眼'))
+  assert.ok(probe.chopChain.some((row) => /蹲下，摘/u.test(row.text)))
+
+  const lint = readabilityLint(bad, { cast: ['她'] })
+  const codes = lint.warnings.map((w) => w.code)
+  assert.ok(codes.includes('subjectless'), '无主语短句要单独报 code=subjectless')
+  assert.ok(codes.includes('abstractAgent'), '非人主语＋动作动词要单独报 code=abstractAgent')
+  assert.ok(codes.includes('chopChain'), '短句拼接要单独报 code=chopChain')
+  const subjectless = lint.warnings.find((w) => w.code === 'subjectless')
+  assert.match(subjectless.message, /「往前半步。」/u, '消息里必须点名原句')
+  assert.match(lint.warnings.find((w) => w.code === 'abstractAgent').message, /这一眼＋落得/u)
+  // 读数不是硬闸：没有 pass/fail 字段，不改正文
+  assert.ok(!('pass' in probe) && !('ok' in probe))
+  assert.equal(lint.sentence.counts.abstractAgent, probe.counts.abstractAgent)
+
+  // 正常叙述（有主语、完整句、引号统一）不应被句式读数误报
+  const good = [
+    '表弟拎着两箱牛奶进门，把箱子靠在鞋柜边，鞋尖正对着她那把椅子。他把橘子剥开一半，指甲掐在橘络上。',
+    '母亲端着清蒸鱼出来，白气先进门。她说“都是一家人”，把盘沿往她面前推了半寸。',
+    '她没抬头，只应了一声“嗯”，拿筷子把鱼刺挑到碗沿。'
+  ].join('\n\n')
+  const clean = readabilityLint(good, { cast: ['表弟', '母亲', '她'] })
+  assert.equal(clean.ok, true, JSON.stringify(clean.warnings))
+  assert.equal(clean.sentence.counts.subjectless + clean.sentence.counts.abstractAgent + clean.sentence.counts.chopChain, 0)
+})
+
+test('OS-328 句式点名进 check_draft 与改稿回执：点名原句、只作观察，不拦交稿', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'os328-sentence',
+      name: '句式点名',
+      stages: [
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', prompt: '只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], revise: true, prompt: '写' }
+      ]
+    }
+    const draft = '1、\n\n指甲抵进掌心。声音劈着出去，撞在对面石壁上。\n\n脚步踩得实。往前半步。说得慢。'
+    const checks = []
+    let reviseUser = ''
+    const agentComplete = async ({ stageId, messages }) => {
+      if (stageId === 'S4.8') {
+        return {
+          content: JSON.stringify({
+            arc: '紧', voice: '冷', rubric: ['一', '二', '三'], motifs: [],
+            beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写动作', context: '接' }]
+          }),
+          toolCalls: []
+        }
+      }
+      if (stageId === 'S5') {
+        const hasRevise = messages.some((m) => m.role === 'user' && String(m.content).includes('改稿轮'))
+        if (hasRevise) {
+          reviseUser = messages.filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
+          return { content: draft, toolCalls: [] }
+        }
+        const tool = messages.filter((m) => m.role === 'tool' && m.name === 'check_draft').pop()
+        if (!tool) {
+          return {
+            content: '',
+            toolCalls: [
+              { id: 'a1', name: 'read_editor_order', arguments: '{}' },
+              { id: 'a2', name: 'check_draft', arguments: JSON.stringify({ text: draft }) }
+            ]
+          }
+        }
+        checks.push(String(tool.content))
+        return { content: draft, toolCalls: [] }
+      }
+      return { content: '{}', toolCalls: [] }
+    }
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }),
+      writeTransparency: async () => ({ ref: '001-未命名.透明交付.md' })
+    }
+    const out = await runWorkflow({
+      root, bookId: 'os328-sentence', input: { idea: '断剑', persona: 'nobody' },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 10, wordsMax: 100 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
+    assert.ok(checks.length >= 1, '写手调了 check_draft')
+    assert.match(checks[0], /"abstractAgent"/u)
+    assert.match(checks[0], /指甲抵进掌心/u, 'check_draft 的句式读数要点名原句')
+    assert.match(reviseUser, /句式点名（看可读性 lint 点到的原句）/u)
+    assert.match(reviseUser, /指甲抵进掌心/u, '改稿回执要点名原句')
+    assert.match(reviseUser, /只作观察，不是必须凑的指标/u)
+    const s5 = out.record.stages.find((stage) => stage.id === 'S5')
+    assert.equal(s5.attempts, 1, '句式读数再差也不打回重跑')
+    assert.equal(s5.status, 'passed')
+    const sectionLint = out.record.transparency.writer.sections[0].lint || out.record.transparency.writer.sections[0].review?.lint || {}
+    assert.match(JSON.stringify(sectionLint), /abstractAgent/u)
+  })
 })
 
 /* ── OS-309 AQL：艺术质量环（选择→生成→评判→迭代）＋收敛守卫 ─────────────── */
