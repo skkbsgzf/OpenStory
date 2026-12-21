@@ -82,6 +82,7 @@
 
 | D2 | `openstory_fact_write`（phase=preview）在抽取失败时仍返回 `{ok:true, jobId, card:null, async:true}`，调用方无从得知失败；且 MCP **没有 job 查询工具**（`/api/jobs` 只在 REST 层），拿到 jobId 也查不了 → **声称可用而实际不通** | `job-f80e192d`：`state=failed`，`error=抽取结果不是合法 JSON：Unexpected non-whitespace character after JSON at position 2`；实测被发起的 agent 转而去调 DSH 自己的 `job_output`／`job_list`，两次扑空 | **已处置（2026-12-12，OS-290 遗留项）**：①`GET /api/jobs?id=` 加单查口（id 不存在回 `NOT_FOUND`）；②新增 MCP 工具 `openstory_job_status`（77→78），拿 jobId 就能取 `state/error/progress/result`；③`openstory_fact_write` 的 preview 回包显式给出 `statusTool` 与一句指路；④抽取失败改为带错误码＋**模型原文片段**（≤120 字）。用例 `test/jobStatusMcp.test.mjs`：真 daemon＋真 stdio MCP 上验到 failed 状态与片段；工具描述已写明「preview 是异步任务，必须查」 |
 
+| V17 | workflow · writer | **句式硬伤没有确定性读数**：作者指出成稿存在非人独立动词、省略主谓宾、短句拼接，`check_draft` 的 `readabilityLint` 只查首现代词先行词、碎段与引号混用，未覆盖无主语短句链、抽象名词当主语+动作动词等；改稿回执/主编回批靠模型自评，无原句点名 | `src/host/workflowAgents.mjs` `readabilityLint`；`workflowRunner` check_draft 读数；OS-327 真跑断剑稿仍有「这一眼落得实」「他不说话，就那么递着」等短句但未出现明显非人动词 | 待 OS-328：加可计数读数并在改稿回执里点原句（只读数不判死，守「不设文学硬闸」） |
 **当前缺陷计数：0**（D1 于 2026-12-10 处置；D2 于 2026-12-12 处置，台账口径要求缺陷恒为 0）。
 
 判定依据（本单收尾 2026-12-18 实跑，均在 `develop`；代码级扫描沿用 2026-12-17 结论，本单未改 `src/`／`public/`）：

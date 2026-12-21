@@ -346,6 +346,34 @@ export function paramsTemperatureOffset(params) {
   return Math.round(offset * 1000) / 1000
 }
 
+/**
+ * OS-327：选题前「先摆开再选」的广度随发散指数走——发散 0 摆 3 条、50 摆 6 条、70 以上摆 8 条。
+ * 只决定 S0.5 摆开几条候选走向，不引入新字段。
+ */
+export function exploreCandidateCount(params) {
+  const p = safeParams(params)
+  return Math.max(3, Math.min(8, 3 + Math.round(p.divergence / 20)))
+}
+
+/**
+ * OS-327：S0.5 的「怎么想」提示块——把发散指数翻成可执行的摆法：
+ * 先摆开互不相同的走向（换身份/隐藏能力/逆向幌子/规则漏洞/代价转移…），写清思考链，再选。
+ * 这是剧情创作的思考链，不是选题填空表。
+ */
+export function renderExploreBrief(params) {
+  const p = safeParams(params)
+  const n = exploreCandidateCount(p)
+  const d = describeParamIndex('divergence', p.divergence)
+  const lines = [`【这一题怎么想（发散指数 ${d.value}/100：${d.side}）】`]
+  lines.push(`先不急着定答案。对着题目摆开至少 ${n} 条互不相同的走向，再从中挑一条。`)
+  lines.push('每条走向要是一次「换一个故事」的提议，不是同一走向换个说法：换主角身份或视角、给谁一项别人不知道的能力/系统/信息差、逆向把题面当幌子或设局、钻规则或流程的空子、让对手或代价替你走完……也可以想别的路。')
+  lines.push('每条都要说清：这个走向是什么（用「也许主角是…，而当时恰巧…」的思考句写出来）、这样写的好处在哪、要落实哪些细节、最容易塌在哪。不要先定一个答案再去补细节。')
+  if (p.divergence >= 70) lines.push('发散指数偏高：至少两条走向要敢掀掉题面的一层（身份反转、能力/系统、逆向设局之类），彼此不要同一种套路；越出人意料越好，但每条都要能自圆其说。')
+  else if (p.divergence <= 30) lines.push('发散指数偏低：走向收在题面世界里，不引入超自然或系统；靠身份、信息差、规则细节翻出意外，每一条都要把细节闭环说得清。')
+  lines.push('摆完再选：说清选中哪条、为什么它最「意料之外、情理之中」，没选中的每条为什么不如它。')
+  return lines.join('\n')
+}
+
 /** 阶段基准温度：定义里显式写了 temperature 就用它；没写时按角色回退（主编 0.5／写手 1.1／其余 0.2）。 */
 export function baseStageTemperature(stage) {
   if (Number.isFinite(Number(stage?.temperature))) return Number(stage.temperature)

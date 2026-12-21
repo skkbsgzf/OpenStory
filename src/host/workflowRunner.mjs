@@ -26,7 +26,7 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import { atomicWriteFile } from '../protocol/hostWrite.mjs'
 import { recordChange } from '../protocol/changelog.mjs'
 import { text } from '../protocol/rootPath.mjs'
-import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, normalizeWorkflowParams, renderWorkflowParamsBrief, resolveStageTemperature, resolveSectionTemperature } from '../protocol/workflowSpec.mjs'
+import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, normalizeWorkflowParams, renderWorkflowParamsBrief, renderExploreBrief, resolveStageTemperature, resolveSectionTemperature } from '../protocol/workflowSpec.mjs'
 import { renderRequirementTemplate, sectionSliceOf, WRITER_SECTION_TEMPLATE } from '../protocol/workflowRequirement.mjs'
 import {
   runAgentSession, flattenMessages, paragraphStats, readabilityLint,
@@ -511,6 +511,41 @@ export async function runWorkflow({
     return out
   }
   const stageOutputOf = (id) => rawOutputs[id] || (record.stages || []).find((row) => row.id === id)?.output || null
+  // OS-327：S0.5 的选题包（先摆开的走向 explore＋取舍 pick）——旧形状（直接是 topic 字段）也能读。
+  const s05Pack = () => {
+    const raw = stageOutputOf('S0.5')?.topic
+    const parsed = raw && typeof raw === 'object' ? raw : {}
+    const nestedTopic = parsed.topic && typeof parsed.topic === 'object' ? parsed.topic : null
+    return {
+      parsed,
+      topic: nestedTopic || parsed,
+      explore: Array.isArray(parsed.explore) ? parsed.explore : [],
+      pick: parsed.pick && typeof parsed.pick === 'object' && !Array.isArray(parsed.pick) ? parsed.pick : null
+    }
+  }
+  // 分岔摘要（供后续阶段与透明件）：每条走向一行，选中的标出来；没选的带一句原因。
+  const exploreBrief = () => {
+    const pack = s05Pack()
+    if (!pack.explore.length) return ''
+    const chosen = text(pack.pick?.chosen).trim()
+    const dropped = new Map((Array.isArray(pack.pick?.dropped) ? pack.pick.dropped : [])
+      .filter((row) => row && typeof row === 'object')
+      .map((row) => [text(row.id).trim(), text(row.why).trim()]))
+    const lines = ['【选题前的分岔（S0.5 摆过哪些走向、为什么选这条；后面各段照选中的那条走）】']
+    pack.explore.forEach((row, index) => {
+      if (!row || typeof row !== 'object') return
+      const id = text(row.id).trim() || String.fromCharCode(65 + index)
+      const head = `${id}${text(row.move).trim() ? '｜' + text(row.move).trim() : ''}`
+      const mark = chosen && id === chosen ? '【选中】' : ''
+      lines.push(`- ${head}${mark}：${text(row.take).trim()}${text(row.chain).trim() ? '｜' + text(row.chain).trim() : ''}`)
+      if (!chosen || id !== chosen) {
+        const why = dropped.get(id) || text(row.risk).trim()
+        if (why) lines.push(`  （没选：${why}）`)
+      }
+    })
+    if (text(pack.pick?.why).trim()) lines.push(`选它的理由：${text(pack.pick.why).trim()}`)
+    return lines.join('\n')
+  }
   const warnedSkills = new Set()
   const skillBlocksOf = (stage, label) => {
     const blocks = []
@@ -786,8 +821,8 @@ export async function runWorkflow({
     // 是启发不是模板：主编仍须按本文写出 3 条专属标准；无命中不硬塞。
     const rubricLibEntry = rubricLibraryFor({ idea: record.input.idea, genre: record.input.genre, title: record.input.title, styleId })
     if (rubricLibEntry) systemParts.push('【' + rubricLibraryDigest(rubricLibEntry) + '】')
-    // OS-317：作家核心卡在 6 份主编技能之前注入——她是谁、信什么，先于技法。
-    if (persona.available && persona.core) systemParts.push(`【作家·核心卡】\n${persona.core}`)
+    // OS-317／OS-327：作家核心卡在 6 份主编技能之前注入——她是谁、信什么，先于技法；人格只借眼光与忌讳，不提供故事人物与情节。
+    if (persona.available && persona.core) systemParts.push(`【作家·核心卡】\n${persona.core}\n（人格只定「怎么看、怎么说、什么不写」，不定「写什么」：题材、人物、世界观以作者输入与题面为准，不把她的家人、职业、旧事写成情节。）`)
     // OS-317 追加：习惯卡（她干活时的样子：先想起一件具体的事、翻两三条就够、什么时候问立场、怎么改稿）。
     if (persona.available && persona.habits) systemParts.push(`【作家·习惯卡】\n${persona.habits}`)
     for (const name of editorSkillNames) {
@@ -850,7 +885,7 @@ export async function runWorkflow({
       name: 'recall_persona',
       description: role === 'writer'
         ? '想起小满见过的事（先只记起摘要：id/kind/title/digest/tags/use）。她想起一件事只写两三个看得见的词（如「深夜 便利店 灯」），不写一整句；翻到两三条就够，哪条让你想细看，可以 read_memory(id) 看全文。记忆只供质感与眼光——不把她记忆里的人物、地点、事件写进这个故事。'
-        : '想起小满见过的事（先只记起摘要：id/kind/title/digest/tags/use）。给某一拍找「她见过的」具体场景、物件或口气；她想起一件事只写两三个看得见的词，翻到两三条就够，想细看哪条可以 read_memory(id) 看全文。',
+        : '想起小满见过的事（先只记起摘要：id/kind/title/digest/tags/use）——只借她看东西的眼光与口气，不把她记忆里的人物、地点、事件当故事场景；她想起一件事只写两三个看得见的词，翻到两三条就够，想细看哪条可以 read_memory(id) 看全文。',
       parameters: {
         type: 'object',
         properties: {
@@ -1148,7 +1183,7 @@ export async function runWorkflow({
       '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
       '6. 不新造素材里没有的金额、人物关系或事件结果；不改素材写定的账目主语（谁垫／谁欠／还给谁）与「今天／明天」的时序——素材（拍表事实与上一节已写正文）自相矛盾时，按拍表与上一节正文为准，拿不准就保守照前一节；体裁审美听主编单，不自行改戏。',
       '7. 主编单的 plan（谋篇单）是节奏设计图：按 plan 的 transition/close/blank 落笔——上一拍/上一段已经收住、翻篇的物象与话题不再回头点名（物象该退场就退场，余味留给读者自己回头，不是把桌上的东西再数一遍）；plan 的占比/情绪是节奏意图不是字数配额。白描/留白找手感回看 plain-painting 的正例（只给可核对的事实、最重的事用最轻一句收住）。',
-      ...(persona.available ? ['8. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。'] : [])
+      ...(persona.available ? ['8. 人格只定「怎么看、怎么说、什么不写」，不定「写什么」——声音卡与习惯卡管口吻和手艺，题材、人物、世界观以题面、拍表与主编单为准；不把小满的家人、职业、旧事搬进这个故事；故事事实以拍表与故事源为准。'] : [])
     ].join('\n'))
     const writerRouted = routeFor(['draft', 'revise'], Array.isArray(stage.skills) ? stage.skills : [])
     writerSession = {
@@ -1372,10 +1407,15 @@ export async function runWorkflow({
       const userParts = []
       if (!isContinue) {
         userParts.push(String(stage.prompt || ''))
+        // OS-327：选题段先摆开再选——摆开几条由发散指数决定（指数高多摆、大胆；指数低少摆、收在题面里）。
+        if (stage.id === 'S0.5') userParts.push(renderExploreBrief(params))
         // OS-325：立意全程可见——agent 分支（有主编段时所有非写手段都走这里）也要读到 S0.5 的 intent。
         const s05out = stageOutputOf('S0.5')
         const early = s05out?.intent || s05out?.topic?.intent
         if (early && typeof early === 'object') userParts.push('【立意（S0.5 定的，后面各段照它筛素材）】\n' + JSON.stringify(early, null, 1))
+        // OS-327：选中的走向与没选的走向随立意一起往下传，防止后段又飘回默认套路。
+        const ex = exploreBrief()
+        if (ex && stage.id !== 'S0.5') userParts.push(ex)
       } else userParts.push(`【继续 ${stage.id} · 第 ${part}/${stage.split} 发】沿用你上一发的决定与 JSON 形状，只补本发要求的区间，不重复已写内容。`)
       if (text(extra).trim()) userParts.push(text(extra).trim())
       if (hint) userParts.push('【上一轮的问题，这次修掉】' + hint)
@@ -1704,6 +1744,8 @@ export async function runWorkflow({
         ...literaryLines(literary),
         // OS-326：作者参数面板（人称定死＋四个指数）——无角色定义/非 agent 路径也照此读。
         renderWorkflowParamsBrief(params),
+        // OS-327：选题段先摆开再选（摆开几条由发散指数决定）。
+        ...(stage.id === 'S0.5' ? [renderExploreBrief(params)] : []),
         '',
         // OS-325：立意（S0.5.intent）全程可见——它决定人物、拍表与写法，不能只在紧挨着的一两段里出现。
         ...((() => {
@@ -2069,9 +2111,10 @@ export async function runWorkflow({
         }
         const knowledgeNotes = mergeKnowledgeNotes(knowledgeRows)
         if (knowledgeNotes.length) meta.knowledge = knowledgeNotes
-        // OS-320c：选题产出（S0.5）随主编单下发——写手每节 read_editor_order 都读得到 topic。
-        const topicOut = stageOutputOf('S0.5')?.topic
-        if (topicOut && !meta.topic) meta.topic = topicOut
+        // OS-327／OS-320c：选题产出（S0.5）随主编单下发——写手每节 read_editor_order 都读得到 topic；
+        // 修：shapeOutputs 把 S0.5 解析结果包在 { topic: parsed } 里，这里要再拆一层，否则透明件的题名/切口全是「—」。
+        const topicOut = s05Pack().topic
+        if (topicOut && typeof topicOut === 'object' && Object.keys(topicOut).length && !meta.topic) meta.topic = topicOut
         const rhythmOut = { ...meta, beats: merged }
         if (stage.role === 'editor' && editor && typeof agentComplete === 'function' && merged.length) {
           const consistency = await editorConsistencyPass(stage, rhythmOut)
@@ -2584,6 +2627,27 @@ export async function runWorkflow({
       calls: reportKnowledgeCalls,
       notes: knowledgeNotes
     }
+    // OS-327：选题前的分岔（候选走向＋取舍）进透明件，排在最前——先看怎么想，再看选了什么。
+    const exploreSummary = (() => {
+      const pack = s05Pack()
+      if (!pack.explore.length) return null
+      return {
+        candidates: pack.explore.filter((row) => row && typeof row === 'object').map((row) => ({
+          id: text(row.id).trim(),
+          move: text(row.move).trim(),
+          take: text(row.take).trim(),
+          chain: text(row.chain).trim(),
+          risk: text(row.risk).trim()
+        })).filter((row) => row.take || row.chain),
+        pick: pack.pick ? {
+          chosen: text(pack.pick.chosen).trim(),
+          why: text(pack.pick.why).trim(),
+          dropped: (Array.isArray(pack.pick.dropped) ? pack.pick.dropped : [])
+            .filter((row) => row && typeof row === 'object')
+            .map((row) => ({ id: text(row.id).trim(), why: text(row.why).trim() }))
+        } : null
+      }
+    })()
     transparencyMarkdown = buildTransparencyMarkdown({
       bookId,
       title: record.input?.title || bookId,
@@ -2592,6 +2656,8 @@ export async function runWorkflow({
       literary,
       // OS-326：作者参数面板随透明件交付（人称起点定死＋四个指数；温度只以「内部换算」说明出现）。
       params,
+      // OS-327：选题前摆开的走向与取舍（先看思考链，再看定下的选题）。
+      explore: exploreSummary,
       editor: editorSummary,
       writer: writerSummary,
       check,
@@ -2606,9 +2672,12 @@ export async function runWorkflow({
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）；OS-326 起附作者参数面板（人称起点定死＋四个指数，逐节动态温度）。随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）；OS-326 起附作者参数面板（人称起点定死＋四个指数，逐节动态温度）；OS-327 起附选题前的分岔（先摆开多条走向、写清思考链再选，摆在透明件最前）。随正文另存透明交付.md。艺术读数只读不拦。',
       // OS-326：起点定死的作者参数（人称＋四个指数）进透明包摘要。
       params: { ...params },
+      // OS-327：选题前摆开的走向与取舍（先摆开再选；旧记录无此节则省略）。
+      ...(exploreSummary ? { explore: exploreSummary } : {}),
+      ...(s05Pack().topic && typeof s05Pack().topic === 'object' && Object.keys(s05Pack().topic).length ? { topic: s05Pack().topic } : {}),
       persona: {
         id: personaSummary.id,
         name: personaSummary.name,

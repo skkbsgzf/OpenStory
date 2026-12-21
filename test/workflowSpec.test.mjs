@@ -31,6 +31,8 @@ import {
   describeParamIndex,
   renderWorkflowParamsBrief,
   paramsTemperatureOffset,
+  exploreCandidateCount,
+  renderExploreBrief,
   resolveStageTemperature,
   resolveSectionTemperature
 } from '../src/protocol/workflowSpec.mjs'
@@ -328,7 +330,8 @@ test('OS-317：默认定义的主编段先谋意（intent: why/thesis/cuts，只
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.match(s5.prompt, /口吻以系统里的作家声音卡为准/u)
   assert.match(s5.prompt, /工具怎么用按她的习惯卡来/u)
-  assert.match(s5.prompt, /她的记忆只供质感与眼光/u)
+  assert.match(s5.prompt, /声音卡只管怎么说，不决定写什么/u)
+  assert.match(s5.prompt, /不把小满的家人、职业、旧事搬进这个故事/u)
   assert.match(s5.prompt, /故事事实以拍表与故事源为准/u)
 })
 
@@ -587,4 +590,34 @@ test('OS-326：参数面板注入文案——人称起点定死、四个指数�
   assert.equal(/temperature\s*[=:]\s*[\d.]/u.test(brief), false, '文案不把裸温度数字丢给作者看')
   assert.equal(describeParamIndex('seriousness', 65).side.startsWith('均衡'), true)
   assert.equal(describeParamIndex('unknown', 50), null)
+})
+
+/* ── OS-327：选题前「先摆开再选」——发散指数决定摆开几条，不是一次填表 ─────────────── */
+
+test('OS-327：发散指数决定摆开几条走向（3–8，默认 6；越高越敢掀题面）', () => {
+  assert.equal(exploreCandidateCount(undefined), 6, '默认发散 50 摆 6 条')
+  assert.equal(exploreCandidateCount({ divergence: 0 }), 3)
+  assert.equal(exploreCandidateCount({ divergence: 100 }), 8)
+  assert.ok(exploreCandidateCount({ divergence: 90 }) > exploreCandidateCount({ divergence: 20 }))
+
+  const defaultBrief = renderExploreBrief(undefined)
+  assert.match(defaultBrief, /【这一题怎么想（发散指数 50\/100/u)
+  assert.match(defaultBrief, /先不急着定答案/u)
+  assert.match(defaultBrief, /至少 6 条互不相同的走向/u)
+  assert.match(defaultBrief, /换主角身份或视角/u)
+  assert.match(defaultBrief, /能力\/系统\/信息差/u)
+  assert.match(defaultBrief, /逆向把题面当幌子或设局/u)
+  assert.match(defaultBrief, /规则或流程的空子/u)
+  assert.match(defaultBrief, /也许主角是…，而当时恰巧…/u)
+  assert.match(defaultBrief, /不要先定一个答案再去补细节/u)
+  assert.equal(/temperature\s*[=:]\s*[\d.]/u.test(defaultBrief), false, '不把裸温度丢给作者/模型')
+
+  const wild = renderExploreBrief({ divergence: 95 })
+  assert.match(wild, /至少 8 条/u)
+  assert.match(wild, /发散指数偏高/u)
+  assert.match(wild, /至少两条走向要敢掀掉题面的一层/u)
+  const tight = renderExploreBrief({ divergence: 0 })
+  assert.match(tight, /至少 3 条/u)
+  assert.match(tight, /发散指数偏低/u)
+  assert.match(tight, /不引入超自然或系统/u)
 })

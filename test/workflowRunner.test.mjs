@@ -1885,7 +1885,7 @@ test('OS-317：作家人格常驻（主编核心卡／写手声音卡）＋先�
     assert.match(s5[0], /# 小满的声音卡/u)
     assert.match(s5[0], /【作家·习惯卡】/u)
     assert.match(s5[0], /一句里塞了两件事，就删掉一件/u)
-    assert.match(s5[0], /8\. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。/u)
+    assert.match(s5[0], /8\. 人格只定「怎么看、怎么说、什么不写」，不定「写什么」/u)
     assert.doesNotMatch(s5[0], /可先 recall_persona/u, '工具步骤不再写进工作方式')
     // 3）intent 只在第 1 发产出并合并（后 3 发另写的 intent 一律忽略）；缺省 intent 不报错
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
@@ -2060,7 +2060,7 @@ test('OS-317：人格工具——主编四把／写手两把，工具说法按�
     assert.match(seen.writerSystem, /# 小满的声音卡/u)
     assert.match(seen.writerSystem, /【作家·习惯卡】/u)
     assert.match(seen.writerSystem, /翻到两三条就够/u)
-    assert.match(seen.writerSystem, /8\. 人格记忆只供质感与眼光——不要把她记忆里的人物、地点、事件写进这个故事；故事事实以拍表与故事源为准。/u)
+    assert.match(seen.writerSystem, /8\. 人格只定「怎么看、怎么说、什么不写」，不定「写什么」/u)
     assert.doesNotMatch(seen.writerSystem, /可先 recall_persona/u, '工具步骤不写进工作方式')
     assert.ok(seen.writerTools.includes('recall_persona') && seen.writerTools.includes('read_memory'), '写手有两把人格工具')
     assert.equal(seen.writerTools.includes('persona_stance'), false, '写手没有判断台')
@@ -3065,5 +3065,78 @@ test('OS-326：坏参数形状不拦流水线——按默认值跑并记 warn；
     assert.equal(out.record.input.params.person, 'first', '坏参数回默认第一人称')
     assert.equal(out.record.input.params.seriousness, 50)
     assert.ok((out.record.events || []).some((e) => e.kind === 'warn' && /作者参数形状不对/u.test(String(e.detail || ''))), '坏参数要留 warn，不静默吞')
+  })
+})
+
+/* ── OS-327：选题先摆开再选——分岔思考链进 S0.5 提示与后续阶段、透明件最前 ───────────── */
+
+test('OS-327：选题先摆开再选——发散指数决定摆几条；分岔进透明件最前；rhythm.topic 取到真正题名', async () => {
+  await withRoot(async (root) => {
+    const definition = {
+      spec: 'openstory.workflow-def@1',
+      id: 'explore-panel',
+      name: '分岔',
+      stages: [
+        { id: 'S0.5', label: '选题', score: 'none', prompt: '摆开走向再选题' },
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', temperature: 0.5, split: 1, prompt: '出主编单' },
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
+      ]
+    }
+    const explore = [
+      { id: 'A', move: '换主角身份', take: '主角是磨剑房的杂役', chain: '也许主角是磨剑房的杂役，而当时恰巧她手里有漆；这样写的好处在于不用打赢也能翻案；要考虑的细节有账册与漆钱。', risk: '杂役动机会太顺' },
+      { id: 'B', move: '逆向幌子', take: '对手的剑本来就是水货', chain: '也许这把剑三年前就裂了，而当时恰巧没人肯说；这样写的好处在于剑碎不是阴谋，是瞒了三年；要考虑的细节有漆的来源与磨剑房账册。', risk: '需要把漆的来源埋清' }
+    ]
+    const pick = { chosen: 'B', why: '最意料之外、情理之中：剑碎不是阴谋，是有人替它瞒了三年', dropped: [{ id: 'A', why: '还是常见的外门弟子逆袭' }] }
+    const topic = { title: '剑裂在第七寸', angle: '从台上那声脆响切进去', whyNow: '想写一个不靠赢的人', reader: '看武侠也看职场的人', promise: '看清一次当众碎掉的体面' }
+    const intent = { why: '这篇想写不靠赢也能把名字要回来', thesis: '有些碎不是塌，是终于露出来', cuts: ['深写台上一瞬', '一笔带过宗门规矩', '不写复仇'] }
+    const calls = []
+    const agentComplete = async ({ stageId, temperature, messages }) => {
+      calls.push({ stageId, temperature, messages: structuredClone(messages) })
+      if (stageId === 'S0.5') return { content: JSON.stringify({ explore, pick, topic, intent }), toolCalls: [] }
+      if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '先紧后松', voice: '克制', rubric: ['物证先出现', '动作替情绪', '结尾收住'], beats: [{ i: 1, treatment: '深入', feel: '憋', purpose: '立处境', note: '写碎声', context: '接前' }] }), toolCalls: [] }
+      if (stageId === 'S5') return { content: '1、\n\n剑断的时候，她先把台下的名字看了一遍。', toolCalls: [] }
+      return { content: '{}', toolCalls: [] }
+    }
+    const transparent = []
+    const writers = {
+      hashes: {},
+      writeChapter: async () => ({ ref: '001-断剑.md', hash: 'h' }),
+      writeTransparency: async (ref, md) => { transparent.push(md); return { ref: '001-断剑.透明交付.md' } }
+    }
+    const out = await runWorkflow({
+      root, bookId: 'explore-run',
+      input: { idea: '断剑', params: { person: 'third-limited', divergence: 80 } },
+      llm: async () => '{}', agentComplete, craft, definition, writers,
+      thresholds: { maxRounds: 1, maxAttempts: 1 }
+    })
+    assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
+
+    const s05Text = JSON.stringify(calls.find((c) => c.stageId === 'S0.5').messages)
+    assert.match(s05Text, /先不急着定答案/u, 'S0.5 先摆开再选')
+    assert.match(s05Text, /发散指数 80\/100/u, '发散指数进 S0.5 提示')
+    assert.match(s05Text, /至少 7 条互不相同的走向/u, '发散 80 → 摆 7 条')
+
+    const editorText = JSON.stringify(calls.find((c) => c.stageId === 'S4.8').messages)
+    assert.match(editorText, /【选题前的分岔/u, '主编段读得到 S0.5 摆过的走向')
+    assert.match(editorText, /B｜逆向幌子【选中】/u)
+    assert.match(editorText, /A｜换主角身份/u)
+    assert.match(editorText, /没选：还是常见的外门弟子逆袭/u)
+
+    const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
+    assert.equal(rhythm.topic.title, '剑裂在第七寸', 'rhythm.topic 是真正的题名对象，不再多包一层')
+    assert.equal(rhythm.intent.thesis, '有些碎不是塌，是终于露出来', 'S0.5 的立意沿用进主编单')
+
+    const tp = out.record.transparency
+    assert.equal(tp.topic.title, '剑裂在第七寸', '透明包记录选题')
+    assert.equal(tp.explore.candidates.length, 2, '透明包记录摆开的走向')
+    assert.equal(tp.explore.pick.chosen, 'B')
+    const md = transparent[0]
+    const at = md.indexOf('### 选题前的分岔（先摆开，再选）')
+    assert.ok(at > 0 && at < md.indexOf('### 作家人格与谋意'), '分岔排在人格与谋意之前，先看怎么想')
+    assert.match(md, /\*\*B｜逆向幌子（选中）\*\*/u)
+    assert.match(md, /也许这把剑三年前就裂了/u, '思考链原样进透明件')
+    assert.match(md, /为什么选 B/u)
+    assert.match(md, /没选的走向/u)
+    assert.match(md, /- \*\*选题（讲哪一件事）\*\*：剑裂在第七寸｜切口：从台上那声脆响切进去/u, '选题栏不再全是「—」')
   })
 })

@@ -395,6 +395,7 @@ export function buildTransparencyMarkdown({
   rhythm = null,
   literary = null,
   params = null,
+  explore = null,
   editor = null,
   writer = null,
   check = null,
@@ -428,6 +429,43 @@ export function buildTransparencyMarkdown({
   lines.push('')
   lines.push('> 先看谋意、编排与逐拍，再对照正文；写手实际收到的指令与工具轨迹放在附录。')
   lines.push('')
+  // OS-327：选题前先摆开的走向与取舍——把「先摆开、再选」的思考链放最前，避免透明件只剩一张定完的选题表。
+  const exploreRows = Array.isArray(explore?.candidates) ? explore.candidates.filter((row) => row && typeof row === 'object') : []
+  if (exploreRows.length) {
+    const pick = explore.pick && typeof explore.pick === 'object' ? explore.pick : {}
+    const chosen = str(pick.chosen).trim()
+    const dropped = new Map((Array.isArray(pick.dropped) ? pick.dropped : [])
+      .filter((row) => row && typeof row === 'object')
+      .map((row) => [str(row.id).trim(), str(row.why).trim()]))
+    lines.push('### 选题前的分岔（先摆开，再选）')
+    lines.push('')
+    lines.push('> 这一篇不是一次填表定下来的：先把几条互不相同的走向摆开，逐条写清「为什么意外、靠什么立住、要落哪些细节、最容易塌在哪」，再挑一条往下写。')
+    lines.push('')
+    exploreRows.forEach((row, index) => {
+      const id = str(row.id).trim() || String.fromCharCode(65 + index)
+      const move = str(row.move).trim()
+      const selected = chosen && id === chosen
+      lines.push(`**${id}${move ? '｜' + move : ''}${selected ? '（选中）' : ''}**`)
+      lines.push('')
+      if (str(row.chain).trim()) lines.push(`> ${str(row.chain).trim()}`)
+      lines.push('')
+      const bits = []
+      if (str(row.take).trim()) bits.push(`走向：${str(row.take).trim()}`)
+      if (str(row.risk).trim()) bits.push(`最容易塌：${str(row.risk).trim()}`)
+      if (bits.length) lines.push(bits.join('　｜　'))
+      if (bits.length) lines.push('')
+    })
+    if (str(pick.why).trim()) {
+      lines.push(`- **为什么选 ${chosen || '它'}**：${str(pick.why).trim()}`)
+    }
+    const others = exploreRows.map((row, index) => ({ id: str(row.id).trim() || String.fromCharCode(65 + index), row })).filter((item) => item.id !== chosen)
+    const dropLines = others.map(({ id, row }) => {
+      const why = dropped.get(id) || str(row.risk).trim()
+      return why ? `${id}：${why}` : ''
+    }).filter(Boolean)
+    if (dropLines.length) lines.push(`- **没选的走向**：${dropLines.join(' ｜ ')}`)
+    lines.push('')
+  }
   // OS-323：主编会话轨迹是「系统怎么跑的」，不是「她为什么想讲这一篇」——挪到附录，谋意节只留人格与意图。
   // OS-317：作家人格与谋意（先谋意，再谋篇）——放在「全篇定调」之前：先看她是谁、想说什么，再看怎么排。
   if (persona && (persona.available || persona.intent || persona.analysis)) {
