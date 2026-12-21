@@ -43,6 +43,28 @@ test('OS-328 文本补全 finish_reason=length 报 PROVIDER_TRUNCATED_RESULT，�
   })
 })
 
+test('OS-330 单发可显式指定快模型（机械校对点名非思考模型，没给仍用配置模型）', async () => {
+  await withMockTextEnv({
+    model: 'deepseek-flash',
+    choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '{"fixes":[]}' } }]
+  }, async (env) => {
+    const originalFetch = globalThis.fetch
+    const bodies = []
+    globalThis.fetch = async (_url, init) => {
+      bodies.push(JSON.parse(init.body))
+      return new Response(JSON.stringify({ model: 'deepseek-chat', choices: [{ finish_reason: 'stop', message: { content: '{"fixes":[]}' } }] }), { status: 200, headers: { 'content-type': 'application/json' } })
+    }
+    try {
+      await runTextOnce({ prompt: 'hi', model: 'deepseek-chat', maxTokens: 1000 }, env)
+      await runTextOnce({ prompt: 'hi', maxTokens: 1000 }, env)
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+    assert.equal(bodies[0].model, 'deepseek-chat', '显式模型覆盖配置模型')
+    assert.equal(bodies[1].model, 'deepseek-flash', '没给就回落到配置模型')
+  })
+})
+
 test('OS-328 文本补全 finish_reason=stop 正常返回；空内容仍报 PROVIDER_EMPTY_RESULT', async () => {
   await withMockTextEnv({
     model: 'deepseek-flash',

@@ -54,7 +54,9 @@ export async function runTextOnce(input, env = process.env) {
   // runtime 后端：走宿主注入的模型上游（dsh-cli / cli / endpoint 三种都收敛在
   // chatCompleteViaUpstream 里），一 run 一响应，不续接会话——同属「单程短任务」。
   if (ready.settings.backend === 'runtime') return runTextViaAgentUpstream(input, ready.settings)
-  const { endpoint, model, apiKey, timeoutMs } = ready.settings
+  const { endpoint, apiKey, timeoutMs } = ready.settings
+  // OS-330：机械校对之类的短任务可显式指定非思考模型（上游同一 key 下的快模型），没给就用配置模型。
+  const model = text(input.model).trim() || text(ready.settings.model).trim()
   const messages = Array.isArray(input.messages) && input.messages.length
     ? input.messages
     : [

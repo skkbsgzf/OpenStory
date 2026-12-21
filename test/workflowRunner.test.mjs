@@ -1626,7 +1626,7 @@ test('OS-311 写手节内自造二级小节号（「5、」「6、」独立成�
 
 /* ── OS-315：事实一致性修补（S4.8 全篇校对 / 回批见前文与拍表 / 改稿等量改写） ── */
 
-test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修拍间矛盾；校对失败保留原主编单', async () => {
+test('OS-315／OS-330 主编单全篇一致性校对：分 4 发合并后修拍间矛盾（一次性会话）；校对失败保留原主编单', async () => {
   // OS-320c：本例验的是拍间矛盾校对桩，桩本身不调人格工具；给它缺包身份，避免强制人格工具让四发变五发。
   const build = (checkReply) => {
     const definition = {
@@ -1700,9 +1700,11 @@ test('OS-315 主编单全篇一致性校对：分 4 发合并后同一主编修�
     assert.match(checkUser, /⑤ 钩子/u)
     // OS-316：谋篇单一并交给校对——plan 随主编单进校对上下文，第 ⑥ 类查「plan 的收束/退场有没有被 beats 兑现」
     assert.match(checkUser, /⑥ 谋篇单与逐拍/u)
-    assert.match(checkUser, /停在银行卡推回桌面的动作上|停在推卡的动作上/u)
-    assert.match(checkUser, /"plan"/u)
-    assert.ok(checkCalls[0].some((m) => m.role === 'assistant'), '校对沿用主编同一持久会话（带上自己前面几发的产出）')
+    assert.match(checkUser, /银行卡推回桌面后不再点名/u, '退场口径随 plan.exit 进校对')
+    assert.match(checkUser, /"exit"/u)
+    assert.equal(checkUser.includes('"rubric"'), false, 'OS-330：校对只送会打架的字段，不重灌整份主编单')
+    assert.equal(checkUser.includes('"motifs"'), false)
+    assert.equal(checkCalls[0].some((m) => m.role === 'assistant'), false, 'OS-330：校对改成一次性会话，只带合并后的拍单，不背主编几发产出与工具的历史')
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.equal(rhythm.beats.length, 12)
     assert.equal(rhythm.beats.find((b) => b.i === 5).note, '住院费是程母垫的。卡还你。')
@@ -2185,13 +2187,13 @@ test('OS-317：人格工具——主编四把／写手两把，工具说法按�
     assert.equal('detail' in seen.writerRecall.hits[0], false)
     assert.equal(seen.writerMemory.id, 'm_sense_3')
     assert.ok(seen.writerMemory.detail && seen.writerMemory.detail.length > 20)
-    // 4）intent 只在第 1 发取（后三发另写的 intent 忽略）；校对带上 intent，明确「不得改 intent 与 plan」
+    // 4）intent 只在第 1 发取（后三发另写的 intent 忽略）；OS-330 校对只送会打架的字段，明确「不得改 intent 与 plan」
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.deepEqual(rhythm.intent, OS317_INTENT)
     assert.equal(rhythm.beats.length, 12)
     assert.match(seen.checkPrompt, /不得改 intent 与 plan/u)
-    assert.match(seen.checkPrompt, /"intent": \{/u)
-    assert.match(seen.checkPrompt, /"thesis": "走的时候还想体面，是普通人最后的自尊。"/u)
+    assert.equal(seen.checkPrompt.includes('"intent"'), false, 'OS-330：intent 不进精简校对包')
+    assert.match(seen.checkPrompt, /"exit"/u)
     assert.match(seen.checkPrompt, /⑥ 谋篇单与逐拍/u)
     assert.equal(rhythm.consistency.checked, true)
     // 5）透明包「她怎么想的」如实记录主编与写手的每次调用；record.transparency.persona 带 intent、习惯卡与 calls
@@ -3288,13 +3290,13 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
       direction: '主角是外门唯一没开脉的活剑靶，被当试剑石用了七年，身上每一道疤都是别人的名字；碎剑后她撕开前襟指着最新那道疤：上一剑，也是你。',
       notes: '多点心里话：主角的吐槽、盘算、害怕，以及对手心里的轻蔑与高傲，写得看得见。'
     }
-    const TOPIC = { title: '第七年试剑', angle: '从台上那道新疤切进去', whyNow: '想写一个把弱摊开成物证的人', reader: '看女频也看爽文的人', promise: '看一个人把自己受过的每一剑当众认领' }
+    const TOPIC = { title: '第七年试剑', angle: '从台上那道新疤切进去', whyNow: '想写一个把弱摊开成物证的人', reader: '看女频也看爽文的人', promise: '看一个人把自己受过的每一剑当众认领', setting: { place: '青岚宗外门比试台', year: '入宗第七年', era: '门派按签试剑的年月' } }
     const INTENT = { why: '这一篇想写：弱不是形容词，是可数的', thesis: '他们每试一剑，都替我记了一次名字', cuts: ['深写台上一瞬', '一笔带过七年', '不写和解'] }
     const explore = [{ id: 'A', move: '换主角身份', take: '活剑靶', spark: '她撕开前襟，指着那道还没结痂的新疤：上一剑，也是你', chain: '也许主角七年只做一件事——站在那儿让人试剑；而当时恰巧她记住了每一剑；好处在于弱变成可数的物证；要落的细节有黑布、药渣、新疤。', source: 'user' }]
     const pick = { chosen: 'A', why: '最亮的是她把新疤指给对方看；情理是她记得每一剑', merged: [], nearMiss: [] }
     const beats = [
-      { i: 1, treatment: '深入', feel: '憋', purpose: '立处境', note: '台上立定', context: '接抽签', stage: '台下一千多双眼睛，鼓声停在那句“从不向弱者出手”上', inner: '首席心里在想：又一个来凑数的外门' },
-      { i: 2, treatment: '陈述', feel: '解气', purpose: '反转', note: '撕开前襟', context: '接碎剑', stage: '', inner: '' }
+      { i: 1, treatment: '深入', feel: '憋', purpose: '立处境', note: '台上立定', context: '接抽签', stage: '台下一千多双眼睛，鼓声停在那句“从不向弱者出手”上', inner: '首席心里在想：又一个来凑数的外门', anchor: '墙上一块木牌记着宗门第几条规矩，香插在台角铜炉里', appearance: '素色修服，袖口磨得发白，草鞋踩在土上', bridge: '执事翻名册的指尖停在那一格，台下才静下来' },
+      { i: 2, treatment: '陈述', feel: '解气', purpose: '反转', note: '撕开前襟', context: '接碎剑', stage: '', inner: '', anchor: '', appearance: '', bridge: '' }
     ]
     const calls = []
     const slices = []
@@ -3306,7 +3308,7 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
         return { content: JSON.stringify({ arc: '先压后炸', voice: '冷', personaNote: '', plan: { shape: '两拍收住', exit: '停在疤上', beats: [{ i: 1, share: '一半', mood: '压着', transition: '动作接', close: '停在疤上', blank: '不写七年' }, { i: 2, share: '一半', mood: '炸开', transition: '声音接', close: '停在台下安静', blank: '不写和解' }], parts: [{ from: 1, to: 2, function: '立处境再翻', turn: '压→炸', handoff: '停在疤上' }] }, rubric: ['每道疤都有来处'], motifs: [], beats }), toolCalls: [] }
       }
       if (stageId === 'S4.8.check') {
-        return { content: JSON.stringify({ fixes: [{ i: 2, field: 'inner', why: '拍 1 给了首席的轻蔑，拍 2 碎剑时要接住他的心里落差', to: '首席心里那点轻蔑卡在喉咙里：她怎么会有他上次的剑气' }], summary: '补一处心里' }), toolCalls: [] }
+        return { content: JSON.stringify({ fixes: [{ i: 2, field: 'inner', why: '拍 1 给了首席的轻蔑，拍 2 碎剑时要接住他的心里落差', to: '首席心里那点轻蔑卡在喉咙里：她怎么会有他上次的剑气' }, { i: 2, field: 'appearance', why: '拍 1 已经给过素色修服和草鞋，拍 2 不许换装再描一遍', to: '她仍是那身素色修服，袖口磨白的地方被她攥在手里' }], summary: '补一处心里，修一处亮相复读' }), toolCalls: [] }
       }
       if (stageId === 'S5') {
         if (!toolMsgs.some((m) => m.name === 'read_editor_order')) {
@@ -3346,17 +3348,25 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.equal(rhythm.beats[0].stage, beats[0].stage, 'stage 保留在主编单')
     assert.equal(rhythm.beats[0].inner, beats[0].inner, 'inner 保留在主编单')
+    assert.equal(rhythm.beats[0].anchor, beats[0].anchor, 'anchor 保留在主编单')
+    assert.equal(rhythm.beats[0].appearance, beats[0].appearance, 'appearance 保留在主编单')
+    assert.equal(rhythm.beats[0].bridge, beats[0].bridge, 'bridge 保留在主编单')
     assert.equal(rhythm.consistency.applied[0].field, 'inner', '一致性校对允许改 inner')
+    assert.equal(rhythm.consistency.applied[1].field, 'appearance', '一致性校对允许改 appearance')
     assert.equal(rhythm.beats[1].inner, '首席心里那点轻蔑卡在喉咙里：她怎么会有他上次的剑气', '校对后的 inner 落进主编单')
+    assert.equal(rhythm.beats[1].appearance, '她仍是那身素色修服，袖口磨白的地方被她攥在手里', '校对后的 appearance 落进主编单')
 
-    // 3）写手切片读到 stage/inner
+    // 3）写手切片读到五样可选手法（OS-329＋OS-330）
     assert.equal(slices.length, 1)
     assert.equal(slices[0].beats[0].stage, beats[0].stage, '切片带 stage')
     assert.equal(slices[0].beats[0].inner, beats[0].inner, '切片带 inner')
+    assert.equal(slices[0].beats[0].anchor, beats[0].anchor, '切片带 anchor')
+    assert.equal(slices[0].beats[0].appearance, beats[0].appearance, '切片带 appearance')
+    assert.equal(slices[0].beats[0].bridge, beats[0].bridge, '切片带 bridge')
     assert.equal(slices[0].beats[1].stage, '', '没给的拍保持空，不硬凑')
     assert.equal(slices[0].personaNote, '', '没用上人格工具就没有 personaNote')
 
-    // 4）透明件：作者参与分岔在最前；关键场面与心里进大纲；逐拍细单带场面/心里
+    // 4）透明件：作者参与分岔在最前；背景锚与关键落笔进大纲；逐拍细单带五样手法
     const tp = out.record.transparency
     assert.equal(tp.explore.user.label, 'C 活剑靶')
     assert.equal(tp.explore.user.notes, ideation.notes)
@@ -3366,10 +3376,31 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
     assert.match(md, /- \*\*作者选定\*\*：C 活剑靶/u)
     assert.match(md, /- \*\*作者补充的细节\*\*：多点心里话/u)
     assert.match(md, /\*\*A｜换主角身份（选中）（作者选定）\*\*/u)
-    assert.match(md, /### 关键场面与心里（先看这几拍）/u)
-    assert.match(md, /- \*\*拍 1 · 深入\*\*：场面：台下一千多双眼睛/u)
-    assert.match(md, /- \*\*拍 2 · 陈述\*\*：心里：首席心里那点轻蔑卡在喉咙里/u)
+    assert.match(md, /- \*\*背景锚\*\*：地点 青岚宗外门比试台｜年头 入宗第七年/u)
+    assert.match(md, /### 关键落笔（先看这几拍）/u)
+    assert.match(md, /- \*\*拍 1 · 深入\*\*：背景锚：墙上一块木牌/u)
+    assert.match(md, /人物亮相：素色修服，袖口磨得发白/u)
+    assert.match(md, /铺垫衔接：执事翻名册的指尖停在那一格/u)
+    assert.match(md, /- \*\*拍 2 · 陈述\*\*：[\s\S]*心里：首席心里那点轻蔑卡在喉咙里/u)
+    assert.match(md, /  - 背景锚：墙上一块木牌/u, '逐拍细单带背景锚')
+    assert.match(md, /  - 人物亮相：素色修服，袖口磨得发白/u, '逐拍细单带人物亮相')
+    assert.match(md, /  - 铺垫衔接：执事翻名册的指尖停在那一格/u, '逐拍细单带铺垫衔接')
     assert.match(md, /  - 场面：台下一千多双眼睛/u, '逐拍细单带场面')
     assert.match(md, /  - 心里：首席心里在想：又一个来凑数的外门/u, '逐拍细单带心里')
   })
+})
+
+test('OS-330：默认定义把背景锚/人物亮相/铺垫写成先判时机的可选手法，不进每拍必填', async () => {
+  const s05 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S0.5').prompt
+  const s48 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S4.8').prompt
+  const s5 = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'S5').prompt
+  assert.match(s05, /`setting`（背景锚/u, 'S0.5 落背景锚种子：地点/年头/世道')
+  assert.match(s05, /"setting":\{/u, 'S0.5 JSON 带 setting')
+  assert.match(s48, /再判铺垫与亮相（OS-330）/u)
+  assert.match(s48, /逐拍给出十件东西（前五件必填，后五件只在该放的那一拍填）/u)
+  for (const key of ['anchor', 'appearance', 'bridge']) {
+    assert.match(s48, new RegExp(`"${key}"`, 'u'), 'S4.8 JSON 带 ' + key)
+    assert.match(s5, new RegExp(`「${key === 'anchor' ? '背景锚' : key === 'appearance' ? '人物亮相' : '铺垫／衔接'}」`, 'u'), 'S5 知道 ' + key)
+  }
+  assert.match(s48, /可选手法：开篇没到就别先摆设定/u, '不把背景锚写成每拍必填')
 })

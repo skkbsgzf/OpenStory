@@ -585,7 +585,7 @@ export async function runWorkflow({
   const editorEnabled = def.stages.some((stage) => stage.role === 'editor')
   const editorStageDefs = def.stages.filter((stage) => stage.role === 'editor')
 
-  const agentModel = async ({ stageId, messages, tools, maxTokens, thinkingEffort, temperature }) => {
+  const agentModel = async ({ stageId, messages, tools, maxTokens, thinkingEffort, temperature, model }) => {
     const stageDef = def.stages.find((stage) => stage.id === stageId)
     const role = text(stageDef?.role).trim()
     // OS-322：温度按阶段取，调用方可显式传；不传时回退到定义里的 stage.temperature。
@@ -601,6 +601,7 @@ export async function runWorkflow({
         maxTokens,
         ...(text(thinkingEffort).trim() ? { thinkingEffort: text(thinkingEffort).trim() } : {}),
         ...(Number.isFinite(temp) ? { temperature: temp } : {}),
+        ...(text(model).trim() ? { model: text(model).trim() } : {}),
         ...(role ? { role } : {})
       })
     } else {
@@ -1193,7 +1194,7 @@ export async function runWorkflow({
     parts.push(renderWorkflowParamsBrief(params))
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋全篇 rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
+      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋可选的 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接＋全篇 rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
       '2. 写完草稿后可以调 check_draft 看一眼读数（只作观察，不设通过门槛）；按主编单与自己的判断决定改哪里，不必反复调同一工具；改定后直接交正文（第一行只写小节号「k、」）。check_draft 的读数包含事实与物证兑现、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一，以及句式点名：无主语短句、非人主语＋动作动词、短句拼接——会引用原句）、重复探针 repeat 与质感 texture——看一遍，自己判断要不要动，没有被非改不可的指标逼着改。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 de-ai-writing 清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。**句式照「可读性 lint」点名的原句逐一过**：没主语的短句补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作的（「这一眼落得实」「声音劈出去」），把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
@@ -1254,7 +1255,7 @@ export async function runWorkflow({
         section: { part, total, from: range?.from, to: range?.to },
         beats: (Array.isArray(order.beats) ? order.beats : [])
           .filter((beat) => Number(beat?.i) >= Number(range?.from) && Number(beat?.i) <= Number(range?.to))
-          .map((beat) => ({ i: beat.i, treatment: beat.treatment || '', feel: beat.feel || '', purpose: beat.purpose || '', note: beat.note || '', context: beat.context || '', stage: beat.stage || '', inner: beat.inner || '' })),
+          .map((beat) => ({ i: beat.i, treatment: beat.treatment || '', feel: beat.feel || '', purpose: beat.purpose || '', note: beat.note || '', context: beat.context || '', stage: beat.stage || '', inner: beat.inner || '', anchor: beat.anchor || '', appearance: beat.appearance || '', bridge: beat.bridge || '' })),
         rubric: Array.isArray(order.rubric) ? order.rubric : [],
         motifs: Array.isArray(order.motifs) ? order.motifs : []
       }
@@ -1262,7 +1263,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context，以及**可选**的 stage（场面：谁在场、群众反应、环境与声音）与 inner（心里：谁心里在想什么、给后面哪一下垫刀）——主编只在该放的那一拍填，没填就是不必写、不硬凑；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺）、personaNote（主编真用上人格工具时记下的一两句，可空）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
+        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context，以及**可选**的 stage（场面：谁在场、群众反应、环境与声音）、inner（心里：谁心里在想什么、给后面哪一下垫刀）、anchor（背景锚：地点/年头/世道挂在可见物象上）、appearance（人物亮相：衣着/体貌/随身物只给一次）、bridge（铺垫衔接：一句过渡或一个前置小动作）——主编只在该放的那一拍填，没填就是不必写、不硬凑；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺／背景锚 setting 地点·年头·世道）、personaNote（主编真用上人格工具时记下的一两句，可空）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
         parameters: { type: 'object', properties: {} },
         run: async () => sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
       },
@@ -1930,55 +1931,59 @@ export async function runWorkflow({
     // 拍 2「鱼肉夹进碗里」与拍 5 note「鱼腹还空着」矛盾；拍 3 context「程家替她垫了三万」与
     // 拍 5 note「住院费是你垫的」主语打架；拍 5「明天我退号」与拍 6「号我退掉了」时序相反；
     // 拍 1 埋的「门内一侧靠窗坐着一个背影」后无拍回收；note 里冒出 S3 人物表外的「二姨／大舅」。
-    // 合并后让同一主编会话做一次「全篇一致性校对」：只修拍与拍之间的矛盾，不改文风；失败/解析不了保留原样。
+    // 合并后做一次「全篇一致性校对」：只修拍与拍之间的矛盾，不改文风；失败/解析不了保留原样。
     const editorConsistencyPass = async (editorStage, rhythmObj) => {
       const cast = castLabels()
+      // OS-330：全量拍单 21,000 字会把思考模型的额度全吃掉（finish_reason=length / 只有 reasoning_content）。
+      // 校对只查矛盾，不重写稿子——只送会打架的字段并截短，压到 ~8,000 字；缺的上下文留给原主编单，不假装查过。
+      const clip = (value, limit) => {
+        const one = text(value).replace(/\s+/gu, ' ').trim()
+        return one.length <= limit ? one : one.slice(0, limit) + '…（节选）'
+      }
       const compact = {
-        arc: rhythmObj.arc || '',
-        voice: rhythmObj.voice || '',
-        // OS-317：谋意随主编单一并交给校对——校对只改 beats 的矛盾，不改 intent 与 plan。
-        intent: rhythmObj.intent && typeof rhythmObj.intent === 'object' ? rhythmObj.intent : null,
-        // OS-316：谋篇单随主编单一并交给校对——plan 定了收束/翻篇与退场，beats 必须兑现（校对只改 beats 字段）。
-        plan: rhythmObj.plan && typeof rhythmObj.plan === 'object' ? rhythmObj.plan : null,
-        rubric: Array.isArray(rhythmObj.rubric) ? rhythmObj.rubric : [],
-        motifs: Array.isArray(rhythmObj.motifs) ? rhythmObj.motifs : [],
+        exit: clip(rhythmObj.plan?.exit, 300),
+        setting: clip(rhythmObj.topic?.setting, 300),
         beats: (rhythmObj.beats || []).map((beat) => ({
           i: beat.i,
-          treatment: beat.treatment || '',
-          feel: beat.feel || '',
-          purpose: beat.purpose || '',
-          note: beat.note || '',
-          context: beat.context || '',
-          ...(text(beat.stage).trim() ? { stage: beat.stage } : {}),
-          ...(text(beat.inner).trim() ? { inner: beat.inner } : {})
+          note: clip(beat.note, 220),
+          context: clip(beat.context, 160),
+          ...(text(beat.stage).trim() ? { stage: clip(beat.stage, 140) } : {}),
+          ...(text(beat.inner).trim() ? { inner: clip(beat.inner, 140) } : {}),
+          ...(text(beat.anchor).trim() ? { anchor: clip(beat.anchor, 140) } : {}),
+          ...(text(beat.appearance).trim() ? { appearance: clip(beat.appearance, 140) } : {}),
+          ...(text(beat.bridge).trim() ? { bridge: clip(beat.bridge, 140) } : {})
         }))
       }
       const user = [
-        `【主编单 · 全篇一致性校对】你分 ${editorStage.split} 发排出的 ${compact.beats.length} 拍已合并为下面这份完整主编单。分开发排时每发只看见自己那几拍，拍与拍之间容易留下事实矛盾。逐拍核对，只修矛盾，不重写文风、不改既定情节：`,
+        `【主编单 · 全篇一致性校对】下面这份完整主编单由 ${editorStage.split} 发排出的 ${compact.beats.length} 拍合并而成。分开发排时每发只看见自己那几拍，拍与拍之间容易留下事实矛盾。逐拍核对，只修矛盾，不重写文风、不改既定情节：`,
         JSON.stringify(compact, null, 1),
-        '只查六类矛盾：',
-        '① 账目口径：同一笔钱的「谁垫付／谁欠／还给谁／多少／凭证」全篇必须同一个说法（不许拍 3 写「程母垫的钱」、拍 5 又写成「住院费是你垫的」）；note/context/rubric 的账目关系要与拍表 flashback/payoff 对得上。',
-        '② 物证与动作状态：前一拍已经发生的结果，后一拍不许当没发生（前拍写「鱼肉夹进碗里」，后拍不能写「鱼腹还空着」）；物证位置与移动要接得上。',
-        '③ 时序：今天要办的事与明天再办的事不许前后矛盾（拍 5 写「今天办完，明天我退号」，拍 6 就不能写「号我退掉了」）。',
-        '④ 人物：note/context 里不许出现 S3 人物表之外的具名人物；需要群像就写「亲戚」「有人」。人物表：' + (cast.length ? cast.join('、') : '（素材未给）') + '。',
-        '⑤ 钩子：note/context 里抛出的悬念人物或物件（如「门内一侧留一个背影」「守候者」）必须在后一拍交代或回收；没有回收就删掉或改成不悬空的写法。',
-        '⑥ 谋篇单与逐拍：`plan` 里定的每拍 close（收束与翻篇）与 plan.exit（哪些物象从哪一拍起退场、全篇最后停在哪）必须被 beats 兑现——plan 已声明退场的物象，后面的拍不许再回头点名或盘点；plan 写明的翻篇点之后，后面的拍不许再把那件事翻回来（矛盾时改 beats 的 note/context，不改 plan）。',
-        '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context/stage/inner 七个字段，只改拍与拍之间的矛盾（stage/inner 的时机与内容也要前后不打架：前拍已给过的群众反应，后拍别当没发生）。若发现 beats 偏离了 intent 的 cuts（说该一笔带过的写长了、说干脆不写的又写了），改那几拍的 note/context 把它收回来。',
-        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
+        '只查七类矛盾（只送了会打架的字段，没送的就是没查，别猜）：',
+        '字段末尾的「…（节选）」是我裁短了给你看的，不是原文截断，别当成矛盾。',
+        '① 账目口径：谁垫付／谁欠／还给谁／多少／凭证前后同一个说法；',
+        '② 物证与动作状态：前拍已完成的事后拍不许当没发生，物证位置接得上；',
+        '③ 时序：今天办与明天办不许前后颠倒；',
+        '④ 人物：不许冒出 S3 人物表之外的具名人物，群像写「有人」。人物表：' + (cast.length ? cast.join('、') : '（素材未给）') + '。',
+        '⑤ 钩子：抛出的悬念人物或物件要在后一拍交代或回收；',
+        '⑥ 谋篇单与逐拍：plan.exit 声明退场的物象后面不许再点名，最后停在哪要兑现；',
+        '⑦ 背景锚与亮相：地点/年头/世道前后同一说法（anchor 与 setting 不打架），appearance 只给一次，bridge 给过的小动作后面别当没发生。',
+        '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context/stage/inner/anchor/appearance/bridge 十个字段；五样可选手法前后也不许打架（前拍给过的群众反应、衣着或铺垫，后拍别当没发生）。',
+        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner|anchor|appearance|bridge","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
       ].join('\n')
-      const historyBefore = editor.history.length
+      // OS-330 真跑：原校对带整条会话历史＋全量拍单（21,000 字），思考模型把 8,000/16,000 额度全烧在 reasoning 上。
+      // 改成一次性会话：只带会打架的字段、不给工具，并点名快模型（OPENSTORY_CHECK_MODEL，如 deepseek-chat 非思考档）。
+      // 没配快模型时退回配置模型，仍按原样 warn 保留主编单——不把半截 JSON 当校对结果。
+      const checkModel = text(process.env.OPENSTORY_CHECK_MODEL).trim()
       try {
         const res = await runAgentSession({
           complete: agentModel,
           stageId: editorStage.id + '.check',
           system: editor.system,
-          history: editor.history,
+          history: [],
           user,
-          tools: editorTools(),
-          // OS-329 真跑暴露：high 思考档下 3000 额度连 3 次都不够（finish_reason=length，content 5299 字），
-          // 校对整段被丢掉。抬到与单发段同基线 8000，截断仍由宿主翻倍重试兜底（8000→16000）。
+          tools: [],
           maxTokens: 8000,
-          thinkingEffort: text(editorStage.thinkingEffort).trim() || 'high',
+          thinkingEffort: 'low',
+          ...(checkModel ? { model: checkModel } : {}),
           // OS-326：主编后缀调用也走「定义基准＋指数偏移」。
           temperature: resolveStageTemperature(editorStage, params),
           maxTurns: 4,
@@ -1999,7 +2004,7 @@ export async function runWorkflow({
         const applied = []
         for (const fix of fixes) {
           const i = Number(fix?.i)
-          const field = ['treatment', 'feel', 'purpose', 'note', 'context', 'stage', 'inner'].includes(fix?.field) ? fix.field : ''
+          const field = ['treatment', 'feel', 'purpose', 'note', 'context', 'stage', 'inner', 'anchor', 'appearance', 'bridge'].includes(fix?.field) ? fix.field : ''
           const to = text(fix?.to).trim()
           if (!Number.isFinite(i) || !field || !to) continue
           const target = (rhythmObj.beats || []).find((beat) => Number(beat?.i) === i)
@@ -2013,8 +2018,7 @@ export async function runWorkflow({
         }
         return { checked: true, applied, summary: text(parsed?.summary).slice(0, 160) }
       } catch (error) {
-        // 调用中途抛错：把这次半截对话从主编持久会话里摘掉，别给后续回批留下一条没有回答的 user 提示。
-        if (editor.history.length > historyBefore) editor.history.length = historyBefore
+        // 一次性会话不写主编历史，失败也不留半截对话给后续回批。
         const reason = String(error && (error.message || error)).slice(0, 120)
         pushEvent(record, 'warn', editorStage.id + ' 全篇一致性校对失败（保留原主编单）：' + reason.slice(0, 80))
         return { checked: false, applied: [], error: reason }
@@ -2705,7 +2709,7 @@ export async function runWorkflow({
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）；OS-326 起附作者参数面板（人称起点定死＋四个指数，逐节动态温度）；OS-327 起附选题前的分岔（先摆开多条走向、写清思考链再选，摆在透明件最前）。随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）；OS-326 起附作者参数面板（人称起点定死＋四个指数，逐节动态温度）；OS-327 起附选题前的分岔（先摆开多条走向、写清思考链再选，摆在透明件最前）；OS-330 起附 topic.setting 背景锚与逐拍可选的背景锚／人物亮相／铺垫衔接。随正文另存透明交付.md。艺术读数只读不拦。',
       // OS-326：起点定死的作者参数（人称＋四个指数）进透明包摘要。
       params: { ...params },
       // OS-327：选题前摆开的走向与取舍（先摆开再选；旧记录无此节则省略）。

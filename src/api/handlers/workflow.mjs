@@ -405,7 +405,7 @@ async function workflowStart(ctx) {
         throw Object.assign(new Error('模型连续三次只回思考内容'), { code: 'PROVIDER_EMPTY_RESULT' })
       }
       // OS-308 返工：真 agent 会话的模型步（带 tools/tool_calls 的 messages 请求）。
-      const agentComplete = async ({ messages, tools, maxTokens, thinkingEffort, stageId, temperature }) => {
+      const agentComplete = async ({ messages, tools, maxTokens, thinkingEffort, stageId, temperature, model }) => {
         update('调模型：' + stageId)
         let budget = Math.max(1024, Number(maxTokens) || 4000)
         const reasoningEffort = text(thinkingEffort).trim()
@@ -416,7 +416,9 @@ async function workflowStart(ctx) {
               ...(Array.isArray(tools) && tools.length ? { tools } : {}),
               maxTokens: budget,
               ...(reasoningEffort ? { reasoningEffort } : {}),
-              ...(Number.isFinite(Number(temperature)) ? { temperature: Number(temperature) } : {})
+              ...(Number.isFinite(Number(temperature)) ? { temperature: Number(temperature) } : {}),
+              // OS-330：校对这类机械短任务可点名快模型（非思考），避免把额度全烧在 reasoning 上。
+              ...(text(model).trim() ? { model: text(model).trim() } : {})
             }, env)
             return { content: text(out?.text || ''), toolCalls: Array.isArray(out?.toolCalls) ? out.toolCalls : [] }
           } catch (error) {

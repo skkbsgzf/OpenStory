@@ -148,6 +148,8 @@ export async function runAgentSession({
   // OS-326：session 级温度透传给 complete（OS-322 起调用方就在传，但此前这一层没往下带——
   // 主编/写手分节与 .review/.fix/.check 后缀调用显式给的温度因此被丢掉，只能回退到 stageId 同名阶段）。
   temperature = undefined,
+  // OS-330：机械短任务可点名快模型（非思考），透传给宿主 complete；没给就走配置模型。
+  model = '',
   maxTurns = 10,
   ensureTools = [],
   toolResultLimit = 0,
@@ -192,7 +194,8 @@ export async function runAgentSession({
       ...(schemas.length ? { tools: schemas } : {}),
       maxTokens,
       thinkingEffort,
-      ...(Number.isFinite(Number(temperature)) ? { temperature: Number(temperature) } : {})
+      ...(Number.isFinite(Number(temperature)) ? { temperature: Number(temperature) } : {}),
+      ...(str(model).trim() ? { model: str(model).trim() } : {})
     })
     const content = str(reply?.content)
     const rawCalls = Array.isArray(reply?.toolCalls) ? reply.toolCalls : []
@@ -457,6 +460,10 @@ export function buildTransparencyMarkdown({
     lines.push(`- **切口**：${topicObj.angle || '—'}`)
     lines.push(`- **此刻**：${topicObj.whyNow || '—'}`)
     lines.push(`- **读者**：${topicObj.reader || '—'}｜**承诺**：${topicObj.promise || '—'}`)
+    const setting = topicObj.setting && typeof topicObj.setting === 'object' ? topicObj.setting : null
+    if (setting && (str(setting.place).trim() || str(setting.year).trim() || str(setting.era).trim())) {
+      lines.push(`- **背景锚**：地点 ${setting.place || '—'}｜年头 ${setting.year || '—'}｜世道 ${setting.era || '—'}`)
+    }
     lines.push('')
   }
   // OS-329：作者参与了分岔（交互式）——把作者选定的灵感与亲手补的细节写在最前。
@@ -538,14 +545,17 @@ export function buildTransparencyMarkdown({
     }
     lines.push('')
   }
-  // 关键场面与心里：只列主编真正放了 stage／inner 的拍（时机判断的结果，先看这几拍）。
+  // 关键落笔：只列主编真正放了可选手法（场面/心里/背景锚/亮相/铺垫）的拍——时机判断的结果，先看这几拍。
   const keyBeats = (Array.isArray(rhythm?.beats) ? rhythm.beats : [])
-    .filter((beat) => beat && (str(beat.stage).trim() || str(beat.inner).trim()))
+    .filter((beat) => beat && ['stage', 'inner', 'anchor', 'appearance', 'bridge'].some((key) => str(beat[key]).trim()))
   if (keyBeats.length) {
-    lines.push('### 关键场面与心里（先看这几拍）')
+    lines.push('### 关键落笔（先看这几拍）')
     lines.push('')
     for (const beat of keyBeats.slice(0, 8)) {
       const bits = []
+      if (str(beat.anchor).trim()) bits.push(`背景锚：${String(beat.anchor).replace(/\n/g, ' ').trim()}`)
+      if (str(beat.appearance).trim()) bits.push(`人物亮相：${String(beat.appearance).replace(/\n/g, ' ').trim()}`)
+      if (str(beat.bridge).trim()) bits.push(`铺垫衔接：${String(beat.bridge).replace(/\n/g, ' ').trim()}`)
       if (str(beat.stage).trim()) bits.push(`场面：${String(beat.stage).replace(/\n/g, ' ').trim()}`)
       if (str(beat.inner).trim()) bits.push(`心里：${String(beat.inner).replace(/\n/g, ' ').trim()}`)
       lines.push(`- **拍 ${beat.i} · ${beat.treatment || '—'}**：${bits.join('　｜　')}`)
@@ -718,6 +728,9 @@ export function buildTransparencyMarkdown({
           lines.push(`  - 写法指令：${one(beat.note)}`)
           lines.push(`  - 上下文配合：${one(beat.context)}`)
           lines.push(`  - 情绪落点：${one(beat.feel)}`)
+          if (str(beat.anchor).trim()) lines.push(`  - 背景锚：${one(beat.anchor)}`)
+          if (str(beat.appearance).trim()) lines.push(`  - 人物亮相：${one(beat.appearance)}`)
+          if (str(beat.bridge).trim()) lines.push(`  - 铺垫衔接：${one(beat.bridge)}`)
           if (str(beat.stage).trim()) lines.push(`  - 场面：${one(beat.stage)}`)
           if (str(beat.inner).trim()) lines.push(`  - 心里：${one(beat.inner)}`)
         }
@@ -729,7 +742,7 @@ export function buildTransparencyMarkdown({
         lines.push('')
         for (const beat of orphan) {
           const one = (v) => String(v || '—').replace(/\n/g, ' ').trim()
-          lines.push(`- **拍 ${beat.i} · ${one(beat.treatment)}**：${one(beat.purpose)}｜${one(beat.note)}｜${one(beat.context)}｜${one(beat.feel)}${str(beat.stage).trim() ? '｜场面：' + one(beat.stage) : ''}${str(beat.inner).trim() ? '｜心里：' + one(beat.inner) : ''}`)
+          lines.push(`- **拍 ${beat.i} · ${one(beat.treatment)}**：${one(beat.purpose)}｜${one(beat.note)}｜${one(beat.context)}｜${one(beat.feel)}${str(beat.anchor).trim() ? '｜背景锚：' + one(beat.anchor) : ''}${str(beat.appearance).trim() ? '｜人物亮相：' + one(beat.appearance) : ''}${str(beat.bridge).trim() ? '｜铺垫衔接：' + one(beat.bridge) : ''}${str(beat.stage).trim() ? '｜场面：' + one(beat.stage) : ''}${str(beat.inner).trim() ? '｜心里：' + one(beat.inner) : ''}`)
         }
         lines.push('')
       }
@@ -741,8 +754,8 @@ export function buildTransparencyMarkdown({
         lines.push(`| ${beat.i} | ${cell(beat.treatment)} | ${cell(beat.feel)} | ${cell(beat.purpose)} | ${cell(beat.note)} | ${cell(beat.context)} |`)
       }
       for (const beat of beats) {
-        if (!str(beat.stage).trim() && !str(beat.inner).trim()) continue
-        lines.push('', `- **拍 ${beat.i}**${str(beat.stage).trim() ? `　场面：${String(beat.stage).replace(/\n/g, ' ').trim()}` : ''}${str(beat.inner).trim() ? `　心里：${String(beat.inner).replace(/\n/g, ' ').trim()}` : ''}`)
+        if (!['stage', 'inner', 'anchor', 'appearance', 'bridge'].some((key) => str(beat[key]).trim())) continue
+        lines.push('', `- **拍 ${beat.i}**${['anchor', 'appearance', 'bridge', 'stage', 'inner'].map((key) => str(beat[key]).trim() ? `　${{ anchor: '背景锚', appearance: '人物亮相', bridge: '铺垫衔接', stage: '场面', inner: '心里' }[key]}：${String(beat[key]).replace(/\n/g, ' ').trim()}` : '').join('')}`)
       }
     }
     lines.push('')
