@@ -389,3 +389,14 @@ test('能力句柄：persona.runtime@1 冻结，七个方法齐，activate 返�
   const activated = await activate({})
   assert.equal(activated.capabilities, personaCapability)
 })
+
+test('OS-326 小修：stance 的 when 扩词后，时事/消费/打工人问法能直接命中立场', () => {
+  const tea = stance(ID, '茶百道苹果糖该不该下架？')
+  assert.ok(tea.lens.length >= 1, '原样问也该命中，不再只剩 ask/avoid')
+  assert.ok(tea.lens.some((row) => row.id === 's1' || row.id === 's5'), '命中评判/舆论立场：' + JSON.stringify(tea.lens.map((l) => l.id)))
+  const work = stance(ID, '公司裁员，打工人加班到凌晨该不该忍？')
+  assert.ok(work.lens.some((row) => row.id === 's2' || row.id === 's6'), '命中打工人/时代立场：' + JSON.stringify(work.lens.map((l) => l.id)))
+  const hot = stance(ID, '热搜上的消费风波，网友在评论区吵翻了')
+  assert.ok(hot.lens.some((row) => row.id === 's5'), '命中舆论立场')
+  assert.equal(stance(ID, '今天中午吃什么').lens.length, 0, '无关问法仍然不硬凑')
+})
