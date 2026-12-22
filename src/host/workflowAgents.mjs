@@ -347,9 +347,12 @@ export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
     .map((name) => str(name).trim())
     .filter((name) => name.length >= 2 && !/^[他她它你我]/.test(name)))]
   const context = str(priorText) + '\n' + body
+  // OS-340：角色称谓（首席/执事/长老…）也算已交代的称呼——「首席…他」不是悬空代词
+  const ROLE_WORDS = ['首席', '执事', '长老', '宗主', '掌门', '师父', '师兄', '师姐', '师弟', '师妹', '掌柜', '老板', '先生', '太太', '小姐', '少爷', '大人', '殿下', '陛下', '弟子']
+  const labelAnchors = [...anchors, ...ROLE_WORDS.filter((word) => context.includes(word))]
   const firstPronoun = pronouns.map((p) => body.indexOf(p)).filter((i) => i >= 0).sort((a, b) => a - b)[0]
   if (firstPronoun !== undefined) {
-    const anchorAt = anchors.map((name) => context.indexOf(name)).filter((i) => i >= 0).sort((a, b) => a - b)[0]
+    const anchorAt = labelAnchors.map((name) => context.indexOf(name)).filter((i) => i >= 0).sort((a, b) => a - b)[0]
     if (anchorAt === undefined || firstPronoun < anchorAt) {
       const ch = body[firstPronoun]
       warnings.push({

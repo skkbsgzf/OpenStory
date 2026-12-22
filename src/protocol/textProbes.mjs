@@ -436,7 +436,9 @@ export function sentenceProbe(input) {
         const after = rest.slice(gap.length)
         const agentVerb = startsWithAny(after, AGENTIVE_VERBS)
         // 「声音压得很低」是常用说法，不算拟人独立动词
-        if (!(agentVerb && /^(?:声音|声响|话音|语气)$/u.test(subject) && /^压/u.test(agentVerb)) && agentVerb) {
+        // 「笑声落下去/笑声停了」是自然说法，不算拟人；「笑声涌上来/压过」才算
+        const benign = agentVerb && /^(?:笑声|掌声|喊声|哭声|人声)$/u.test(subject) && /^(?:落|停|散|起|响)/u.test(agentVerb)
+        if (!(agentVerb && /^(?:声音|声响|话音|语气)$/u.test(subject) && /^压/u.test(agentVerb)) && !benign && agentVerb) {
           abstractAgent.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')), subject: (locative ? locative[0] : '') + subject, verb: agentVerb })
           break
         }

@@ -109,7 +109,7 @@ test('OS-335：流水线事实映射为世界书归档区笔记（只落到 世�
   assert.ok(shen)
   assert.match(shen.path, /^世界书\/方案\/b1\/人物\//u)
   assert.match(shen.text, /^---\ntitle: "沈砚"\ntags: \[人物, 方案归档, 主角\]/u)
-  assert.match(shen.text, /## 声口\n\n话少、落回具体事/u)
+  assert.match(shen.text, /## 声口（只作用于台词与人物内心，不作用于叙述句）\n\n话少、落回具体事/u)
   assert.match(shen.text, /## 动作与习惯\n\n挽袖口/u)
   assert.match(shen.text, /## 此刻状态\n\n带伤/u)
   const setting = buildWorldbookArchive({ bookId: 'b1', stageId: 'S0.5', outputs: { topic: { title: '断剑', setting: { place: '落雁峰', year: '第七年', era: '以开脉定人' } } } })
@@ -243,7 +243,7 @@ test('OS-335：runWorkflow 在 S3 后把人物档归档进世界书（不覆盖�
     assert.deepEqual(writes.map((n) => n.path), [
       '世界书/方案/b1/人物/沈砚.md', '世界书/方案/b1/人物/裴虚谷.md', '世界书/方案/b1/人物/关系.md'
     ])
-    assert.match(writes[0].text, /## 声口\n\n话少、落回具体事/u)
+    assert.match(writes[0].text, /## 声口（只作用于台词与人物内心，不作用于叙述句）\n\n话少、落回具体事/u)
     assert.equal(writes[0].actor, 'workflow:b1')
   } finally {
     await rm(base, { recursive: true, force: true })

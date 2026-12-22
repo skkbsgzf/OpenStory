@@ -27,7 +27,7 @@ function personNote({ bookId, runId, kind, person, isAntagonist }) {
     section('自欺', person?.selfLie),
     section('他为什么觉得自己没错', person?.hisLogic),
     section('身份地位', person?.standing),
-    section('声口', person?.voice),
+    section('声口（只作用于台词与人物内心，不作用于叙述句）', person?.voice),
     section('动作与习惯', person?.actionHabit),
     section('此刻状态', person?.state),
     ''

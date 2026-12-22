@@ -963,6 +963,12 @@ test('OS-328 句式读数：三类句式硬伤点名原句；正常叙述不被�
   assert.ok(probe.chopChain.some((row) => /蹲下，摘/u.test(row.text)))
   assert.ok(probe.abstractAgent.some((row) => /签筒递到/u.test(row.text) && row.subject === '签筒' && row.object === true), 'OS-337：器物替人做事（签筒递到）要点名')
   assert.ok(probe.chopChain.some((row) => row.crossPara === true && /第二剑带风/u.test(row.text)), 'OS-337：跨段短句口令（连续三段≤8字）要点名')
+  // OS-340：笑声落下是自然说法不误报；笑声涌上来仍要点名；角色称谓（首席/执事）可作代词先行
+  const benign = sentenceProbe('笑声落下去，散成一片说话声。')
+  assert.equal(benign.counts.abstractAgent, 0, 'OS-340：笑声落下去不误报')
+  assert.ok(sentenceProbe('笑声跟着涌上来。').counts.abstractAgent >= 1, '笑声涌上来要报')
+  const roleLint = readabilityLint('首席站在台上。他把剑举起来。', { cast: [] })
+  assert.equal(roleLint.warnings.some((w) => w.code === 'antecedent'), false, 'OS-340：首席/执事这类称谓先出现即算交代')
   // OS-337：主编单原句搬用读数（只看不改）
   const copy = noteCopyProbe('她伸手把那张纸抽出来：纸角早被摩得发毛。', ['从签筒写起：她伸手把那张纸抽出来，纸角早被摩得发毛'])
   assert.ok(copy.count >= 1 && /她伸手把那张纸抽出来/u.test(copy.hits[0].text), JSON.stringify(copy))
