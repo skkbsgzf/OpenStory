@@ -466,6 +466,17 @@ export function buildTransparencyMarkdown({
     }
     lines.push('')
   }
+  // OS-331：新概念首现清单——主编决定每个陌生概念在哪一拍、用什么手法让读者当场建立第一印象。
+  const concepts = Array.isArray(rhythm?.concepts) ? rhythm.concepts : []
+  const conceptRows = concepts.filter((row) => row && str(row.term).trim())
+  if (conceptRows.length) {
+    lines.push('### 新概念首现（讲法清单）')
+    lines.push('')
+    for (const row of conceptRows.slice(0, 10)) {
+      lines.push(`- **${str(row.term).trim()}**｜拍 ${row.beat || '—'}｜${str(row.impression || '—').replace(/\n/g, ' ')}｜手法：${str(row.method || '—')}`)
+    }
+    lines.push('')
+  }
   // OS-329：作者参与了分岔（交互式）——把作者选定的灵感与亲手补的细节写在最前。
   const userPick = explore && explore.user && typeof explore.user === 'object' ? explore.user : null
   if (userPick && (str(userPick.direction).trim() || str(userPick.notes).trim())) {

@@ -531,6 +531,8 @@ async function workflowStart(ctx) {
           skills: skillBodies,
           skillCatalog,
           knowledge: knowledgeAdapter,
+          // OS-331：宿主 env 的 OPENSTORY_CHECK_MODEL（如 deepseek-chat）传进编排器给机械校对点名快模型。
+          checkModel: text(env.OPENSTORY_CHECK_MODEL).trim(),
           isCancelled: () => Boolean(signal && signal.aborted)
         })
         update(out && out.record ? '结束：' + out.record.status : '结束')

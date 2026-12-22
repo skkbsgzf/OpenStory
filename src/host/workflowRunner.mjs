@@ -401,7 +401,9 @@ export async function runWorkflow({
   skills = null,
   skillCatalog = null,
   agentComplete = null,
-  knowledge = null
+  knowledge = null,
+  // OS-331：校对点名快模型从宿主 env 传入；进程 env 只作兼容兜底。
+  checkModel = ''
 }) {
   if (!craft) throw new Error('runWorkflow 需要 craft.workflow 句柄')
   if (typeof llm !== 'function') throw new Error('runWorkflow 需要注入 llm')
@@ -1194,7 +1196,7 @@ export async function runWorkflow({
     parts.push(renderWorkflowParamsBrief(params))
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋可选的 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接＋全篇 rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
+      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋可选的 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接＋全篇 concepts 新概念首现清单＋rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 或 read_exemplars 读声音样例，需要技法用 read_craft_notes。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
       '2. 写完草稿后可以调 check_draft 看一眼读数（只作观察，不设通过门槛）；按主编单与自己的判断决定改哪里，不必反复调同一工具；改定后直接交正文（第一行只写小节号「k、」）。check_draft 的读数包含事实与物证兑现、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一，以及句式点名：无主语短句、非人主语＋动作动词、短句拼接——会引用原句）、重复探针 repeat 与质感 texture——看一遍，自己判断要不要动，没有被非改不可的指标逼着改。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 de-ai-writing 清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。**句式照「可读性 lint」点名的原句逐一过**：没主语的短句补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作的（「这一眼落得实」「声音劈出去」），把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
@@ -1263,7 +1265,7 @@ export async function runWorkflow({
     return [
       {
         name: 'read_editor_order',
-        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context，以及**可选**的 stage（场面：谁在场、群众反应、环境与声音）、inner（心里：谁心里在想什么、给后面哪一下垫刀）、anchor（背景锚：地点/年头/世道挂在可见物象上）、appearance（人物亮相：衣着/体貌/随身物只给一次）、bridge（铺垫衔接：一句过渡或一个前置小动作）——主编只在该放的那一拍填，没填就是不必写、不硬凑；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺／背景锚 setting 地点·年头·世道）、personaNote（主编真用上人格工具时记下的一两句，可空）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
+        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context，以及**可选**的 stage（场面：谁在场、群众反应、环境与声音）、inner（心里：谁心里在想什么、给后面哪一下垫刀）、anchor（背景锚：地点/年头/世道挂在可见物象上）、appearance（人物亮相：衣着/体貌/随身物只给一次）、bridge（铺垫衔接：一句过渡或一个前置小动作）——主编只在该放的那一拍填，没填就是不必写、不硬凑；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺／背景锚 setting 地点·年头·世道）、concepts（新概念首现清单：term/beat/impression/method，按它让读者当场建立第一印象）、personaNote（主编真用上人格工具时记下的一两句，可空）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
         parameters: { type: 'object', properties: {} },
         run: async () => sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
       },
@@ -1972,7 +1974,7 @@ export async function runWorkflow({
       // OS-330 真跑：原校对带整条会话历史＋全量拍单（21,000 字），思考模型把 8,000/16,000 额度全烧在 reasoning 上。
       // 改成一次性会话：只带会打架的字段、不给工具，并点名快模型（OPENSTORY_CHECK_MODEL，如 deepseek-chat 非思考档）。
       // 没配快模型时退回配置模型，仍按原样 warn 保留主编单——不把半截 JSON 当校对结果。
-      const checkModel = text(process.env.OPENSTORY_CHECK_MODEL).trim()
+      const checkModelName = text(checkModel).trim() || text(process.env.OPENSTORY_CHECK_MODEL).trim()
       try {
         const res = await runAgentSession({
           complete: agentModel,
@@ -1983,7 +1985,7 @@ export async function runWorkflow({
           tools: [],
           maxTokens: 8000,
           thinkingEffort: 'low',
-          ...(checkModel ? { model: checkModel } : {}),
+          ...(checkModelName ? { model: checkModelName } : {}),
           // OS-326：主编后缀调用也走「定义基准＋指数偏移」。
           temperature: resolveStageTemperature(editorStage, params),
           maxTurns: 4,
@@ -2709,7 +2711,7 @@ export async function runWorkflow({
     record.transparency = {
       version: 3,
       judgment: 'runtime-trace',
-      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）；OS-326 起附作者参数面板（人称起点定死＋四个指数，逐节动态温度）；OS-327 起附选题前的分岔（先摆开多条走向、写清思考链再选，摆在透明件最前）；OS-330 起附 topic.setting 背景锚与逐拍可选的背景锚／人物亮相／铺垫衔接。随正文另存透明交付.md。艺术读数只读不拦。',
+      note: '透明交付（OS-310 AQL）：主编持久会话轨迹（含读稿回批）、主编单 feel/rubric/motifs、写手 subagent 实际指令/工具/草稿→改稿回执→主编回批定点修改、落笔段落与质感读数；OS-317 起附作家人格与谋意（intent、她怎么想的）；OS-318 起附「她翻过什么书」（主编查的知识库出处与要点）；OS-320c 起附选题与她怎么看这篇（人格分析）；OS-326 起附作者参数面板（人称起点定死＋四个指数，逐节动态温度）；OS-327 起附选题前的分岔（先摆开多条走向、写清思考链再选，摆在透明件最前）；OS-330 起附 topic.setting 背景锚与逐拍可选的背景锚／人物亮相／铺垫衔接；OS-331 起附新概念首现清单（concepts 地点/规矩/身份第一次出现时怎么让读者懂）。随正文另存透明交付.md。艺术读数只读不拦。',
       // OS-326：起点定死的作者参数（人称＋四个指数）进透明包摘要。
       params: { ...params },
       // OS-327：选题前摆开的走向与取舍（先摆开再选；旧记录无此节则省略）。

@@ -891,7 +891,7 @@ test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺�
     assert.equal(process.policy.editor.thinkingEffort, 'high')
     assert.equal(process.policy.editor.session, 'persistent')
     assert.equal(process.policy.writer.stageId, 'S5')
-    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing', 'plain-painting'])
+    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing', 'plain-painting', 'chinese-grammar'])
     assert.equal(process.policy.writer.session, 'subagent')
     assert.ok(process.agents.blueprint.editorPersistentSession)
     assert.equal(process.agents.blueprint.writerSubagentSections, 18)
@@ -1639,7 +1639,8 @@ test('OS-315／OS-330 主编单全篇一致性校对：分 4 发合并后修拍�
       ]
     }
     const checkCalls = []
-    const agentComplete = async ({ stageId, messages }) => {
+    const checkModels = []
+    const agentComplete = async ({ stageId, messages, model }) => {
       if (stageId === 'S4.8') {
         const current = [...messages].reverse().find((m) => m.role === 'user')
         const range = String(current?.content || '').match(/只给第 (\d+)–(\d+) 拍/u)
@@ -1660,6 +1661,7 @@ test('OS-315／OS-330 主编单全篇一致性校对：分 4 发合并后修拍�
       }
       if (stageId === 'S4.8.check') {
         checkCalls.push(structuredClone(messages))
+        checkModels.push(model)
         if (checkReply instanceof Error) throw checkReply
         return { content: checkReply, toolCalls: [] }
       }
@@ -1675,22 +1677,23 @@ test('OS-315／OS-330 主编单全篇一致性校对：分 4 发合并后修拍�
       }
       return { content: '{}', toolCalls: [] }
     }
-    return { definition, agentComplete, checkCalls }
+    return { definition, agentComplete, checkCalls, checkModels }
   }
 
   await withRoot(async (root) => {
-    const { definition, agentComplete, checkCalls } = build(JSON.stringify({
+    const { definition, agentComplete, checkCalls, checkModels } = build(JSON.stringify({
       fixes: [{ i: 5, field: 'note', why: '拍 3 写程母垫钱，拍 5 写成程砚垫钱，账目主语矛盾', to: '住院费是程母垫的。卡还你。' }],
       summary: '统一债主为程母'
     }))
     const writers = { hashes: {}, writeChapter: async () => ({ ref: '001-未命名.md', hash: 'h' }) }
     const out = await runWorkflow({
       root, bookId: 'os315-ok', input: { idea: '复诊', persona: 'nobody' },
-      llm: async () => '{}', agentComplete, craft, definition, writers,
+      llm: async () => '{}', agentComplete, craft, definition, writers, checkModel: 'deepseek-chat',
       thresholds: { maxRounds: 1, maxAttempts: 1, wordsMin: 100, wordsMax: 400 }
     })
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-4)))
     assert.equal(checkCalls.length, 1, '分 4 发合并后恰好一次全篇一致性校对')
+    assert.equal(checkModels[0], 'deepseek-chat', 'OS-331：宿主传入的快模型名透传到校对模型步')
     const checkUser = checkCalls[0].filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
     assert.match(checkUser, /全篇一致性校对/u)
     assert.match(checkUser, /"i": 3,/u, '校对要看到合并后的全篇 12 拍（含拍 3）')
@@ -3305,7 +3308,7 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
       const toolMsgs = messages.filter((m) => m.role === 'tool')
       if (stageId === 'S0.5') return { content: JSON.stringify({ seed: '新疤', explore, pick, topic: TOPIC, intent: INTENT }), toolCalls: [] }
       if (stageId === 'S4.8') {
-        return { content: JSON.stringify({ arc: '先压后炸', voice: '冷', personaNote: '', plan: { shape: '两拍收住', exit: '停在疤上', beats: [{ i: 1, share: '一半', mood: '压着', transition: '动作接', close: '停在疤上', blank: '不写七年' }, { i: 2, share: '一半', mood: '炸开', transition: '声音接', close: '停在台下安静', blank: '不写和解' }], parts: [{ from: 1, to: 2, function: '立处境再翻', turn: '压→炸', handoff: '停在疤上' }] }, rubric: ['每道疤都有来处'], motifs: [], beats }), toolCalls: [] }
+        return { content: JSON.stringify({ arc: '先压后炸', voice: '冷', personaNote: '', concepts: [{ term: '靶', beat: 1, impression: '被宗门当试剑石用了七年的外门弟子', method: '一眼可见的物象' }], plan: { shape: '两拍收住', exit: '停在疤上', beats: [{ i: 1, share: '一半', mood: '压着', transition: '动作接', close: '停在疤上', blank: '不写七年' }, { i: 2, share: '一半', mood: '炸开', transition: '声音接', close: '停在台下安静', blank: '不写和解' }], parts: [{ from: 1, to: 2, function: '立处境再翻', turn: '压→炸', handoff: '停在疤上' }] }, rubric: ['每道疤都有来处'], motifs: [], beats }), toolCalls: [] }
       }
       if (stageId === 'S4.8.check') {
         return { content: JSON.stringify({ fixes: [{ i: 2, field: 'inner', why: '拍 1 给了首席的轻蔑，拍 2 碎剑时要接住他的心里落差', to: '首席心里那点轻蔑卡在喉咙里：她怎么会有他上次的剑气' }, { i: 2, field: 'appearance', why: '拍 1 已经给过素色修服和草鞋，拍 2 不许换装再描一遍', to: '她仍是那身素色修服，袖口磨白的地方被她攥在手里' }], summary: '补一处心里，修一处亮相复读' }), toolCalls: [] }
@@ -3376,6 +3379,8 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
     assert.match(md, /- \*\*作者选定\*\*：C 活剑靶/u)
     assert.match(md, /- \*\*作者补充的细节\*\*：多点心里话/u)
     assert.match(md, /\*\*A｜换主角身份（选中）（作者选定）\*\*/u)
+    assert.match(md, /### 新概念首现（讲法清单）/u)
+    assert.match(md, /- \*\*靶\*\*｜拍 1｜被宗门当试剑石用了七年的外门弟子｜手法：一眼可见的物象/u)
     assert.match(md, /- \*\*背景锚\*\*：地点 青岚宗外门比试台｜年头 入宗第七年/u)
     assert.match(md, /### 关键落笔（先看这几拍）/u)
     assert.match(md, /- \*\*拍 1 · 深入\*\*：背景锚：墙上一块木牌/u)
@@ -3403,4 +3408,25 @@ test('OS-330：默认定义把背景锚/人物亮相/铺垫写成先判时机的
     assert.match(s5, new RegExp(`「${key === 'anchor' ? '背景锚' : key === 'appearance' ? '人物亮相' : '铺垫／衔接'}」`, 'u'), 'S5 知道 ' + key)
   }
   assert.match(s48, /可选手法：开篇没到就别先摆设定/u, '不把背景锚写成每拍必填')
+})
+
+test('OS-331：中文文法正向 skill 与信息链/视角差资产接进主编与写手，概念首现进清单', () => {
+  const stage = (id) => DEFAULT_WORKFLOW.stages.find((item) => item.id === id)
+  const s35 = stage('S3.5').prompt
+  const s4 = stage('S4').prompt
+  const s48 = stage('S4.8')
+  const s5 = stage('S5')
+  assert.ok(s48.skills.includes('chinese-grammar'), '主编挂中文文法正向规范')
+  assert.ok(s48.skills.includes('info-reveal-budget'), '主编挂信息揭示四手法')
+  assert.ok(s48.skills.includes('screenplay-craft'), '主编挂开场画面律')
+  assert.ok(s5.skills.includes('chinese-grammar'), '写手按文法规范执行')
+  assert.match(s35, /新概念也算实体/u, '称呼映射含规矩/身份/场域')
+  assert.match(s35, /读者此刻缺什么/u, '信息差账本写读者缺什么')
+  assert.match(s4, /firstMention/u, '拍表给 Fact readerCognition 标首现')
+  assert.match(s4, /supplementNeeded/u, '拍表标还差补叙')
+  assert.match(s48.prompt, /新概念首现（OS-331）/u)
+  assert.match(s48.prompt, /"concepts":\[/u)
+  assert.match(s48.prompt, /这是哪一种宗门、今天为什么比剑、比试结果对双方意味着什么/u)
+  assert.match(s5.prompt, /chinese-grammar skill 当规范执行/u)
+  assert.match(s5.prompt, /concepts/u, '写手按概念首现清单落笔')
 })

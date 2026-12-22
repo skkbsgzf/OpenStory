@@ -78,6 +78,8 @@ export function sectionSliceOf(order, { from, to } = {}) {
     personaNote: src.personaNote ?? '',
     // 旧 order 的 personaAnalysis 保留给历史记录，不删字段。
     personaAnalysis: src.personaAnalysis ?? null,
+    // OS-331：新概念首现清单是全篇讲法决策，跟 intent 一样原样下发到每一节。
+    concepts: Array.isArray(src.concepts) ? src.concepts : [],
     arc: src.arc ?? '',
     voice: src.voice ?? '',
     plan: {

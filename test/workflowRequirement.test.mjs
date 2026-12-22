@@ -59,6 +59,8 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
     personaAnalysis: { stance: '体面是最后的自尊', taste: '喜欢具体的手上动作', refuse: '把情绪写成旁白', why: '她想写普通人的体面' },
     // OS-329：她真用上人格工具时的一两句（旧四格字段保留兼容）。
     personaNote: '她嫌那句解释太完整，让把话咽回去。',
+    // OS-331：新概念首现清单整段下发，不按拍过滤。
+    concepts: [{ term: '靶', beat: 1, impression: '被宗门当试剑石用的人', method: '一眼可见的物象' }],
     plan: {
       shape: '两口气', exit: '停在关门上',
       beats: Array.from({ length: 12 }, (_, k) => ({ i: k + 1, mood: '拍' + (k + 1) + '的情绪' })),
@@ -79,6 +81,7 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   assert.deepEqual(slice.topic, order.topic, '选题整段进切片（不按拍过滤）')
   assert.deepEqual(slice.personaAnalysis, order.personaAnalysis, '旧 personaAnalysis 整段进切片（兼容）')
   assert.equal(slice.personaNote, order.personaNote, 'OS-329 personaNote 整段进切片（不按拍过滤）')
+  assert.deepEqual(slice.concepts, order.concepts, 'OS-331 概念首现清单整段进切片（不按拍过滤）')
   assert.equal(slice.arc, '前松后紧')
   assert.equal(slice.voice, '克制')
   assert.equal(slice.plan.shape, '两口气')
@@ -92,8 +95,8 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   assert.deepEqual(empty, {
     sliceVersion: 1, section: { from: null, to: null }, intent: null, arc: '', voice: '',
     plan: { shape: '', exit: '', beats: [], parts: [] }, beats: [], rubric: [], motifs: [], knowledge: [],
-    // OS-320c／OS-329：topic / personaNote（新）与 personaAnalysis（旧）都在切片里；缺省给 null／''。
-    topic: null, personaNote: '', personaAnalysis: null
+    // OS-320c／OS-329／OS-331：topic / personaNote / concepts（新）与 personaAnalysis（旧）都在切片里；缺省给 null／''／[]。
+    topic: null, personaNote: '', personaAnalysis: null, concepts: []
   })
 })
 
