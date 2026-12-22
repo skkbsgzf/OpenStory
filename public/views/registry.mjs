@@ -61,6 +61,9 @@ export const NAMING_TABLE = Object.freeze([
   { id: 'habits', dir: '习惯', dirLabel: null, logModule: '习惯', contract: 'system', mcpPrefix: 'openstory_habits_' },
   // OS-12：产物（产出物＋多版本＋历史）。
   { id: 'artifacts', contract: 'system', note: '产物：/api/artifacts 盘点＋/api/chapter 预览与恢复' },
+  // OS-333：方案交付件（独立模块 plan，目录 方案/；逐节方案＋批次修改＋历史）。
+  { id: 'plan', dir: '方案', dirLabel: '方案', logModule: '方案', contract: 'plan', mcpPrefix: null,
+    note: '方案交付件：方案/<bookId>/{index.json,sections/,batches/}；由 planWrite 写入，预览/版本走产物中心' },
   // OS-32：设置页签（主题字号/模块开关/凭据入口）。
   { id: 'settings', tab: '设置', contract: 'system', note: '/api/config 与 /api/ui-state' },
   { id: 'uiState', logModule: '界面状态', contract: 'system', note: '库内界面状态 .openstory/ui-state.json（页签/模块开关/字号档）' },
@@ -211,6 +214,8 @@ const behavior = (entry) => Object.freeze(entry)
  */
 export const TAB_REGISTRY = Object.freeze([
   behavior({ id: 'artifacts', view: 'artifacts', render: 'artifactsHtml', icon: '产', core: true, closable: true, scope: 'library', panel: true }),
+  behavior({ id: 'plan', view: 'plan', render: 'planDeliverableHtml', icon: '案', closable: true, scope: 'library', panel: true,
+    visibleWhen: (ctx) => inDir('plan', ctx) }),
   behavior({ id: 'chapters', view: 'chapters', render: 'writeHtml', icon: '故', core: true, closable: true, scope: 'library', panel: true,
     visibleWhen: (ctx) => !ctx.brief || inDir('chapters', ctx) }),
   behavior({ id: 'worldbook', view: 'worldbook', render: 'referencePageHtml', icon: '世', core: true, closable: true, scope: 'library',

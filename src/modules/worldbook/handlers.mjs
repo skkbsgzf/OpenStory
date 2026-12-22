@@ -98,7 +98,8 @@ export function createHandlers({ host, factStore, prose, mediaGenerate, agentRun
     // 日志模块名从命名表取（LOG_MODULES.worldbook），不写字面量（OS-148/G8a）。
     const written = await prose.writeChapterWithBackup(authorized.root, requested, request.text, {
       module: LOG_MODULES.worldbook,
-      actor: 'author'
+      actor: text(request.actor).trim() || 'author',
+      ...(request.meta && typeof request.meta === 'object' ? { meta: request.meta } : {})
     })
     if (!written.ok) return sendError(res, written.code, written.message, written.details)
     return sendJson(res, 200, {

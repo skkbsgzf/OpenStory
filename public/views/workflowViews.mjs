@@ -100,7 +100,7 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     + '<input id="wf-' + key + '" data-wf-index="1" type="range" min="0" max="100" step="5" value="' + idx(key) + '"' + (busy ? ' disabled' : '') + '>'
     + '<small>' + esc(hint) + '</small></label>'
   const paramsPanel = '<div class="wf-params">'
-    + '<h4>参数面板（人称起点定死＋四个指数）</h4>'
+    + '<h4>参数面板（人称起点定死＋四个指数＋分段尺度）</h4>'
     + '<label class="wf-field"><span>人称（起点定死，全篇不换）</span><select id="wf-person"' + (busy ? ' disabled' : '') + '>'
     + PERSON_OPTIONS.map(([value, label]) => '<option value="' + value + '"' + (value === person ? ' selected' : '') + '>' + label + '</option>').join('')
     + '</select></label>'
@@ -108,7 +108,8 @@ export function workflowHtml({ root = '', record = null, definitions = [], stora
     + indexRow('divergence', '发散指数', '低＝严谨、细节闭环；高＝天马行空、出乎意料')
     + indexRow('restraint', '克制指数', '低＝直给、浓烈；高＝白描、留白')
     + indexRow('pace', '推进指数', '低＝慢镜铺陈；高＝快刀推进')
-    + '<p class="wf-hint">四个指数由运行时换算成内部温度（作者只看指数）；写手逐节按这一节的拍子手法再微调温度。人称只由这一项定死。</p>'
+    + indexRow('segment', '分段尺度', '低＝一句一段、更碎更快；高＝鼓励长段长句；默认一段 1–2 句、台词独立成段')
+    + '<p class="wf-hint">前四个指数由运行时换算成内部温度（作者只看指数）；写手逐节按这一节的拍子手法再微调温度。人称只由这一项定死；分段尺度只管段落大小与台词分行，不参与温度。</p>'
     + '</div>'
   return [
     '<div class="wf-panel" data-root="' + esc(root) + '">',
@@ -208,7 +209,8 @@ export function bindWorkflow({ getRoot, request, read } = {}) {
       seriousness: paramIndex('seriousness'),
       divergence: paramIndex('divergence'),
       restraint: paramIndex('restraint'),
-      pace: paramIndex('pace')
+      pace: paramIndex('pace'),
+      segment: paramIndex('segment')
     }
     if (startBtn) {
       if (!idea.trim()) return

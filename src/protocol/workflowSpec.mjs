@@ -264,11 +264,13 @@ export const INDEX_PARAMS = Object.freeze({
   seriousness: Object.freeze({ label: '严肃指数', low: '口语化、带吐槽', high: '庄重正式（论文、公告感）', weight: -0.16 }),
   divergence: Object.freeze({ label: '发散指数', low: '严谨、细节闭环', high: '天马行空、出乎意料', weight: 0.16 }),
   restraint: Object.freeze({ label: '克制指数', low: '直给、浓烈', high: '白描、留白', weight: -0.08 }),
-  pace: Object.freeze({ label: '推进指数', low: '慢镜铺陈', high: '快刀推进', weight: 0.05 })
+  pace: Object.freeze({ label: '推进指数', low: '慢镜铺陈', high: '快刀推进', weight: 0.05 }),
+  // OS-334：分段尺度只管段落长度与对话分行，不参与温度（weight: 0）。
+  segment: Object.freeze({ label: '分段尺度', low: '一句一段，每句独立成段、节奏更碎更快', high: '鼓励 2–4 句的句群与长句长段', weight: 0 })
 })
 export const INDEX_KEYS = Object.freeze(Object.keys(INDEX_PARAMS))
 export const PARAM_KEYS = Object.freeze(['person', ...INDEX_KEYS])
-export const WORKFLOW_PARAM_DEFAULTS = Object.freeze({ person: 'first', seriousness: 50, divergence: 50, restraint: 50, pace: 50 })
+export const WORKFLOW_PARAM_DEFAULTS = Object.freeze({ person: 'first', seriousness: 50, divergence: 50, restraint: 50, pace: 50, segment: 50 })
 
 function clampIndex(value) {
   const n = Number(value)
@@ -296,7 +298,7 @@ function safeParams(raw) {
  */
 export function normalizeWorkflowParams(raw) {
   if (raw === undefined || raw === null) return { ...WORKFLOW_PARAM_DEFAULTS }
-  if (!isObject(raw)) throw new TypeError('params 只能是对象 {person, seriousness, divergence, restraint, pace}')
+  if (!isObject(raw)) throw new TypeError('params 只能是对象 {person, seriousness, divergence, restraint, pace, segment}')
   for (const key of Object.keys(raw)) {
     if (!PARAM_KEYS.includes(key)) throw new TypeError(`params 不认字段 ${key}（可选：${PARAM_KEYS.join('／')}）`)
   }
@@ -321,7 +323,9 @@ export function describeParamIndex(key, value) {
   const spec = INDEX_PARAMS[key]
   if (!spec) return null
   const n = clampIndex(value)
-  const side = n > 66 ? `偏高→${spec.high}` : n < 34 ? `偏低→${spec.low}` : `均衡（偏低→${spec.low}；偏高→${spec.high}）`
+  const side = key === 'segment'
+    ? (n > 66 ? '偏高→鼓励 2–4 句的句群，允许长句长段' : n < 34 ? '偏低→一句一段、更碎更快，台词独立成段' : '均衡→一段 1–2 句（网络写作常态），台词独立成段，说话后分行承接')
+    : n > 66 ? `偏高→${spec.high}` : n < 34 ? `偏低→${spec.low}` : `均衡（偏低→${spec.low}；偏高→${spec.high}）`
   return { key, label: spec.label, value: n, side }
 }
 
@@ -334,7 +338,7 @@ export function renderWorkflowParamsBrief(params) {
     const d = describeParamIndex(key, p[key])
     lines.push(`- ${d.label} ${d.value}/100：${d.side}`)
   }
-  lines.push('这四个指数由运行时换算成内部温度；写手每节按这一节拍子的手法再微调温度。人称只由「人称」这一项决定。')
+  lines.push('前四个指数由运行时换算成内部温度；写手每节按这一节拍子的手法再微调温度。人称只由「人称」这一项决定。分段尺度只管段落大小与台词分行（不参与温度）：越小越碎越快，越大越鼓励长段长句。')
   return lines.join('\n')
 }
 

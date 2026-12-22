@@ -432,7 +432,7 @@ export function routeSkills({
   const stages = new Set(normalizeRouteTokens(stageKinds))
   const tags = new Set(normalizeRouteTokens(genreTags))
   const formats = new Set(normalizeRouteTokens(formatGenres))
-  const taken = new Set([...normalizeRouteTokens(pinned), 'editor-in-chief'])
+  const taken = new Set([...normalizeRouteTokens(pinned), 'story-craft', 'prose-craft', 'character-craft'])
   const scored = []
   for (const skill of Array.isArray(catalog) ? catalog : []) {
     // craft＝技法，review＝审阅清单（如爽文 10 项自检）——两者都只是可读文本，可进按需摘录；

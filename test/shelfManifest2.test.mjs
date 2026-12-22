@@ -49,7 +49,7 @@ test('唯一清单：五类货架的六组都有投影，全部 module@2 且进�
   }
   assert.deepEqual(counts, countByGroup(SHELF_MANIFESTS))
   // 2026-12-02：模块剩 21 件（剧本并入故事）；OS-317 起 24 件（12 工作台 + 10 内核件 + 2 宿主组合面），货架条目数不变
-  assert.equal(ALL_CAPABILITY_MANIFESTS.length, 24 + manifests.length)
+  assert.equal(ALL_CAPABILITY_MANIFESTS.length, 25 + manifests.length)
   assert.equal(CAPABILITY_SNAPSHOT.ok, true)
   assert.deepEqual(CAPABILITY_SNAPSHOT.issues, [])
   for (const group of GROUPS) assert.ok(SHELF_MANIFESTS.some((item) => item.group === group), `${group} 在能力图`)

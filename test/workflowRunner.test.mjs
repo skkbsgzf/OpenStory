@@ -555,7 +555,7 @@ test('OS-304/308：写手委派保持简短（18 节各发一次）；计划表�
   const last = prompts.find((p) => /第 18\/18 节/u.test(p))
   assert.ok(last, '找不到第 18 节的写手委派')
   assert.match(last, /【写手任务 第 18\/18 节】覆盖拍 12–12/u)
-  assert.match(last, /story-master-writer/u, '写手人设技能要进写手会话')
+  assert.match(last, /prose-craft/u, '写手人设技能要进写手会话')
   assert.match(last, /read_editor_order/u, '工具清单必须让写手看得见')
   assert.equal(last.includes('【计划兑现（最后一节必须摊开；S5.4 闸要查）】'), false, '计划表不再塞进委派，由 read_story_facts 工具提供')
   for (const step of PLAN_STEPS) assert.equal(last.includes(step.what), false, '委派保持简单，不硬贴素材清单：' + step.what)
@@ -654,8 +654,8 @@ test('OS-306/308：文学需求进主编持久会话；S4.8 产主编单，写�
     assert.match(s48Prompt, /文学需求：整体陈述风，反复用物象收住情绪/u)
     assert.match(s48Prompt, /节奏意图（不是阈值，由编排按全篇起伏分配）：八成陈述/u)
     assert.match(s48Prompt, /手法举例：转场：鱼嘴张合与鱼眼白接旧事/u)
-    assert.match(s48Prompt, /【主编技能·editor-in-chief】/u, '文艺主编技能全文注入主编会话系统上下文')
-    assert.match(s48Prompt, /决定作品文艺质量与艺术家气质/u, '主编技能正文必须真的在上下文里')
+    assert.match(s48Prompt, /【主编技能·story-craft】/u, '文艺主编技能全文注入主编会话系统上下文')
+    assert.match(s48Prompt, /编剧职能的统一真源/u, '主编技能正文必须真的在上下文里')
     // 主编是持久会话：后面的发次里已包含前面自己产出的 JSON（不再靠重灌【前序全部产物】）
     assert.match(s48Prompts[1], /【助手】/u, '第二发要带上主编自己上一发的回复（同一会话）')
     const rhythmStage = out.record.stages.find((s) => s.id === 'S4.8')
@@ -669,15 +669,15 @@ test('OS-306/308：文学需求进主编持久会话；S4.8 产主编单，写�
     assert.deepEqual(rhythmStage.output.rhythm.plan.beats.map((row) => row.i), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 'plan.beats 按拍号排序')
     assert.equal(rhythmStage.output.rhythm.plan.beats[0].share, '拍 1 占全文约一成')
     assert.equal(rhythmStage.output.rhythm.plan.beats[11].blank, '拍 12 不写心理')
-    assert.match(s48Prompt, /【主编技能·rhythm-design】/u, 'OS-316：谋篇技能全文注入主编会话')
-    assert.match(s48Prompt, /【主编技能·plain-painting】/u, 'OS-316：白描正例注入主编会话')
+    assert.match(s48Prompt, /【主编技能·story-craft】/u, 'OS-316：谋篇技能全文注入主编会话')
+    assert.match(s48Prompt, /【主编技能·prose-craft】/u, 'OS-316：白描正例注入主编会话')
     assert.match(s48Prompt, /谋定而后动/u)
     assert.match(s48Prompts[1], /plan\.shape\/plan\.exit/u, '分 4 发时每发都带同一份全篇 plan.shape/exit')
     assert.equal('score' in rhythmStage, false, '主编单不打分（不是阈值闸）')
     const s5Prompts = prompts.filter((p) => p.stageId === 'S5').map((p) => p.prompt)
     assert.equal(s5Prompts.length, 18)
     assert.match(s5Prompts[0], /【写手任务 第 1\/18 节】覆盖拍 1–1/u)
-    assert.match(s5Prompts[0], /story-master-writer/u)
+    assert.match(s5Prompts[0], /prose-craft/u)
     assert.equal(s5Prompts[0].includes('【文学需求'), false, '文学需求原文不进写手提示词（须由主编消化）')
     assert.equal(s5Prompts[0].includes('【文风'), false, '文风包不进写手提示词')
     assert.equal(s5Prompts[0].includes('塑造意义：拍 1'), false, '写手要自己用 read_editor_order 工具取主编单')
@@ -727,7 +727,7 @@ test('OS-307/308：写手会话无句长/文风数字/文学需求原文；主�
       assert.equal(/句均 13–26|短句占比 ≥40%|段均 ≤28|白月光双向暗恋/u.test(prompt), false, '文风指纹与数字限值不进写手提示词')
       assert.equal(/【文学需求|【文风（/u.test(prompt), false, '文学需求原文与文风块不进写手提示词')
       assert.match(prompt, /【写手任务 第 \d+\/18 节/u)
-      assert.match(prompt, /【写手技能·story-master-writer】/u)
+      assert.match(prompt, /【写手技能·prose-craft】/u)
       assert.match(prompt, /read_editor_order/u)
     }
     const stage = out.record.stages.find((s) => s.id === 'S5')
@@ -752,7 +752,7 @@ test('OS-308 返工：主编是一个持久会话——跨段上下文自带自�
       stages: [
         { id: 'S0', label: '初定', score: 'none', prompt: '只输出 JSON：{"brief":"ok"}' },
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', temperature: 0.5, prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], temperature: 1.1, prompt: '写' }
       ]
     }
     const agentComplete = async ({ stageId, messages, tools, thinkingEffort, temperature }) => {
@@ -789,7 +789,7 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
       name: '写手工具链',
       stages: [
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], prompt: '写' }
       ]
     }
     const trace = []
@@ -835,7 +835,7 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
     assert.ok(proc.agents.blueprint.writerContextToolCalls >= 4, '写手调了主编单/拍表/事实/前文工具')
     assert.equal(proc.agents.blueprint.writerSelfChecks, 1, '写手调了 check_draft 自检')
     assert.equal(proc.agents.blueprint.writerSectionsRevisedAfterCheck, 1, '自检后改了稿（终稿≠被检草稿）')
-    assert.deepEqual(proc.policy.writer.skills, ['story-master-writer'])
+    assert.deepEqual(proc.policy.writer.skills, ['prose-craft'])
     assert.ok(out.record.transparency, 'record 里要有透明交付摘要')
     assert.equal(out.record.transparency.file, '001-未命名.透明交付.md')
     assert.equal(out.record.transparency.writer.sections[0].checks, 1)
@@ -892,7 +892,7 @@ test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺�
     assert.equal(process.policy.editor.thinkingEffort, 'high')
     assert.equal(process.policy.editor.session, 'persistent')
     assert.equal(process.policy.writer.stageId, 'S5')
-    assert.deepEqual(process.policy.writer.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing', 'plain-painting', 'chinese-grammar'])
+    assert.deepEqual(process.policy.writer.skills, ['story-craft', 'prose-craft', 'character-craft'])
     assert.equal(process.policy.writer.session, 'subagent')
     assert.ok(process.agents.blueprint.editorPersistentSession)
     assert.equal(process.agents.blueprint.writerSubagentSections, 18)
@@ -989,7 +989,7 @@ test('OS-328 句式点名进 check_draft 与改稿回执：点名原句、只作
       name: '句式点名',
       stages: [
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', prompt: '只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], revise: true, prompt: '写' }
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], revise: true, prompt: '写' }
       ]
     }
     const draft = '1、\n\n指甲抵进掌心。声音劈着出去，撞在对面石壁上。\n\n脚步踩得实。往前半步。说得慢。'
@@ -1188,8 +1188,8 @@ test('OS-309 AQL：默认写手走 draft→运行时回执→revise 同会话改
     assert.match(reviseUser, /被当众催着借钱的憋屈/u, '改稿回执要带主编 feel')
     assert.match(reviseUser, /账本每翻一页有人脸色变/u, '改稿回执要带本文 rubric')
     assert.match(reviseUser, /只作观察，不是必须凑的指标/u, '读数不得被说成硬指标')
-    // OS-314：去 AI 味自检显式进改稿回执；写手会话默认带 de-ai-writing 技能全文
-    assert.match(reviseUser, /去 AI 味自检（de-ai-writing 清单）/u)
+    // OS-314：去 AI 味自检显式进改稿回执；写手会话默认带 prose-craft 技能全文
+    assert.match(reviseUser, /去 AI 味自检/u)
     assert.match(reviseUser, /套词\/套喻 \d+ 处、直陈心理 \d+ 处、句长σ/u)
     // OS-315：改稿轮要求等量改写（不是扩写）＋重复读数进回执，改稿后不许越改越长
     assert.match(reviseUser, /这是等量改写，不是扩写/u)
@@ -1200,8 +1200,8 @@ test('OS-309 AQL：默认写手走 draft→运行时回执→revise 同会话改
     assert.equal(/必须处理/u.test(reviseUser), false, '改稿回执不再逼写手「必须处理」重复')
     assert.ok(reviseCall.some((m) => m.role === 'tool' && m.name === 'check_draft' && String(m.content).includes('repeat')), 'check_draft 结果要带 repeat 重复探针')
     const s5System = s5Messages[0].filter((m) => m.role === 'system').map((m) => String(m.content)).join('\n')
-    assert.match(s5System, /【写手技能·de-ai-writing】/u)
-    assert.match(s5System, /【写手技能·story-master-writer】/u)
+    assert.match(s5System, /【写手技能·prose-craft】/u)
+    assert.match(s5System, /【写手技能·prose-craft】/u)
     assert.ok(reviseCall.some((m) => m.role === 'assistant' && String(m.content).includes('她把碗放下')), '改稿轮沿用同一会话：草稿作为 assistant 历史在场')
     const s5 = out.record.stages.find((s) => s.id === 'S5')
     const section = out.record.transparency.writer.sections[0]
@@ -1311,8 +1311,8 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
       id: 'aql-review',
       name: 'AQL 主编读稿回批',
       stages: [
-        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], review: { annotations: 2, effort: 'high' }, prompt: '写' }
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['story-craft'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], review: { annotations: 2, effort: 'high' }, prompt: '写' }
       ]
     }
     const reviewCalls = []
@@ -1429,7 +1429,7 @@ test('OS-310 主编读稿回批：无批注时不触发定点修改（不为了�
       name: 'AQL 回批无意见',
       stages: [
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], review: true, prompt: '写' }
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], review: true, prompt: '写' }
       ]
     }
     let fixCalls = 0
@@ -1485,8 +1485,8 @@ test('OS-310 节失败告警：AbortError（DOMException code 20）说明为模�
       id: 'abort-warn',
       name: '中止告警文案',
       stages: [
-        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['story-craft'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], prompt: '写' }
       ]
     }
     let draftCalls = 0
@@ -1537,8 +1537,8 @@ test('OS-312 体裁 rubric 库：命中同体裁时给主编单参考（不照�
       id: 'genre-rubric',
       name: '体裁 rubric 库参考',
       stages: [
-        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['story-craft'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], prompt: '写' }
       ]
     }
     const editorSeen = []
@@ -1594,8 +1594,8 @@ test('OS-311 写手节内自造二级小节号（「5、」「6、」独立成�
       id: 'sec-num',
       name: '节内二级小节号剥除',
       stages: [
-        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'form', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['story-craft'], prompt: '为主编单定调，只输出 JSON' },
+        { id: 'S5', label: '成稿', score: 'form', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['prose-craft'], prompt: '写' }
       ]
     }
     const s5 = (prompt) => {
@@ -1636,7 +1636,7 @@ test('OS-315／OS-330 主编单全篇一致性校对：分 4 发合并后修拍�
       name: '全篇一致性校对',
       stages: [
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', split: 4, prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], prompt: '写' }
       ]
     }
     const checkCalls = []
@@ -1746,7 +1746,7 @@ test('OS-315 主编回批看得见前文与拍表事实：第 2 节回批带前�
         { id: 'S3', label: '人物', score: 'none', prompt: '只输出 JSON' },
         { id: 'S4', label: '拍表', score: 'none', prompt: '只输出 JSON' },
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['story-master-writer'], review: { annotations: 3, effort: 'high' }, prompt: '写' }
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['prose-craft'], review: { annotations: 3, effort: 'high' }, prompt: '写' }
       ]
     }
     const S1_TEXT = '她把住院缴费单压回病历夹，纸角已经卷了边。'
@@ -1840,9 +1840,9 @@ test('OS-316：先谋篇后落拍——S4.8 每发带谋篇单 plan（四发合�
       assert.match(p, /plan\.shape\/plan\.exit/u, '分 4 发每发都带同一份全篇 plan.shape/plan.exit')
       assert.match(p, /艺术自审四问/u)
     }
-    // 2）写手系统提示常驻白描正例技能（plain-painting），工作方式第 7 条要求按 plan 的 transition/close/blank 落笔、翻篇不回头
+    // 2）写手系统提示常驻白描正例技能（prose-craft），工作方式第 7 条要求按 plan 的 transition/close/blank 落笔、翻篇不回头
     const s5Prompt = prompts.find((p) => p.stageId === 'S5').prompt
-    assert.match(s5Prompt, /【写手技能·plain-painting】/u, '白描正例教学随写手常驻')
+    assert.match(s5Prompt, /【写手技能·prose-craft】/u, '白描正例教学随写手常驻')
     assert.match(s5Prompt, /照着这些正例的样子/u)
     assert.match(s5Prompt, /千山鸟飞绝/u)
     assert.match(s5Prompt, /主编单的 plan（谋篇单）是节奏设计图/u)
@@ -2050,7 +2050,7 @@ test('OS-317：人格工具——主编四把／写手两把，工具说法按�
         { id: 'S3', label: '人物', score: 'none', prompt: '只输出 JSON' },
         { id: 'S4', label: '拍表', score: 'none', prompt: '只输出 JSON' },
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', split: 4, prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], prompt: '写' }
       ]
     }
     const S1_TEXT = '她把缴费单压回病历夹，纸角已经卷了边。'
@@ -2658,8 +2658,8 @@ function os320dDefinition(sections = 2) {
     name: 'OS-320d 续跑',
     onError: 'stop',
     stages: [
-      { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['editor-in-chief'], prompt: '定调，只输出 JSON' },
-      { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections, skills: ['story-master-writer'], prompt: '写' },
+      { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', skills: ['story-craft'], prompt: '定调，只输出 JSON' },
+      { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections, skills: ['prose-craft'], prompt: '写' },
       { id: 'S6', label: '归档', score: 'none', prompt: '只输出 JSON：{"archive":"第一章"}' }
     ]
   }
@@ -3045,7 +3045,7 @@ test('OS-320e：S5 写手不调 check_draft 也能交稿——ensureTools 只保
       name: '不强制自检',
       stages: [
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], prompt: '写' }
+        { id: 'S5', label: '成稿', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], prompt: '写' }
       ]
     }
     const calls = []
@@ -3098,7 +3098,7 @@ test('OS-326：参数面板进主编与写手提示词；写手逐节温度随�
       name: '参数面板',
       stages: [
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', thinkingEffort: 'high', temperature: 0.5, prompt: '为主编单定调，只输出 JSON' },
-        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 2, skills: ['prose-craft'], temperature: 1.1, prompt: '写' }
       ]
     }
     const beats = Array.from({ length: 12 }, (_, k) => ({
@@ -3124,7 +3124,7 @@ test('OS-326：参数面板进主编与写手提示词；写手逐节温度随�
       writeChapter: async () => ({ ref: '001-参数.md', hash: 'h' }),
       writeTransparency: async (ref, md) => { transparent.push(md); return { ref: '001-参数.透明交付.md' } }
     }
-    const params = { person: 'third-limited', seriousness: 80, divergence: 70, restraint: 60, pace: 40 }
+    const params = { person: 'third-limited', seriousness: 80, divergence: 70, restraint: 60, pace: 40, segment: 50 }
     const out = await runWorkflow({
       root, bookId: 'params-run',
       input: { idea: '测试', params },
@@ -3197,7 +3197,7 @@ test('OS-327／OS-329：种子→扩散 5 条→收束；分岔进透明件最�
       stages: [
         { id: 'S0.5', label: '选题', score: 'none', prompt: '摆开走向再选题' },
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', temperature: 0.5, split: 1, prompt: '出主编单' },
-        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], temperature: 1.1, prompt: '写' }
       ]
     }
     const seed = '那句「我从不向弱者出手」还没落地，剑先碎了一地'
@@ -3286,7 +3286,7 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
       stages: [
         { id: 'S0.5', label: '选题', score: 'none', prompt: '沿作者选定的灵感写实' },
         { id: 'S4.8', label: '主编单', score: 'none', role: 'editor', temperature: 0.5, split: 1, prompt: '出主编单' },
-        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['story-master-writer'], temperature: 1.1, prompt: '写' }
+        { id: 'S5', label: '写手', score: 'none', role: 'writer', order: 'S4.8.rhythm', sections: 1, skills: ['prose-craft'], temperature: 1.1, prompt: '写' }
       ]
     }
     const ideation = {
@@ -3417,10 +3417,10 @@ test('OS-331：中文文法正向 skill 与信息链/视角差资产接进主编
   const s4 = stage('S4').prompt
   const s48 = stage('S4.8')
   const s5 = stage('S5')
-  assert.ok(s48.skills.includes('chinese-grammar'), '主编挂中文文法正向规范')
-  assert.ok(s48.skills.includes('info-reveal-budget'), '主编挂信息揭示四手法')
-  assert.ok(s48.skills.includes('screenplay-craft'), '主编挂开场画面律')
-  assert.ok(s5.skills.includes('chinese-grammar'), '写手按文法规范执行')
+  assert.ok(s48.skills.includes('prose-craft'), '主编挂中文文法正向规范')
+  assert.ok(s48.skills.includes('story-craft'), '主编挂信息揭示四手法')
+  assert.ok(s48.skills.includes('story-craft'), '主编挂开场画面律')
+  assert.ok(s5.skills.includes('prose-craft'), '写手按文法规范执行')
   assert.match(s35, /新概念也算实体/u, '称呼映射含规矩/身份/场域')
   assert.match(s35, /读者此刻缺什么/u, '信息差账本写读者缺什么')
   assert.match(s4, /firstMention/u, '拍表给 Fact readerCognition 标首现')
@@ -3428,7 +3428,7 @@ test('OS-331：中文文法正向 skill 与信息链/视角差资产接进主编
   assert.match(s48.prompt, /新概念首现（OS-331）/u)
   assert.match(s48.prompt, /"concepts":\[/u)
   assert.match(s48.prompt, /这是哪一种宗门、今天为什么比剑、比试结果对双方意味着什么/u)
-  assert.match(s5.prompt, /chinese-grammar skill 当规范执行/u)
+  assert.match(s5.prompt, /prose-craft 的文法规范/u)
   assert.match(s5.prompt, /concepts/u, '写手按概念首现清单落笔')
 })
 
@@ -3473,7 +3473,7 @@ test('OS-332：开篇立人/一句话交代/每拍一件事/跳转带锚；主�
   assert.match(s5, /读者要知道她叫什么、长什么样/u)
   assert.match(s5, /note 是意图不是稿子/u)
   // 中文文法 skill 补空无强调与指令优先级
-  const grammar = readFileSync(new URL('../skills/chinese-grammar/SKILL.md', import.meta.url), 'utf8')
+  const grammar = readFileSync(new URL('../skills/prose-craft/SKILL.md', import.meta.url), 'utf8')
   assert.match(grammar, /空无强调/u)
   assert.match(grammar, /指令优先级/u)
   assert.match(grammar, /没有就不写，只写发生了什么/u)

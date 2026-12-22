@@ -1,0 +1,35 @@
+{
+  "spec": "openstory-module@2",
+  "id": "plan",
+  "name": "方案",
+  "version": "0.1.0",
+  "builtin": true,
+  "description": "方案交付件：逐节方案＋批次修改＋历史记录（openstory.plan-deliverable@1）。独立插件：创作流水线把每次 run 产生的逐节方案经 planWrite 写入 方案/<bookId>/（sections/、batches/、index.json），同一节内容未变不重写、只记变更批次；预览/版本链/恢复复用产物中心。停用只收起写入与端点，文件保留。",
+  "endpoints": [
+    "planList",
+    "planWrite"
+  ],
+  "pages": [
+    {
+      "id": "plan",
+      "label": "方案"
+    }
+  ],
+  "settings": [],
+  "class": "workbench",
+  "entry": "index.mjs",
+  "requires": [
+    {
+      "id": "prose.write",
+      "min": 1
+    }
+  ],
+  "slots": [
+    {
+      "slot": "tab",
+      "page": "plan",
+      "order": 25
+    }
+  ],
+  "settingsHint": "方案交付件是生成物：内容由创作流水线按节写入，不在这里手改；预览与历史版本看产物中心。"
+}

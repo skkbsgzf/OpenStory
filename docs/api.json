@@ -1,16 +1,16 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-21T16:07:36.037Z",
+  "at": "2026-12-22T15:29:33.011Z",
   "stats": {
-    "modules": 24,
-    "workbench": 12,
+    "modules": 25,
+    "workbench": 13,
     "kernel": 10,
     "hostComposition": 2,
-    "endpoints": 169,
-    "moduleOwned": 66,
+    "endpoints": 171,
+    "moduleOwned": 68,
     "hostOwned": 103,
     "tested": 156,
-    "untested": 13,
+    "untested": 15,
     "probed": 152,
     "probeRouted": 152
   },
@@ -324,6 +324,40 @@
         "knowledgePersonaDeskGet",
         "knowledgePersonaNotePut",
         "knowledgeSearch"
+      ],
+      "gapsDoc": "docs/KNOWN-GAPS.md"
+    },
+    {
+      "id": "plan",
+      "name": "方案",
+      "class": "workbench",
+      "version": "0.1.0",
+      "description": "方案交付件：逐节方案＋批次修改＋历史记录（openstory.plan-deliverable@1）。独立插件：创作流水线把每次 run 产生的逐节方案经 planWrite 写入 方案/<bookId>/（sections/、batches/、index.json），同一节内容未变不重写、只记变更批次；预览/版本链/恢复复用产物中心。停用只收起写入与端点，文件保留。",
+      "pages": [
+        {
+          "id": "plan",
+          "label": "方案",
+          "kind": "builtin"
+        }
+      ],
+      "slots": [
+        {
+          "slot": "tab",
+          "page": "plan",
+          "order": 25
+        }
+      ],
+      "settings": [],
+      "settingsHint": "方案交付件是生成物：内容由创作流水线按节写入，不在这里手改；预览与历史版本看产物中心。",
+      "settingsJump": "",
+      "capabilities": [],
+      "requires": [
+        "prose.write@1"
+      ],
+      "optionalRequires": [],
+      "endpoints": [
+        "planList",
+        "planWrite"
       ],
       "gapsDoc": "docs/KNOWN-GAPS.md"
     },
@@ -5003,6 +5037,68 @@
       ]
     },
     {
+      "id": "planList",
+      "method": "GET",
+      "path": "/api/plan",
+      "owner": "plan",
+      "ownerName": "方案",
+      "tested": false,
+      "probe": null,
+      "request": {
+        "query": {
+          "root": "string",
+          "bookId": "string?"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "plans": "array"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
+      "id": "planWrite",
+      "method": "POST",
+      "path": "/api/plan/write",
+      "owner": "plan",
+      "ownerName": "方案",
+      "tested": false,
+      "probe": null,
+      "request": {
+        "body": {
+          "root": "string",
+          "bookId": "string",
+          "title": "string?",
+          "runId": "string?",
+          "params": "object?",
+          "sections": "array"
+        }
+      },
+      "response": {
+        "ok": "true",
+        "batchId": "string",
+        "file": "string",
+        "changed": "array",
+        "added": "array",
+        "revised": "array",
+        "unchanged": "array",
+        "noChange": "boolean"
+      },
+      "errors": [
+        "NO_LIBRARY",
+        "PATH_ESCAPE",
+        "INVALID_ENTRY",
+        "WRITE_PROTOCOL_IO_FAILED",
+        "MODULE_DISABLED",
+        "PLUGIN_DEGRADED"
+      ]
+    },
+    {
       "id": "pluginsGet",
       "method": "GET",
       "path": "/api/plugins",
@@ -5408,7 +5504,9 @@
         "body": {
           "root": "string",
           "path": "string",
-          "text": "string"
+          "text": "string",
+          "actor": "string?",
+          "meta": "object?"
         }
       },
       "response": {

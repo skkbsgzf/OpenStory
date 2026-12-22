@@ -1,7 +1,7 @@
 /**
  * OS-201：插件治理台卡片流——模型、卡片、确认条、没开库、自报设置、降级、空态与接线。
  *
- * 夹具直接用 OS-200 的纯函数（projectModuleGraph/slotProjection）对内置 24 件生成
+ * 夹具直接用 OS-200 的纯函数（projectModuleGraph/slotProjection）对内置 25 件生成
  * /api/plugins 形状载荷，不手抄名单；测试只用内存对象，不碰真库与本机目录。
  */
 import test from 'node:test'
@@ -53,9 +53,9 @@ const cards = (id) => pluginCardHtml(cardOf(id), { esc, expanded: true })
 
 test('OS-201·模型：三组 10/12/2 顺序固定，摘要按位置口径，surfaces 与 slots 一致', () => {
   const result = model()
-  assert.equal(result.total, 24)
+  assert.equal(result.total, 25)
   assert.deepEqual(result.groups.map((group) => group.id), ['kernel', 'workbench', 'host'])
-  assert.deepEqual(result.groups.map((group) => group.cards.length), [10, 12, 2])
+  assert.deepEqual(result.groups.map((group) => group.cards.length), [10, 13, 2])
   // OS-272：fact 新增 fact.design 能力面（设计板种债/拖拽），供给 8→9。
   assert.equal(cardOf('fact', result).summary, '供给 9 项 · 被 9 件依赖')
   assert.match(cardOf('roleplay', result).summary, /页签/u)
@@ -143,7 +143,7 @@ test('OS-201·没开库：开关置灰并提示先开库；页头写未打开库
 })
 
 /* ── OS-205a 没开库真实条件：canToggle 只由 state.current 决定，不看 options ── */
-// /api/plugins.modules[] 的真实形状：24 件模块 + 48 件货架（class:'suite'），共 72 条。
+// /api/plugins.modules[] 的真实形状：25 件模块 + 48 件货架（class:'suite'），共 73 条。
 const suiteFillers = Array.from({ length: 48 }, (_, index) => ({
   id: `suite-filler-${String(index).padStart(2, '0')}`,
   name: `货架${index}`,
@@ -154,14 +154,14 @@ const toggleButtons = (html) => [...html.matchAll(/<button\b[^>]*data-gov-action
 const govView = (current) => ({ ...deps, state: { plugins: fullPayload, current }, uiMemory: () => ({ values: {} }) })
 
 test('OS-205a·没开库真实条件：不传 options 时 11 个开关全置灰，卡片/能力图 24/24 照常可看', () => {
-  assert.equal(fullPayload.modules.length, 72, '真实载荷是 24 件模块 + 48 件货架')
+  assert.equal(fullPayload.modules.length, 73, '真实载荷是 25 件模块 + 48 件货架')
   // 真实页面调用 governanceHtml() 不传第二个参数——这正是原缺陷漏掉的路径。
   const html = governanceHtml(govView(null))
-  assert.match(html, /24 件 · 未打开库/u, '页头仍写未打开库')
-  assert.equal((html.match(/data-gov-id="/gu) ?? []).length, 24, '卡片数不变')
-  assert.equal(nodeTags(html).length, 24, '能力图节点数不变')
+  assert.match(html, /25 件 · 未打开库/u, '页头仍写未打开库')
+  assert.equal((html.match(/data-gov-id="/gu) ?? []).length, 25, '卡片数不变')
+  assert.equal(nodeTags(html).length, 25, '能力图节点数不变')
   const toggles = toggleButtons(html)
-  assert.equal(toggles.length, 12, "11 个工作台开关")
+  assert.equal(toggles.length, 13, "11 个工作台开关")
   for (const toggle of toggles) {
     assert.match(toggle, /\bdisabled\b/u, '没开库要 disabled')
     assert.match(toggle, /aria-disabled="true"/u, '没开库要 aria-disabled')
@@ -175,7 +175,7 @@ test('OS-205a·已开库真实条件：同一载荷不传 options 时 11 个开�
   const html = governanceHtml(govView({ path: '/lib', name: '测试库' }))
   assert.match(html, /当前库：测试库/u)
   const toggles = toggleButtons(html)
-  assert.equal(toggles.length, 12)
+  assert.equal(toggles.length, 13)
   for (const toggle of toggles) {
     assert.doesNotMatch(toggle, /\bdisabled\b/u, '开库后开关可点')
     assert.doesNotMatch(toggle, /aria-disabled/u, '开库后不带 aria-disabled')
@@ -282,10 +282,10 @@ const suiteEntries = [
 ]
 const mixedPayload = buildPayload({ modules: [...payload.modules, ...suiteEntries] })
 
-test('OS-201a·治理台只出 24 件模块：total 是模块数，三组 10/12/2，货架一条都不出卡', () => {
+test('OS-201a·治理台只出 25 件模块：total 是模块数，三组 10/12/2，货架一条都不出卡', () => {
   const result = governanceModel(mixedPayload, {}, deps)
-  assert.equal(result.total, 24, 'total 是模块数，不是 modules[] 长度')
-  assert.deepEqual(result.groups.map((group) => group.cards.length), [10, 12, 2])
+  assert.equal(result.total, 25, 'total 是模块数，不是 modules[] 长度')
+  assert.deepEqual(result.groups.map((group) => group.cards.length), [10, 13, 2])
   for (const suite of suiteEntries) {
     for (const group of result.groups) {
       assert.ok(!group.cards.some((card) => card.id === suite.id), `${group.id} 组混进了货架 ${suite.id}`)
@@ -303,7 +303,7 @@ test('OS-201a·货架带 settings／非空 settingsHint 也不进治理台 HTML�
     assert.ok(!html.includes(suite.id), `治理台 HTML 出现货架 id：${suite.id}`)
     assert.ok(!html.includes(suite.name), `治理台 HTML 出现货架名称：${suite.name}`)
   }
-  assert.match(html, /24 件/u, '页头计数仍是模块数')
+  assert.match(html, /25 件/u, '页头计数仍是模块数')
 })
 
 test('OS-201a·isGovernanceModule：kernel／workbench／host-composition 为真，suite／畸形／空载荷为假', () => {
@@ -354,11 +354,11 @@ const hasClass = (tag, cls) => new RegExp(`\\b${cls}\\b`, 'u').test(attrOf(tag, 
 test('OS-202·布局：24 节点坐标有限且互不相交、同输入逐字相同；40 条非底座边全带箭头且端点都在图里', () => {
   const html = graphOf()
   const nodes = nodeTags(html)
-  assert.equal(nodes.length, 24)
+  assert.equal(nodes.length, 25)
   const ids = nodes.map((tag) => attrOf(tag, 'data-id'))
-  assert.equal(new Set(ids).size, 24)
+  assert.equal(new Set(ids).size, 25)
   const rects = [...html.matchAll(/<g class="gov-graph-node[ "][\s\S]*?<rect ([^>]*)\/>/gu)].map((match) => match[1])
-  assert.equal(rects.length, 24)
+  assert.equal(rects.length, 25)
   const boxes = rects.map((rect) => ({
     x: Number(attrOf(rect, 'x')), y: Number(attrOf(rect, 'y')),
     w: Number(attrOf(rect, 'width')), h: Number(attrOf(rect, 'height'))
@@ -380,7 +380,7 @@ test('OS-202·布局：24 节点坐标有限且互不相交、同输入逐字相
   const edges = edgeTags(html)
   // OS-2xx：chapters 新增 requires prose.render（text.analyze 是软依赖，不建边）。
   // OS-319d：knowledge-base 新增 optionalRequires persona.store，非底座边 39 → 40。
-  assert.equal(edges.length, 40)
+  assert.equal(edges.length, 41)
   for (const edge of edges) {
     assert.match(edge, /marker-end="url\(#gov-graph-arrow[^"]*\)"/u, '每条非底座边都要有箭头')
     assert.ok(ids.includes(attrOf(edge, 'data-from')), `边的 from 不是节点：${attrOf(edge, 'data-from')}`)
@@ -391,14 +391,14 @@ test('OS-202·布局：24 节点坐标有限且互不相交、同输入逐字相
   assert.ok(html.indexOf('gov-graph-edges') < html.indexOf('gov-graph-nodes'), '边在节点下层')
 })
 
-test('OS-202·选中：fact 高亮 13 边/9 邻节点/压暗 14 节点，roleplay 高亮 4 边，取消后无高亮无压暗', () => {
+test('OS-202·选中：fact 高亮 13 边/9 邻节点/压暗 15 节点，roleplay 高亮 4 边，取消后无高亮无压暗', () => {
   const hotEdges = (html) => edgeTags(html).filter((tag) => hasClass(tag, 'hot')).length
   const adjNodes = (html) => nodeTags(html).filter((tag) => hasClass(tag, 'adj')).length
   const dimNodes = (html) => nodeTags(html).filter((tag) => hasClass(tag, 'dim')).length
   const fact = graphOf('fact')
   assert.equal(hotEdges(fact), 13)
   assert.equal(adjNodes(fact), 9)
-  assert.equal(dimNodes(fact), 14)
+  assert.equal(dimNodes(fact), 15)
   assert.match(nodeTags(fact).find((tag) => attrOf(tag, 'data-id') === 'fact'), /\bsel\b/u)
   assert.equal(hotEdges(graphOf('roleplay')), 4)
   const plain = graphOf()
@@ -446,7 +446,7 @@ test('OS-202·说明条：三个底座能力与依赖方数取自数据；graph 
   const html = governanceHtml(view)
   assert.doesNotMatch(html, /gov-map/u)
   assert.doesNotMatch(html, /gov-graph/u)
-  assert.match(html, /24 件/u, '卡片流照常渲染')
+  assert.match(html, /25 件/u, '卡片流照常渲染')
 })
 
 test('OS-202·装配：图例、收起/展开按钮、图与卡片共用选中态并滚动闪一下', () => {
@@ -487,7 +487,7 @@ test('OS-202·转义：节点名含 < 与引号时转义，边标题同样转义
 /* ── OS-202a 节点可点：纯函数 / 装配 / 委托命中 / 键盘实测 ────────────────── */
 test('OS-202a·节点可点：纯函数输出每个节点都带 data-gov-action/role/tabindex/aria-label，数量与节点数相等', () => {
   const tags = nodeTags(graphOf())
-  assert.equal(tags.length, 24)
+  assert.equal(tags.length, 25)
   for (const tag of tags) {
     assert.equal(attrOf(tag, 'data-gov-action'), 'graph-node', '每个节点都要能被整页委托命中')
     assert.equal(attrOf(tag, 'role'), 'button', '读屏要当成按钮')
@@ -507,7 +507,7 @@ test('OS-202a·装配：governanceHtml 里的 svg 节点同样带 data-gov-actio
   const svg = governanceHtml(view).match(/<svg class="gov-graph"[\s\S]*?<\/svg>/u)?.[0]
   assert.ok(svg, '整页要有能力图 svg')
   const tags = nodeTags(svg)
-  assert.equal(tags.length, 24)
+  assert.equal(tags.length, 25)
   for (const tag of tags) {
     assert.equal(attrOf(tag, 'data-gov-action'), 'graph-node')
     assert.equal(attrOf(tag, 'role'), 'button')
@@ -534,7 +534,7 @@ test('OS-202a·接线回归：假 DOM 上委托选择器能命中 [data-gov-acti
     const target = element.closest('[data-gov-action]')
     return target && target.dataset.govAction === 'graph-node' && target.dataset.id
   })
-  assert.equal(hits.length, 24, '页面上没有任何可被委托命中的 graph-node 节点——节点可点性回归')
+  assert.equal(hits.length, 25, '页面上没有任何可被委托命中的 graph-node 节点——节点可点性回归')
   for (const hit of hits) assert.ok(hit.tag.includes('role="button"'))
   const source = readFileSync(join(REPO, 'public/views/governanceViews.mjs'), 'utf8')
   assert.match(source, /closest\?\.\('\[data-gov-action\]'\)/u, '点击委托用的选择器')

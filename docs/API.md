@@ -5,9 +5,9 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-21T16:07:36.037Z
-- 规模：24 个模块（12 工作台 / 10 内核件 / 2 宿主组合面）· 169 个契约端点（模块独占 66 ＋ 宿主 103）
-- 测试覆盖：156/169 个端点的路径在 `test/**` 里被真实调用（13 个未见调用，见文末「未覆盖端点」）
+- 生成时间：2026-12-22T15:29:33.011Z
+- 规模：25 个模块（13 工作台 / 10 内核件 / 2 宿主组合面）· 171 个契约端点（模块独占 68 ＋ 宿主 103）
+- 测试覆盖：156/171 个端点的路径在 `test/**` 里被真实调用（15 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
 
 ## 怎么用这份文档
@@ -176,6 +176,22 @@ _本模块没有独占端点。_
 | `knowledgePersonaDeskGet` | GET | `/api/knowledge/persona/desk` | ✓ | 未探测 |
 | `knowledgePersonaNotePut` | POST | `/api/knowledge/persona/note` | ✓ | 未探测 |
 | `knowledgeSearch` | POST | `/api/knowledge/search` | ✓ | HTTP 400 `INVALID_ENTRY` |
+
+## 工作台：方案（`plan`）
+
+方案交付件：逐节方案＋批次修改＋历史记录（openstory.plan-deliverable@1）。独立插件：创作流水线把每次 run 产生的逐节方案经 planWrite 写入 方案/<bookId>/（sections/、batches/、index.json），同一节内容未变不重写、只记变更批次；预览/版本链/恢复复用产物中心。停用只收起写入与端点，文件保留。
+
+- 角色：workbench
+- 页面：方案（`plan`）
+- 放置位：tab/plan（order 25）
+- 依赖：`prose.write@1`
+- 设置：方案交付件是生成物：内容由创作流水线按节写入，不在这里手改；预览与历史版本看产物中心。
+- 已知缺口：[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（按模块名检索）
+
+| 端点 | 方法 | 路径 | 测试覆盖 | 运行时实测 |
+|---|---|---|---|---|
+| `planList` | GET | `/api/plan` | — | 未探测 |
+| `planWrite` | POST | `/api/plan/write` | — | 未探测 |
 
 ## 工作台：扮演（`roleplay`）
 
@@ -2562,6 +2578,42 @@ _本模块没有独占端点。_
 
 错误码：`INVALID_ENTRY`、`NOT_FOUND`、`WRITE_PROTOCOL_IO_FAILED`
 
+### `planList`
+
+`GET /api/plan` · 归属：方案（`plan`） · 测试覆盖：— 未见调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.query.bookId` | 字符串（可选） |
+| `request.query.root` | 字符串 |
+| `response.ok` | 任意值 |
+| `response.plans` | 数组 |
+
+错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
+### `planWrite`
+
+`POST /api/plan/write` · 归属：方案（`plan`） · 测试覆盖：— 未见调用
+
+| 字段 | 类型 |
+|---|---|
+| `request.body.bookId` | 字符串 |
+| `request.body.params` | 对象（可选） |
+| `request.body.root` | 字符串 |
+| `request.body.runId` | 字符串（可选） |
+| `request.body.sections` | 数组 |
+| `request.body.title` | 字符串（可选） |
+| `response.added` | 数组 |
+| `response.batchId` | 字符串 |
+| `response.changed` | 数组 |
+| `response.file` | 字符串 |
+| `response.noChange` | 布尔 |
+| `response.ok` | 任意值 |
+| `response.revised` | 数组 |
+| `response.unchanged` | 数组 |
+
+错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`INVALID_ENTRY`、`WRITE_PROTOCOL_IO_FAILED`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`
+
 ### `pluginsGet`
 
 `GET /api/plugins` · 归属：宿主 · 测试覆盖：✓ 有调用 · 实测：HTTP 200（成功）
@@ -2767,6 +2819,8 @@ _本模块没有独占端点。_
 
 | 字段 | 类型 |
 |---|---|
+| `request.body.actor` | 字符串（可选） |
+| `request.body.meta` | 对象（可选） |
 | `request.body.path` | 字符串 |
 | `request.body.root` | 字符串 |
 | `request.body.text` | 字符串 |
@@ -3132,7 +3186,7 @@ _本模块没有独占端点。_
 
 ## 未覆盖端点（测试里没有真实调用）
 
-共 13 个——这是**验证缺口**而不是功能缺口：端点已实现，但测试没有真实调用它。
+共 15 个——这是**验证缺口**而不是功能缺口：端点已实现，但测试没有真实调用它。
 
 | 端点 | 方法 | 路径 | 归属 |
 |---|---|---|---|
@@ -3144,6 +3198,8 @@ _本模块没有独占端点。_
 | `knowledgeRuntimeStatusGet` | GET | `/api/knowledge-runtime/status` | 宿主 |
 | `nativePick` | POST | `/api/native/pick` | 宿主 |
 | `nativeReveal` | POST | `/api/native/reveal` | 宿主 |
+| `planList` | GET | `/api/plan` | 方案 |
+| `planWrite` | POST | `/api/plan/write` | 方案 |
 | `providerConfigGet` | GET | `/api/provider/config` | 宿主 |
 | `providerConfigPut` | PUT | `/api/provider/config` | 宿主 |
 | `providerProbe` | POST | `/api/provider/probe` | 宿主 |

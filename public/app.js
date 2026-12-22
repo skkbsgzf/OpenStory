@@ -165,6 +165,8 @@ let referenceViews = null
 const referenceViewsReady = import('./views/referenceViews.mjs').then((mod) => { referenceViews = mod; return mod })
   .catch((error) => { console.error('[views] 世界书视图模块加载失败', error); return null })
 let knowledgeBaseViews = null, knowledgeBaseController = null
+let planViews = null
+const planPageReady = import('./views/planPage.mjs').then((mod) => { planViews = mod; return mod }).catch(() => null)
 let artifactsController = null
 let outlineController = null
 let factWriteback = null
@@ -561,6 +563,7 @@ function renderJobBall() {
 const VIEW_RENDERERS = {
   libraryHtml, createHtml, importHtml, repairHtml, writeHtml, habitsViewHtml, workflowHtml,
   referencePageHtml, deduceHtml, settingsHtml, artifactsHtml, dirViewHtml,
+  planDeliverableHtml: () => (planViews ? planViews.planHtml() : '<div class="loading">方案载入中…</div>'),
   knowledgeBaseHtml: () => knowledgeBaseController?.html() || '<div class="loading">知识库载入中…</div>',
   modulePageHtml: (view) => modulePageViews?.modulePageHtml(view, {
     slots: state.plugins?.slots ?? {},
@@ -603,6 +606,10 @@ function render() {
     renderAnalyzePanel()
     paintDocAnnotations()
     afterRefColMount()
+  }
+  else if (state.view === 'plan') {
+    viewEl.innerHTML = viewHtml('plan')
+    planPageReady.then(() => { if (state.view === 'plan' && planViews) planViews.load(state.current?.path || '').then(() => render()) })
   }
   else if (state.view === 'habits') {
     viewEl.innerHTML = viewHtml('habits')

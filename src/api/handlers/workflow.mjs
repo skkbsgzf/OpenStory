@@ -482,20 +482,8 @@ async function workflowStart(ctx) {
             return { ...listed, source: 'fact.store', access: 'read' }
           } catch { return null }
         },
-        // OS-319b 透明交付包：形态甲＝正文/.<base>.透明交付.md（点前缀避开章号正则）；
-        // 写走 prose.write 规范通道（.history＋recordChange），不再直接 atomicWriteFile。
-        writeTransparency: async (ref, markdown) => {
-          const base = String(ref || bookId).replace(/\.md$/u, '').split(/[\\/]/).pop() || bookId
-          const file = '正文/.' + base + '.透明交付.md'
-          const prose = await resolveCapability(root, 'prose.write', { min: 1 })
-          if (!prose || !prose.ok) return { ref: file, error: prose?.message || 'prose.write 不可用' }
-          const saved = await prose.capability.writeChapterWithBackup(
-            root, file,
-            String(markdown || '').endsWith('\n') ? markdown : markdown + '\n',
-            { module: PROSE_LOG_MODULE, actor: 'workflow:' + bookId, meta: { kind: 'transparency', bookId } }
-          )
-          return { ref: file, ...(saved.ok ? {} : { error: saved.message }) }
-        }
+        // OS-333：方案交付件（独立插件模块 plan）——经端点分派写入 方案/<bookId>/（prose.write 通道带 .history）。
+        writePlan: async (payload) => await HOST_TOOLS.invokeEndpoint('planWrite', root, { ...(payload && typeof payload === 'object' ? payload : {}), root }, env)
       }
       try {
         // OS-304：暂停段的放行闸——调用了提问卡的（askId）要等那张卡答完（status=answered）；
@@ -508,6 +496,19 @@ async function workflowStart(ctx) {
             const card = (Array.isArray(raw.asks) ? raw.asks : []).find((item) => item.id === info.askId)
             return Boolean(card && card.status === 'answered')
           } catch { return false }
+        }
+        // OS-335：世界书读写适配器——经宿主端点分派到 worldbook 模块（不静态 import 其内部）。
+        // 读：索引/单篇；写：referenceNotePut（世界书模块内部走 prose.write，带 .history 与 changelog）。
+        const worldbookAdapter = {
+          index: async () => await HOST_TOOLS.invokeEndpoint('referenceGet', root, { root }, env),
+          read: async (path) => await HOST_TOOLS.invokeEndpoint('referenceNoteGet', root, { root, path }, env),
+          write: async (note) => await HOST_TOOLS.invokeEndpoint('referenceNotePut', root, {
+            root,
+            path: note?.path,
+            text: note?.text,
+            actor: note?.actor || 'workflow',
+            ...(note?.meta && typeof note.meta === 'object' ? { meta: note.meta } : {})
+          }, env)
         }
         // OS-318：主编查资料的书架适配——经宿主端点分派到 knowledge-base（不静态 import 其内部）。
         // 只读：列目录（catalog）与读原文（document）；装库/索引仍是显式写操作，不在这里。
@@ -531,6 +532,7 @@ async function workflowStart(ctx) {
           skills: skillBodies,
           skillCatalog,
           knowledge: knowledgeAdapter,
+          worldbook: worldbookAdapter,
           // OS-331：宿主 env 的 OPENSTORY_CHECK_MODEL（如 deepseek-chat）传进编排器给机械校对点名快模型。
           checkModel: text(env.OPENSTORY_CHECK_MODEL).trim(),
           isCancelled: () => Boolean(signal && signal.aborted)

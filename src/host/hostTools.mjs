@@ -61,7 +61,7 @@ export const HOST_TOOLS = Object.freeze({
 async function invokeEndpoint(endpointId, root, request, env = process.env) {
   // 白名单：只放 OS-270 所需的只读问答端点与 OS-318 主编查资料需要的只读目录/读文档端点，
   // 不给全部模块开放任意 handler 分派。
-  if (!['knowledgeAsk', 'knowledgeDocumentsGet', 'knowledgeDocumentGet'].includes(endpointId)) {
+  if (!['knowledgeAsk', 'knowledgeDocumentsGet', 'knowledgeDocumentGet', 'planWrite', 'referenceGet', 'referenceNoteGet', 'referenceNotePut'].includes(endpointId)) {
     return { ok: false, code: 'INVALID_ENTRY', message: `invokeEndpoint 不接受端点：${endpointId}` }
   }
   let handler

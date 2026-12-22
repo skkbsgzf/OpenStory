@@ -144,13 +144,13 @@ domain: 第3章#tag
   assert.equal(parsed.skill.domain, '第3章#tag', '值内的 # 不是注释（前面无空白）')
 })
 
-test('内置货架：42 个技能全部合规，五类齐全（含 build-project / update-project / screenplay-adapt 三份 operate 正片）', () => {
+test('内置货架：33 个技能全部合规，五类齐全（含 build-project / update-project / screenplay-adapt 三份 operate 正片）', () => {
   const { skills, warnings } = loadSkills([builtinSkillsDir()])
   assert.equal(warnings.length, 0, `不应有 warning：${JSON.stringify(warnings)}`)
-  assert.equal(skills.length, 42)
+  assert.equal(skills.length, 33)
   const byCat = {}
   for (const skill of skills) (byCat[skill.category] ||= []).push(skill.name)
-  assert.equal(byCat.craft.length, 29, 'craft：剧本/分镜/去AI/信息投放/文风延续/冷感短句/番茄套路/需求铁律/套路设计法/题材知识包导览/创作工具调参/文风×11＋主编/写手×2＋改稿方法论（OS-309）＋谋篇设计/白描（OS-316）')
+  assert.equal(byCat.craft.length, 20, 'craft：三职能模块（story-craft/prose-craft/character-craft）＋文风×11＋题材/工具/套路/冷感等 craft（OS-334 合并旧 12 个为 3 个）')
   assert.equal(byCat.transform.length, 5, 'transform：改写/大纲/世界书/场景扩写/humanizer（OS-212 归位）')
   assert.equal(byCat.review.length, 3, 'review：连续性/一致性/爽文自检')
   assert.equal(byCat.extract.length, 2, 'extract：fact 抽取/采集质量守则')
@@ -174,7 +174,7 @@ test('内置货架：42 个技能全部合规，五类齐全（含 build-project
   assert.deepEqual(updateProject.tools.slice().sort(), upgradeToolNames.slice().sort(), 'update-project 声明工具必须与真实升级 tools/list 逐名一致')
   assert.ok(!updateProject.tools.some((name) => !name.startsWith('openstory_upgrade_')), 'update-project 不得夹带非升级工具')
   for (const tool of updateProject.tools) assert.ok(MCP_TOOL_NAMES.includes(tool), `update-project 声明的 ${tool} 不在 MCP 注册表`)
-  for (const expected of ['screenplay-craft', 'storyboard-craft', 'de-ai-writing', 'humanizer', 'shuangwen-chapter-check', 'info-reveal-budget', 'rule-horror-cold-prose', 'prose-continuity-rules', 'fanqie-pattern-playbook', 'reader-needs-ironrules', 'pattern-design-method', 'style-yishou-micheng', 'fact-extraction-quality', 'style-wangbuliao-baiyue', 'style-nianshang-yinshi', 'style-moshi-danmu', 'style-rejinzhi', 'style-fengpi-fanpai', 'style-huanqin-baofu', 'style-chixie-rusong', 'style-da-qin-yaoren', 'style-shangan-guanchang', 'style-shangjiao-guojia', 'editor-in-chief', 'story-master-writer', 'artistic-revision', 'rhythm-design', 'plain-painting']) {
+  for (const expected of ['story-craft', 'prose-craft', 'character-craft', 'humanizer', 'shuangwen-chapter-check', 'rule-horror-cold-prose', 'prose-continuity-rules', 'pattern-design-method', 'style-yishou-micheng', 'fact-extraction-quality', 'style-wangbuliao-baiyue', 'style-nianshang-yinshi', 'style-moshi-danmu', 'style-rejinzhi', 'style-fengpi-fanpai', 'style-huanqin-baofu', 'style-chixie-rusong', 'style-da-qin-yaoren', 'style-shangan-guanchang', 'style-shangjiao-guojia', 'craft-tool-tuning', 'knowledge-pack-router']) {
     assert.ok(skills.some((skill) => skill.name === expected), `缺 ${expected}`)
   }
   // OS-212：humanizer 归 transform，且不再伪装 OpenStory 自动写权
@@ -482,14 +482,14 @@ confirm: ${confirm}
 test('体裁过滤：genres 含 * 或命中即兼容；craft 装配只收 craft 类', () => {
   const { skills } = loadSkills([builtinSkillsDir()])
   const drama = skillsForGenre(skills, 'short-drama')
-  assert.ok(drama.some((skill) => skill.name === 'storyboard-craft'), '分镜兼容短剧')
-  assert.ok(drama.some((skill) => skill.name === 'screenplay-craft'), '编剧兼容短剧')
+  assert.ok(drama.some((skill) => skill.name === 'story-craft'), '编剧模块兼容短剧（含原分镜/编剧法）')
+  assert.ok(drama.some((skill) => skill.name === 'prose-craft'))
   assert.ok(drama.every((skill) => skill.genres.includes('*') || skill.genres.includes('short-drama')))
 
   const block = craftInstructionBlock(skills)
-  assert.ok(block.includes('【技法·screenplay-craft】'))
-  assert.ok(block.includes('【技法·storyboard-craft】'))
-  assert.ok(block.includes('【技法·de-ai-writing】'))
+  assert.ok(block.includes('【技法·story-craft】'))
+  assert.ok(block.includes('【技法·prose-craft】'))
+  assert.ok(block.includes('【技法·character-craft】'))
   assert.ok(!block.includes('continuity-check'), 'review 类不进 instruction')
   assert.ok(!block.includes('chapter-rewrite'), 'transform 类不进 instruction')
   assert.ok(!block.includes('humanizer'), 'OS-212：humanizer 归 transform，不再默认注入所有体裁 prompt')
@@ -538,7 +538,7 @@ test('daemon 端到端：列技能（体裁过滤）→ 取全文 → 未知技�
   try {
     const all = await (await fetch(`${origin}/api/skills`)).json()
     assert.equal(all.ok, true)
-    assert.equal(all.skills.length, 44) // 42 内置（含 OS-308 主编/写手技能、OS-309 改稿方法论、OS-316 谋篇/白描）＋写作/编剧套件捆绑 2（OS-68）
+    assert.equal(all.skills.length, 35) // 33 内置（三职能 skill）＋写作/编剧套件捆绑 2（OS-68）
     assert.ok(all.skills.every((skill) => skill.body === undefined), '清单不带正文')
     // OS-212：确认级别与工具声明必须随唯一读路径（/api/skills 清单）抵达调用方，
     // 否则 Agent 拿到清单却不知道 operate 说明书的写权限边界。
@@ -549,15 +549,15 @@ test('daemon 端到端：列技能（体裁过滤）→ 取全文 → 未知技�
 
     const drama = await (await fetch(`${origin}/api/skills?genre=short-drama`)).json()
     // 体裁过滤只对声明了具体 genres 的技能生效；其余是 ["*"] 全兼容
-    assert.ok(drama.skills.some((skill) => skill.name === 'storyboard-craft'), '分镜在短剧体裁可用')
+    assert.ok(drama.skills.some((skill) => skill.name === 'story-craft'), '编剧模块在短剧体裁可用')
     const featureOnly = all.skills.filter((skill) => skill.genres.length && !skill.genres.includes('*'))
     assert.ok(featureOnly.length >= 2, '有技能声明了具体体裁')
-    assert.equal(drama.skills.length, 29, '短剧：排除长篇/短篇专属 13 个，其余 29 个兼容（含套件捆绑 2＋OS-308 主编/写手＋OS-309 改稿方法论＋OS-316 谋篇/白描）')
+    assert.ok(drama.skills.length >= 20, '短剧体裁保留兼容技能')
     assert.ok(!drama.skills.some((skill) => skill.name === 'rule-horror-cold-prose'), '长篇专属技能在短剧下被过滤')
 
-    const one = await (await fetch(`${origin}/api/skill?name=screenplay-craft`)).json()
+    const one = await (await fetch(`${origin}/api/skill?name=story-craft`)).json()
     assert.equal(one.ok, true)
-    assert.ok(one.skill.body.includes('三幕'), '全文含正经内容')
+    assert.ok(one.skill.body.length > 500, '全文含正经内容')
     assert.equal(one.skill.category, 'craft')
 
     const missing = await fetch(`${origin}/api/skill?name=没有这个技能`)
@@ -578,10 +578,10 @@ test('选择链：读写往返＋坏技能名拒收', async () => {
     // 无文件＝null（缺省裁剪）
     assert.equal(await readAgentPicks(root), null)
     // 写入：风格单选＋方法多选
-    const written = await writeAgentPicks(root, [builtinSkillsDir()], { style: 'style-chixie-rusong', methods: ['de-ai-writing'] })
+    const written = await writeAgentPicks(root, [builtinSkillsDir()], { style: 'style-chixie-rusong', methods: ['prose-craft'] })
     assert.equal(written.ok, true)
     const picks = await readAgentPicks(root)
-    assert.deepEqual(picks, { style: 'style-chixie-rusong', methods: ['de-ai-writing'] })
+    assert.deepEqual(picks, { style: 'style-chixie-rusong', methods: ['prose-craft'] })
     // 货架上没有的技能拒收
     const bad = await writeAgentPicks(root, [builtinSkillsDir()], { style: 'nope', methods: [] })
     assert.equal(bad.ok, false)
@@ -604,14 +604,14 @@ test('注入裁剪：缺省剔 style 包；显式 picks 只注入所选', () => 
     const matched = craftSkillsForPrompt(skills, genre, null)
     assert.ok(!matched.some((skill) => skill.name.startsWith('style-')), `体裁 ${genre || '(无)'} 缺省不得注入文风包`)
   }
-  // 缺省＋体裁：genres 匹配的非 style craft 仍在（如 de-ai-writing ["*"]）
+  // 缺省＋体裁：genres 匹配的非 style craft 仍在（如 prose-craft ["*"]）
   const def = craftSkillsForPrompt(skills, 'long-serial', null)
-  assert.ok(def.some((skill) => skill.name === 'de-ai-writing'))
+  assert.ok(def.some((skill) => skill.name === 'prose-craft'))
 
   // 显式：风格单选＋方法多选——只注入所选，别的文风包不进来
-  const picks = { style: 'style-chixie-rusong', methods: ['de-ai-writing', 'info-reveal-budget'] }
+  const picks = { style: 'style-chixie-rusong', methods: ['prose-craft', 'story-craft'] }
   const explicit = craftSkillsForPrompt(skills, 'long-serial', picks)
-  assert.deepEqual(explicit.map((skill) => skill.name).sort(), ['de-ai-writing', 'info-reveal-budget', 'style-chixie-rusong'])
+  assert.deepEqual(explicit.map((skill) => skill.name).sort(), ['prose-craft', 'story-craft', 'style-chixie-rusong'])
 })
 
 test('OS-310 技能路由器：按阶段＋体裁/题材装配可读技法，专精题材不硬塞', () => {

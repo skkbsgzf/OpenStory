@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-21T01:49:34.715Z",
+  "at": "2026-12-22T15:29:33.709Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -775,6 +775,7 @@
       "tests": [
         "test/collab.test.mjs",
         "test/craftWorkflow.test.mjs",
+        "test/planDeliverable.test.mjs",
         "test/plotGates.test.mjs",
         "test/v4gates.test.mjs",
         "test/workflowDefinitions.test.mjs",
@@ -879,7 +880,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "10 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、plotGates.test.mjs"
+          "detail": "11 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、planDeliverable.test.mjs"
         }
       ]
     },
@@ -2529,6 +2530,143 @@
       ]
     },
     {
+      "id": "plan",
+      "name": "方案",
+      "version": "0.1.0",
+      "kind": "workbench",
+      "builtin": "builtin",
+      "description": "方案交付件：逐节方案＋批次修改＋历史记录（openstory.plan-deliverable@1）",
+      "pages": [
+        "plan"
+      ],
+      "slots": [
+        "tab"
+      ],
+      "endpoints": [
+        {
+          "id": "planList",
+          "path": "/api/plan",
+          "method": "GET"
+        },
+        {
+          "id": "planWrite",
+          "path": "/api/plan/write",
+          "method": "POST"
+        }
+      ],
+      "capabilities": [],
+      "requires": [
+        "prose.write"
+      ],
+      "optionalRequires": [],
+      "tests": [
+        "test/planDeliverable.test.mjs"
+      ],
+      "ui": "仅冒烟",
+      "lastCheck": null,
+      "score": {
+        "D": 1,
+        "B": 1,
+        "F": 0,
+        "E": 0,
+        "U": 0.5,
+        "T": 1
+      },
+      "total": 58,
+      "gaps": [
+        "F1 视图实现可解析",
+        "F2 视图不在装配壳里",
+        "端点 0/2 被测试调用",
+        "前端仅冒烟，无交互 flow"
+      ],
+      "results": [
+        {
+          "id": "D1",
+          "ok": true,
+          "title": "manifest 形状合法",
+          "detail": "openstory-module@2"
+        },
+        {
+          "id": "D2",
+          "ok": true,
+          "title": "身份字段齐备",
+          "detail": "workbench · v0.1.0"
+        },
+        {
+          "id": "D3",
+          "ok": true,
+          "title": "摘要与内容一致",
+          "detail": "sha256 0e92715e4ad6…"
+        },
+        {
+          "id": "D4",
+          "ok": true,
+          "title": "后端声明面可解析",
+          "detail": "2 端点 / 0 能力"
+        },
+        {
+          "id": "D5",
+          "ok": true,
+          "title": "前端声明面自洽",
+          "detail": "1 页面 / 1 页签位"
+        },
+        {
+          "id": "D6",
+          "ok": true,
+          "title": "依赖闭包可解析",
+          "detail": "1 项硬依赖可解析"
+        },
+        {
+          "id": "B1",
+          "ok": true,
+          "title": "激活成功",
+          "detail": "activated · 2 项依赖已解析"
+        },
+        {
+          "id": "B2",
+          "ok": true,
+          "title": "贡献不越声明",
+          "detail": "贡献与声明一致"
+        },
+        {
+          "id": "B3",
+          "ok": true,
+          "title": "端点 handler 齐备",
+          "detail": "2 个 handler 就绪"
+        },
+        {
+          "id": "F1",
+          "ok": false,
+          "title": "视图实现可解析",
+          "detail": "plan → render planDeliverableHtml 没有定义"
+        },
+        {
+          "id": "F2",
+          "ok": false,
+          "title": "视图不在装配壳里",
+          "detail": "planDeliverableHtml 无定义（先过 F1）"
+        },
+        {
+          "id": "F3",
+          "ok": null,
+          "title": "令牌纪律",
+          "detail": "视图由宿主装配壳渲染，本模块无独立视图文件"
+        },
+        {
+          "id": "F4",
+          "ok": true,
+          "title": "设置项有归属",
+          "detail": "0 项设置 / 指路 无"
+        },
+        {
+          "id": "T1",
+          "ok": true,
+          "title": "专属测试存在",
+          "detail": "1 个专属测试：planDeliverable.test.mjs"
+        }
+      ]
+    },
+    {
       "id": "prose",
       "name": "正文内核",
       "version": "1.0.0",
@@ -2556,6 +2694,7 @@
         "test/historyRetention.test.mjs",
         "test/os265Compose.test.mjs",
         "test/os272PlannedDebt.test.mjs",
+        "test/planDeliverable.test.mjs",
         "test/proseRender.test.mjs",
         "test/workflowRunner.test.mjs"
       ],
@@ -2661,7 +2800,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "8 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
+          "detail": "9 个专属测试：chapters.test.mjs、factGuard.test.mjs、historyRetention.test.mjs"
         }
       ]
     },
@@ -3496,6 +3635,7 @@
         "test/newLibrarySkeleton.test.mjs",
         "test/os211WriteBoundaries.test.mjs",
         "test/os265Compose.test.mjs",
+        "test/planDeliverable.test.mjs",
         "test/reference.test.mjs",
         "test/workbenchViews.test.mjs",
         "test/writeEndpoints.test.mjs"
@@ -3604,7 +3744,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "9 个专属测试：agentRuntimeMedia.test.mjs、analysisHubState.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs"
+          "detail": "10 个专属测试：agentRuntimeMedia.test.mjs、analysisHubState.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs"
         }
       ]
     }

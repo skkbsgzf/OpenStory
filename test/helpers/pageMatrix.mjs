@@ -51,6 +51,12 @@ const workbench = [
     dom: ['#view', '.artifacts-shell, .artifacts, .empty'],
     assertions: ['产物或空态可见']
   }),
+  page('plan', 'plan', '方案', {
+    entry: [click('#tabs .tab[data-view="plan"]'), wait('#view')],
+    requiredApi: [...baseApi, api('GET', '/api/plan')],
+    dom: ['#view', '.plan-page, .doc, .empty, .loading'],
+    assertions: ['方案交付件或空态可见']
+  }),
   page('chapters', 'chapters', '正文', {
     entry: [click('#tabs .tab[data-view="chapters"]'), wait('#view')],
     requiredApi: [...baseApi, api('GET', '/api/chapters'), api('GET', '/api/reference'), api('GET', '/api/habits')],

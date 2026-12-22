@@ -90,7 +90,7 @@ test('workflowSpec：内置定义过校验，十四段且角色/闸段齐全', (
   assert.equal(s48.thinkingEffort, 'high')
   assert.equal(s48.context, 'full')
   assert.equal(s48.split, 4)
-  assert.ok(s48.skills.includes('editor-in-chief'), '主编段必须注入文艺主编技能')
+  assert.deepEqual(s48.skills, ['story-craft', 'prose-craft', 'character-craft'], '主编段只挂三个职能模块：编剧/文笔/人物')
   assert.equal(s48.inject, undefined, '主编段读全量上游，不再靠零散注入')
   // S5 必须挂渲染契约：不挂＝第 ② 层被绕过，craft 恒 0（OS-290 的教训）
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
@@ -98,7 +98,7 @@ test('workflowSpec：内置定义过校验，十四段且角色/闸段齐全', (
   assert.equal(s5.sections, 18, 'OS-303：双线交替要更多小节，18 节')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing', 'plain-painting', 'chinese-grammar'])
+  assert.deepEqual(s5.skills, ['story-craft', 'prose-craft', 'character-craft'])
   assert.equal(s5.inject, undefined, '写手单由主编单统一拼装，不再挂零散注入')
   assert.equal(/句均|段均|短句占比|对话占比|文学需求/u.test(s5.prompt), false, 'S5 提示词不塞文风指标/文学需求原文')
   const s4 = checked.definition.stages.find((stage) => stage.id === 'S4')
@@ -293,9 +293,9 @@ test('OS-308：默认定义的 S4.8 是主编段（high＋全量＋文艺技能�
   assert.equal(s48.thinkingEffort, 'high')
   assert.equal(s48.context, 'full')
   assert.equal(s48.split, 4)
-  assert.deepEqual(s48.skills, ['editor-in-chief', 'rhythm-design', 'plain-painting', 'storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules', 'chinese-grammar', 'info-reveal-budget', 'screenplay-craft'])
-  assert.ok(s48.skills.includes('rhythm-design'), 'OS-316：主编段必须注入谋篇技能（先谋篇后落拍）')
-  assert.ok(s48.skills.includes('plain-painting'), 'OS-316：白描/留白正例教学必须进主编上下文')
+  assert.deepEqual(s48.skills, ['story-craft', 'prose-craft', 'character-craft'])
+  assert.ok(s48.skills.includes('story-craft'), 'OS-316/334：谋篇技能并入 story-craft')
+  assert.ok(s48.skills.includes('prose-craft'), 'OS-316/334：白描/留白白例并入 prose-craft')
   assert.match(s48.prompt, /谋定而后动/u)
   assert.match(s48.prompt, /谋篇单 `plan`/u)
   assert.match(s48.prompt, /plan\.beats/u)
@@ -305,13 +305,13 @@ test('OS-308：默认定义的 S4.8 是主编段（high＋全量＋文艺技能�
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['story-master-writer', 'artistic-revision', 'de-ai-writing', 'plain-painting', 'chinese-grammar'])
+  assert.deepEqual(s5.skills, ['story-craft', 'prose-craft', 'character-craft'])
   assert.equal(s5.sections, 18)
   assert.deepEqual(s5.revise, { rounds: 1, effort: 'high' }, 'OS-309：默认写手带一轮改稿轮（high 思考档）')
   // OS-314：去 AI 味是显式步骤——S5 默认挂 de-ai-writing 技能，写手 prompt 与主编单提示都点名机器味指纹
-  assert.match(s5.prompt, /de-ai-writing/u)
+  assert.match(s5.prompt, /去 AI 味清单/u)
   assert.match(s5.prompt, /去 AI 味自检/u)
-  assert.match(s5.prompt, /plain-painting/u, 'OS-316：写手提示词点明白描正例找手感')
+  assert.match(s5.prompt, /prose-craft/u, 'OS-316/334：写手提示词点明白描正例找手感（prose-craft）')
   assert.match(s48.prompt, /机器写的/u)
 })
 
@@ -328,13 +328,13 @@ test('OS-317：默认定义的主编段先谋意（intent: why/thesis/cuts，只
   assert.match(s48.prompt, /收束检查（交卷前自己问一遍，只问不卡）/u)
   assert.match(s48.prompt, /每一拍删了，我还是我吗/u)
   assert.match(s48.prompt, /我的 cuts 兑现了吗/u)
-  assert.deepEqual(s48.skills, ['editor-in-chief', 'rhythm-design', 'plain-painting', 'storyboard-craft', 'fanqie-pattern-playbook', 'reader-needs-ironrules', 'chinese-grammar', 'info-reveal-budget', 'screenplay-craft'], 'OS-317 不靠堆技能/u：作家人格是内核件 persona.runtime@1，经核心卡/习惯卡/声音卡进 system')
+  assert.deepEqual(s48.skills, ['story-craft', 'prose-craft', 'character-craft'], 'OS-317/334：三职能模块常驻；作家人格是内核件 persona.runtime@1，经核心卡/习惯卡/声音卡进 system')
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.match(s5.prompt, /口吻以系统里的作家声音卡为准/u)
   assert.match(s5.prompt, /工具怎么用按她的习惯卡来/u)
   assert.match(s5.prompt, /声音卡只管怎么说，不决定写什么/u)
   assert.match(s5.prompt, /不把小满的家人、职业、旧事搬进这个故事/u)
-  assert.match(s5.prompt, /故事事实以拍表与故事源为准/u)
+  assert.match(s5.prompt, /故事事实以拍表|世界书/u)
 })
 
 test('OS-320b：默认定义 prompt 正向、无数字门槛；结构字段与阈值口令保留', () => {
@@ -524,10 +524,10 @@ test('OS-310：写手 review 字段（主编读稿回批）校验——只允许
 
 test('OS-326：作者参数面板归一——缺省补默认、部分字段可给、未知键与越界都抛错', () => {
   assert.deepEqual(normalizeWorkflowParams(undefined), { ...WORKFLOW_PARAM_DEFAULTS })
-  assert.deepEqual(normalizeWorkflowParams({}), { person: 'first', seriousness: 50, divergence: 50, restraint: 50, pace: 50 })
+  assert.deepEqual(normalizeWorkflowParams({}), { person: 'first', seriousness: 50, divergence: 50, restraint: 50, pace: 50, segment: 50 })
   assert.deepEqual(
     normalizeWorkflowParams({ person: 'third-limited', seriousness: 80, divergence: 20 }),
-    { person: 'third-limited', seriousness: 80, divergence: 20, restraint: 50, pace: 50 },
+    { person: 'third-limited', seriousness: 80, divergence: 20, restraint: 50, pace: 50, segment: 50 },
     '只给部分指数，其余补齐默认'
   )
   assert.equal(normalizeWorkflowParams({ seriousness: 33.6 }).seriousness, 34, '指数取整')

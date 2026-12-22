@@ -17,6 +17,7 @@ import { workflowEndpoints } from '../src/api/contracts/workflow.mjs'
 import { exchangeEndpoints } from '../src/api/contracts/exchange.mjs'
 import { scriptEndpoints } from '../src/api/contracts/script.mjs'
 import { knowledgeBaseEndpoints } from '../src/api/contracts/knowledgeBase.mjs'
+import { planEndpoints } from '../src/api/contracts/plan.mjs'
 
 const DOMAINS = [
   ['library', libraryEndpoints],
@@ -29,7 +30,8 @@ const DOMAINS = [
   ['workflow', workflowEndpoints],
   ['exchange', exchangeEndpoints],
   ['script', scriptEndpoints],
-  ['knowledgeBase', knowledgeBaseEndpoints]
+  ['knowledgeBase', knowledgeBaseEndpoints],
+  ['plan', planEndpoints]
 ]
 
 test('分域切片：各域并集正好等于聚合 ENDPOINTS（无孤儿、无覆盖）', () => {

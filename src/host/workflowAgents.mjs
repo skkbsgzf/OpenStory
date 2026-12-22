@@ -918,3 +918,33 @@ export function buildTransparencyMarkdown({
   }
   return lines.join('\n')
 }
+
+/**
+ * OS-334：分段探针（只观察）——段均句数、超 2 句的段、台词是否独立成段、一段是否多组台词。
+ * 读数只进 check_draft 与改稿回执，不设阈值。
+ */
+export function segmentProbe(input) {
+  const body = str(input).replace(/^\s*\d+、\s*/u, '').trim()
+  const paras = body ? body.split(/\n+/u).map((p) => p.trim()).filter(Boolean) : []
+  const sentCount = (p) => {
+    const byPunct = (p.match(/[。！？!?]/gu) || []).length
+    if (byPunct > 0) return byPunct
+    return Math.max(1, p.split(/[。！？!?]+/u).filter((x) => x.trim()).length)
+  }
+  const counts = paras.map((p) => Math.max(1, sentCount(p)))
+  const total = counts.reduce((a, b) => a + b, 0)
+  const overTwo = []
+  paras.forEach((p, idx) => { if (counts[idx] > 2) overTwo.push({ index: idx + 1, sentences: counts[idx], sample: p.replace(/\s+/gu, '').slice(0, 32) }) })
+  const quotesOf = (p) => (p.match(/[“「『]/gu) || []).length
+  const dialogue = paras.filter((p) => quotesOf(p) > 0)
+  const dialogueInline = dialogue.filter((p) => !/^[“「『]/u.test(p)).map((p) => p.replace(/\s+/gu, '').slice(0, 32))
+  const multiDialogue = dialogue.filter((p) => quotesOf(p) >= 2).map((p) => p.replace(/\s+/gu, '').slice(0, 32))
+  return {
+    paragraphs: paras.length,
+    avgSentences: paras.length ? Math.round((total / paras.length) * 100) / 100 : 0,
+    overTwo,
+    dialogueParagraphs: dialogue.length,
+    dialogueInline,
+    multiDialogue
+  }
+}

@@ -28,6 +28,7 @@ import { workflowEndpoints } from './contracts/workflow.mjs'
 import { exchangeEndpoints } from './contracts/exchange.mjs'
 import { scriptEndpoints } from './contracts/script.mjs'
 import { knowledgeBaseEndpoints } from './contracts/knowledgeBase.mjs'
+import { planEndpoints } from './contracts/plan.mjs'
 
 /** 错误码词表（daemon 只从这里取码；测试按这里校验）。 */
 export const API_ERROR_CODES = Object.freeze({
@@ -108,7 +109,8 @@ export const ENDPOINTS = Object.freeze({
   ...workflowEndpoints,
   ...exchangeEndpoints,
   ...scriptEndpoints,
-  ...knowledgeBaseEndpoints
+  ...knowledgeBaseEndpoints,
+  ...planEndpoints
 })
 
 export const ENDPOINT_LIST = Object.freeze(Object.values(ENDPOINTS))
