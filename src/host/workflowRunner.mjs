@@ -855,7 +855,9 @@ export async function runWorkflow({
           const receipt = { source: `knowledge:${libraryId || 'global'}`, access: 'read', from: 'recall_knowledge' }
           remember({ ...receipt, tool: 'recall_knowledge', query: query.slice(0, 80), libraryId, ids: hits.map((hit) => `${hit.libraryId}:${hit.documentRef}`) })
           if (!hits.length) {
-            return { hits: [], hint: pool.length ? '没有直接命中：换更具体的词（如「保守治疗」「竞业协议」），或去掉 libraryId' : '书架是空的：本机没有提供篇目的知识库（只有已登记的库才可翻）', ...receipt }
+            // OS-342：空命中别再盲翻——回一小段目录（篇名＋标签），主编可挑近的 read_knowledge 或换一次更具体的词。
+            const catalog = pool.slice(0, 12).map((item) => ({ libraryId: text(item?.libraryId), documentRef: text(item?.documentRef), title: text(item?.title), tags: Array.isArray(item?.tags) ? item.tags.slice(0, 4) : [] }))
+            return { hits: [], ...(catalog.length ? { catalog } : {}), hint: pool.length ? '没有直接命中：从 catalog 里挑最接近的读，或再换一次更具体的词；别连续盲翻。' : '书架是空的：本机没有提供篇目的知识库（只有已登记的库才可翻）', ...receipt }
           }
           return { hits, ...receipt }
         }
@@ -1617,7 +1619,7 @@ export async function runWorkflow({
               + (noteCopyNow.count ? '\n- **主编单原句搬用（改稿轮必改项）**：' + noteCopyNow.count + ' 处片段与 note 几乎一样（' + noteCopyNow.hits.slice(0, 4).map((h) => '「' + h.text + '」').join('、') + '）——note 是意图不是稿子：把这些片段换成自己的写法（同事实、同意图），按 prose-craft 指令优先级只改写法。' : '')
               + '\n- 质感：' + textureSummary(reviewNow.texture)
               + (reviewNow.texture.observations.length ? '\n- 观察：' + reviewNow.texture.observations.join('；') : '')
-              + '\n- rubric 粗覆盖（关键词读数）：' + rubricLine
+              + '\n- rubric：照上面三条本文标准自查；关键词粗覆盖百分比噪声大，已不显示。'
               + '\n- 去 AI 味自检（prose-craft 的去 AI 味清单）：套词/套喻 ' + (reviewNow.texture.slop?.total ?? 0) + ' 处、直陈心理 ' + (reviewNow.texture.telling?.total ?? 0) + ' 处、句长σ ' + (reviewNow.texture.sentence?.std ?? 0)
               + '。对照清单逐条查：套词/套喻、对称连接与排比（不仅…而且／不是…而是）、三连排比、段末/文末升华（人性的…／时代的缩影）、每句一样长或每段一样多（全篇一个速度）、抽象名词壳与虚化副词；再查空无强调（「没有人…」「没有掌声…」「这一句她没说出口」——没有就不写，只写发生了什么）；'
               + '命中就改成具体动作、物象或人话（不靠堆形容词、不靠机械拆句凑「不均匀」）；没命中就原样交回。',

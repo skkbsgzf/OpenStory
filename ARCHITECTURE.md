@@ -53,7 +53,7 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 41 | 12,796 |
+| 底座 | `src/host/`＋`src/kernel/` | 41 | 12,798 |
 | 契约 | `src/api/` | 24 | 6,892 |
 | 协议 | `src/protocol/` | 46 | 9,807 |
 | 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,312 |
