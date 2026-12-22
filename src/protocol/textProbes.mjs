@@ -300,7 +300,16 @@ const PRONOUNS = /[我你他她它咱您]/u
 const ABSTRACT_SUBJECTS = Object.freeze([
   '沉默', '安静', '寂静', '空气', '气氛', '夜色', '时间', '声音', '声响', '回声', '话音', '语气', '那句话',
   '这句话', '这一句', '那一句', '这一眼', '那一眼', '目光', '眼神', '视线', '眼睛', '指甲', '脚步',
-  '纸声', '接缝', '断口', '一句话', '两个字', '几个字', '一个字', '膝盖', '嘴角', '眉毛'
+  '纸声', '接缝', '断口', '一句话', '两个字', '几个字', '一个字', '膝盖', '嘴角', '眉毛',
+  '笑声', '掌声', '喊声', '哭声', '人声', '锣声'
+])
+// OS-337：具体器物/衣物做施事（签筒「递到」、鞋底「踩下」、册子「翻开」）——东西不会替人做动作。
+// 只用「明显属于人的动作」动词，避免把「炭条搁在桌上」「台角旗子响了一声」这类正常状态句误报。
+const OBJECT_SUBJECTS = Object.freeze([
+  '签筒', '竹筒', '名册', '验剑册', '承剑录', '册子', '折扇', '木匣', '条子', '炭条', '旗子', '鞋底', '袖口', '袖子', '前襟', '衣襟'
+])
+const OBJECT_AGENT_VERBS = Object.freeze([
+  '递到', '递过', '递给', '递来', '递', '收', '抽', '抽出', '翻开', '摊开', '捏', '攥', '擦', '抹', '掀', '扯', '撕', '塞', '捧', '端', '提', '拿', '踩', '踏'
 ])
 const LOCATIVE_PREFIX = /^(?:心里|心底|喉咙里|嗓子里|脑子里|胸口|嘴里|眼里|耳边)/u
 const AGENTIVE_VERBS = Object.freeze([
@@ -414,22 +423,38 @@ export function sentenceProbe(input) {
       && (verb || directional || bundled)) {
       subjectless.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')) })
     }
-    // ② 非人主语＋动作动词：小句以抽象名词/身体部位起头，紧接有生动作动词（可带短修饰或处所前缀）
+    // ② 非人主语＋动作动词：小句以抽象名词/身体部位/器物起头，紧接有生动作动词（可带短修饰或处所前缀）
     for (const clause of clauses) {
       const rawHead = clause.replace(/^[\s“”"'「」『』]+/gu, '')
       const locative = rawHead.match(LOCATIVE_PREFIX)
       const head = locative ? rawHead.slice(locative[0].length) : rawHead
+      // ②a 抽象名词/身体部位
       const subject = startsWithAny(head, ABSTRACT_SUBJECTS)
-      if (!subject) continue
-      const rest = head.slice(subject.length)
-      const gap = (rest.match(SUBJECT_GAP_OK) || [''])[0]
-      const after = rest.slice(gap.length)
-      const agentVerb = startsWithAny(after, AGENTIVE_VERBS)
-      // 「声音压得很低」是常用说法，不算拟人独立动词
-      if (agentVerb && /^(?:声音|声响|话音|语气)$/u.test(subject) && /^压/u.test(agentVerb)) continue
-      if (agentVerb) {
-        abstractAgent.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')), subject: (locative ? locative[0] : '') + subject, verb: agentVerb })
-        break
+      if (subject) {
+        const rest = head.slice(subject.length)
+        const gap = (rest.match(SUBJECT_GAP_OK) || [''])[0]
+        const after = rest.slice(gap.length)
+        const agentVerb = startsWithAny(after, AGENTIVE_VERBS)
+        // 「声音压得很低」是常用说法，不算拟人独立动词
+        if (!(agentVerb && /^(?:声音|声响|话音|语气)$/u.test(subject) && /^压/u.test(agentVerb)) && agentVerb) {
+          abstractAgent.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')), subject: (locative ? locative[0] : '') + subject, verb: agentVerb })
+          break
+        }
+      }
+      // ②b 器物/衣物做人的动作（被字句不算：册子被风掀开，施事是风）
+      const objectSubject = startsWithAny(head, OBJECT_SUBJECTS)
+      if (objectSubject) {
+        const rest = head.slice(objectSubject.length)
+        const gap = (rest.match(SUBJECT_GAP_OK) || [''])[0]
+        const after = rest.slice(gap.length)
+        if (/^被|^给/u.test(after)) continue
+        // 「翻开/摊开着」是状态，「收在/收进」是位置，不算器物替人做事
+        if (/^(?:翻开|摊开)着/u.test(after) || /^收(?:在|进|到)/u.test(after)) continue
+        const agentVerb = startsWithAny(after, OBJECT_AGENT_VERBS)
+        if (agentVerb) {
+          abstractAgent.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')), subject: objectSubject, verb: agentVerb, object: true })
+          break
+        }
       }
     }
     // ③ 短句拼接：一句里连着≥4个≤6字的碎小句，且其中≥3句是谓语起头（没有主语）
@@ -465,10 +490,63 @@ export function sentenceProbe(input) {
     }
     flush()
   }
+  // ③c 跨段短句口令：连着≥3个独立段，每段只有一句≤8汉字（叙述），像口令一样一句一顿
+  //    （OS-337：真跑出现「第二剑带风。」「第三剑出。」「这一剑出得慢。」各成一拍）
+  {
+    let run = []
+    const flushPara = () => {
+      if (run.length >= 3) chopChain.push({ text: clipClause(run.join(''), 40), sentences: run.length, clauses: 0, crossPara: true })
+      run = []
+    }
+    for (const para of paras) {
+      const text = para.replace(/\s+/gu, '').trim()
+      if (!text || /^\d+、$/u.test(text)) { flushPara(); continue }
+      const list = splitSentences(text).map((s) => s.replace(/\s+/gu, '')).filter(Boolean)
+      const h = hanOnly(text)
+      if (list.length === 1 && !isDialogueSentence(text) && h.length > 0 && h.length <= 8) run.push(list[0])
+      else flushPara()
+    }
+    flushPara()
+  }
   return {
     counts: { subjectless: subjectless.length, abstractAgent: abstractAgent.length, chopChain: chopChain.length },
     subjectless: subjectless.slice(0, 6),
     abstractAgent: abstractAgent.slice(0, 6),
     chopChain: chopChain.slice(0, 6)
   }
+}
+
+/**
+ * OS-337：主编单原句搬用读数（只观察）——把 note 里 ≥8 个汉字的连续片段与草稿逐窗比对。
+ * 命中说明写手把 note 的成句几乎原样搬进了正文（OS-336 真跑开头就是这么丢的）。
+ * 只数不改稿：写手看到后按 prose-craft 的「指令优先级」改写法、不改事实与意图。
+ */
+export function noteCopyProbe(input, notes = []) {
+  const draft = hanOnly(str(input).replace(/^\s*\d+、\s*/gmu, ''))
+  const hits = []
+  const seen = new Set()
+  const list = Array.isArray(notes) ? notes : []
+  for (let index = 0; index < list.length; index += 1) {
+    const clean = hanOnly(str(list[index]))
+    if (clean.length < 8 || !draft) continue
+    let start = -1
+    let end = -1
+    const flush = () => {
+      if (start >= 0 && end - start >= 8) {
+        const snippet = clean.slice(start, Math.min(end, start + 28))
+        if (!seen.has(snippet)) { seen.add(snippet); hits.push({ note: index + 1, text: snippet }) }
+      }
+      start = -1
+      end = -1
+    }
+    for (let i = 0; i + 8 <= clean.length; i += 1) {
+      if (draft.includes(clean.slice(i, i + 8))) {
+        if (start < 0) start = i
+        else if (i > end) flush(), start = i
+        end = i + 8
+      }
+    }
+    flush()
+  }
+  return { count: hits.length, hits: hits.slice(0, 6) }
 }

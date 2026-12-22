@@ -28,6 +28,7 @@ import { recordChange } from '../protocol/changelog.mjs'
 import { text } from '../protocol/rootPath.mjs'
 import { isGateStage, isStepStage, isPauseStage, injectionApplies, normalizeLiterary, renderInjection, resolveRef, normalizeWorkflowParams, renderWorkflowParamsBrief, renderExploreBrief, normalizeIdeation, resolveStageTemperature, resolveSectionTemperature } from '../protocol/workflowSpec.mjs'
 import { renderRequirementTemplate, sectionSliceOf, WRITER_SECTION_TEMPLATE } from '../protocol/workflowRequirement.mjs'
+import { noteCopyProbe } from '../protocol/textProbes.mjs'
 import {
   runAgentSession, flattenMessages, paragraphStats, readabilityLint,
   textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, exemplarSectionOf, segmentProbe,
@@ -1281,7 +1282,7 @@ export async function runWorkflow({
     parts.push(renderWorkflowParamsBrief(params))
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用 read_context 读取素材：scope="order" 取主编单本节切片（谋篇单 plan：占比/情绪/转场/收束翻篇/留白；逐拍 treatment/feel/purpose/note/context；可选 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接；全篇 topic/concepts 新概念首现清单/rubric/motifs/knowledge 主编备好的资料要点）；scope="beats" 取拍表；scope="facts" 取人物/视角/信息差/计划/伏笔/故事源；scope="previous" 取前文。需要语感用 read_style_reference 读文风参考；人物台词与动作前用 read_worldbook 查人物档；写作技法已常驻系统提示（story-craft／prose-craft／character-craft）。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
+      '1. 落笔前用 read_context 读取素材：scope="order" 取主编单本节切片（谋篇单 plan：占比/情绪/转场/收束翻篇/留白；逐拍 treatment/feel/purpose/note/context；可选 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接；全篇 topic/concepts 新概念首现清单/rubric/motifs/knowledge 主编备好的资料要点）；scope="beats" 取拍表；scope="facts" 取人物/视角/信息差/计划/伏笔/故事源；scope="previous" 取前文。需要语感用 read_style_reference 读文风参考；人物台词与动作前用 read_worldbook 查人物档；写作技法已常驻系统提示（story-craft／prose-craft／character-craft）。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。**note 是意图不是稿子**：若 note 已写成完整句子或给了「从……写起」的开头句，只取它的意图重新搭句，禁止逐字照搬（包括把 note 的短句、器物做主语搬进叙述）；叙述句里人做主语，签筒、折扇、鞋底这类器物不替人做动作。',
       '2. 写完草稿后可以调 check_draft 看一眼读数（只作观察，不设通过门槛）；按主编单与自己的判断决定改哪里，不必反复调同一工具；改定后直接交正文（第一行只写小节号「k、」）。check_draft 的读数包含事实与物证兑现、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一，以及句式点名：无主语短句、非人主语＋动作动词、短句拼接——会引用原句）、重复探针 repeat 与质感 texture——看一遍，自己判断要不要动，没有被非改不可的指标逼着改。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 prose-craft 的去 AI 味清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。再查一类空无强调：不写「没有人…」「没有掌声…」「这一句她没说出口」「这一回她没有再添」这类给空处加分量的话——没有就不写，只写发生了什么。检查主角第一次出场有没有名字和 2–3 样体貌（不能只剩「她」和衣物），每 100–200 字有没有推进一件事，场景挪动第一句有没有时间/空间锚（不许裸切）。**句式照「可读性 lint」点名的原句逐一过**：没主语的短句补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作的（「这一眼落得实」「声音劈出去」），把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
@@ -1448,7 +1449,11 @@ export async function runWorkflow({
           const repeat = repetitionProbe(draft, prior)
           const guide = reviewSample()
           const rubric = rubricCheck(draft, guide.rubric)
-          return { paragraphs: paragraphStats(draft), metrics, check, lint, texture, repeat, rubric, section: guide, segment: segmentProbe(draft) }
+          const sectionNotes = (Array.isArray(orderState()?.beats) ? orderState().beats : [])
+            .filter((beat) => Number(beat?.i) >= Number(range?.from) && Number(beat?.i) <= Number(range?.to))
+            .map((beat) => beat?.note || '')
+          const noteCopy = noteCopyProbe(draft, sectionNotes)
+          return { paragraphs: paragraphStats(draft), metrics, check, lint, texture, repeat, rubric, noteCopy, section: guide, segment: segmentProbe(draft) }
         }
       },
       ...personaToolsFor('writer')
@@ -1592,6 +1597,9 @@ export async function runWorkflow({
             : '（主编单未给本文 rubric；按 feel 与手法判断）'
           const lintLine = reviewNow.lint.ok ? '通过' : (reviewNow.lint.warnings || []).map((w) => w.message).join('；')
           const segNow = segmentProbe(draftContent)
+          const noteCopyNow = noteCopyProbe(draftContent, (Array.isArray(order.beats) ? order.beats : [])
+            .filter((beat) => Number(beat?.i) >= Number(range.from) && Number(beat?.i) <= Number(range.to))
+            .map((beat) => beat?.note || ''))
           const segLine = '段均 ' + segNow.avgSentences + ' 句／' + segNow.paragraphs + ' 段；超 2 句的段 ' + segNow.overTwo.length + ' 段；台词独立成段 ' + (segNow.dialogueParagraphs - segNow.dialogueInline.length) + '/' + segNow.dialogueParagraphs + (segNow.dialogueInline.length ? '（有 ' + segNow.dialogueInline.length + ' 段台词夹在叙述里，应独立成段）' : '') + (segNow.multiDialogue.length ? '；一段多组台词 ' + segNow.multiDialogue.length + ' 段（换人说话另起段）' : '')
           const rubricLine = reviewNow.rubric.items.length
             ? reviewNow.rubric.items.map((item, index) => `${index + 1}) ${Math.round((item.coverage || 0) * 100)}%`).join(' ')
@@ -1605,6 +1613,7 @@ export async function runWorkflow({
               + '\n- 句式点名（看可读性 lint 点到的原句）：无主语短句就补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作，就把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」；没有点名就不动。'
               + '\n- 重复读数（供参考，看到前文/本节复写的动作或句子就顺手改掉）：' + repeatSummary(reviewNow.repeat) + '。rubric 是味道标准，不是让你把 rubric 里的名词（鱼眼、牛奶箱、半拍之类）每段反复写进正文打卡；同一物象点到即止。'
               + '\n- 分段（按作者的分段尺度判断，只作观察）：' + segLine
+              + (noteCopyNow.count ? '\n- 主编单原句搬用（只作观察）：' + noteCopyNow.count + ' 处片段与 note 几乎一样（' + noteCopyNow.hits.slice(0, 2).map((h) => '「' + h.text + '」').join('、') + '）——note 是意图不是稿子，按 prose-craft 指令优先级改写法，事实与意图不变。' : '')
               + '\n- 质感：' + textureSummary(reviewNow.texture)
               + (reviewNow.texture.observations.length ? '\n- 观察：' + reviewNow.texture.observations.join('；') : '')
               + '\n- rubric 粗覆盖（关键词读数）：' + rubricLine

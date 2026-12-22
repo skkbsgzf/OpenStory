@@ -13,7 +13,7 @@ import {
   truncateToolResult, foldOldToolResults
 } from '../src/host/workflowAgents.mjs'
 import { renderRequirementTemplate, WRITER_SECTION_TEMPLATE } from '../src/protocol/workflowRequirement.mjs'
-import { sentenceProbe } from '../src/protocol/textProbes.mjs'
+import { sentenceProbe, noteCopyProbe } from '../src/protocol/textProbes.mjs'
 import { DEFAULT_WORKFLOW } from '../src/modules/craft/defaultWorkflow.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 import { proseCapability } from '../src/modules/prose/index.mjs'
@@ -948,7 +948,11 @@ test('OS-328 句式读数：三类句式硬伤点名原句；正常叙述不被�
     '脚步踩得实。声音劈着出去，撞在对面石壁上。',
     '这一眼落得实。',
     '往前半步。',
-    '看了一会儿，摇了摇头。'
+    '看了一会儿，摇了摇头。',
+    '签筒递到阮细面前。',
+    '第二剑带风。',
+    '第三剑出。',
+    '这一剑出得慢。'
   ].join('\n\n')
   const probe = sentenceProbe(bad)
   assert.ok(probe.counts.subjectless >= 3, JSON.stringify(probe.counts))
@@ -957,6 +961,11 @@ test('OS-328 句式读数：三类句式硬伤点名原句；正常叙述不被�
   assert.ok(probe.subjectless.some((row) => /往前半步/u.test(row.text)))
   assert.ok(probe.abstractAgent.some((row) => /这一眼落得实/u.test(row.text) && row.subject === '这一眼'))
   assert.ok(probe.chopChain.some((row) => /蹲下，摘/u.test(row.text)))
+  assert.ok(probe.abstractAgent.some((row) => /签筒递到/u.test(row.text) && row.subject === '签筒' && row.object === true), 'OS-337：器物替人做事（签筒递到）要点名')
+  assert.ok(probe.chopChain.some((row) => row.crossPara === true && /第二剑带风/u.test(row.text)), 'OS-337：跨段短句口令（连续三段≤8字）要点名')
+  // OS-337：主编单原句搬用读数（只看不改）
+  const copy = noteCopyProbe('她伸手把那张纸抽出来：纸角早被摩得发毛。', ['从签筒写起：她伸手把那张纸抽出来，纸角早被摩得发毛'])
+  assert.ok(copy.count >= 1 && /她伸手把那张纸抽出来/u.test(copy.hits[0].text), JSON.stringify(copy))
 
   const lint = readabilityLint(bad, { cast: ['她'] })
   const codes = lint.warnings.map((w) => w.code)
@@ -3444,7 +3453,7 @@ test('OS-332：开篇立人/一句话交代/每拍一件事/跳转带锚；主�
   assert.match(s3, /`name` 只写姓名本身/u)
   assert.match(s3, /"alias":"册上或别人叫的称呼（可空）"/u)
   // 主角开场就有名字（不许把「册上无名」写成叙述禁令）
-  assert.match(s48.prompt, /主角必须叫得出名字（OS-332）/u)
+  assert.match(s48.prompt, /主角必须叫得出名字（OS-332/u)
   assert.match(s48.prompt, /主角\/主要人物在叙述第一次出场时就把名字给读者/u)
   assert.match(s48.prompt, /「靶十七」只是册上的称呼/u)
   // 背景锚允许一句叙述/台词把规则说清（删去「不写说明牌、不列设定」的绝对禁令）

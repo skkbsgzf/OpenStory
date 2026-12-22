@@ -361,10 +361,10 @@ export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
   }
   const paras = body.split(/\n{2,}/).map((p) => p.replace(/\s/gu, '')).filter(Boolean)
   const tiny = paras.filter((p) => p.length <= 10).length
-  if (paras.length >= 6 && tiny / paras.length > 0.35) {
+  if (paras.length >= 6 && tiny / paras.length > 0.22) {
     warnings.push({
       code: 'fragments',
-      message: `碎段过多：${paras.length} 段里有 ${tiny} 段不超过 10 字（${Math.round((tiny / paras.length) * 100)}%）。一句一段把节奏切碎了；一段至少承载一个完整动作或信息单元，短段只留在真要停顿的地方。`
+      message: `碎段过多：${paras.length} 段里有 ${tiny} 段不超过 10 字（${Math.round((tiny / paras.length) * 100)}%）。一句一段把节奏切碎了；一段至少承载一个完整动作或信息单元（网文常态一段 1–2 句），≤10 字的独立短段只留在真要停顿的那一下，不连续用短句各占一段。`
     })
   }
   const hasDouble = /[“”]/u.test(body)
@@ -385,7 +385,7 @@ export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
   if (sentence.counts.abstractAgent >= 1) {
     warnings.push({
       code: 'abstractAgent',
-      message: `非人主语＋动作动词 ${sentence.counts.abstractAgent} 处（抽象名词/身体部位自己做出人的动作）：${sentence.abstractAgent.slice(0, 3).map((row) => '「' + str(row.text).replace(/\s+/gu, '').slice(0, 24) + '」（' + row.subject + '＋' + row.verb + '）').join('')}——把动作还给具体的人（谁在看/谁在停），或改成物象可见的状态。`
+      message: `非人主语＋动作动词 ${sentence.counts.abstractAgent} 处（抽象名词/身体部位/器物自己做出人的动作）：${sentence.abstractAgent.slice(0, 3).map((row) => '「' + str(row.text).replace(/\s+/gu, '').slice(0, 24) + '」（' + row.subject + '＋' + row.verb + '）').join('')}——把动作还给具体的人（谁在看/谁在停/谁把签筒递过去），器物只做客语或写成可见的状态。`
     })
   }
   if (sentence.counts.chopChain >= 1) {
