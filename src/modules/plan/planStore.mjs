@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { PLAN_SPEC, PLAN_DELIVERABLE, normalizeSectionText, lineDiff, renderBatchMarkdown, safeSegment } from '../../protocol/planDeliverable.mjs'
+import { PLAN_SPEC, PLAN_DELIVERABLE, normalizeSectionText, lineDiff, renderBatchMarkdown, summarizeSectionMarkdown, safeSegment } from '../../protocol/planDeliverable.mjs'
 import { namingEntry } from '../../protocol/naming.mjs'
 
 const PLAN_DIR = namingEntry('plan')?.dir || PLAN_DELIVERABLE.dir
@@ -93,7 +93,7 @@ export async function writePlanBatch(root, payload, prose) {
       })
       if (!saved || saved.ok === false) return { ok: false, code: saved?.code || 'WRITE_PROTOCOL_IO_FAILED', message: saved?.message || '方案节写入失败' }
       files.push(file)
-      changes.push({ no: sec.no, kind: old ? 'revised' : 'added', digest, diff: old && old.digest !== digest ? lineDiff(before, sec.markdown) : null })
+      changes.push({ no: sec.no, kind: old ? 'revised' : 'added', digest, diff: old && old.digest !== digest ? lineDiff(before, sec.markdown) : null, markdown: sec.markdown, summary: summarizeSectionMarkdown(sec.markdown) })
     }
     nextSections.push({ no: sec.no, title: sec.title, file, digest, chars: sec.markdown.replace(/\s/gu, '').length, batchId: changed ? batchId : (old?.batchId || batchId), updatedAt: changed ? at : (old?.updatedAt || at) })
   }
@@ -113,7 +113,7 @@ export async function writePlanBatch(root, payload, prose) {
   const batchFile = batchPathOf(bookId, batchId)
   const batchMd = renderBatchMarkdown({
     bookId, title, batchId, at, runId, params: payload?.params ?? null,
-    sections: nextSections.map((s) => ({ no: s.no, title: s.title })),
+    sections: nextSections.map((s) => ({ no: s.no, title: s.title, markdown: (incoming.find((x) => x.no === s.no) || {}).markdown || '' })),
     changes: changes.map((c) => ({ ...c }))
   })
   const savedBatch = await prose.writeChapterWithBackup(root, batchFile, batchMd, {

@@ -47,17 +47,47 @@ export function normalizeSectionText(markdown = '') {
   return String(markdown ?? '').replace(/\r\n/gu, '\n').replace(/\s+$/u, '') + '\n'
 }
 
-/** 批次文档（可读历史）：变更节＋未变节＋参数快照；不含工具轨迹。 */
+/** 节方案要点摘要（批次页首屏可读；从节文本抽功能/情绪/题名等要点）。 */
+export function summarizeSectionMarkdown(markdown = '') {
+  const lines = String(markdown ?? '').split(/\r?\n/u)
+  const beats = lines.filter((line) => /^#{3,4}\s*拍\s*\d+/u.test(line)).length
+  const pick = []
+  for (const line of lines) {
+    const m = line.match(/^[-*]\s*(题名|切口|承诺|这一篇真正想说的|节奏骨架|叙述基调|谋篇|退场与收束|本节功能|情绪走向|交给下一节)[：:]\s*(.+)$/u)
+    if (m) pick.push(m[1] + '：' + m[2].replace(/\*\*/gu, '').trim().slice(0, 80))
+    if (pick.length >= 4 && beats) break
+  }
+  const parts = []
+  if (beats) parts.push('涵盖 ' + beats + ' 拍')
+  if (pick.length) parts.push(pick.join('；'))
+  return parts.join('｜') || '（无摘要）'
+}
+
+function demoteHeadings(markdown = '') {
+  return String(markdown ?? '').split(/\r?\n/u).map((line) => {
+    const m = line.match(/^(#{1,4})\s+(.+)$/u)
+    if (!m) return line
+    return '#'.repeat(Math.min(6, m[1].length + 2)) + ' ' + m[2]
+  }).join('\n')
+}
+
+/** 批次文档（可读历史）：变更节＋未变节＋参数快照；新增节给要点摘要与方案全文，改写节给行级 diff；不含工具轨迹。 */
 export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at = '', runId = '', params = null, sections = [], changes = [] } = {}) {
   const byNo = new Map(sections.map((s) => [Number(s.no), s]))
+  const added = changes.filter((c) => c.kind === 'added')
+  const revised = changes.filter((c) => c.kind === 'revised')
   const lines = []
-  lines.push(`# 方案批次 · ${title || bookId || '未命名'}`)
+  lines.push('# 方案批次 · ' + (title || bookId || '未命名'))
   lines.push('')
-  lines.push(`- 批次：\`${batchId}\``)
-  lines.push(`- 时间：${at || '—'}`)
-  if (runId) lines.push(`- 运行：\`${runId}\``)
-  if (params && typeof params === 'object' && Object.keys(params).length) lines.push(`- 作者参数：${JSON.stringify(params)}`)
-  lines.push(`- 本节方案：${sections.length} 节（新增 ${changes.filter((c) => c.kind === 'added').length}／改写 ${changes.filter((c) => c.kind === 'revised').length}）`)
+  lines.push('- 批次：`' + batchId + '`')
+  lines.push('- 时间：' + (at || '—'))
+  if (runId) lines.push('- 运行：`' + runId + '`')
+  if (params && typeof params === 'object' && Object.keys(params).length) lines.push('- 作者参数：' + JSON.stringify(params))
+  lines.push('- 本节方案：' + sections.length + ' 节（新增 ' + added.length + '／改写 ' + revised.length + '）')
+  const changeParts = []
+  if (added.length) changeParts.push('新增 ' + added.map((c) => String(c.no).padStart(2, '0')).join('、'))
+  if (revised.length) changeParts.push('改写 ' + revised.map((c) => String(c.no).padStart(2, '0')).join('、'))
+  lines.push('- 本批变更：' + (changeParts.join('；') || '无'))
   lines.push('')
   if (!changes.length) {
     lines.push('本次没有改动任何一节，不单立批次。')
@@ -67,15 +97,25 @@ export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at 
   lines.push('')
   for (const change of changes) {
     const sec = byNo.get(Number(change.no)) || {}
-    lines.push(`### ${String(change.no).padStart(2, '0')}｜${sec.title || '未命名'}（${change.kind === 'added' ? '新增' : '改写'}）`)
+    const markdown = String(change.markdown ?? sec.markdown ?? '').trim()
+    lines.push('### ' + String(change.no).padStart(2, '0') + '｜' + (sec.title || '未命名') + '（' + (change.kind === 'added' ? '新增' : '改写') + '）')
+    lines.push('')
+    lines.push('- 要点：' + (change.summary || summarizeSectionMarkdown(markdown)))
     lines.push('')
     if (change.kind === 'revised' && change.diff) {
+      const rows = change.diff.flatMap((op) => String(op.text ?? '').split('\n').map((row) => ({ op: op.op, row })))
+      const del = rows.filter((r) => r.op === 'del').length
+      const add = rows.filter((r) => r.op === 'add').length
+      lines.push('差异（-' + del + ' 行／+' + add + ' 行；同批旧文见 sections 的 .history）：')
+      lines.push('')
       lines.push('```diff')
-      for (const op of change.diff) {
-        const prefix = op.op === 'add' ? '+' : op.op === 'del' ? '-' : ' '
-        for (const row of String(op.text ?? '').split('\n')) lines.push(prefix + ' ' + row)
-      }
+      for (const { op: kind, row } of rows) lines.push((kind === 'add' ? '+ ' : '- ') + row)
       lines.push('```')
+      lines.push('')
+    } else if (markdown) {
+      lines.push('首次建立；新增方案全文：')
+      lines.push('')
+      lines.push(demoteHeadings(markdown))
       lines.push('')
     } else {
       lines.push('本节方案为本批新增。')
@@ -84,6 +124,6 @@ export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at 
   }
   const changedNos = new Set(changes.map((c) => Number(c.no)))
   const untouched = sections.map((s) => Number(s.no)).filter((no) => !changedNos.has(no))
-  if (untouched.length) lines.push(`未改动：${untouched.map((no) => '第 ' + no + ' 节').join('、')}`)
+  if (untouched.length) lines.push('未改动：' + untouched.map((no) => '第 ' + no + ' 节').join('、'))
   return lines.join('\n').replace(/\s+$/u, '') + '\n'
 }

@@ -98,7 +98,7 @@ test('workflowSpec：内置定义过校验，十四段且角色/闸段齐全', (
   assert.equal(s5.sections, 18, 'OS-303：双线交替要更多小节，18 节')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['story-craft', 'prose-craft', 'character-craft'])
+  assert.deepEqual(s5.skills, ['prose-craft', 'character-craft'], '写手只挂文笔＋人物；编剧法由主编写进主编单（避免 19.5KB 编剧技能挤占写手提示）')
   assert.equal(s5.inject, undefined, '写手单由主编单统一拼装，不再挂零散注入')
   assert.equal(/句均|段均|短句占比|对话占比|文学需求/u.test(s5.prompt), false, 'S5 提示词不塞文风指标/文学需求原文')
   const s4 = checked.definition.stages.find((stage) => stage.id === 'S4')
@@ -305,7 +305,7 @@ test('OS-308：默认定义的 S4.8 是主编段（high＋全量＋文艺技能�
   const s5 = checked.definition.stages.find((stage) => stage.id === 'S5')
   assert.equal(s5.role, 'writer')
   assert.equal(s5.order, 'S4.8.rhythm')
-  assert.deepEqual(s5.skills, ['story-craft', 'prose-craft', 'character-craft'])
+  assert.deepEqual(s5.skills, ['prose-craft', 'character-craft'])
   assert.equal(s5.sections, 18)
   assert.deepEqual(s5.revise, { rounds: 1, effort: 'high' }, 'OS-309：默认写手带一轮改稿轮（high 思考档）')
   // OS-314：去 AI 味是显式步骤——S5 默认挂 de-ai-writing 技能，写手 prompt 与主编单提示都点名机器味指纹

@@ -262,7 +262,7 @@ export const DEFAULT_WORKFLOW = Object.freeze({
       // OS-314：去 AI 味从「写手按需读的技法」升级为写手默认挂载技能（prose-craft 清单全文进写手系统提示），
       // 与改稿回执里的去 AI 味自检读数、主编回批的第 ⑤ 类硬伤（机器味指纹）配套成显式步骤。
       // OS-316：白描/留白/共鸣的正例教学随写手常驻（prose-craft）；改稿轮与主编回批都会用到。
-      skills: Object.freeze(['story-craft', 'prose-craft', 'character-craft']),
+      skills: Object.freeze(['prose-craft', 'character-craft']),
       // OS-309：AQL 的「迭代」——草稿交回后运行时给一次改稿回执（读数＋rubric），
       // 写手在同一会话里改一轮语言质感；思考预算放在改稿轮（high）。只改一轮，不因读数反复打回。
       revise: Object.freeze({ rounds: 1, effort: 'high' }),

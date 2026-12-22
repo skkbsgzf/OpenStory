@@ -1282,7 +1282,7 @@ export async function runWorkflow({
     parts.push(renderWorkflowParamsBrief(params))
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用 read_context 读取素材：scope="order" 取主编单本节切片（谋篇单 plan：占比/情绪/转场/收束翻篇/留白；逐拍 treatment/feel/purpose/note/context；可选 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接；全篇 topic/concepts 新概念首现清单/rubric/motifs/knowledge 主编备好的资料要点）；scope="beats" 取拍表；scope="facts" 取人物/视角/信息差/计划/伏笔/故事源；scope="previous" 取前文。需要语感用 read_style_reference 读文风参考；人物台词与动作前用 read_worldbook 查人物档；写作技法已常驻系统提示（story-craft／prose-craft／character-craft）。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。**note 是意图不是稿子**：若 note 已写成完整句子或给了「从……写起」的开头句，只取它的意图重新搭句，禁止逐字照搬（包括把 note 的短句、器物做主语搬进叙述）；叙述句里人做主语，签筒、折扇、鞋底这类器物不替人做动作。',
+      '1. 落笔前用 read_context 读取素材：scope="order" 取主编单本节切片（谋篇单 plan：占比/情绪/转场/收束翻篇/留白；逐拍 treatment/feel/purpose/note/context；可选 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接；全篇 topic/concepts 新概念首现清单/rubric/motifs/knowledge 主编备好的资料要点）；scope="beats" 取拍表；scope="facts" 取人物/视角/信息差/计划/伏笔/故事源；scope="previous" 取前文。需要语感用 read_style_reference 读文风参考；人物台词与动作前用 read_worldbook 查人物档；写作技法已常驻系统提示（prose-craft 文笔／character-craft 人物；编剧法已写进主编单）。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。**note 是意图不是稿子**：若 note 已写成完整句子或给了「从……写起」的开头句，只取它的意图重新搭句，禁止逐字照搬（包括把 note 的短句、器物做主语搬进叙述）；叙述句里人做主语，签筒、折扇、鞋底这类器物不替人做动作。',
       '2. 写完草稿后可以调 check_draft 看一眼读数（只作观察，不设通过门槛）；按主编单与自己的判断决定改哪里，不必反复调同一工具；改定后直接交正文（第一行只写小节号「k、」）。check_draft 的读数包含事实与物证兑现、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一，以及句式点名：无主语短句、非人主语＋动作动词、短句拼接——会引用原句）、重复探针 repeat 与质感 texture——看一遍，自己判断要不要动，没有被非改不可的指标逼着改。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 prose-craft 的去 AI 味清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。再查一类空无强调：不写「没有人…」「没有掌声…」「这一句她没说出口」「这一回她没有再添」这类给空处加分量的话——没有就不写，只写发生了什么。检查主角第一次出场有没有名字和 2–3 样体貌（不能只剩「她」和衣物），每 100–200 字有没有推进一件事，场景挪动第一句有没有时间/空间锚（不许裸切）。**句式照「可读性 lint」点名的原句逐一过**：没主语的短句补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作的（「这一眼落得实」「声音劈出去」），把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
@@ -1337,7 +1337,7 @@ export async function runWorkflow({
     // OS-309：闲置技能第一次真正进生产链路——prose-craft（改稿方法论）、humanizer（人味六症状）。
     // OS-310：基础 6 份之外，按体裁/阶段路由来的技法技能（如长篇连载→prose-continuity-rules、
     // 爽文→shuangwen-chapter-check、恐怖题材→rule-horror-cold-prose）也可读。
-    const baseCraftNames = ['story-craft', 'prose-craft', 'character-craft']
+    const baseCraftNames = ['prose-craft', 'character-craft']
     const craftNames = [...new Set([...baseCraftNames, ...(writerSession?.routedSkills || [])])]
     const reviewSample = () => {
       const order = orderState() || {}

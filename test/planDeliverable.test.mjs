@@ -35,7 +35,11 @@ test('OS-333：方案交付件按节写批次，未改不立新批，改动只�
     assert.equal(idx1.batches.length, 1)
     assert.equal(idx1.sections.length, 2)
     assert.match(await readFile(join(root, '方案/b1/sections/01.md'), 'utf8'), /第 1 节/)
-    assert.match(await readFile(join(root, '方案/b1/batches/b001.md'), 'utf8'), /新增/)
+    const batch1 = await readFile(join(root, '方案/b1/batches/b001.md'), 'utf8')
+    assert.match(batch1, /新增/)
+    assert.match(batch1, /本批变更：新增 00、01/, 'OS-338：批次首屏列清改了哪几节')
+    assert.match(batch1, /要点：/, 'OS-338：新增节给要点摘要，不再只有一句「本节方案为本批新增」')
+    assert.match(batch1, /新增方案全文：[\s\S]*写什么/u, 'OS-338：首建批次附方案全文')
 
     const same = await writePlanBatch(root, {
       bookId: 'b1', title: '断剑', runId: 'run-2', params: { person: 'first', segment: 50 },
@@ -61,6 +65,7 @@ test('OS-333：方案交付件按节写批次，未改不立新批，改动只�
     const batch2 = await readFile(join(root, '方案/b1/batches/b002.md'), 'utf8')
     assert.match(batch2, /本批变更/)
     assert.match(batch2, /第 1 节（改写）/)
+    assert.match(batch2, /差异（-1 行／\+1 行/u, 'OS-338：改写给行级差异计数')
     assert.match(batch2, /改了什么/)
     const listed = await listPlans(root)
     assert.equal(listed.plans.length, 1)

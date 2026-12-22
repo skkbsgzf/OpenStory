@@ -55,7 +55,7 @@
 |---|---|---:|---:|
 | 底座 | `src/host/`＋`src/kernel/` | 40 | 12,517 |
 | 契约 | `src/api/` | 24 | 6,892 |
-| 协议 | `src/protocol/` | 46 | 9,754 |
+| 协议 | `src/protocol/` | 46 | 9,794 |
 | 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,312 |
 | 工作台（class: workbench，13） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/plan/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/workflow/`＋`src/modules/worldbook/` | 46 | 7,286 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
