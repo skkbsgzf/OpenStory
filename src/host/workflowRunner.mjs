@@ -1285,7 +1285,7 @@ export async function runWorkflow({
       '【工作方式（必须照做）】',
       '1. 落笔前用 read_context 读取素材：scope="order" 取主编单本节切片（谋篇单 plan：占比/情绪/转场/收束翻篇/留白；逐拍 treatment/feel/purpose/note/context；可选 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接；全篇 topic/concepts 新概念首现清单/rubric/motifs/knowledge 主编备好的资料要点）；scope="beats" 取拍表；scope="facts" 取人物/视角/信息差/计划/伏笔/故事源；scope="previous" 取前文。需要语感用 read_style_reference 读文风参考；人物台词与动作前用 read_worldbook 查人物档；写作技法已常驻系统提示（prose-craft 文笔／character-craft 人物；编剧法已写进主编单）。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。**note 是意图不是稿子**：若 note 已写成完整句子或给了「从……写起」的开头句，只取它的意图重新搭句，禁止逐字照搬（包括把 note 的短句、器物做主语搬进叙述）；叙述句里人做主语，签筒、折扇、鞋底这类器物不替人做动作。',
       '2. 写完草稿后可以调 check_draft 看一眼读数（只作观察，不设通过门槛）；按主编单与自己的判断决定改哪里，不必反复调同一工具；改定后直接交正文（第一行只写小节号「k、」）。check_draft 的读数包含事实与物证兑现、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一，以及句式点名：无主语短句、非人主语＋动作动词、短句拼接——会引用原句）、重复探针 repeat 与质感 texture——看一遍，自己判断要不要动，没有被非改不可的指标逼着改。',
-      '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 prose-craft 的去 AI 味清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。再查一类空无强调：不写「没有人…」「没有掌声…」「这一句她没说出口」「这一回她没有再添」这类给空处加分量的话——没有就不写，只写发生了什么。检查主角第一次出场有没有名字和 2–3 样体貌（不能只剩「她」和衣物），每 100–200 字有没有推进一件事，场景挪动第一句有没有时间/空间锚（不许裸切）。**句式照「可读性 lint」点名的原句逐一过**：没主语的短句补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作的（「这一眼落得实」「声音劈出去」），把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
+      '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 prose-craft 的去 AI 味清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。再查一类空无强调：不写「没有人…」「没有掌声…」「这一句她没说出口」「这一回她没有再添」这类给空处加分量的话——没有就不写，只写发生了什么。检查主角第一次出场有没有名字和 2–3 样体貌（不能只剩「她」和衣物），每 100–200 字有没有推进一件事，场景挪动第一句有没有时间/空间锚（不许裸切）。**句式照「可读性 lint」点名的原句逐一过**：没主语的短句补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作的（「这一眼落得实」「声音劈出去」），把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；回执里「主编单原句搬用」列出的片段也一律改写（换写法、不改事实与意图）；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
       '5. 只交正文本身：第一行只写小节号「k、」，换行写正文；一节之内不要再分小标题或二级编号（不要出现「2、」「3、」独立成行），不写解释、不写大纲、不加代码围栏。',
       '6. 不新造素材里没有的金额、人物关系或事件结果；不改素材写定的账目主语（谁垫／谁欠／还给谁）与「今天／明天」的时序——素材（拍表事实与上一节已写正文）自相矛盾时，按拍表与上一节正文为准，拿不准就保守照前一节；体裁审美听主编单，不自行改戏。',
@@ -1614,7 +1614,7 @@ export async function runWorkflow({
               + '\n- 句式点名（看可读性 lint 点到的原句）：无主语短句就补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作，就把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」；没有点名就不动。'
               + '\n- 重复读数（供参考，看到前文/本节复写的动作或句子就顺手改掉）：' + repeatSummary(reviewNow.repeat) + '。rubric 是味道标准，不是让你把 rubric 里的名词（鱼眼、牛奶箱、半拍之类）每段反复写进正文打卡；同一物象点到即止。'
               + '\n- 分段（按作者的分段尺度判断，只作观察）：' + segLine
-              + (noteCopyNow.count ? '\n- 主编单原句搬用（只作观察）：' + noteCopyNow.count + ' 处片段与 note 几乎一样（' + noteCopyNow.hits.slice(0, 2).map((h) => '「' + h.text + '」').join('、') + '）——note 是意图不是稿子，按 prose-craft 指令优先级改写法，事实与意图不变。' : '')
+              + (noteCopyNow.count ? '\n- **主编单原句搬用（改稿轮必改项）**：' + noteCopyNow.count + ' 处片段与 note 几乎一样（' + noteCopyNow.hits.slice(0, 4).map((h) => '「' + h.text + '」').join('、') + '）——note 是意图不是稿子：把这些片段换成自己的写法（同事实、同意图），按 prose-craft 指令优先级只改写法。' : '')
               + '\n- 质感：' + textureSummary(reviewNow.texture)
               + (reviewNow.texture.observations.length ? '\n- 观察：' + reviewNow.texture.observations.join('；') : '')
               + '\n- rubric 粗覆盖（关键词读数）：' + rubricLine
@@ -1995,18 +1995,26 @@ export async function runWorkflow({
         const one = text(value).replace(/\s+/gu, ' ').trim()
         return one.length <= limit ? one : one.slice(0, limit) + '…（节选）'
       }
+      // OS-341：note 平均 250+ 字，原来 clip 220 会让 8/12 拍 note 被截；带「…（节选）」的字段不许回写 fix。
+      const CLIP_LIMITS = { note: 500, context: 300, stage: 220, inner: 220, anchor: 220, appearance: 220, bridge: 220 }
+      const clippedFields = new Set()
+      const clipField = (i, field, value, limit) => {
+        const one = text(value).replace(/\s+/gu, ' ').trim()
+        if (one.length > limit) clippedFields.add(i + ':' + field)
+        return one.length <= limit ? one : one.slice(0, limit) + '…（节选）'
+      }
       const compact = {
         exit: clip(rhythmObj.plan?.exit, 300),
-        setting: clip(s05Pack().topic?.setting, 300),
+        setting: clip(s05Pack().topic?.setting, 400),
         beats: (rhythmObj.beats || []).map((beat) => ({
           i: beat.i,
-          note: clip(beat.note, 220),
-          context: clip(beat.context, 160),
-          ...(text(beat.stage).trim() ? { stage: clip(beat.stage, 140) } : {}),
-          ...(text(beat.inner).trim() ? { inner: clip(beat.inner, 140) } : {}),
-          ...(text(beat.anchor).trim() ? { anchor: clip(beat.anchor, 140) } : {}),
-          ...(text(beat.appearance).trim() ? { appearance: clip(beat.appearance, 140) } : {}),
-          ...(text(beat.bridge).trim() ? { bridge: clip(beat.bridge, 140) } : {})
+          note: clipField(beat.i, 'note', beat.note, CLIP_LIMITS.note),
+          context: clipField(beat.i, 'context', beat.context, CLIP_LIMITS.context),
+          ...(text(beat.stage).trim() ? { stage: clipField(beat.i, 'stage', beat.stage, CLIP_LIMITS.stage) } : {}),
+          ...(text(beat.inner).trim() ? { inner: clipField(beat.i, 'inner', beat.inner, CLIP_LIMITS.inner) } : {}),
+          ...(text(beat.anchor).trim() ? { anchor: clipField(beat.i, 'anchor', beat.anchor, CLIP_LIMITS.anchor) } : {}),
+          ...(text(beat.appearance).trim() ? { appearance: clipField(beat.i, 'appearance', beat.appearance, CLIP_LIMITS.appearance) } : {}),
+          ...(text(beat.bridge).trim() ? { bridge: clipField(beat.i, 'bridge', beat.bridge, CLIP_LIMITS.bridge) } : {})
         }))
       }
       const user = [
@@ -2021,7 +2029,7 @@ export async function runWorkflow({
         '⑤ 钩子：抛出的悬念人物或物件要在后一拍交代或回收；',
         '⑥ 谋篇单与逐拍：plan.exit 声明退场的物象后面不许再点名，最后停在哪要兑现；',
         '⑦ 背景锚与亮相：地点/年头/世道前后同一说法（anchor 与 setting 不打架），appearance 只给一次，bridge 给过的小动作后面别当没发生。',
-        '⑧ note 写法（OS-339）：note 是给写手的意图与写法方向，不是稿子；若某拍 note 已写成可以直接搬进正文的完整成句（尤其「从……写起」后把开头整句写出来的），把它改写成意图（这一拍发生什么、要什么效果、镜头/语气怎么走、落点在哪），保留原塑造意义与事件，不写可直接照抄的成句。',
+        '⑧ note 写法（OS-339／OS-341）：note 是给写手的意图与写法方向，不是稿子；若某拍 note 写了一串可以直接搬进正文的完整成句（尤其「从……写起」「切入」后把开头整句交出来），**必须把含成句的那段整段改写成意图条目**（这一拍发生什么／要什么效果／注意力落在哪／镜头语气怎么走），保留原塑造意义与事件；**改写结果不得保留原成句的连续 8 字以上片段**，不要只删几个字。',
         '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context/stage/inner/anchor/appearance/bridge 十个字段；五样可选手法前后也不许打架（前拍给过的群众反应、衣着或铺垫，后拍别当没发生）。',
         '**to 必须是改好的完整字段文本**——不许写「只改一处（其余原文不动）」「把 X 改为 Y」「建议……」这类修改说明；只改一个词也要把整句改好后写进 to。',
         '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner|anchor|appearance|bridge","why":"矛盾在哪","to":"改后的完整文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
@@ -2031,33 +2039,41 @@ export async function runWorkflow({
       // 没配快模型时退回配置模型，仍按原样 warn 保留主编单——不把半截 JSON 当校对结果。
       const checkModelName = text(checkModel).trim() || text(process.env.OPENSTORY_CHECK_MODEL).trim()
       try {
-        const res = await runAgentSession({
-          complete: agentModel,
-          stageId: editorStage.id + '.check',
-          system: editor.system,
-          history: [],
-          user,
-          tools: [],
-          maxTokens: 8000,
-          thinkingEffort: 'low',
-          ...(checkModelName ? { model: checkModelName } : {}),
-          // OS-326：主编后缀调用也走「定义基准＋指数偏移」。
-          temperature: resolveStageTemperature(editorStage, params),
-          maxTurns: 4,
-          ensureTools: []
-        })
-        const toolEvents = res.trace.filter((t) => t.kind === 'tool_result')
-        editor.turns += res.turns || 0
-        editor.toolCallCount += toolEvents.length
-        editor.traces.push({
-          stageId: editorStage.id + '.check',
-          turns: res.turns || 0,
-          toolNames: [...new Set(toolEvents.map((t) => t.tool))],
-          outputPreview: String(res.content || '').replace(/\s+/gu, ' ').trim().slice(0, 160)
-        })
-        if (!res.ok) return { checked: false, applied: [], error: res.note || '一致性校对未交回' }
-        const parsed = parseJsonLoose(res.content)
-        const fixes = Array.isArray(parsed?.fixes) ? parsed.fixes : []
+        let res = null
+        let parsed = null
+        // OS-341：快模型偶发空内容/非 JSON（OS-336 就丢过一次校对）→ 重试一次，不静默跳过。
+        for (let attempt = 1; attempt <= 2; attempt += 1) {
+          res = await runAgentSession({
+            complete: agentModel,
+            stageId: editorStage.id + '.check',
+            system: editor.system,
+            history: [],
+            user,
+            tools: [],
+            maxTokens: 8000,
+            thinkingEffort: 'low',
+            ...(checkModelName ? { model: checkModelName } : {}),
+            // OS-326：主编后缀调用也走「定义基准＋指数偏移」。
+            temperature: resolveStageTemperature(editorStage, params),
+            maxTurns: 4,
+            ensureTools: []
+          })
+          const toolEvents = res.trace.filter((t) => t.kind === 'tool_result')
+          editor.turns += res.turns || 0
+          editor.toolCallCount += toolEvents.length
+          editor.traces.push({
+            stageId: editorStage.id + '.check',
+            turns: res.turns || 0,
+            toolNames: [...new Set(toolEvents.map((t) => t.tool))],
+            outputPreview: String(res.content || '').replace(/\s+/gu, ' ').trim().slice(0, 160)
+          })
+          parsed = res.ok ? parseJsonLoose(res.content) : null
+          if (parsed && Array.isArray(parsed.fixes)) break
+          if (attempt === 1) pushEvent(record, 'warn', editorStage.id + ' 一致性校对首次未成（' + String(res.note || '非 JSON').slice(0, 60) + '），重试一次')
+        }
+        if (!res || !res.ok) return { checked: false, applied: [], error: (res && res.note) || '一致性校对未交回' }
+        if (!parsed || !Array.isArray(parsed.fixes)) return { checked: false, applied: [], error: '一致性校对未交回可解析的 JSON' }
+        const fixes = parsed.fixes
         const applied = []
         for (const fix of fixes) {
           const i = Number(fix?.i)
@@ -2067,6 +2083,10 @@ export async function runWorkflow({
           // OS-339：校对模型有时把「只改一处（其余原文不动）：把 X 改为 Y」当 to 交回来，直接写进 plan 字段会污染写手指令——一律拒收。
           if (/只改|其余原文不动|原文不动|改为[「"『]|改成[「"『]|替换为/u.test(to)) {
             pushEvent(record, 'warn', editorStage.id + ' 一致性校对退回一条修改说明式 fix（拍' + i + '·' + field + '）')
+            continue
+          }
+          if (clippedFields.has(i + ':' + field)) {
+            pushEvent(record, 'warn', editorStage.id + ' 一致性校对跳过一条基于节选文本的 fix（拍' + i + '·' + field + '）')
             continue
           }
           const target = (rhythmObj.beats || []).find((beat) => Number(beat?.i) === i)

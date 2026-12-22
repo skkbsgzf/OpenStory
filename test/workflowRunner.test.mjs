@@ -952,7 +952,8 @@ test('OS-328 句式读数：三类句式硬伤点名原句；正常叙述不被�
     '签筒递到阮细面前。',
     '第二剑带风。',
     '第三剑出。',
-    '这一剑出得慢。'
+    '这一剑出得慢。',
+    '石阶上先笑出一声，后面跟上来的就成了一片。'
   ].join('\n\n')
   const probe = sentenceProbe(bad)
   assert.ok(probe.counts.subjectless >= 3, JSON.stringify(probe.counts))
@@ -962,6 +963,7 @@ test('OS-328 句式读数：三类句式硬伤点名原句；正常叙述不被�
   assert.ok(probe.abstractAgent.some((row) => /这一眼落得实/u.test(row.text) && row.subject === '这一眼'))
   assert.ok(probe.chopChain.some((row) => /蹲下，摘/u.test(row.text)))
   assert.ok(probe.abstractAgent.some((row) => /签筒递到/u.test(row.text) && row.subject === '签筒' && row.object === true), 'OS-337：器物替人做事（签筒递到）要点名')
+  assert.ok(probe.abstractAgent.some((row) => /石阶上先笑出/u.test(row.text) && row.subject === '石阶上' && row.locative === true), 'OS-341：处所顶主语（石阶上先笑出一声）要点名')
   assert.ok(probe.chopChain.some((row) => row.crossPara === true && /第二剑带风/u.test(row.text)), 'OS-337：跨段短句口令（连续三段≤8字）要点名')
   // OS-340：笑声落下是自然说法不误报；笑声涌上来仍要点名；角色称谓（首席/执事）可作代词先行
   const benign = sentenceProbe('笑声落下去，散成一片说话声。')
