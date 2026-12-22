@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, readFile, mkdir, writeFile, readdir } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -3429,4 +3430,51 @@ test('OS-331：中文文法正向 skill 与信息链/视角差资产接进主编
   assert.match(s48.prompt, /这是哪一种宗门、今天为什么比剑、比试结果对双方意味着什么/u)
   assert.match(s5.prompt, /chinese-grammar skill 当规范执行/u)
   assert.match(s5.prompt, /concepts/u, '写手按概念首现清单落笔')
+})
+
+test('OS-332：开篇立人/一句话交代/每拍一件事/跳转带锚；主编单正向化且 note 只写意图', () => {
+  const stage = (id) => DEFAULT_WORKFLOW.stages.find((item) => item.id === id)
+  const s05 = stage('S0.5').prompt
+  const s3 = stage('S3').prompt
+  const s48 = stage('S4.8')
+  const s5 = stage('S5').prompt
+  // 背景锚 setting 要写到宗门类型、今天为什么办、结果意味着什么
+  assert.match(s05, /比试结果对双方意味着什么/u)
+  // 人物卡 name 只写姓名，别称另放 alias（不再把「册上无名」塞进 name 被读成叙述禁令）
+  assert.match(s3, /`name` 只写姓名本身/u)
+  assert.match(s3, /"alias":"册上或别人叫的称呼（可空）"/u)
+  // 主角开场就有名字（不许把「册上无名」写成叙述禁令）
+  assert.match(s48.prompt, /主角必须叫得出名字（OS-332）/u)
+  assert.match(s48.prompt, /主角\/主要人物在叙述第一次出场时就把名字给读者/u)
+  assert.match(s48.prompt, /「靶十七」只是册上的称呼/u)
+  // 背景锚允许一句叙述/台词把规则说清（删去「不写说明牌、不列设定」的绝对禁令）
+  assert.match(s48.prompt, /也可以让叙述者或一个配角用一句话把规则说清/u)
+  assert.equal(s48.prompt.includes('不写说明牌'), false, '不再把「不写说明牌」当绝对禁令')
+  assert.equal(s48.prompt.includes('不列设定；'), false, '不再把「不列设定」当绝对禁令')
+  // 亮相要人物本身（体貌）不只是道具
+  assert.match(s48.prompt, /先给 2–3 样只属于这个人的体貌/u)
+  assert.match(s48.prompt, /后文接得住是加分，不是只准写道具/u)
+  // 每拍一件事 + 顺叙 + 跳转带锚
+  assert.match(s48.prompt, /每拍一件事（OS-332）/u)
+  assert.match(s48.prompt, /时空默认按时间先后顺叙/u)
+  assert.match(s48.prompt, /不许裸切|不裸切/u)
+  assert.match(s48.prompt, /每 100|每一拍必须有一个可述事件/u)
+  // note 只写意图、不预写成稿句子；正向化，负向指令堆叠点破
+  assert.match(s48.prompt, /只写意图，不预写成稿句子/u)
+  assert.match(s48.prompt, /不要写可以直接搬进正文的成句/u)
+  assert.match(s48.prompt, /note 只写正向要求（OS-332）/u)
+  assert.match(s48.prompt, /只有在 intent.cuts 里定下的「干脆不写」才可以写进 note，且一拍最多一条/u)
+  assert.match(s48.prompt, /写手会把禁令翻成正文里的否定句/u)
+  // 写手侧：优先级、每 100–200 字一件事、锚、去空无强调
+  assert.match(s5, /每 100–200 字推进一件事/u)
+  assert.match(s5, /不裸切/u)
+  assert.match(s5, /不写否定式强调/u)
+  assert.match(s5, /改写法、不改事实与意图/u)
+  assert.match(s5, /读者要知道她叫什么、长什么样/u)
+  assert.match(s5, /note 是意图不是稿子/u)
+  // 中文文法 skill 补空无强调与指令优先级
+  const grammar = readFileSync(new URL('../skills/chinese-grammar/SKILL.md', import.meta.url), 'utf8')
+  assert.match(grammar, /空无强调/u)
+  assert.match(grammar, /指令优先级/u)
+  assert.match(grammar, /没有就不写，只写发生了什么/u)
 })
