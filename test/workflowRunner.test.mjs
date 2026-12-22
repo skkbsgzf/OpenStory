@@ -3463,7 +3463,7 @@ test('OS-332：开篇立人/一句话交代/每拍一件事/跳转带锚；主�
   // 主角开场就有名字（不许把「册上无名」写成叙述禁令）
   assert.match(s48.prompt, /主角必须叫得出名字（OS-332/u)
   assert.match(s48.prompt, /主角\/主要人物在叙述第一次出场时就把名字给读者/u)
-  assert.match(s48.prompt, /「靶十七」只是册上的称呼/u)
+  assert.match(s48.prompt, /「桩十七」只是册上的称呼/u)
   // 背景锚允许一句叙述/台词把规则说清（删去「不写说明牌、不列设定」的绝对禁令）
   assert.match(s48.prompt, /也可以让叙述者或一个配角用一句话把规则说清/u)
   assert.equal(s48.prompt.includes('不写说明牌'), false, '不再把「不写说明牌」当绝对禁令')
