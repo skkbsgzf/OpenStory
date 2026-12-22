@@ -100,6 +100,12 @@ test('OS-335：流水线事实映射为世界书归档区笔记（只落到 世�
   const setting = buildWorldbookArchive({ bookId: 'b1', stageId: 'S0.5', outputs: { topic: { title: '断剑', setting: { place: '落雁峰', year: '第七年', era: '以开脉定人' } } } })
   assert.match(setting[0].path, /^世界书\/方案\/b1\/设定\/背景\.md$/u)
   assert.match(setting[0].text, /落雁峰/u)
+  // OS-336：真跑 S0.5 产物是 { topic: 整包 }（title/setting 在内层 topic 里），背景也要能归档。
+  const nested = buildWorldbookArchive({ bookId: 'b1', stageId: 'S0.5', outputs: { topic: { seed: '种子', explore: [], pick: {}, topic: { title: '断剑', angle: '切口', setting: { place: '清崖剑宗试剑台', year: '承剑第七年', era: '以开脉定人' } } } } })
+  assert.equal(nested.length, 1)
+  assert.match(nested[0].path, /^世界书\/方案\/b1\/设定\/背景\.md$/u)
+  assert.match(nested[0].text, /清崖剑宗试剑台/u)
+  assert.match(nested[0].text, /断剑/u)
   const concepts = buildWorldbookArchive({ bookId: 'b1', stageId: 'S4.8', outputs: { rhythm: { concepts: [{ term: '靶', beat: 1, impression: '替人试剑的活靶', method: '配角提问' }] } } })
   assert.match(concepts[0].path, /^世界书\/方案\/b1\/设定\/新概念\.md$/u)
   // 摘要只列归档区与命中人物；不吐全文

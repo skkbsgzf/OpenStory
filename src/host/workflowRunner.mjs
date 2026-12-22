@@ -38,7 +38,7 @@ import { buildWorldbookArchive, worldbookBriefFromIndex } from './workflowWorldb
 import { rubricLibraryFor, rubricLibraryDigest } from '../protocol/genreRubrics.mjs'
 import { builtinSkillsDir, loadSkills, routeSkills } from '../services/skills.mjs'
 import { resolveCapability } from './capabilityBindings.mjs'
-import { translateToolBelonging } from './workflowToolBelonging.mjs'
+import { translateToolBelonging, declaredToolNames } from './workflowToolBelonging.mjs'
 import { runSteps } from './workflowSteps.mjs'
 import { rankKnowledgeItems, sliceKnowledgeText, normalizeKnowledgeNotes, mergeKnowledgeNotes, pickGenreLibraries } from './workflowKnowledge.mjs'
 
@@ -362,7 +362,24 @@ function shapeOutputs(stageId, parsed) {
   if (stageId === 'S0') return { brief: parsed }
   if (stageId === 'S1') return { concern: parsed }
   if (stageId === 'S2') return { lifeDetails: parsed.lifeDetails || [], works: parsed.works || [] }
-  if (stageId === 'S3') return { cast: parsed.cast || [], antagonist: parsed.antagonist || {}, relations: parsed.relations || [] }
+  if (stageId === 'S3') {
+    // OS-336：name 只许姓名——「沈砚（册上无名…）」这类带说明的名字在结构上拆开，说明并入 alias。
+    const cleanName = (value) => String(value ?? '').trim().replace(/[（(].*$/u, '').trim()
+    const noteOf = (value) => { const m = String(value ?? '').match(/[（(]([^）)]*)[）)]/u); return m ? m[1].trim() : '' }
+    const cleanPerson = (person) => {
+      if (!person || typeof person !== 'object') return person
+      const raw = String(person.name ?? '').trim()
+      const name = cleanName(raw)
+      const note = noteOf(raw)
+      if (!name || name === raw) return person
+      return { ...person, name, alias: String(person.alias ?? '').trim() || note }
+    }
+    return {
+      cast: (parsed.cast || []).map(cleanPerson),
+      antagonist: cleanPerson(parsed.antagonist || {}) || {},
+      relations: parsed.relations || []
+    }
+  }
   // v4 视角与信息差：主视角＋称呼映射＋账本＋诡计（OS-300）；
   // OS-303 的 planSteps（主角提前做完的事）也挂在这一段——它是「编剧交代过什么」的一部分。
   if (stageId === 'S3.5') {
@@ -776,7 +793,7 @@ export async function runWorkflow({
   // ── OS-318 知识库：主编备资料（查书 → 要点写进主编单）→ 写手只读 ─────────────
   // 作者口径：主编把知识准备好发给写手，不必写手去查，写手无需查资料。
   // 只有主编挂 recall_knowledge／read_knowledge（两段式：先摘要后原文）；写手没有知识库工具，
-  // 只从 read_editor_order 拿到主编写进主编单的 `knowledge[]`（出处＋要点）。
+  // 只从 read_context(scope="order") 拿到主编写进主编单的 `knowledge[]`（出处＋要点）。
   // 没装库／模块停用：不列工具、记一句 info、流水线照常。
   const knowledgeAdapter = knowledge && typeof knowledge === 'object' ? knowledge : null
   const knowledgeCalls = []
@@ -951,7 +968,7 @@ export async function runWorkflow({
       rubricLibrary: rubricLibEntry ? { id: rubricLibEntry.id, title: rubricLibEntry.title } : null,
       // OS-319b：清单由「角色基座 ∪ 人格声明 ∩ 宿主可用」翻译而来，不再手写死名单。
       toolManifest: (() => {
-        const editorBase = ['read_story_state', 'read_skill',
+        const editorBase = ['read_context',
           ...(persona.available ? EDITOR_PERSONA_TOOL_NAMES : []),
           ...(knowledgeReady ? EDITOR_KNOWLEDGE_TOOL_NAMES : [])]
         const translated = translateToolBelonging({ roleBase: editorBase, declared: personaDeclaredTools, available: editorBase })
@@ -1195,8 +1212,8 @@ export async function runWorkflow({
   const editorTools = () => [
     ...(worldbookEnabled ? [worldbookToolFor()] : []),
     {
-      name: 'read_story_state',
-      description: '读取当前 workflow 的输入与已产出状态；可只查某一段（id）。主编自己上下文里已有此前产出，需要核对时再用。',
+      name: 'read_context',
+      description: '读取当前 workflow 的上下文状态：不给 id 回输入与全部已产出；给 id（如 S3.5、S4）只回那一段。主编自己的会话里已有此前产出，需要核对时再用。创作技法（story-craft／prose-craft／character-craft）已随系统提示常驻，不用再取。',
       parameters: {
         type: 'object',
         properties: { id: { type: 'string', description: '可选的段 id，如 S3.5、S4' } }
@@ -1207,20 +1224,6 @@ export async function runWorkflow({
         return { input: record.input, outputs: fullStageOutputs() }
       }
     },
-    {
-      name: 'read_skill',
-      description: '读取一个文艺/写作技能全文（按技能名，如 story-craft、story-craft、prose-craft）。',
-      parameters: {
-        type: 'object',
-        properties: { name: { type: 'string' } },
-        required: ['name']
-      },
-      run: async (args) => {
-        const name = text(args?.name).trim()
-        const body = skillBodyOf(name, skills)
-        return body.trim() ? { name, body: body.trim() } : { error: '技能取不到：' + name }
-      }
-    },
     ...personaToolsFor('editor'),
     ...knowledgeToolsFor()
   ]
@@ -1228,8 +1231,7 @@ export async function runWorkflow({
   // ── OS-308 返工：写手 Agent 是主编派出的 subagent（独立持久会话＋工具链）──────
   let writerSession = null
   const WRITER_TOOL_NAMES = [
-    'read_editor_order', 'read_beats', 'read_story_facts', 'read_style_reference',
-    'read_previous_sections', 'check_draft',
+    'read_context', 'read_style_reference', 'check_draft',
     // OS-317：写手两把人格工具（人格不可用时不列出，透明包不虚报）。
     ...(persona.available ? ['recall_persona', 'read_memory'] : [])
   ]
@@ -1279,7 +1281,7 @@ export async function runWorkflow({
     parts.push(renderWorkflowParamsBrief(params))
     parts.push([
       '【工作方式（必须照做）】',
-      '1. 落笔前用工具读取素材：read_editor_order（主编单：谋篇单 plan（占比/情绪/转场/收束翻篇/留白）＋逐拍 treatment/feel/purpose/note/context＋可选的 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接＋全篇 concepts 新概念首现清单＋rubric/motifs＋knowledge 主编备好的资料要点）、read_beats（拍表）、read_story_facts（人物/视角/信息差/计划/伏笔/故事源），有前文用 read_previous_sections 读，需要语感用 read_style_reference 读文风参考；写作技法已常驻系统提示（story-craft／prose-craft／character-craft）。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
+      '1. 落笔前用 read_context 读取素材：scope="order" 取主编单本节切片（谋篇单 plan：占比/情绪/转场/收束翻篇/留白；逐拍 treatment/feel/purpose/note/context；可选 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接；全篇 topic/concepts 新概念首现清单/rubric/motifs/knowledge 主编备好的资料要点）；scope="beats" 取拍表；scope="facts" 取人物/视角/信息差/计划/伏笔/故事源；scope="previous" 取前文。需要语感用 read_style_reference 读文风参考；人物台词与动作前用 read_worldbook 查人物档；写作技法已常驻系统提示（story-craft／prose-craft／character-craft）。资料以主编单的 knowledge 为准；没备到的按拍表与常识写、不自己查。',
       '2. 写完草稿后可以调 check_draft 看一眼读数（只作观察，不设通过门槛）；按主编单与自己的判断决定改哪里，不必反复调同一工具；改定后直接交正文（第一行只写小节号「k、」）。check_draft 的读数包含事实与物证兑现、可读性 lint（人物第一次出场是否先交代称呼、是否一句一段碎段、引号是否统一，以及句式点名：无主语短句、非人主语＋动作动词、短句拼接——会引用原句）、重复探针 repeat 与质感 texture——看一遍，自己判断要不要动，没有被非改不可的指标逼着改。',
       '3. 草稿交回后运行时会给你一轮「改稿轮」回执（主编 feel、本文 rubric、质感读数、可读性 lint、重复读数与去 AI 味自检）。那一轮只改语言质感：找最干、最像「交代」而不像「发生」的两三处，把情绪落到具体动作/物象/潜台词上；并对照 prose-craft 的去 AI 味清单逐条查机器味——套词/套喻、对称连接与排比、段末/文末升华、每句一样长或每段一样多（一个速度）、抽象名词壳与虚化副词。再查一类空无强调：不写「没有人…」「没有掌声…」「这一句她没说出口」「这一回她没有再添」这类给空处加分量的话——没有就不写，只写发生了什么。检查主角第一次出场有没有名字和 2–3 样体貌（不能只剩「她」和衣物），每 100–200 字有没有推进一件事，场景挪动第一句有没有时间/空间锚（不许裸切）。**句式照「可读性 lint」点名的原句逐一过**：没主语的短句补回主语（谁做的）或并进前一句；抽象名词/身体部位做人的动作的（「这一眼落得实」「声音劈出去」），把动作还给具体的人；一串碎短句并成一句完整的话——每句先有「谁」，再有「做了什么」。**不动事实（金额、谁垫谁欠、凭证、时序、结局）、不加情节、不换人称**。**这是等量改写，不是扩写**：只换写法或删，不新增动作、不新增对白，汉字数只能与草稿持平或更少；回执里「重复」列出的动作/句子一律删改；rubric 里的物象名词不是打卡词表（同一物象点到即止，不要每段点名）。读数只是观察不是必须凑的指标（不许靠机械拆句凑「不均匀」）；若已无可改，原样交回即可。',
       '4. 改稿轮之后主编会读稿回批至多 3 条定点意见：只按批注改那几处（不动事实、不加情节、不新增重复动作），整节正文照旧交回；没有批注就无需再动。',
@@ -1300,7 +1302,9 @@ export async function runWorkflow({
       routedReasons: writerRouted.reasons,
       // OS-319b：写手基座（含人格两把）永不被声明缩掉；宿主没给写手的知识库工具即便被声明也忽略。
       toolManifest: (() => {
-        const translated = translateToolBelonging({ roleBase: WRITER_TOOL_NAMES, declared: personaDeclaredTools, available: WRITER_TOOL_NAMES })
+        // OS-336：写手只翻译自己这侧可用的人格工具声明；主编专属工具（read_persona 等）静默不列入，不再每轮报「宿主没有」。
+        const writerDeclared = declaredToolNames(personaDeclaredTools).filter((name) => WRITER_TOOL_NAMES.includes(name))
+        const translated = translateToolBelonging({ roleBase: WRITER_TOOL_NAMES, declared: writerDeclared, available: WRITER_TOOL_NAMES })
         toolWarnings.writer = translated.warnings
         return translated.manifest
       })()
@@ -1348,101 +1352,82 @@ export async function runWorkflow({
     return [
       ...(worldbookEnabled ? [worldbookToolFor()] : []),
       {
-        name: 'read_editor_order',
-        description: '读取主编单的**本节切片**：只回本节覆盖拍的 plan.beats（占比/情绪/转场/收束翻篇/留白）与逐拍 treatment/feel/purpose/note/context，以及**可选**的 stage（场面：谁在场、群众反应、环境与声音）、inner（心里：谁心里在想什么、给后面哪一下垫刀）、anchor（背景锚：地点/年头/世道挂在可见物象上，也可用一句叙述或台词把规则说清）、appearance（人物亮相：年龄/身量/脸/眼/声音等体貌＋衣着/随身物，只给一次）、bridge（铺垫衔接：一句过渡或一个前置小动作）——主编只在该放的那一拍填，没填就是不必写、不硬凑；note 是意图不是稿子，按它写不要逐字照抄；plan.parts 是分节编排（每节功能/情绪走向/交接，整段下发）；全篇 topic（这篇讲哪一件事：题名/切口/此刻/读者/承诺／背景锚 setting 地点·年头·世道）、concepts（新概念首现清单：term/beat/impression/method，按它让读者当场建立第一印象）、personaNote（主编真用上人格工具时记下的一两句，可空）、intent（why/thesis/cuts）、arc、voice、rubric 本文专属标准、motifs 要回响的物象、knowledge 主编查好的资料出处与要点照原样保留（照着用，不必自己查）。结果带 sliceVersion 与 section.from/to，不再返回整份 order。',
-        parameters: { type: 'object', properties: {} },
-        run: async () => sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
-      },
-      {
-        name: 'read_beats',
-        description: '读取拍表事实（function/who/prop/lines/flashback/payoff/cost）；可只取 [from,to] 拍。',
+        name: 'read_context',
+        description: '取写作用的上下文素材。scope 四选一（默认 order）——order：主编单本节切片（本节拍的 plan.beats 占比/情绪/转场/收束/留白＋逐拍 treatment/feel/purpose/note/context，可选 stage 场面／inner 心里／anchor 背景锚／appearance 人物亮相／bridge 铺垫衔接；note 是意图不是稿子；另含全篇 topic/concepts/intent/arc/voice/rubric/motifs/knowledge/personaNote 与 plan.parts 分节编排）；beats：拍表事实（function/who/prop/lines/flashback/payoff/cost；from/to 可只取区间）；facts：上游事实（人物 selfLie/hisLogic、视角/称呼映射 addressMap/信息差 infoGap/伏笔 tricks/计划表 planSteps、文学设定、故事源 fact 条目，带 source/access 收据；from/to 只回该区间的 S4 拍）；previous：本节之前已经写好的正文（保持承接、不重复、不推翻）。',
         parameters: {
           type: 'object',
-          properties: { from: { type: 'number' }, to: { type: 'number' } }
+          properties: {
+            scope: { type: 'string', enum: ['order', 'beats', 'facts', 'previous'], description: '取哪一类素材，默认 order（主编单切片）' },
+            from: { type: 'number', description: 'scope=beats/facts 时可只取起拍' },
+            to: { type: 'number', description: 'scope=beats/facts 时可只取止拍' }
+          }
         },
         run: async (args) => {
+          const scope = ['order', 'beats', 'facts', 'previous'].includes(text(args?.scope)) ? text(args.scope) : 'order'
           const from = Number(args?.from)
           const to = Number(args?.to)
-          let beats = allBeats()
-          if (Number.isFinite(from) || Number.isFinite(to)) {
-            const lo = Number.isFinite(from) ? from : -Infinity
-            const hi = Number.isFinite(to) ? to : Infinity
-            beats = beats.filter((beat) => Number(beat?.i) >= lo && Number(beat?.i) <= hi)
-          }
-          return { beats }
-        }
-      },
-      {
-        name: 'read_story_facts',
-        description: '按需读取故事源与上游事实：人物（selfLie/hisLogic）、视角/称呼映射 addressMap/信息差 infoGap/伏笔 tricks/计划表 planSteps（都放结果顶层，不埋进 JSON）、文学设定、经 fact.pack 投影的故事源 fact 条目（每条带 source/access 收据）。给 from/to 时只回该区间的 S4 拍；不给则回全量拍表。',
-        parameters: {
-          type: 'object',
-          properties: { from: { type: 'number' }, to: { type: 'number' } }
-        },
-        run: async (args) => {
-          // OS-319b 收 B3：不再经 writers 的旧故事源直读口——统一走 fact.store 句柄取条目、
-          // prose.write 的 buildFactPackView（factGuard 投影口）取值，结果带来源与访问方式收据。
-          let pack = null
-          let source = 'fact.pack'
-          try {
-            const storeResolved = await resolveCapability(root, 'fact.store', { min: 3 })
-            const entries = storeResolved && storeResolved.ok
-              ? ((await storeResolved.capability.createFactFileStore({ root }).list({}))?.entries ?? [])
-              : []
-            const proseResolved = await resolveCapability(root, 'prose.write', { min: 1 })
-            if (proseResolved && proseResolved.ok && typeof proseResolved.capability.buildFactPackView === 'function') {
-              pack = proseResolved.capability.buildFactPackView(entries, {})
-            } else {
-              const packResolved = await resolveCapability(root, 'fact.pack', { min: 1 })
-              if (packResolved && packResolved.ok) pack = packResolved.capability.buildFactPack(entries, {})
-              source = 'fact.store'
+          if (scope === 'beats') {
+            let beats = allBeats()
+            if (Number.isFinite(from) || Number.isFinite(to)) {
+              const lo = Number.isFinite(from) ? from : -Infinity
+              const hi = Number.isFinite(to) ? to : Infinity
+              beats = beats.filter((beat) => Number(beat?.i) >= lo && Number(beat?.i) <= hi)
             }
-          } catch { pack = null; source = 'fact.store' }
-          const receipt = { source, access: 'read', from: 'read_story_facts' }
-          const facts = Array.isArray(pack?.effective)
-            ? pack.effective.map((entry) => ({ ...entry, source, access: 'read' }))
-            : []
-          const perspective = stageOutputOf('S3.5') || null
-          // OS-320a：给区间就只回本区间的 S4 拍，没给则保持旧的全量口径。
-          const from = Number(args?.from)
-          const to = Number(args?.to)
-          const hasRange = Number.isFinite(from) || Number.isFinite(to)
-          let beats = stageOutputOf('S4') || null
-          if (hasRange && beats) {
-            const lo = Number.isFinite(from) ? from : -Infinity
-            const hi = Number.isFinite(to) ? to : Infinity
-            const inRange = (beat) => Number(beat?.i) >= lo && Number(beat?.i) <= hi
-            if (Array.isArray(beats)) beats = beats.filter(inRange)
-            else if (Array.isArray(beats.beats)) beats = { ...beats, beats: beats.beats.filter(inRange) }
+            return { beats }
           }
-          return {
-            characters: stageOutputOf('S3') || null,
-            perspective,
-            beats,
-            literary: literary || null,
-            factPack: pack ? { ...pack, ...receipt } : null,
-            storySource: pack ? { ...pack, ...receipt } : null,
-            facts,
-            // OS-320a：计划表与视角要素一律放顶层，避免深埋 JSON 后被会话裁掉；缺省给空形状。
-            planSteps: Array.isArray(perspective?.planSteps) ? perspective.planSteps : [],
-            addressMap: perspective?.addressMap || {},
-            infoGap: perspective?.infoGap || [],
-            tricks: perspective?.tricks || [],
-            ...receipt
+          if (scope === 'previous') return { text: text(previousText) }
+          if (scope === 'facts') {
+            // OS-319b 收 B3：不再经 writers 的旧故事源直读口——统一走 fact.store 句柄取条目、
+            // prose.write 的 buildFactPackView（factGuard 投影口）取值，结果带来源与访问方式收据。
+            let pack = null
+            let source = 'fact.pack'
+            try {
+              const storeResolved = await resolveCapability(root, 'fact.store', { min: 3 })
+              const entries = storeResolved && storeResolved.ok
+                ? ((await storeResolved.capability.createFactFileStore({ root }).list({}))?.entries ?? [])
+                : []
+              const proseResolved = await resolveCapability(root, 'prose.write', { min: 1 })
+              if (proseResolved && proseResolved.ok && typeof proseResolved.capability.buildFactPackView === 'function') {
+                pack = proseResolved.capability.buildFactPackView(entries, {})
+              } else {
+                const packResolved = await resolveCapability(root, 'fact.pack', { min: 1 })
+                if (packResolved && packResolved.ok) pack = packResolved.capability.buildFactPack(entries, {})
+                source = 'fact.store'
+              }
+            } catch { pack = null; source = 'fact.store' }
+            const receipt = { source, access: 'read', from: 'read_context', scope: 'facts' }
+            const facts = Array.isArray(pack?.effective)
+              ? pack.effective.map((entry) => ({ ...entry, source, access: 'read' }))
+              : []
+            const perspective = stageOutputOf('S3.5') || null
+            // OS-320a：给区间就只回本区间的 S4 拍，没给则保持全量口径。
+            const hasRange = Number.isFinite(from) || Number.isFinite(to)
+            let beats = stageOutputOf('S4') || null
+            if (hasRange && beats) {
+              const lo = Number.isFinite(from) ? from : -Infinity
+              const hi = Number.isFinite(to) ? to : Infinity
+              const inRange = (beat) => Number(beat?.i) >= lo && Number(beat?.i) <= hi
+              if (Array.isArray(beats)) beats = beats.filter(inRange)
+              else if (Array.isArray(beats.beats)) beats = { ...beats, beats: beats.beats.filter(inRange) }
+            }
+            return {
+              characters: stageOutputOf('S3') || null,
+              perspective,
+              beats,
+              literary: literary || null,
+              factPack: pack ? { ...pack, ...receipt } : null,
+              storySource: pack ? { ...pack, ...receipt } : null,
+              facts,
+              // OS-320a：计划表与视角要素一律放顶层，避免深埋 JSON 后被会话裁掉；缺省给空形状。
+              planSteps: Array.isArray(perspective?.planSteps) ? perspective.planSteps : [],
+              addressMap: perspective?.addressMap || {},
+              infoGap: perspective?.infoGap || [],
+              tricks: perspective?.tricks || [],
+              ...receipt
+            }
           }
+          return sectionSliceOf(orderState(), { from: range?.from, to: range?.to })
         }
-      },
-      {
-        name: 'read_style_reference',
-        description: '读取文风参考（风格包正文，用来感受语感；不是硬性指标）。',
-        parameters: { type: 'object', properties: {} },
-        run: async () => styleBody.trim() ? { styleId, body: styleBody.trim() } : { styleId: styleId || '', body: '（无文风参考）' }
-      },
-      {
-        name: 'read_previous_sections',
-        description: '读取本节之前已经写好的正文（保持承接、不重复、不推翻）。',
-        parameters: { type: 'object', properties: {} },
-        run: async () => ({ text: text(previousText) })
       },
       {
         name: 'check_draft',
@@ -1551,7 +1536,7 @@ export async function runWorkflow({
         complete: agentModel,
         stageId: stage.id,
         system: session.system,
-        // 写手是「一节一个 subagent」：需要前文时用 read_previous_sections 工具去取，
+        // 写手是「一节一个 subagent」：需要前文时用 read_context(scope=previous) 去取，
         // 不把前 17 节全文与全部工具轨迹一遍遍重灌进上下文。
         history,
         user: writerUser,
@@ -2193,7 +2178,7 @@ export async function runWorkflow({
         }
         const knowledgeNotes = mergeKnowledgeNotes(knowledgeRows)
         if (knowledgeNotes.length) meta.knowledge = knowledgeNotes
-        // OS-327／OS-320c：选题产出（S0.5）随主编单下发——写手每节 read_editor_order 都读得到 topic；
+        // OS-327／OS-320c：选题产出（S0.5）随主编单下发——写手每节 read_context(scope="order") 都读得到 topic；
         // 修：shapeOutputs 把 S0.5 解析结果包在 { topic: parsed } 里，这里要再拆一层，否则透明件的题名/切口全是「—」。
         const topicOut = s05Pack().topic
         if (topicOut && typeof topicOut === 'object' && Object.keys(topicOut).length && !meta.topic) meta.topic = topicOut

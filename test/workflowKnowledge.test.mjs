@@ -7,7 +7,7 @@
  *   ① 纯函数：召回排序确定性（标签>篇名>摘要）、limit、空 query 空结果；
  *      read 分段（offset/nextOffset/hasMore）、knowledge 字段归一（缺出处丢弃）、分发合并去重、按题材挑库；
  *   ② runWorkflow：主编工具清单有 recall_knowledge／read_knowledge（无知识库时没有）；
- *      写手工具清单**没有**知识库工具（只从 read_editor_order 拿 knowledge）；
+ *      写手工具清单**没有**知识库工具（只从 read_context 拿 knowledge）；
  *      主编单 knowledge 四发合并、去重、points 合并；透明包含「她翻过什么书」且在「全篇定调」之前；
  *      缺知识库（未知库）时流水线照常 done、不列工具、不写节；
  *   ③ 生产调用点：临时 daemon 下 HOST_TOOLS.invokeEndpoint 能分派 knowledgeDocumentsGet 拿目录，
@@ -206,10 +206,10 @@ test('OS-318 runWorkflow：主编有 recall_knowledge／read_knowledge，写手�
       if (stageId === 'S4.8.check') return { content: JSON.stringify({ fixes: [], summary: '无矛盾' }), toolCalls: [] }
       if (stageId === 'S5') {
         if (!seen.writerTools.length) seen.writerTools = (tools || []).map((t) => t.function.name)
-        if (!toolNames.includes('read_editor_order')) {
-          return { content: '', toolCalls: [{ id: 'w1', name: 'read_editor_order', arguments: '{}' }, { id: 'w2', name: 'check_draft', arguments: JSON.stringify({ text: '她把钥匙放在桌上。' }) }] }
+        if (!toolNames.includes('read_context')) {
+          return { content: '', toolCalls: [{ id: 'w1', name: 'read_context', arguments: '{"scope":"order"}' }, { id: 'w2', name: 'check_draft', arguments: JSON.stringify({ text: '她把钥匙放在桌上。' }) }] }
         }
-        seen.writerOrderRead = toolMsgs.find((m) => m.name === 'read_editor_order').content
+        seen.writerOrderRead = toolMsgs.find((m) => m.name === 'read_context').content
         return { content: '1、\n\n她把过户回执、病历复印件和硬皮账本一起放进袋子里，又把钥匙放在桌上。', toolCalls: [] }
       }
       return { content: JSON.stringify(STAGE_JSON[stageId] || {}), toolCalls: [] }
@@ -241,12 +241,12 @@ test('OS-318 runWorkflow：主编有 recall_knowledge／read_knowledge，写手�
     assert.ok(seen.editorRead.includes('劳动仲裁'))
     assert.match(seen.editorRead, /"hasMore":true/u, '长文分段：第一次没读完给 nextOffset')
     assert.match(seen.editorRead, /"nextOffset":\d+/u)
-    // 3）knowledge 四发合并去重、points 合并；写手从 read_editor_order 读到它
+    // 3）knowledge 四发合并去重、points 合并；写手从 read_context 读到它
     const rhythm = out.record.stages.find((s) => s.id === 'S4.8').output.rhythm
     assert.equal(rhythm.knowledge.length, 1)
     assert.deepEqual(rhythm.knowledge[0].points, ['劳动仲裁要先申请仲裁再诉讼', '竞业补偿不得低于工资三分之一'])
     assert.equal(rhythm.knowledge[0].revision, 'abc123')
-    assert.match(seen.writerOrderRead, /changshi\.md/u, '写手从 read_editor_order 读到主编备的资料')
+    assert.match(seen.writerOrderRead, /changshi\.md/u, '写手从 read_context 读到主编备的资料')
     assert.match(seen.writerOrderRead, /劳动仲裁要先申请仲裁再诉讼/u, '写手读到的是要点（主编写进主编单的）')
     // 4）透明包：她翻过什么书收进附录 A（OS-329 主文只留大纲与逐拍细单）；record.transparency.knowledge 有过程与要点
     const md = transparent[0]
@@ -295,7 +295,7 @@ test('OS-318 runWorkflow：没装库／知识库不可用——不列知识库�
       }
       if (stageId === 'S4.8.check') return { content: JSON.stringify({ fixes: [], summary: '无矛盾' }), toolCalls: [] }
       if (stageId === 'S5') {
-        if (!toolNames.includes('read_editor_order')) return { content: '', toolCalls: [{ id: 'w1', name: 'read_editor_order', arguments: '{}' }, { id: 'w2', name: 'check_draft', arguments: JSON.stringify({ text: '她把钥匙放在桌上。' }) }] }
+        if (!toolNames.includes('read_context')) return { content: '', toolCalls: [{ id: 'w1', name: 'read_context', arguments: '{"scope":"order"}' }, { id: 'w2', name: 'check_draft', arguments: JSON.stringify({ text: '她把钥匙放在桌上。' }) }] }
         return { content: '1、\n\n她把钥匙放在桌上。', toolCalls: [] }
       }
       return { content: JSON.stringify(STAGE_JSON[stageId] || {}), toolCalls: [] }

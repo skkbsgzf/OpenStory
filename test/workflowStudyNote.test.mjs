@@ -69,7 +69,7 @@ test('OS-319c 1–6：write_study_note 工具边界／落盘／回流召回／�
       if (stageId === 'S4.8.check') return { content: JSON.stringify({ fixes: [], summary: '无矛盾' }), toolCalls: [] }
       if (stageId === 'S5') {
         seen.writerTools = (tools || []).map((t) => t.function.name)
-        if (!names.includes('read_editor_order')) return { content: '', toolCalls: [{ id: 'w0', name: 'read_editor_order', arguments: '{}' }] }
+        if (!names.includes('read_context')) return { content: '', toolCalls: [{ id: 'w0', name: 'read_context', arguments: '{"scope":"order"}' }] }
         if (!names.includes('check_draft')) return { content: '', toolCalls: [{ id: 'w1', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把门打开。' }) }] }
         return { content: '1、\n\n她把门打开。', toolCalls: [] }
       }

@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-22T15:29:33.709Z",
+  "at": "2026-12-22T15:51:29.225Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -783,7 +783,8 @@
         "test/workflowRequirement.test.mjs",
         "test/workflowRunner.test.mjs",
         "test/workflowSpec.test.mjs",
-        "test/workflowStudyNote.test.mjs"
+        "test/workflowStudyNote.test.mjs",
+        "test/workflowToolConsolidation.test.mjs"
       ],
       "ui": "n/a",
       "lastCheck": null,
@@ -880,7 +881,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "11 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、planDeliverable.test.mjs"
+          "detail": "12 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、planDeliverable.test.mjs"
         }
       ]
     },
@@ -3562,7 +3563,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "11 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowKnowledge.test.mjs"
+          "detail": "12 个专属测试：workflowContainers.test.mjs、workflowDefinitions.test.mjs、workflowKnowledge.test.mjs"
         }
       ]
     },

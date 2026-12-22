@@ -556,8 +556,8 @@ test('OS-304/308：写手委派保持简短（18 节各发一次）；计划表�
   assert.ok(last, '找不到第 18 节的写手委派')
   assert.match(last, /【写手任务 第 18\/18 节】覆盖拍 12–12/u)
   assert.match(last, /prose-craft/u, '写手人设技能要进写手会话')
-  assert.match(last, /read_editor_order/u, '工具清单必须让写手看得见')
-  assert.equal(last.includes('【计划兑现（最后一节必须摊开；S5.4 闸要查）】'), false, '计划表不再塞进委派，由 read_story_facts 工具提供')
+  assert.match(last, /read_context/u, '工具清单必须让写手看得见')
+  assert.equal(last.includes('【计划兑现（最后一节必须摊开；S5.4 闸要查）】'), false, '计划表不再塞进委派，由 read_context(scope=facts) 工具提供')
   for (const step of PLAN_STEPS) assert.equal(last.includes(step.what), false, '委派保持简单，不硬贴素材清单：' + step.what)
 })
 
@@ -680,7 +680,7 @@ test('OS-306/308：文学需求进主编持久会话；S4.8 产主编单，写�
     assert.match(s5Prompts[0], /prose-craft/u)
     assert.equal(s5Prompts[0].includes('【文学需求'), false, '文学需求原文不进写手提示词（须由主编消化）')
     assert.equal(s5Prompts[0].includes('【文风'), false, '文风包不进写手提示词')
-    assert.equal(s5Prompts[0].includes('塑造意义：拍 1'), false, '写手要自己用 read_editor_order 工具取主编单')
+    assert.equal(s5Prompts[0].includes('塑造意义：拍 1'), false, '写手要自己用 read_context 工具取主编单')
     assert.match(s5Prompts[17], /【写手任务 第 18\/18 节】覆盖拍 12–12/u)
   })
 })
@@ -728,7 +728,7 @@ test('OS-307/308：写手会话无句长/文风数字/文学需求原文；主�
       assert.equal(/【文学需求|【文风（/u.test(prompt), false, '文学需求原文与文风块不进写手提示词')
       assert.match(prompt, /【写手任务 第 \d+\/18 节/u)
       assert.match(prompt, /【写手技能·prose-craft】/u)
-      assert.match(prompt, /read_editor_order/u)
+      assert.match(prompt, /read_context/u)
     }
     const stage = out.record.stages.find((s) => s.id === 'S5')
     // OS-320e 合法改写：旧断言「style.length > 0」要求数值阈值回写手；新口径是阈值不进 workflow 侧。
@@ -771,10 +771,10 @@ test('OS-308 返工：主编是一个持久会话——跨段上下文自带自�
     assert.equal(JSON.stringify(s48Calls[0].messages).includes('【前序全部产物】'), false, '不再把上游 JSON 当新提示词重灌')
     assert.equal(s48Calls[0].thinkingEffort, 'high')
     assert.equal(s48Calls[0].temperature, 0.5, 'OS-322：主编阶段温度透传到 agentComplete')
-    assert.ok((s48Calls[0].tools || []).includes('read_story_state'), '主编有工具，但不必每次都用')
+    assert.ok((s48Calls[0].tools || []).includes('read_context'), '主编有工具，但不必每次都用')
     const s5Calls = calls.filter((c) => c.stageId === 'S5')
     assert.equal(s5Calls[0].temperature, 1.1, 'OS-322：写手阶段温度透传到 agentComplete')
-    assert.ok(s5Calls[0].tools.includes('read_editor_order'))
+    assert.ok(s5Calls[0].tools.includes('read_context'))
     assert.ok(s5Calls[0].tools.includes('check_draft'))
     const wp = JSON.stringify(s5Calls[0].messages)
     assert.equal(wp.includes('旧产出记号-ALPHA'), false, '写手是独立 subagent 会话，不混入主编历史')
@@ -795,21 +795,21 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
     const trace = []
     const agentComplete = async ({ stageId, messages, tools }) => {
       if (stageId === 'S4.8') {
-        const usedState = messages.some((m) => m.role === 'tool' && m.name === 'read_story_state')
+        const usedState = messages.some((m) => m.role === 'tool' && m.name === 'read_context')
         if (!usedState) {
-          return { content: '', toolCalls: [{ id: 'e1', name: 'read_story_state', arguments: '{}' }] }
+          return { content: '', toolCalls: [{ id: 'e1', name: 'read_context', arguments: '{}' }] }
         }
         return { content: JSON.stringify({ arc: '先松后紧', voice: '第一人称克制', plan: { shape: '一口气收住：不铺垫，直接收在动作上', exit: '不再回头点围裙', beats: [{ i: 1, share: '约一成', mood: '压着', transition: '动作接', close: '收在擦围裙上；翻页', blank: '不写心理' }] }, rubric: ['物证先于情绪', '手上动作替台词', '末尾收在碗沿'], beats: [{ i: 1, treatment: '陈述', feel: '她把委屈落在擦围裙的动作上', purpose: '立住她的沉默', note: '只写手上动作', context: '给下一拍留钩子' }] }), toolCalls: [] }
       }
       if (stageId === 'S5') {
         const toolMsgs = messages.filter((m) => m.role === 'tool')
         const names = toolMsgs.map((m) => m.name)
-        if (!names.includes('read_editor_order')) {
+        if (!names.includes('read_context')) {
           return { content: '', toolCalls: [
-            { id: 'w1', name: 'read_editor_order', arguments: '{}' },
-            { id: 'w2', name: 'read_beats', arguments: '{"from":1,"to":1}' },
-            { id: 'w3', name: 'read_story_facts', arguments: '{}' },
-            { id: 'w4', name: 'read_previous_sections', arguments: '{}' }
+            { id: 'w1', name: 'read_context', arguments: '{"scope":"order"}' },
+            { id: 'w2', name: 'read_context', arguments: '{"scope":"beats","from":1,"to":1}' },
+            { id: 'w3', name: 'read_context', arguments: '{"scope":"facts"}' },
+            { id: 'w4', name: 'read_context', arguments: '{"scope":"previous"}' }
           ] }
         }
         if (!names.includes('check_draft')) {
@@ -830,7 +830,7 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
     const proc = out.record.process
     assert.ok(proc, 'process 审计要在')
     assert.equal(proc.agents.blueprint.editorPersistentSession, true)
-    assert.equal(proc.agents.blueprint.editorToolCalls, 1, '主编真的调了 read_story_state')
+    assert.equal(proc.agents.blueprint.editorToolCalls, 1, '主编真的调了 read_context')
     assert.equal(proc.agents.blueprint.writerSubagentSections, 1)
     assert.ok(proc.agents.blueprint.writerContextToolCalls >= 4, '写手调了主编单/拍表/事实/前文工具')
     assert.equal(proc.agents.blueprint.writerSelfChecks, 1, '写手调了 check_draft 自检')
@@ -843,7 +843,7 @@ test('OS-308 返工：写手 subagent 自己调工具取上下文、check_draft 
     assert.equal(transparent.length, 1, '透明交付.md 必须与正文一起写出')
     assert.match(transparent[0].md, /透明交付/u)
     assert.match(transparent[0].md, /写手任务 第 1\/1 节/u)
-    assert.match(transparent[0].md, /read_editor_order/u)
+    assert.match(transparent[0].md, /read_context/u)
     assert.match(transparent[0].md, /check_draft/u)
     assert.match(transparent[0].md, /各段字数/u)
     assert.match(transparent[0].md, /可读性 lint/u)
@@ -1016,7 +1016,7 @@ test('OS-328 句式点名进 check_draft 与改稿回执：点名原句、只作
           return {
             content: '',
             toolCalls: [
-              { id: 'a1', name: 'read_editor_order', arguments: '{}' },
+              { id: 'a1', name: 'read_context', arguments: '{"scope":"order"}' },
               { id: 'a2', name: 'check_draft', arguments: JSON.stringify({ text: draft }) }
             ]
           }
@@ -1159,9 +1159,9 @@ test('OS-309 AQL：默认写手走 draft→运行时回执→revise 同会话改
         const hasRevise = messages.some((m) => m.role === 'user' && String(m.content).includes('改稿轮'))
         if (hasRevise) return { content: '1、\n\n她把碗沿擦了又擦，擦到第三遍才停手：“姐，就三万。”', toolCalls: [] }
         const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-        if (!toolsUsed.includes('read_editor_order')) {
+        if (!toolsUsed.includes('read_context')) {
           return { content: '', toolCalls: [
-            { id: 'c1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'c1', name: 'read_context', arguments: '{"scope":"order"}' },
             { id: 'c2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
           ] }
         }
@@ -1253,9 +1253,9 @@ test('OS-309 收敛：阈值低于目标也不会反复打回重做；改稿轮�
       const part = messages.some((m) => String(m.content || '').includes('第 2/2 节')) ? 2 : 1
       if (hasRevise) return { content: `${part}、\n\n他把碗放下。\n\n他走了。`, toolCalls: [] }
       const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-      if (!toolsUsed.includes('read_editor_order')) {
+      if (!toolsUsed.includes('read_context')) {
         return { content: '', toolCalls: [
-          { id: 't' + part + counts[stageId], name: 'read_editor_order', arguments: '{}' },
+          { id: 't' + part + counts[stageId], name: 'read_context', arguments: '{"scope":"order"}' },
           { id: 'c' + part + counts[stageId], name: 'check_draft', arguments: JSON.stringify({ text: '他把碗放下。' }) }
         ] }
       }
@@ -1333,9 +1333,9 @@ test('OS-310 主编读稿回批：写手交稿后主编读整节出至多 N 条�
       if (stageId === 'S5') {
         counts.s5 += 1
         const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-        if (!toolsUsed.includes('read_editor_order')) {
+        if (!toolsUsed.includes('read_context')) {
           return { content: '', toolCalls: [
-            { id: 'r1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'r1', name: 'read_context', arguments: '{"scope":"order"}' },
             { id: 'r2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
           ] }
         }
@@ -1437,7 +1437,7 @@ test('OS-310 主编读稿回批：无批注时不触发定点修改（不为了�
       if (stageId === 'S4.8') return { content: JSON.stringify({ arc: '松到紧', voice: '克制', rubric: ['一'], beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写动作', context: '接开场' }] }), toolCalls: [] }
       if (stageId === 'S5') {
         const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-        if (!toolsUsed.includes('read_editor_order')) return { content: '', toolCalls: [{ id: 'e1', name: 'read_editor_order', arguments: '{}' }] }
+        if (!toolsUsed.includes('read_context')) return { content: '', toolCalls: [{ id: 'e1', name: 'read_context', arguments: '{"scope":"order"}' }] }
         return { content: '1、\n\n她把碗放下。', toolCalls: [] }
       }
       if (stageId === 'S5.review') return { content: JSON.stringify({ notes: [] }), toolCalls: [] }
@@ -1505,9 +1505,9 @@ test('OS-310 节失败告警：AbortError（DOMException code 20）说明为模�
         draftCalls += 1
         if (draftCalls === 1) throw new DOMException('This operation was aborted', 'AbortError')
         const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-        if (!toolsUsed.includes('read_editor_order')) {
+        if (!toolsUsed.includes('read_context')) {
           return { content: '', toolCalls: [
-            { id: 'a1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'a1', name: 'read_context', arguments: '{"scope":"order"}' },
             { id: 'a2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
           ] }
         }
@@ -1556,9 +1556,9 @@ test('OS-312 体裁 rubric 库：命中同体裁时给主编单参考（不照�
       }
       if (stageId === 'S5') {
         const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-        if (!toolsUsed.includes('read_editor_order')) {
+        if (!toolsUsed.includes('read_context')) {
           return { content: '', toolCalls: [
-            { id: 'a1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'a1', name: 'read_context', arguments: '{"scope":"order"}' },
             { id: 'a2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把碗放下。' }) }
           ] }
         }
@@ -1668,9 +1668,9 @@ test('OS-315／OS-330 主编单全篇一致性校对：分 4 发合并后修拍�
       }
       if (stageId === 'S5') {
         const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-        if (!toolsUsed.includes('read_editor_order')) {
+        if (!toolsUsed.includes('read_context')) {
           return { content: '', toolCalls: [
-            { id: 'w1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'w1', name: 'read_context', arguments: '{"scope":"order"}' },
             { id: 'w2', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把卡推回去。' }) }
           ] }
         }
@@ -1771,9 +1771,9 @@ test('OS-315 主编回批看得见前文与拍表事实：第 2 节回批带前�
         const current = String([...messages].reverse().find((m) => m.role === 'user')?.content || '')
         const part = /第 2\/2 节/u.test(current) ? 2 : 1
         const toolsUsed = messages.filter((m) => m.role === 'tool').map((m) => m.name)
-        if (!toolsUsed.includes('read_editor_order')) {
+        if (!toolsUsed.includes('read_context')) {
           return { content: '', toolCalls: [
-            { id: 't' + part, name: 'read_editor_order', arguments: '{}' },
+            { id: 't' + part, name: 'read_context', arguments: '{"scope":"order"}' },
             { id: 'c' + part, name: 'check_draft', arguments: JSON.stringify({ text: S1_TEXT }) }
           ] }
         }
@@ -2113,7 +2113,7 @@ test('OS-317：人格工具——主编四把／写手两把，工具说法按�
         seen.writerSchemas = tools || []
         if (!toolNames.includes('recall_persona')) {
           return { content: '', toolCalls: [
-            { id: 'w1', name: 'read_editor_order', arguments: '{}' },
+            { id: 'w1', name: 'read_context', arguments: '{"scope":"order"}' },
             { id: 'w2', name: 'recall_persona', arguments: JSON.stringify({ query: '深夜 便利店 灯', limit: 1 }) },
             { id: 'w3', name: 'check_draft', arguments: JSON.stringify({ text: S1_TEXT }) }
           ] }
@@ -2421,7 +2421,7 @@ test('OS-319b B11：writeFactEntries 的 actor 可由调用方传入（缺省仍
   })
 })
 
-test('OS-319b 验收点 2/3：主编清单含四把人格＋知识库、写手无知识库；read_story_facts 走 fact.pack 投影并带收据', async () => {
+test('OS-319b 验收点 2/3：主编清单含四把人格＋知识库、写手无知识库；read_context(scope=facts) 走 fact.pack 投影并带收据', async () => {
   await withRoot(async (root) => {
     // factGuard 句柄注入（与 test/factGuard.test.mjs 同一路径），确保 buildFactPackView 真被消费。
     proseCapability['prose.write'].setFactGuardHandles({ store: factCapability['fact.store'], pack: factCapability['fact.pack'] })
@@ -2442,12 +2442,12 @@ test('OS-319b 验收点 2/3：主编清单含四把人格＋知识库、写手�
       const toolMsgs = messages.filter((m) => m.role === 'tool')
       const names = toolMsgs.map((m) => m.name)
       if (stageId === 'S4.8') {
-        if (!names.includes('read_story_state')) return { content: '', toolCalls: [{ id: 'e0', name: 'read_story_state', arguments: '{}' }] }
+        if (!names.includes('read_context')) return { content: '', toolCalls: [{ id: 'e0', name: 'read_context', arguments: '{}' }] }
         return { content: JSON.stringify({ arc: '收住', voice: '克制', rubric: ['一'], motifs: [], beats: [{ i: 1, treatment: '陈述', feel: '感受', purpose: '立人', note: '写', context: '承接' }] }), toolCalls: [] }
       }
       if (stageId === 'S5') {
-        if (!names.includes('read_story_facts')) return { content: '', toolCalls: [{ id: 'w0', name: 'read_story_facts', arguments: '{}' }] }
-        toolSeen.facts = JSON.parse(toolMsgs.find((m) => m.name === 'read_story_facts').content)
+        if (!names.includes('read_context')) return { content: '', toolCalls: [{ id: 'w0', name: 'read_context', arguments: '{"scope":"facts"}' }] }
+        toolSeen.facts = JSON.parse(toolMsgs.find((m) => m.name === 'read_context').content)
         return { content: '1、\n\n她把门打开。', toolCalls: [] }
       }
       return { content: '{}', toolCalls: [] }
@@ -2467,11 +2467,11 @@ test('OS-319b 验收点 2/3：主编清单含四把人格＋知识库、写手�
     const writerManifest = out.record.process.agents.writer.toolManifest
     assert.equal(writerManifest.includes('recall_knowledge'), false, '写手没有知识库工具')
     assert.equal(writerManifest.includes('read_knowledge'), false, '写手没有知识库工具')
-    assert.ok(writerManifest.includes('read_story_facts'), '写手基座不被缩')
-    assert.ok(toolSeen.facts, 'read_story_facts 真的被调用')
+    assert.ok(writerManifest.includes('read_context'), '写手基座不被缩')
+    assert.ok(toolSeen.facts, 'read_context(scope=facts) 真的被调用')
     assert.equal(toolSeen.facts.source, 'fact.pack')
     assert.equal(toolSeen.facts.access, 'read')
-    assert.equal(toolSeen.facts.from, 'read_story_facts')
+    assert.equal(toolSeen.facts.from, 'read_context')
     assert.ok(toolSeen.facts.factPack && toolSeen.facts.factPack.counts.entries >= 1, '投影来自 buildFactPackView')
     assert.ok(toolSeen.facts.facts.every((entry) => entry.source === 'fact.pack' && entry.access === 'read'), '每条带收据')
     // B5：每次 writeRecord 都补了 changelog（不再裸 atomicWriteFile）
@@ -2483,7 +2483,7 @@ test('OS-319b 验收点 2/3：主编清单含四把人格＋知识库、写手�
 
 /* ── OS-320a：需求模板逐节交付／工具结果不截断／事实按需投影 ───────────────────── */
 
-test('OS-320a 验收点 2：写手 read_editor_order 逐字收到超 3000 字主编单尾部，默认 trace 无 truncated', async () => {
+test('OS-320a 验收点 2：写手 read_context(scope=order) 逐字收到超 3000 字主编单尾部，默认 trace 无 truncated', async () => {
   const tail = '【尾部片段-' + '尾'.repeat(3200) + '-结束】'
   await withRoot(async (root) => {
     const definition = {
@@ -2510,10 +2510,10 @@ test('OS-320a 验收点 2：写手 read_editor_order 逐字收到超 3000 字主
         }
       }
       if (stageId === 'S5') {
-        if (!toolMsgs.some((m) => m.name === 'read_editor_order')) {
-          return { content: '', toolCalls: [{ id: 'o1', name: 'read_editor_order', arguments: '{}' }] }
+        if (!toolMsgs.some((m) => m.name === 'read_context')) {
+          return { content: '', toolCalls: [{ id: 'o1', name: 'read_context', arguments: '{"scope":"order"}' }] }
         }
-        orderText = toolMsgs.find((m) => m.name === 'read_editor_order').content
+        orderText = toolMsgs.find((m) => m.name === 'read_context').content
         if (!toolMsgs.some((m) => m.name === 'check_draft')) {
           return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把门打开。' }) }] }
         }
@@ -2549,7 +2549,7 @@ test('OS-320a 验收点 2：写手 read_editor_order 逐字收到超 3000 字主
   assert.equal(resultTraces.every((t) => !t.truncated), true, '默认 trace 无 truncated:true')
 })
 
-test('OS-320a 验收点 3：read_story_facts 顶层 planSteps/addressMap/infoGap/tricks，带 from/to 只回区间拍', async () => {
+test('OS-320a 验收点 3：read_context(scope=facts) 顶层 planSteps/addressMap/infoGap/tricks，带 from/to 只回区间拍', async () => {
   await withRoot(async (root) => {
     const definition = {
       spec: 'openstory.workflow-def@1', id: 'os320a-facts', name: '事实按需', version: 1,
@@ -2570,11 +2570,11 @@ test('OS-320a 验收点 3：read_story_facts 顶层 planSteps/addressMap/infoGap
         return { content: JSON.stringify({ arc: '收住', voice: '克制', beats: [{ i: 1, treatment: '陈述', feel: '憋屈', purpose: '立人', note: '写', context: '承接' }] }), toolCalls: [] }
       }
       if (stageId === 'S5') {
-        const factsMsgs = toolMsgs.filter((m) => m.name === 'read_story_facts')
-        if (factsMsgs.length === 0) return { content: '', toolCalls: [{ id: 'f1', name: 'read_story_facts', arguments: '{}' }] }
+        const factsMsgs = toolMsgs.filter((m) => m.name === 'read_context')
+        if (factsMsgs.length === 0) return { content: '', toolCalls: [{ id: 'f1', name: 'read_context', arguments: '{"scope":"facts"}' }] }
         if (factsMsgs.length === 1) {
           factsNoRange = JSON.parse(factsMsgs[0].content)
-          return { content: '', toolCalls: [{ id: 'f2', name: 'read_story_facts', arguments: '{"from":2,"to":3}' }] }
+          return { content: '', toolCalls: [{ id: 'f2', name: 'read_context', arguments: '{"scope":"facts","from":2,"to":3}' }] }
         }
         if (!toolMsgs.some((m) => m.name === 'check_draft')) {
           return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把门打开。' }) }] }
@@ -2595,14 +2595,14 @@ test('OS-320a 验收点 3：read_story_facts 顶层 planSteps/addressMap/infoGap
       thresholds: { maxRounds: 1, maxAttempts: 1 }
     })
     assert.equal(out.record.status, 'done', JSON.stringify((out.record.events || []).slice(-3)))
-    assert.ok(factsNoRange && factsRange, '两次 read_story_facts 都真的被调用')
+    assert.ok(factsNoRange && factsRange, '两次 read_context(scope=facts) 都真的被调用')
     assert.deepEqual(factsNoRange.planSteps, PLAN_STEPS, '顶层 planSteps 五条全部可读')
     assert.equal(factsNoRange.planSteps.length, 5)
     assert.deepEqual(factsNoRange.addressMap, STAGE_JSON['S3.5'].addressMap)
     assert.deepEqual(factsNoRange.infoGap, STAGE_JSON['S3.5'].infoGap)
     assert.deepEqual(factsNoRange.tricks, STAGE_JSON['S3.5'].tricks)
     assert.equal(factsNoRange.access, 'read')
-    assert.equal(factsNoRange.from, 'read_story_facts')
+    assert.equal(factsNoRange.from, 'read_context')
     assert.ok(factsNoRange.source, '收据带 source')
     assert.equal(factsNoRange.beats.beats.length, 12, '没给区间回全量拍表')
     assert.deepEqual(factsRange.beats.beats.map((b) => b.i), [2, 3], '给了 from/to 只回区间内拍')
@@ -2686,8 +2686,8 @@ function os320dAgentComplete() {
       const userText = String([...(Array.isArray(messages) ? messages : [])].reverse().find((m) => m && m.role === 'user')?.content || '')
       const match = userText.match(/第 (\d+)\/(\d+) 节/u)
       const part = match ? Number(match[1]) : 1
-      if (!toolNames.includes('read_editor_order')) {
-        return { content: '', toolCalls: [{ id: 'w' + part + 'a', name: 'read_editor_order', arguments: '{}' }] }
+      if (!toolNames.includes('read_context')) {
+        return { content: '', toolCalls: [{ id: 'w' + part + 'a', name: 'read_context', arguments: '{"scope":"order"}' }] }
       }
       if (!toolNames.includes('check_draft')) {
         return { content: '', toolCalls: [{ id: 'w' + part + 'b', name: 'check_draft', arguments: JSON.stringify({ text: OS320D_SEC[part] || '' }) }] }
@@ -2826,11 +2826,11 @@ test('OS-320d §5.3：续跑合并旧节/轨迹/人格与知识调用，透明�
 /** OS-320c 集成桩共用的写手分支：每节自己读主编单切片、check_draft 自检后交正文。 */
 function os320cWriterTurn({ toolMsgs, slices, body }) {
   const names = toolMsgs.map((m) => m.name)
-  if (!names.includes('read_editor_order')) {
-    return { content: '', toolCalls: [{ id: 'o1', name: 'read_editor_order', arguments: '{}' }] }
+  if (!names.includes('read_context')) {
+    return { content: '', toolCalls: [{ id: 'o1', name: 'read_context', arguments: '{"scope":"order"}' }] }
   }
   if (!names.includes('check_draft')) {
-    slices.push(JSON.parse(toolMsgs.find((m) => m.name === 'read_editor_order').content))
+    slices.push(JSON.parse(toolMsgs.find((m) => m.name === 'read_context').content))
     return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: body }) }] }
   }
   return { content: body, toolCalls: [] }
@@ -3062,7 +3062,7 @@ test('OS-320e：S5 写手不调 check_draft 也能交稿——ensureTools 只保
       }
       // 写手：第 1 发取上下文，第 2 发直接交正文——全程不碰 check_draft。
       if (!messages.some((m) => m.role === 'tool')) {
-        return { content: '', toolCalls: [{ id: 'w1', name: 'read_editor_order', arguments: '{}' }] }
+        return { content: '', toolCalls: [{ id: 'w1', name: 'read_context', arguments: '{"scope":"order"}' }] }
       }
       return { content: '1、\n\n她把旧号纸折好，塞回包里。', toolCalls: [] }
     }
@@ -3076,7 +3076,7 @@ test('OS-320e：S5 写手不调 check_draft 也能交稿——ensureTools 只保
     assert.equal(s5Calls.length, 2, '取上下文 1 发 + 交正文 1 发；旧强制 check_draft 会多一次 nudge 回合')
     const msgs = s5Calls.flatMap((c) => c.messages)
     const toolMsgs = msgs.filter((m) => m.role === 'tool')
-    assert.ok(toolMsgs.some((m) => m.name === 'read_editor_order'), '取上下文的 any 规则仍在')
+    assert.ok(toolMsgs.some((m) => m.name === 'read_context'), '取上下文的 any 规则仍在')
     assert.equal(toolMsgs.some((m) => m.name === 'check_draft'), false, '写手没有调用 check_draft')
     const userText = msgs.filter((m) => m.role === 'user').map((m) => String(m.content)).join('\n')
     assert.equal(userText.includes('交稿前请先调用 check_draft'), false, '没有 S5 ensureTools 的强制自检 nudge')
@@ -3315,10 +3315,10 @@ test('OS-329：作者参与分岔（ideation 注入 S0.5、透明件标作者选
         return { content: JSON.stringify({ fixes: [{ i: 2, field: 'inner', why: '拍 1 给了首席的轻蔑，拍 2 碎剑时要接住他的心里落差', to: '首席心里那点轻蔑卡在喉咙里：她怎么会有他上次的剑气' }, { i: 2, field: 'appearance', why: '拍 1 已经给过素色修服和草鞋，拍 2 不许换装再描一遍', to: '她仍是那身素色修服，袖口磨白的地方被她攥在手里' }], summary: '补一处心里，修一处亮相复读' }), toolCalls: [] }
       }
       if (stageId === 'S5') {
-        if (!toolMsgs.some((m) => m.name === 'read_editor_order')) {
-          return { content: '', toolCalls: [{ id: 'r1', name: 'read_editor_order', arguments: '{}' }] }
+        if (!toolMsgs.some((m) => m.name === 'read_context')) {
+          return { content: '', toolCalls: [{ id: 'r1', name: 'read_context', arguments: '{"scope":"order"}' }] }
         }
-        slices.push(JSON.parse(toolMsgs.find((m) => m.name === 'read_editor_order').content))
+        slices.push(JSON.parse(toolMsgs.find((m) => m.name === 'read_context').content))
         return { content: '1、\n\n台下一千多双眼睛。', toolCalls: [] }
       }
       return { content: '{}', toolCalls: [] }

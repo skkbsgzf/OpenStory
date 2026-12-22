@@ -44,7 +44,10 @@ export function buildWorldbookArchive({ bookId = '', runId = '', stageId = '', o
   const base = `${WB_DIR}/方案/${safeName(bookId)}`
   const notes = []
   if (stageId === 'S0.5') {
-    const topic = outputs.topic && typeof outputs.topic === 'object' ? outputs.topic : null
+    // S0.5 的产物形状是 { topic: parsed }，而 parsed 里还有一层 topic（内层才是 title/angle/setting）；
+    // 旧形状（直接是 topic 字段）也兼容。取内层，别把整包当 topic。
+    const outer = outputs.topic && typeof outputs.topic === 'object' ? outputs.topic : null
+    const topic = outer?.topic && typeof outer.topic === 'object' ? outer.topic : outer
     const setting = topic?.setting && typeof topic.setting === 'object' ? topic.setting : null
     if (topic) {
       const rows = [

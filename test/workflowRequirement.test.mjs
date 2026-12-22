@@ -100,7 +100,7 @@ test('OS-320a sectionSliceOf：只含区间内 beats/plan.beats，保留全篇 i
   })
 })
 
-test('OS-320a 真 run：write 每节 read_editor_order 只拿本节切片，保留 knowledge 与全篇 intent', async () => {
+test('OS-320a 真 run：write 每节 read_context 只拿本节切片，保留 knowledge 与全篇 intent', async () => {
   await withRoot(async (root) => {
     const definition = {
       spec: 'openstory.workflow-def@1', id: 'os320a-slice', name: '本节切片', version: 1,
@@ -125,10 +125,10 @@ test('OS-320a 真 run：write 每节 read_editor_order 只拿本节切片，保�
       const toolMsgs = messages.filter((m) => m.role === 'tool')
       if (stageId === 'S4.8') return { content: JSON.stringify(rhythm), toolCalls: [] }
       if (stageId === 'S5') {
-        if (!toolMsgs.some((m) => m.name === 'read_editor_order')) {
-          return { content: '', toolCalls: [{ id: 'o1', name: 'read_editor_order', arguments: '{}' }] }
+        if (!toolMsgs.some((m) => m.name === 'read_context')) {
+          return { content: '', toolCalls: [{ id: 'o1', name: 'read_context', arguments: '{"scope":"order"}' }] }
         }
-        const read = toolMsgs.find((m) => m.name === 'read_editor_order')
+        const read = toolMsgs.find((m) => m.name === 'read_context')
         if (!orderReads.includes(read.content)) orderReads.push(read.content)
         if (!toolMsgs.some((m) => m.name === 'check_draft')) {
           return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把门打开。' }) }] }
@@ -182,11 +182,11 @@ test('OS-320a 验收点 4：同一次 run 18 节各读一次切片——第 1 �
       const toolMsgs = messages.filter((m) => m.role === 'tool')
       if (stageId === 'S4.8') return { content: JSON.stringify(rhythm), toolCalls: [] }
       if (stageId === 'S5') {
-        if (!toolMsgs.some((m) => m.name === 'read_editor_order')) {
-          return { content: '', toolCalls: [{ id: 'o1', name: 'read_editor_order', arguments: '{}' }] }
+        if (!toolMsgs.some((m) => m.name === 'read_context')) {
+          return { content: '', toolCalls: [{ id: 'o1', name: 'read_context', arguments: '{"scope":"order"}' }] }
         }
         if (!toolMsgs.some((m) => m.name === 'check_draft')) {
-          sliceReads.push(toolMsgs.find((m) => m.name === 'read_editor_order').content)
+          sliceReads.push(toolMsgs.find((m) => m.name === 'read_context').content)
           return { content: '', toolCalls: [{ id: 'c1', name: 'check_draft', arguments: JSON.stringify({ text: '1、\n\n她把门打开。' }) }] }
         }
         return { content: '1、\n\n她把门打开。', toolCalls: [] }

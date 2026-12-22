@@ -39,7 +39,7 @@ test('宿主有、声明里没有 → 只告警不加进清单；角色基座除
 })
 
 test('写手基座不可被缩掉，且绝不被声明带进知识库工具', () => {
-  const WRITER_TOOL_NAMES = ['read_editor_order', 'read_beats', 'read_story_facts', 'check_draft', 'recall_persona', 'read_memory']
+  const WRITER_TOOL_NAMES = ['read_context', 'read_style_reference', 'check_draft', 'recall_persona', 'read_memory']
   const { manifest, warnings } = translateToolBelonging({
     roleBase: WRITER_TOOL_NAMES,
     // 人格声明里有知识库工具，但宿主给写手的工具袋里没有

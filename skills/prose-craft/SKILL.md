@@ -246,4 +246,4 @@ GAI《威远故事》：
 
 ## 工具
 
-运行时会给写手 Agent 提供：`read_editor_order`、`read_beats`、`read_story_facts`、`read_worldbook`（世界书事实/人物档）、`read_style_reference`、`read_previous_sections`、`check_draft`（含分段探针）与人格工具。
+运行时会给写手 Agent 提供：`read_context`（scope：order 主编单切片／beats 拍表／facts 事实／previous 前文）、`read_worldbook`（世界书事实/人物档）、`read_style_reference`、`check_draft`（含分段探针）与人格工具。
