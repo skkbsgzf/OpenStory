@@ -35,6 +35,7 @@ import {
   buildTransparencyMarkdown
 } from './workflowAgents.mjs'
 import { buildPlanSections } from './workflowPlan.mjs'
+import { buildRunAppendixMarkdown } from './workflowAppendix.mjs'
 import { buildWorldbookArchive, worldbookBriefFromIndex } from './workflowWorldbook.mjs'
 import { rubricLibraryFor, rubricLibraryDigest } from '../protocol/genreRubrics.mjs'
 import { builtinSkillsDir, loadSkills, routeSkills } from '../services/skills.mjs'
@@ -1996,7 +1997,7 @@ export async function runWorkflow({
       }
       const compact = {
         exit: clip(rhythmObj.plan?.exit, 300),
-        setting: clip(rhythmObj.topic?.setting, 300),
+        setting: clip(s05Pack().topic?.setting, 300),
         beats: (rhythmObj.beats || []).map((beat) => ({
           i: beat.i,
           note: clip(beat.note, 220),
@@ -2020,8 +2021,10 @@ export async function runWorkflow({
         '⑤ 钩子：抛出的悬念人物或物件要在后一拍交代或回收；',
         '⑥ 谋篇单与逐拍：plan.exit 声明退场的物象后面不许再点名，最后停在哪要兑现；',
         '⑦ 背景锚与亮相：地点/年头/世道前后同一说法（anchor 与 setting 不打架），appearance 只给一次，bridge 给过的小动作后面别当没发生。',
+        '⑧ note 写法（OS-339）：note 是给写手的意图与写法方向，不是稿子；若某拍 note 已写成可以直接搬进正文的完整成句（尤其「从……写起」后把开头整句写出来的），把它改写成意图（这一拍发生什么、要什么效果、镜头/语气怎么走、落点在哪），保留原塑造意义与事件，不写可直接照抄的成句。',
         '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context/stage/inner/anchor/appearance/bridge 十个字段；五样可选手法前后也不许打架（前拍给过的群众反应、衣着或铺垫，后拍别当没发生）。',
-        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner|anchor|appearance|bridge","why":"矛盾在哪","to":"改后的文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
+        '**to 必须是改好的完整字段文本**——不许写「只改一处（其余原文不动）」「把 X 改为 Y」「建议……」这类修改说明；只改一个词也要把整句改好后写进 to。',
+        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner|anchor|appearance|bridge","why":"矛盾在哪","to":"改后的完整文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
       ].join('\n')
       // OS-330 真跑：原校对带整条会话历史＋全量拍单（21,000 字），思考模型把 8,000/16,000 额度全烧在 reasoning 上。
       // 改成一次性会话：只带会打架的字段、不给工具，并点名快模型（OPENSTORY_CHECK_MODEL，如 deepseek-chat 非思考档）。
@@ -2061,6 +2064,11 @@ export async function runWorkflow({
           const field = ['treatment', 'feel', 'purpose', 'note', 'context', 'stage', 'inner', 'anchor', 'appearance', 'bridge'].includes(fix?.field) ? fix.field : ''
           const to = text(fix?.to).trim()
           if (!Number.isFinite(i) || !field || !to) continue
+          // OS-339：校对模型有时把「只改一处（其余原文不动）：把 X 改为 Y」当 to 交回来，直接写进 plan 字段会污染写手指令——一律拒收。
+          if (/只改|其余原文不动|原文不动|改为[「"『]|改成[「"『]|替换为/u.test(to)) {
+            pushEvent(record, 'warn', editorStage.id + ' 一致性校对退回一条修改说明式 fix（拍' + i + '·' + field + '）')
+            continue
+          }
           const target = (rhythmObj.beats || []).find((beat) => Number(beat?.i) === i)
           if (!target || text(target[field]).trim() === to) continue
           if (applied.some((row) => row.i === i && row.field === field)) continue
@@ -2796,7 +2804,21 @@ export async function runWorkflow({
       rhythm,
       writerSections,
       totalSections: expectedSections,
-      input: { topic: s05Pack().topic || null }
+      input: { topic: s05Pack().topic || null },
+      explore: exploreSummary
+    })
+    // OS-339：运行附卷（旧透明件附录 A/B 的核心：分岔/人格/查书/主编轨迹/写手每节执行与回批/审计）。
+    const appendixProseRef = (finalS5Row?.artifacts || []).find((artifact) => artifact?.kind === 'prose')?.ref || bookId
+    const runAppendixMarkdown = buildRunAppendixMarkdown({
+      bookId,
+      title: record.input?.title || bookId,
+      runId: record.runId,
+      at: nowIso(),
+      params,
+      transparency: record.transparency,
+      proseFile: appendixProseRef,
+      summary: record.summary || null,
+      worldbookFiles: [...worldbookWritten]
     })
     if (planSections.length && typeof writers.writePlan === 'function') {
       try {
@@ -2805,7 +2827,8 @@ export async function runWorkflow({
           title: record.input?.title || bookId,
           runId: record.runId,
           params: { ...params },
-          sections: planSections
+          sections: planSections,
+          runAppendix: { runId: record.runId, markdown: runAppendixMarkdown }
         })
         if (saved && saved.ok) {
           record.plan = {
@@ -2815,11 +2838,12 @@ export async function runWorkflow({
             revised: Array.isArray(saved.revised) ? saved.revised : [],
             unchanged: Array.isArray(saved.unchanged) ? saved.unchanged : [],
             noChange: saved.noChange === true,
+            ...(saved.runFile ? { runFile: saved.runFile } : {}),
             at: nowIso()
           }
           pushEvent(record, 'plan', saved.noChange === true
-            ? '方案交付件无改动（沿用上一批）'
-            : '方案交付件已写出：' + (saved.file || '') + ' · 新增 ' + record.plan.added.length + ' 节／改写 ' + record.plan.revised.length + ' 节')
+            ? '方案交付件无改动（沿用上一批）' + (saved.runFile ? ' · 运行附卷已写：' + saved.runFile : '')
+            : '方案交付件已写出：' + (saved.file || '') + ' · 新增 ' + record.plan.added.length + ' 节／改写 ' + record.plan.revised.length + ' 节' + (saved.runFile ? ' · 运行附卷：' + saved.runFile : ''))
         } else if (saved && saved.ok === false) {
           pushEvent(record, 'warn', '方案交付件写出失败：' + String(saved.message || saved.code || '').slice(0, 160))
         }

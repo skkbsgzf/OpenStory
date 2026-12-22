@@ -11,6 +11,7 @@ import { writePlanBatch, listPlans, readPlanIndex } from '../src/modules/plan/pl
 import { writeChapterWithBackup } from '../src/modules/prose/chapterWrite.mjs'
 import { buildWorldbookArchive, worldbookBriefFromIndex } from '../src/host/workflowWorldbook.mjs'
 import { buildPlanSections } from '../src/host/workflowPlan.mjs'
+import { buildRunAppendixMarkdown } from '../src/host/workflowAppendix.mjs'
 import { segmentProbe } from '../src/host/workflowAgents.mjs'
 import { WORKFLOW_PARAM_DEFAULTS, normalizeWorkflowParams, renderWorkflowParamsBrief, paramsTemperatureOffset } from '../src/protocol/workflowSpec.mjs'
 
@@ -22,7 +23,8 @@ test('OS-333：方案交付件按节写批次，未改不立新批，改动只�
     await mkdir(join(root, '方案'), { recursive: true })
     const first = await writePlanBatch(root, {
       bookId: 'b1', title: '断剑', runId: 'run-1', params: { person: 'first', segment: 50 },
-      sections: [{ no: 0, title: '总方案', markdown: '# 总方案\n\n- 题目\n' }, { no: 1, title: '第 1 节', markdown: '# 第 1 节\n\n- 写什么\n' }]
+      sections: [{ no: 0, title: '总方案', markdown: '# 总方案\n\n- 题目\n' }, { no: 1, title: '第 1 节', markdown: '# 第 1 节\n\n- 写什么\n' }],
+      runAppendix: { runId: 'run-1', markdown: '# 运行附卷 · b1 · run-1\n\n## 一、灵感、人格与依据\n' }
     }, prose)
     assert.equal(first.ok, true)
     assert.equal(first.noChange, false)
@@ -34,21 +36,29 @@ test('OS-333：方案交付件按节写批次，未改不立新批，改动只�
     assert.equal(idx1.spec, PLAN_SPEC)
     assert.equal(idx1.batches.length, 1)
     assert.equal(idx1.sections.length, 2)
+    assert.equal(first.runFile, '方案/b1/runs/run-1.md', 'OS-339：运行附卷单独成篇，不混进方案节')
+    assert.equal(idx1.runs.length, 1)
+    assert.match(await readFile(join(root, '方案/b1/runs/run-1.md'), 'utf8'), /运行附卷/u)
+    assert.match(first.file, /batches\/b001\.md/)
     assert.match(await readFile(join(root, '方案/b1/sections/01.md'), 'utf8'), /第 1 节/)
     const batch1 = await readFile(join(root, '方案/b1/batches/b001.md'), 'utf8')
     assert.match(batch1, /新增/)
     assert.match(batch1, /本批变更：新增 00、01/, 'OS-338：批次首屏列清改了哪几节')
     assert.match(batch1, /要点：/, 'OS-338：新增节给要点摘要，不再只有一句「本节方案为本批新增」')
     assert.match(batch1, /新增方案全文：[\s\S]*写什么/u, 'OS-338：首建批次附方案全文')
+    assert.match(batch1, /运行附卷：`方案\/b1\/runs\/run-1\.md`/u, 'OS-339：批次指向本次运行附卷')
 
     const same = await writePlanBatch(root, {
       bookId: 'b1', title: '断剑', runId: 'run-2', params: { person: 'first', segment: 50 },
-      sections: [{ no: 0, title: '总方案', markdown: '# 总方案\n\n- 题目\n' }, { no: 1, title: '第 1 节', markdown: '# 第 1 节\n\n- 写什么\n' }]
+      sections: [{ no: 0, title: '总方案', markdown: '# 总方案\n\n- 题目\n' }, { no: 1, title: '第 1 节', markdown: '# 第 1 节\n\n- 写什么\n' }],
+      runAppendix: { runId: 'run-2', markdown: '# 运行附卷 · b1 · run-2\n' }
     }, prose)
     assert.equal(same.ok, true)
     assert.equal(same.noChange, true)
+    assert.equal(same.runFile, '方案/b1/runs/run-2.md', 'OS-339：节未变也写本次附卷')
     const idx2 = (await readPlanIndex(root, 'b1')).index
     assert.equal(idx2.batches.length, 1, '相同内容不立新批次')
+    assert.equal(idx2.runs.length, 2, '两次运行两份附卷，不混进批次')
 
     const changed = await writePlanBatch(root, {
       bookId: 'b1', title: '断剑', runId: 'run-3', params: { person: 'third-limited', segment: 30 },
@@ -126,14 +136,45 @@ test('OS-333：方案内容构造由 rhythm 生成总方案＋逐节方案（不
     beats: [{ i: 1, treatment: '陈述', feel: '钝', purpose: '立处境', note: '写喊号', context: '埋规矩' }],
     rubric: ['标准一'], motifs: [{ item: '香', turn: '退场' }], concepts: [{ term: '靶', beat: 1, impression: '活靶', method: '配角提问' }]
   }
-  const sections = buildPlanSections({ bookId: 'b1', title: '断剑', rhythm, writerSections: [{ part: 1, from: 1, to: 6 }] })
+  rhythm.personaNote = '她嫌解释太满，让把话咽回去'
+  rhythm.knowledge = [{ libraryId: 'official-starter', documentRef: 'x.md', title: '节奏方法论', points: ['先压后放'] }]
+  const sections = buildPlanSections({ bookId: 'b1', title: '断剑', rhythm, writerSections: [{ part: 1, from: 1, to: 6 }], input: { topic: { title: '断剑', setting: { place: '落雁峰', year: '第七年', era: '以开脉定人' } } }, explore: { seed: '剑碎', candidates: [{ id: 'A', move: '活剑靶', take: '走法', spark: '闪一下' }], pick: { chosen: 'A', why: '最亮' } } })
   assert.equal(sections[0].no, 0)
   assert.match(sections[0].markdown, /^# 总方案 · 断剑/u)
+  assert.match(sections[0].markdown, /## 背景设定[\s\S]*落雁峰/u, 'OS-339：总方案补回背景设定')
+  assert.match(sections[0].markdown, /## 选题前的分岔[\s\S]*活剑靶/u, 'OS-339：总方案补回选题分岔')
+  assert.match(sections[0].markdown, /## 人格怎样改了这张单[\s\S]*把话咽回去/u, 'OS-339：总方案补回人格影响')
+  assert.match(sections[0].markdown, /## 查书依据[\s\S]*节奏方法论/u, 'OS-339：总方案补回查书依据')
   assert.match(sections[0].markdown, /三口气/u)
   assert.equal(sections[1].no, 1)
   assert.match(sections[1].markdown, /第 1 节｜拍 1–6/u)
   assert.match(sections[1].markdown, /拍 1｜陈述/u)
   assert.doesNotMatch(sections[1].markdown, /沈砚/u, '方案不内嵌人物设定（事实在世界书）')
+  // OS-339：运行附卷承接旧透明件附录 A/B 的核心（分岔/人格/查书/主编轨迹/写手执行/回批/审计）
+  const appendix = buildRunAppendixMarkdown({
+    bookId: 'b1', title: '断剑', runId: 'run-9', at: '2026-01-01T00:00:00Z', params: { segment: 40 },
+    proseFile: '001-未命名.md', summary: { done: true, passed: 14, total: 14, failedStages: [] },
+    worldbookFiles: ['世界书/方案/b1/人物/沈砚.md'],
+    transparency: {
+      explore: { seed: '种子一条', user: { label: 'C', direction: '选C' }, candidates: [{ id: 'A', move: '换主角身份', take: '走法', spark: '亮点' }], pick: { chosen: 'A', why: '最亮' } },
+      persona: { id: 'xiaoman', name: '小满', available: true, note: '她让我把话咽回去', calls: [{ tool: 'recall_persona', query: '疤 手', ids: ['m_1'] }] },
+      knowledge: { calls: [{ tool: 'recall_knowledge', query: '节奏', ids: ['k:1'] }], notes: [{ libraryId: 'k', documentRef: 'a.md', title: '方法论', points: ['先压后放'] }] },
+      toolBelonging: { editor: [], writer: [] },
+      editor: { stages: 14, turns: 20, toolCalls: 3, skills: ['story-craft'], stageTraces: [{ stageId: 'S4.8#1', turns: 2, toolNames: ['persona_stance'], outputPreview: '定调' }] },
+      writer: { sections: [{ part: 1, total: 2, from: 1, to: 6, delegation: '写第 1 节', turns: 9, checks: 2, temperature: 1.1, stats: { chars: 1200, paras: [30], avgPara: 30 }, revise: { enabled: true, rounds: 1, ok: true, revised: true }, review: { lint: { ok: false, warnings: [{ message: '无主语短句 2 处' }] }, texture: { dialogueCharRatio: 0.1, sensoryTotal: 5, slopTotal: 0, tellingTotal: 1, sentenceStd: 8 }, rubric: { items: [{ coverage: 0.5 }] } }, repeat: { crossSection: [], inSection: [], hotBigrams: [] }, editorReview: { enabled: true, annotations: 3, notes: [{ where: '拍 2', issue: '重复', fix: '删一次' }] }, toolCalls: [{ name: 'read_context', argsPreview: '{"scope":"order"}', resultPreview: '{}' }] }] },
+      agents: { blueprint: { editorStageCalls: 14, writerSubagentSections: 1, writerSelfChecks: 2 } }, art: { judgment: 'diagnostic', feelCoverage: 1, rubric: ['a'], motifs: ['b'] }
+    }
+  })
+  assert.match(appendix, /## 一、灵感、人格与依据/u)
+  assert.match(appendix, /## 二、主编阶段轨迹/u)
+  assert.match(appendix, /## 三、写手每节执行轨迹/u)
+  assert.match(appendix, /## 四、流程遵循度审计/u)
+  assert.match(appendix, /作者参与分岔/u)
+  assert.match(appendix, /她让我把话咽回去/u)
+  assert.match(appendix, /先压后放/u)
+  assert.match(appendix, /无主语短句 2 处/u)
+  assert.match(appendix, /改法：删一次/u)
+  assert.match(appendix, /read_context/u)
 })
 
 test('OS-334：分段尺度可归一、不参与温度；分段探针读台词独立段与句数', () => {

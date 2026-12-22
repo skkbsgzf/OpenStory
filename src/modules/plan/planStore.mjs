@@ -1,6 +1,8 @@
 /**
  * 方案交付件读写（plan 模块内部实现）。
  * 落盘走 prose.write 规范通道（原子写＋.history＋changelog），不直写文件。
+ * OS-339：写入时可带「运行附卷」（runAppendix）→ 方案/<bookId>/runs/<runId>.md，记进 index.runs；
+ * 节内容未变也写本次附卷（每次运行一份），但不因此单立批次。
  */
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
@@ -15,6 +17,7 @@ const sha256 = (s) => createHash('sha256').update(String(s ?? ''), 'utf8').diges
 function indexPathOf(bookId) { return PLAN_DELIVERABLE.indexPath(bookId).replace(/^方案\//u, PLAN_DIR + '/') }
 function sectionPathOf(bookId, no) { return PLAN_DELIVERABLE.sectionPath(bookId, no).replace(/^方案\//u, PLAN_DIR + '/') }
 function batchPathOf(bookId, id) { return PLAN_DELIVERABLE.batchPath(bookId, id).replace(/^方案\//u, PLAN_DIR + '/') }
+function runPathOf(bookId, id) { return PLAN_DELIVERABLE.runPath(bookId, id).replace(/^方案\//u, PLAN_DIR + '/') }
 
 export async function readPlanIndex(root, bookId) {
   const file = indexPathOf(bookId)
@@ -68,13 +71,30 @@ export async function writePlanBatch(root, payload, prose) {
   if (!loaded.ok) return loaded
   const prev = loaded.index
   const prevSections = new Map((Array.isArray(prev?.sections) ? prev.sections : []).map((s) => [Number(s.no), s]))
-  const at = new Date().toISOString()
   const prevBatches = Array.isArray(prev?.batches) ? prev.batches : []
+  const prevRuns = Array.isArray(prev?.runs) ? prev.runs : []
+  const at = new Date().toISOString()
   const batchNo = prevBatches.length + 1
   const batchId = `b${String(batchNo).padStart(3, '0')}`
   const title = String(payload?.title ?? prev?.title ?? bookId).trim() || bookId
   const runId = String(payload?.runId ?? '').trim()
-  const params = payload?.params && typeof payload.params === 'object' ? payload.params : (prev?.params && prev?.batchCount ? null : (payload?.params ?? null))
+
+  // OS-339：运行附卷（每次运行一份；不混进方案节）。
+  const appendixInput = payload?.runAppendix && typeof payload.runAppendix === 'object' && String(payload.runAppendix.markdown ?? '').trim()
+    ? payload.runAppendix : null
+  const appendixRunId = safeSegment(appendixInput?.runId || runId || 'run')
+  let runFile = ''
+  let runEntry = null
+  if (appendixInput) {
+    runFile = runPathOf(bookId, appendixRunId)
+    const picked = await prose.writeChapterWithBackup(root, runFile, normalizeSectionText(appendixInput.markdown), {
+      module: namingEntry('plan')?.logModule || PLAN_DIR,
+      actor: 'workflow:' + bookId,
+      meta: { kind: 'plan-run-appendix', bookId, runId: appendixRunId }
+    })
+    if (!picked || picked.ok === false) return { ok: false, code: picked?.code || 'WRITE_PROTOCOL_IO_FAILED', message: picked?.message || '运行附卷写入失败' }
+    runEntry = { runId: appendixRunId, at, file: runFile, chars: String(appendixInput.markdown).replace(/\s/gu, '').length }
+  }
 
   const changes = []
   const files = []
@@ -105,14 +125,35 @@ export async function writePlanBatch(root, payload, prose) {
   const added = changes.filter((c) => c.kind === 'added').map((c) => c.no)
   const revised = changes.filter((c) => c.kind === 'revised').map((c) => c.no)
   const noChange = Boolean(prev) && changes.length === 0
+  const nextRuns = runEntry ? [...prevRuns, runEntry] : prevRuns
 
   if (noChange) {
+    // 节没变：不立批次；但本次运行附卷要落进 index.runs。
+    if (runEntry) {
+      const index = {
+        ...(prev && typeof prev === 'object' ? prev : { spec: PLAN_SPEC, bookId, title, sections: nextSections, batches: prevBatches }),
+        updatedAt: at,
+        ...(payload?.params && typeof payload.params === 'object' ? { params: payload.params } : {}),
+        sections: nextSections,
+        batches: prevBatches,
+        runs: nextRuns
+      }
+      const savedIdx = await prose.writeChapterWithBackup(root, indexPathOf(bookId), JSON.stringify(index, null, 2) + '\n', {
+        module: namingEntry('plan')?.logModule || PLAN_DIR,
+        actor: 'workflow:' + bookId,
+        meta: { kind: 'plan-index', bookId }
+      })
+      if (!savedIdx || savedIdx.ok === false) return { ok: false, code: savedIdx?.code || 'WRITE_PROTOCOL_IO_FAILED', message: savedIdx?.message || '方案索引写入失败' }
+      files.push(runFile, indexPathOf(bookId))
+      return { ok: true, noChange: true, batchId: prev?.batches?.slice(-1)?.[0]?.id || '', file: '', added: [], revised, unchanged: nextSections.map((s) => s.no), index, files, runFile }
+    }
     return { ok: true, noChange: true, batchId: prev?.batches?.slice(-1)?.[0]?.id || '', file: '', added: [], revised, unchanged: nextSections.map((s) => s.no), index: prev, files: [] }
   }
 
   const batchFile = batchPathOf(bookId, batchId)
   const batchMd = renderBatchMarkdown({
     bookId, title, batchId, at, runId, params: payload?.params ?? null,
+    runAppendix: runFile,
     sections: nextSections.map((s) => ({ no: s.no, title: s.title, markdown: (incoming.find((x) => x.no === s.no) || {}).markdown || '' })),
     changes: changes.map((c) => ({ ...c }))
   })
@@ -135,11 +176,13 @@ export async function writePlanBatch(root, payload, prose) {
       id: batchId,
       at,
       ...(runId ? { runId } : {}),
+      ...(runFile ? { runFile } : {}),
       file: batchFile,
       added,
       revised,
       unchanged: nextSections.map((s) => s.no).filter((no) => !added.includes(no) && !revised.includes(no))
-    }]
+    }],
+    ...(nextRuns.length ? { runs: nextRuns } : {})
   }
   const savedIndex = await prose.writeChapterWithBackup(root, indexPathOf(bookId), JSON.stringify(index, null, 2) + '\n', {
     module: namingEntry('plan')?.logModule || PLAN_DIR,
@@ -148,5 +191,5 @@ export async function writePlanBatch(root, payload, prose) {
   })
   if (!savedIndex || savedIndex.ok === false) return { ok: false, code: savedIndex?.code || 'WRITE_PROTOCOL_IO_FAILED', message: savedIndex?.message || '方案索引写入失败' }
   files.push(indexPathOf(bookId))
-  return { ok: true, noChange: false, batchId, file: batchFile, added, revised, unchanged: index.batches.slice(-1)[0].unchanged, index, files }
+  return { ok: true, noChange: false, batchId, file: batchFile, added, revised, unchanged: index.batches.slice(-1)[0].unchanged, index, files, runFile }
 }

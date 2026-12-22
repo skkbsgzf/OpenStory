@@ -27,7 +27,8 @@ export function createHandlers({ host, prose }) {
       added: out.added,
       revised: out.revised,
       unchanged: out.unchanged,
-      noChange: out.noChange === true
+      noChange: out.noChange === true,
+      runFile: out.runFile || ''
     })
   }
 

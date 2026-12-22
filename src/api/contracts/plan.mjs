@@ -14,8 +14,8 @@ export const planEndpoints = {
   planWrite: {
     method: 'POST',
     path: '/api/plan/write',
-    request: { body: { root: 'string', bookId: 'string', title: 'string?', runId: 'string?', params: 'object?', sections: 'array' } },
-    response: { ok: 'true', batchId: 'string', file: 'string', changed: 'array', added: 'array', revised: 'array', unchanged: 'array', noChange: 'boolean' },
+    request: { body: { root: 'string', bookId: 'string', title: 'string?', runId: 'string?', params: 'object?', sections: 'array', runAppendix: 'object?' } },
+    response: { ok: 'true', batchId: 'string', file: 'string', changed: 'array', added: 'array', revised: 'array', unchanged: 'array', noChange: 'boolean', runFile: 'string?' },
     errors: ['NO_LIBRARY', 'PATH_ESCAPE', 'INVALID_ENTRY', 'WRITE_PROTOCOL_IO_FAILED', 'MODULE_DISABLED', 'PLUGIN_DEGRADED']
   }
 }

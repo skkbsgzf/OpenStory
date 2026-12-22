@@ -2,12 +2,14 @@
  * 方案交付件纯函数（openstory.plan-deliverable@1）——格式名与批次渲染的单一真源。
  * 不碰磁盘：读写由 plan 模块经 prose.write 做；这里只管路径、摘要、diff 与 Markdown 渲染。
  */
+const t = (v) => String(v ?? '').trim()
 export const PLAN_SPEC = 'openstory.plan-deliverable@1'
 export const PLAN_DELIVERABLE = Object.freeze({
   dir: '方案',
   indexPath: (bookId) => `方案/${safeSegment(bookId)}/index.json`,
   sectionPath: (bookId, no) => `方案/${safeSegment(bookId)}/sections/${String(no).padStart(2, '0')}.md`,
-  batchPath: (bookId, batchId) => `方案/${safeSegment(bookId)}/batches/${safeSegment(batchId)}.md`
+  batchPath: (bookId, batchId) => `方案/${safeSegment(bookId)}/batches/${safeSegment(batchId)}.md`,
+  runPath: (bookId, runId) => `方案/${safeSegment(bookId)}/runs/${safeSegment(runId)}.md`
 })
 
 export function safeSegment(value) {
@@ -72,7 +74,7 @@ function demoteHeadings(markdown = '') {
 }
 
 /** 批次文档（可读历史）：变更节＋未变节＋参数快照；新增节给要点摘要与方案全文，改写节给行级 diff；不含工具轨迹。 */
-export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at = '', runId = '', params = null, sections = [], changes = [] } = {}) {
+export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at = '', runId = '', params = null, runAppendix = '', sections = [], changes = [] } = {}) {
   const byNo = new Map(sections.map((s) => [Number(s.no), s]))
   const added = changes.filter((c) => c.kind === 'added')
   const revised = changes.filter((c) => c.kind === 'revised')
@@ -83,6 +85,7 @@ export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at 
   lines.push('- 时间：' + (at || '—'))
   if (runId) lines.push('- 运行：`' + runId + '`')
   if (params && typeof params === 'object' && Object.keys(params).length) lines.push('- 作者参数：' + JSON.stringify(params))
+  if (t(runAppendix)) lines.push('- 运行附卷：`' + t(runAppendix) + '`（人格/查书/主编轨迹/写手每节执行与回批/审计）')
   lines.push('- 本节方案：' + sections.length + ' 节（新增 ' + added.length + '／改写 ' + revised.length + '）')
   const changeParts = []
   if (added.length) changeParts.push('新增 ' + added.map((c) => String(c.no).padStart(2, '0')).join('、'))

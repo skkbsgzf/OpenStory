@@ -23,7 +23,7 @@ function beatLine(beat, planBeat) {
   return rows.join('\n')
 }
 
-function renderOverview({ title, bookId, topic, intent, rhythm }) {
+function renderOverview({ title, bookId, topic, intent, rhythm, explore }) {
   const lines = [`# 总方案 · ${title || bookId || '未命名'}`, '']
   if (topic && typeof topic === 'object' && Object.keys(topic).length) {
     if (t(topic.title)) lines.push(`- 题名：${t(topic.title)}`)
@@ -31,9 +31,46 @@ function renderOverview({ title, bookId, topic, intent, rhythm }) {
     if (t(topic.promise)) lines.push(`- 承诺：${t(topic.promise)}`)
   }
   if (intent && typeof intent === 'object') {
+    if (t(intent.why)) lines.push(`- 为什么写这一篇：${t(intent.why)}`)
     if (t(intent.thesis)) lines.push(`- 这一篇真正想说的：${t(intent.thesis)}`)
     const cuts = Array.isArray(intent.cuts) ? intent.cuts.map(t).filter(Boolean) : []
     cuts.forEach((cut, idx) => lines.push(`- 取舍 ${idx + 1}：${cut}`))
+  }
+  // OS-339：旧透明件「剧情灵感大纲」的核心回到总方案：背景设定、选题分岔、人格怎么改的、查书依据。
+  const setting = topic?.setting && typeof topic.setting === 'object' ? topic.setting : null
+  if (setting && (t(setting.place) || t(setting.year) || t(setting.era))) {
+    lines.push('', '## 背景设定（事实归档见世界书）', '')
+    if (t(setting.place)) lines.push(`- 地点：${t(setting.place)}`)
+    if (t(setting.year)) lines.push(`- 年头：${t(setting.year)}`)
+    if (t(setting.era)) lines.push(`- 世道：${t(setting.era)}`)
+  }
+  const ex = explore && typeof explore === 'object' ? explore : null
+  const exCandidates = Array.isArray(ex?.explore) ? ex.explore : (Array.isArray(ex?.candidates) ? ex.candidates : [])
+  const exPick = ex?.pick && typeof ex.pick === 'object' ? ex.pick : null
+  const exSeed = t(ex?.seed)
+  const exUser = (ex?.user && typeof ex.user === 'object') ? ex.user : (ex?.parsed?.pick && typeof ex.parsed.pick === 'object' ? null : null)
+  if (exSeed || exCandidates.length || exPick) {
+    lines.push('', '## 选题前的分岔（先摆开再选）', '')
+    if (exSeed) lines.push(`- 种子：${exSeed}`)
+    if (exUser && (t(exUser.label) || t(exUser.direction))) lines.push(`- 作者参与分岔：${[t(exUser.label) && '「' + t(exUser.label) + '」', t(exUser.direction)].filter(Boolean).join(' ')}`)
+    const chosenId = t(exPick?.chosen)
+    exCandidates.slice(0, 8).forEach((c, i) => {
+      if (!c || typeof c !== 'object') return
+      const id = t(c.id) || String.fromCharCode(65 + i)
+      lines.push(`- 走向 ${id}${chosenId && id === chosenId ? '（选中）' : ''}｜${t(c.move)}`)
+      if (t(c.take)) lines.push(`  - 走法：${t(c.take)}`)
+      if (t(c.spark)) lines.push(`  - 最亮一下：${t(c.spark)}`)
+    })
+    if (t(exPick?.why)) lines.push(`- 为什么选它：${t(exPick.why)}`)
+  }
+  if (t(rhythm?.personaNote)) lines.push('', '## 人格怎样改了这张单', '', `- ${t(rhythm.personaNote)}`)
+  const known = Array.isArray(rhythm?.knowledge) ? rhythm.knowledge.filter((k) => k && (t(k.title) || Array.isArray(k.points))) : []
+  if (known.length) {
+    lines.push('', '## 查书依据（主编备好、写手照此写；出处见世界书/附卷）', '')
+    for (const k of known) {
+      lines.push(`- **${t(k.title || k.documentRef || '资料')}**${k.libraryId ? `（${t(k.libraryId)}${k.documentRef ? '›' + t(k.documentRef) : ''}）` : ''}`)
+      for (const pt of Array.isArray(k.points) ? k.points : []) if (t(pt)) lines.push(`  - ${t(pt)}`)
+    }
   }
   if (t(rhythm?.arc)) lines.push(`- 节奏骨架：${t(rhythm.arc)}`)
   if (t(rhythm?.voice)) lines.push(`- 叙述基调：${t(rhythm.voice)}`)
@@ -89,14 +126,14 @@ function renderSection({ part, from, to, rhythm, title }) {
 /**
  * 生成 planWrite 的 sections[]（第 0 节＝总方案；其余按实际写手分节区间）。
  */
-export function buildPlanSections({ bookId = '', title = '', rhythm = null, writerSections = [], totalSections = 0, input = null } = {}) {
+export function buildPlanSections({ bookId = '', title = '', rhythm = null, writerSections = [], totalSections = 0, input = null, explore = null } = {}) {
   if (!rhythm || typeof rhythm !== 'object') return []
   const topic = (input && input.topic) || rhythm.topic || null
   const intent = rhythm.intent && typeof rhythm.intent === 'object' ? rhythm.intent : null
   const sections = [{
     no: 0,
     title: '总方案',
-    markdown: renderOverview({ title, bookId, topic, intent, rhythm })
+    markdown: renderOverview({ title, bookId, topic, intent, rhythm, explore })
   }]
   const beats = Array.isArray(rhythm.beats) ? rhythm.beats : []
   const sectionsData = Array.isArray(writerSections) && writerSections.length

@@ -5,7 +5,7 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-22T15:51:28.263Z
+- 生成时间：2026-12-22T17:52:18.321Z
 - 规模：25 个模块（13 工作台 / 10 内核件 / 2 宿主组合面）· 171 个契约端点（模块独占 68 ＋ 宿主 103）
 - 测试覆盖：156/171 个端点的路径在 `test/**` 里被真实调用（15 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
@@ -2600,6 +2600,7 @@ _本模块没有独占端点。_
 | `request.body.bookId` | 字符串 |
 | `request.body.params` | 对象（可选） |
 | `request.body.root` | 字符串 |
+| `request.body.runAppendix` | 对象（可选） |
 | `request.body.runId` | 字符串（可选） |
 | `request.body.sections` | 数组 |
 | `request.body.title` | 字符串（可选） |
@@ -2610,6 +2611,7 @@ _本模块没有独占端点。_
 | `response.noChange` | 布尔 |
 | `response.ok` | 任意值 |
 | `response.revised` | 数组 |
+| `response.runFile` | 字符串（可选） |
 | `response.unchanged` | 数组 |
 
 错误码：`NO_LIBRARY`、`PATH_ESCAPE`、`INVALID_ENTRY`、`WRITE_PROTOCOL_IO_FAILED`、`MODULE_DISABLED`、`PLUGIN_DEGRADED`

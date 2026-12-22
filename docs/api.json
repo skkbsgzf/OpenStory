@@ -1,6 +1,6 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-22T15:51:28.263Z",
+  "at": "2026-12-22T17:52:18.321Z",
   "stats": {
     "modules": 25,
     "workbench": 13,
@@ -5076,7 +5076,8 @@
           "title": "string?",
           "runId": "string?",
           "params": "object?",
-          "sections": "array"
+          "sections": "array",
+          "runAppendix": "object?"
         }
       },
       "response": {
@@ -5087,7 +5088,8 @@
         "added": "array",
         "revised": "array",
         "unchanged": "array",
-        "noChange": "boolean"
+        "noChange": "boolean",
+        "runFile": "string?"
       },
       "errors": [
         "NO_LIBRARY",
