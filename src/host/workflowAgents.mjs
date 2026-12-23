@@ -15,7 +15,7 @@
  * 编排器 workflowRunner 只提供工具实现与阶段调度，不拼「假 agent 的大提示词」。
  */
 
-import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, sentenceProbe, namingProbe } from '../protocol/textProbes.mjs'
+import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, sentenceProbe, namingProbe, negativeActionProbe } from '../protocol/textProbes.mjs'
 // OS-326：透明件「作者参数」一节复用面板同一份标签与区间文案，不另抄一套。
 import { describeParamIndex, INDEX_KEYS, PERSON_LABELS, PERSON_NOTES, WORKFLOW_PARAM_DEFAULTS } from '../protocol/workflowSpec.mjs'
 
@@ -417,7 +417,15 @@ export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
       message: `一段里出现两个以上人物名后又有代词 ${naming.ambiguous.count} 处（${naming.ambiguous.samples.slice(0, 2).map((x) => '「' + x.text.slice(0, 22) + '」').join('')}）——读者会停一下辨「他/她」指谁；改用姓名或把两人分到不同段。`
     })
   }
-  return { ok: warnings.length === 0, warnings, sentence, naming }
+  // OS-345：否定动作（用否定句代替了行为）——只作观察，提示改侧写。
+  const negativeAction = negativeActionProbe(body)
+  if (negativeAction.count >= 2) {
+    warnings.push({
+      code: 'negativeAction',
+      message: `用否定代替行为 ${negativeAction.count} 处（${negativeAction.hits.slice(0, 3).map((x) => '「' + x.text.slice(0, 18) + '」').join('')}）——写他做了什么：眼神在哪停了一下又挪开、手指怎么收紧、话怎么咽回去；否定只留给事实与能力层面（没有药了、他不是掌门）。`
+    })
+  }
+  return { ok: warnings.length === 0, warnings, sentence, naming, negativeAction }
 }
 
 /** 文风包里的「声音样例」段落（## 声音样例 ... 直到下一个二级标题）。没有就返回空串。 */

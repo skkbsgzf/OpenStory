@@ -13,7 +13,7 @@ import {
   truncateToolResult, foldOldToolResults
 } from '../src/host/workflowAgents.mjs'
 import { renderRequirementTemplate, WRITER_SECTION_TEMPLATE } from '../src/protocol/workflowRequirement.mjs'
-import { sentenceProbe, noteCopyProbe, namingProbe } from '../src/protocol/textProbes.mjs'
+import { sentenceProbe, noteCopyProbe, namingProbe, negativeActionProbe } from '../src/protocol/textProbes.mjs'
 import { DEFAULT_WORKFLOW } from '../src/modules/craft/defaultWorkflow.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 import { proseCapability } from '../src/modules/prose/index.mjs'
@@ -3517,4 +3517,28 @@ test('OS-344 叙述视角读数：代词起段／状态句顶首／多人段代�
   const lint2 = readabilityLint('剑在手里，他抬右手。', { cast: ['谢肃'] })
   assert.ok(lint2.warnings.some((w) => w.code === 'frontedState'), 'lint 要报 frontedState')
   assert.ok(lint2.naming && lint2.naming.frontedState.count === 1)
+})
+
+test('OS-345 否定动作读数：人物行为不写否定句；事实与能力层面的否定不误报', () => {
+  const bad = [
+    '台面上那罐药摆着。',
+    '她走过去，没拿那罐药。',
+    '他没有说话，只把手按在桌上。',
+    '他不动。'
+  ].join('\n\n')
+  const res = negativeActionProbe(bad)
+  assert.ok(res.count >= 3, JSON.stringify(res))
+  assert.ok(res.hits.some((x) => /没拿那罐药/u.test(x.text) && x.verb === '拿'), 'OS-345：没拿那罐药要点名')
+  assert.ok(res.hits.some((x) => /没有说话/u.test(x.text)), 'OS-345：没有说话要点名')
+  const good = [
+    '屋里没有药了。',
+    '他不是掌门，只是外门一个编号。',
+    '她把话咽回去，指尖在袖口上按了一下。',
+    '他走过去，眼神在那罐药上驻留了片刻，又迅速挪走。'
+  ].join('\n\n')
+  const clean = negativeActionProbe(good)
+  assert.equal(clean.count, 0, 'OS-345：事实/能力否定与侧写不误报：' + JSON.stringify(clean.hits))
+  const lint = readabilityLint(bad, { cast: ['她', '他'] })
+  assert.ok(lint.warnings.some((w) => w.code === 'negativeAction'), 'lint 要报 negativeAction')
+  assert.ok(lint.negativeAction && lint.negativeAction.count >= 3)
 })

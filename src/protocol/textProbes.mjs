@@ -606,3 +606,33 @@ export function namingProbe(input, { cast = [] } = {}) {
     ambiguous: { count: ambiguous.length, samples: ambiguous.slice(0, 4) }
   }
 }
+
+/**
+ * OS-345：否定动作读数（只作观察）——用否定句代替了行为（「他没拿那罐药」「她没有说话」）。
+ * 事实/能力层面的否定（没有药了、他不是掌门、说不得）不算；只点名人物动作被否定掉的地方，
+ * 提示改法是侧写（眼神停在哪、手指怎么动、话怎么咽回去）。
+ */
+const NEG_ACTION_VERBS = [
+  '拿', '动', '看', '说', '应', '理', '回', '抬头', '低头', '接', '收', '退', '躲',
+  '喊', '笑', '吭声', '作声', '动身', '回答', '伸手', '回头', '松手', '起身', '碰', '拦', '追', '转身', '迈步', '吭'
+]
+const NEG_ACTION_EXCLUDE = [
+  '不动声色', '不用说', '说不得', '不得不', '说不出', '说不清', '说不好', '看不见', '看不清', '听不懂', '没奈何', '没出息', '不由分说', '不说', '不理'
+]
+
+export function negativeActionProbe(input) {
+  const body = str(input).replace(/^\s*\d+、\s*/gmu, '').trim()
+  const hits = []
+  if (!body) return { count: 0, hits: [] }
+  const sentences = body.split(/(?<=[。！？!?])|\n+/u).map((x) => x.trim()).filter(Boolean)
+  for (const sentence of sentences) {
+    const clean = sentence.replace(/\s+/gu, '')
+    if (/^[「“"'『]/.test(clean)) continue
+    if (NEG_ACTION_EXCLUDE.some((word) => clean.includes(word))) continue
+    const re = new RegExp('(没|没有|并未|未曾|不曾|未|不)(' + NEG_ACTION_VERBS.join('|') + ')', 'u')
+    const m = clean.match(re)
+    if (!m) continue
+    hits.push({ text: clean.slice(0, 30), verb: m[2] })
+  }
+  return { count: hits.length, hits: hits.slice(0, 6) }
+}

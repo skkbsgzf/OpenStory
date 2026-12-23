@@ -39,10 +39,8 @@ function renderOverview({ title, bookId, topic, intent, rhythm, explore }) {
   // OS-339：旧透明件「剧情灵感大纲」的核心回到总方案：背景设定、选题分岔、人格怎么改的、查书依据。
   const setting = topic?.setting && typeof topic.setting === 'object' ? topic.setting : null
   if (setting && (t(setting.place) || t(setting.year) || t(setting.era))) {
-    lines.push('', '## 背景设定（事实归档见世界书）', '')
-    if (t(setting.place)) lines.push(`- 地点：${t(setting.place)}`)
-    if (t(setting.year)) lines.push(`- 年头：${t(setting.year)}`)
-    if (t(setting.era)) lines.push(`- 世道：${t(setting.era)}`)
+    // OS-345：事实只保留世界书一处——方案只给引用，不复述地点/年头/世道。
+    lines.push('', '## 背景设定', '', `- 事实只存世界书：\`世界书/方案/${bookId}/设定/背景.md\`（地点／年头／世道由流水线归档；方案不复述，只引用）。`)
   }
   const ex = explore && typeof explore === 'object' ? explore : null
   const exCandidates = Array.isArray(ex?.explore) ? ex.explore : (Array.isArray(ex?.candidates) ? ex.candidates : [])

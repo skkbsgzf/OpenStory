@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-23T03:36:43.528Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-23T04:36:01.606Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -21,7 +21,7 @@
 | E 维度均值 | 85% |
 | U 维度均值 | 50% |
 | T 维度均值 | 88% |
-| 待办工单 | 0 |
+| 待办工单 | 1 |
 
 > 完备度是覆盖度，不是质量分。B4 停用隔离 ／ B5 端点存活（需 `--http`）与 U2 交互通过（需 `--ui`）要起真 daemon／浏览器，**不计入本图**；这三项看 `tools/plugin-test` 的验收报告。
 
@@ -179,7 +179,7 @@
 
 ## 待办工单（从工单文件状态实时汇总）
 
-无（工单全部归档，没有排队中的单）。
+- [active/OS-346-worldbook-entry-templates](workorders/active/OS-346-worldbook-entry-templates.md)　：向世界书模块提需求——词条类型与模板（人物卡/关系/背景/设定/概念）　—　待派（需求单，提给世界书模块；未开工）
 
 ## 目标与约束（分层为什么长这样）
 

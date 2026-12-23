@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-23T03:36:43.528Z",
+  "at": "2026-12-23T04:36:01.606Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -3750,5 +3750,11 @@
       ]
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "file": "active/OS-346-worldbook-entry-templates.md",
+      "title": "：向世界书模块提需求——词条类型与模板（人物卡/关系/背景/设定/概念）",
+      "status": "待派（需求单，提给世界书模块；未开工）"
+    }
+  ]
 }
