@@ -892,7 +892,7 @@ test('OS-308 返工：默认链按角色跑——主编 high 思考档＋文艺�
     assert.equal(process.policy.editor.thinkingEffort, 'high')
     assert.equal(process.policy.editor.session, 'persistent')
     assert.equal(process.policy.writer.stageId, 'S5')
-    assert.deepEqual(process.policy.writer.skills, ['prose-craft', 'character-craft'])
+    assert.deepEqual(process.policy.writer.skills, ['prose-craft', 'character-craft', 'spatial-craft'])
     assert.equal(process.policy.writer.session, 'subagent')
     assert.ok(process.agents.blueprint.editorPersistentSession)
     assert.equal(process.agents.blueprint.writerSubagentSections, 18)

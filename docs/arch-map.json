@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-23T07:34:32.092Z",
+  "at": "2026-12-23T09:35:09.489Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -777,6 +777,7 @@
         "test/craftWorkflow.test.mjs",
         "test/planDeliverable.test.mjs",
         "test/plotGates.test.mjs",
+        "test/spatialCraft.test.mjs",
         "test/v4gates.test.mjs",
         "test/workflowDefinitions.test.mjs",
         "test/workflowKnowledge.test.mjs",
@@ -881,7 +882,7 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "12 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、planDeliverable.test.mjs"
+          "detail": "13 个专属测试：collab.test.mjs、craftWorkflow.test.mjs、planDeliverable.test.mjs"
         }
       ]
     },

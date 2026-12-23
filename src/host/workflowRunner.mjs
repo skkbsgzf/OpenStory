@@ -690,7 +690,12 @@ export async function runWorkflow({
         }
         continue
       }
-      blocks.push(`【${label}·${name}】\n${body.trim()}`)
+      // OS-347：技能正文可用 <!-- writer-only -->…<!-- /writer-only --> 标出「只给写手」的段；
+      // 主编拿全文，写手只拿这段——避免把主编用的技法手册整份塞进写手提示。
+      const scoped = label.includes('写手')
+        ? (body.match(/<!-- writer-only -->([\s\S]*?)<!-- \/writer-only -->/u) || [null, body])[1] || body
+        : body
+      blocks.push(`【${label}·${name}】\n${scoped.trim()}`)
     }
     return blocks
   }
@@ -2015,7 +2020,7 @@ export async function runWorkflow({
         return one.length <= limit ? one : one.slice(0, limit) + '…（节选）'
       }
       // OS-341：note 平均 250+ 字，原来 clip 220 会让 8/12 拍 note 被截；带「…（节选）」的字段不许回写 fix。
-      const CLIP_LIMITS = { note: 500, context: 300, stage: 220, inner: 220, anchor: 220, appearance: 220, bridge: 220 }
+      const CLIP_LIMITS = { note: 500, context: 300, stage: 220, inner: 220, anchor: 220, appearance: 220, bridge: 220, shot: 160, reveal: 200, cut: 160 }
       const clippedFields = new Set()
       const clipField = (i, field, value, limit) => {
         const one = text(value).replace(/\s+/gu, ' ').trim()
@@ -2033,7 +2038,10 @@ export async function runWorkflow({
           ...(text(beat.inner).trim() ? { inner: clipField(beat.i, 'inner', beat.inner, CLIP_LIMITS.inner) } : {}),
           ...(text(beat.anchor).trim() ? { anchor: clipField(beat.i, 'anchor', beat.anchor, CLIP_LIMITS.anchor) } : {}),
           ...(text(beat.appearance).trim() ? { appearance: clipField(beat.i, 'appearance', beat.appearance, CLIP_LIMITS.appearance) } : {}),
-          ...(text(beat.bridge).trim() ? { bridge: clipField(beat.i, 'bridge', beat.bridge, CLIP_LIMITS.bridge) } : {})
+          ...(text(beat.bridge).trim() ? { bridge: clipField(beat.i, 'bridge', beat.bridge, CLIP_LIMITS.bridge) } : {}),
+          ...(beat.shot && typeof beat.shot === 'object' ? { shot: clipField(beat.i, 'shot', JSON.stringify(beat.shot), CLIP_LIMITS.shot) } : {}),
+          ...(beat.reveal && typeof beat.reveal === 'object' ? { reveal: clipField(beat.i, 'reveal', JSON.stringify(beat.reveal), CLIP_LIMITS.reveal) } : {}),
+          ...(beat.cut && typeof beat.cut === 'object' ? { cut: clipField(beat.i, 'cut', JSON.stringify(beat.cut), CLIP_LIMITS.cut) } : {})
         }))
       }
       const user = [
@@ -2049,9 +2057,10 @@ export async function runWorkflow({
         '⑥ 谋篇单与逐拍：plan.exit 声明退场的物象后面不许再点名，最后停在哪要兑现；',
         '⑦ 背景锚与亮相：地点/年头/世道前后同一说法（anchor 与 setting 不打架），appearance 只给一次，bridge 给过的小动作后面别当没发生。',
         '⑧ note 写法（OS-339／OS-341）：note 是给写手的意图与写法方向，不是稿子；若某拍 note 写了一串可以直接搬进正文的完整成句（尤其「从……写起」「切入」后把开头整句交出来），**必须把含成句的那段整段改写成意图条目**（这一拍发生什么／要什么效果／注意力落在哪／镜头语气怎么走），保留原塑造意义与事件；**改写结果不得保留原成句的连续 8 字以上片段**，不要只删几个字。',
-        '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context/stage/inner/anchor/appearance/bridge 十个字段；五样可选手法前后也不许打架（前拍给过的群众反应、衣着或铺垫，后拍别当没发生）。',
+        '⑨ 景别与揭示链（OS-347）：冲击之后（剑碎、动手、真相落地那一拍）后面必须依次出现群众反应、权力层反应、对手反应，主角收束在最后——缺哪一层就把 shot 改到有反应的那一拍；同一读者问题的 answer 顺序不许倒（先给的答案不许在后一拍又推翻）；cut 标记为插叙/空间切换的那一拍必须有 anchor（时间或空间锚点）与 back（回到现场的标记），没有就补上。',
+        '不得改 intent 与 plan：fixes 只允许 treatment/feel/purpose/note/context/stage/inner/anchor/appearance/bridge/shot/reveal/cut 字段；五样可选手法前后也不许打架（前拍给过的群众反应、衣着或铺垫，后拍别当没发生）。',
         '**to 必须是改好的完整字段文本**——不许写「只改一处（其余原文不动）」「把 X 改为 Y」「建议……」这类修改说明；只改一个词也要把整句改好后写进 to。',
-        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner|anchor|appearance|bridge","why":"矛盾在哪","to":"改后的完整文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
+        '只输出 JSON：{"fixes":[{"i":拍号,"field":"treatment|feel|purpose|note|context|stage|inner|anchor|appearance|bridge|shot|reveal|cut","why":"矛盾在哪","to":"改后的完整文本"}],"summary":"一句话"}；没有矛盾就输出 {"fixes":[],"summary":"无矛盾"}。不要重抄整份主编单。'
       ].join('\n')
       // OS-330 真跑：原校对带整条会话历史＋全量拍单（21,000 字），思考模型把 8,000/16,000 额度全烧在 reasoning 上。
       // 改成一次性会话：只带会打架的字段、不给工具，并点名快模型（OPENSTORY_CHECK_MODEL，如 deepseek-chat 非思考档）。
@@ -2109,7 +2118,21 @@ export async function runWorkflow({
             continue
           }
           const target = (rhythmObj.beats || []).find((beat) => Number(beat?.i) === i)
-          if (!target || text(target[field]).trim() === to) continue
+          if (!target) continue
+          // shot/reveal/cut 是对象字段：fix 的 to 必须是 JSON 对象文本，解析不了就退回（不写半截）。
+          if (['shot', 'reveal', 'cut'].includes(field)) {
+            let parsedField = null
+            try { parsedField = JSON.parse(to) } catch { parsedField = null }
+            if (!parsedField || typeof parsedField !== 'object' || Array.isArray(parsedField)) {
+              pushEvent(record, 'warn', editorStage.id + ' 一致性校对的 ' + field + ' 不是 JSON 对象，跳过（拍' + i + '）')
+              continue
+            }
+            if (applied.some((row) => row.i === i && row.field === field)) continue
+            applied.push({ i, field, from: JSON.stringify(target[field] ?? {}).slice(0, 80), to: to.slice(0, 80), why: text(fix?.why).slice(0, 80) })
+            target[field] = parsedField
+            continue
+          }
+          if (text(target[field]).trim() === to) continue
           if (applied.some((row) => row.i === i && row.field === field)) continue
           applied.push({ i, field, from: text(target[field]).slice(0, 80), to: to.slice(0, 80), why: text(fix?.why).slice(0, 80) })
           target[field] = to

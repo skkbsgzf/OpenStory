@@ -144,13 +144,13 @@ domain: 第3章#tag
   assert.equal(parsed.skill.domain, '第3章#tag', '值内的 # 不是注释（前面无空白）')
 })
 
-test('内置货架：33 个技能全部合规，五类齐全（含 build-project / update-project / screenplay-adapt 三份 operate 正片）', () => {
+test('内置货架：34 个技能全部合规，五类齐全（含 build-project / update-project / screenplay-adapt 三份 operate 正片）', () => {
   const { skills, warnings } = loadSkills([builtinSkillsDir()])
   assert.equal(warnings.length, 0, `不应有 warning：${JSON.stringify(warnings)}`)
-  assert.equal(skills.length, 33)
+  assert.equal(skills.length, 34)
   const byCat = {}
   for (const skill of skills) (byCat[skill.category] ||= []).push(skill.name)
-  assert.equal(byCat.craft.length, 20, 'craft：三职能模块（story-craft/prose-craft/character-craft）＋文风×11＋题材/工具/套路/冷感等 craft（OS-334 合并旧 12 个为 3 个）')
+  assert.equal(byCat.craft.length, 21, 'craft：四职能模块（story-craft/prose-craft/character-craft/spatial-craft）＋文风×11＋题材/工具/套路/冷感等 craft（OS-334 合并旧 12 个为 3 个，OS-347 加时空分镜）')
   assert.equal(byCat.transform.length, 5, 'transform：改写/大纲/世界书/场景扩写/humanizer（OS-212 归位）')
   assert.equal(byCat.review.length, 3, 'review：连续性/一致性/爽文自检')
   assert.equal(byCat.extract.length, 2, 'extract：fact 抽取/采集质量守则')
@@ -538,7 +538,7 @@ test('daemon 端到端：列技能（体裁过滤）→ 取全文 → 未知技�
   try {
     const all = await (await fetch(`${origin}/api/skills`)).json()
     assert.equal(all.ok, true)
-    assert.equal(all.skills.length, 35) // 33 内置（三职能 skill）＋写作/编剧套件捆绑 2（OS-68）
+    assert.equal(all.skills.length, 36) // 34 内置（四职能 skill）＋写作/编剧套件捆绑 2（OS-68）
     assert.ok(all.skills.every((skill) => skill.body === undefined), '清单不带正文')
     // OS-212：确认级别与工具声明必须随唯一读路径（/api/skills 清单）抵达调用方，
     // 否则 Agent 拿到清单却不知道 operate 说明书的写权限边界。

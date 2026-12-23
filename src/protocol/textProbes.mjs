@@ -640,3 +640,62 @@ export function negativeActionProbe(input) {
   }
   return { count: hits.length, hits: hits.slice(0, 6) }
 }
+
+/**
+ * OS-347：时空与分镜读数（只作观察）——三类编排毛刺：
+ *   1) flashbackNoReturn：插叙（往回跳的时间）之后没有回到现场；
+ *   2) reactionGap：冲击点之后没有把反应写开（群众／权力层／对手至少缺两层，直接进主角）；
+ *   3) spaceJump：相邻段落换了地点却没有过渡动作，读者找不到人在哪儿。
+ * 只报读数与样本，不判文学质量：层次顺序、留白比例归主编判断。
+ */
+const FLASHBACK_MARKERS = /(半年前|三年前|半日前|三日前|半月前|半个月前|年前|小时候|当年|那一年|那日|当日|从前|以前|那阵子|前些天|前几天|一刻钟前|两刻钟前|半个时辰前|昨夜|昨晚|七年前|六年前|五年前|八年前|九年前|十年前|十二年前)/u
+const RETURN_MARKERS = /(一刻钟后|两刻钟后|半个时辰后|时辰后|回到|重回到|转回|又回到|再回到|当下|此刻|而今|话音未落|尚未|天亮|第二天|第三天|次日)/u
+const IMPACT_MARKERS = /(碎成|碎开|断了|断成|断落|断口|崩开|崩了|裂开|炸开|轰然|巨响|一声脆|哗然|死寂|鸦雀无声|四下安静)/u
+const CROWD_MARKERS = /(众人|全场|满场|人群|看台|底下|四面|周围|哗然|惊呼|惊呼声|议论|骚动|抽气|噤声|眼睛都|一屋子|一街|人影)/u
+const POWER_MARKERS = /(长老|首座|掌门|宗主|堂主|掌门人|席上|评委|座上|上面的人|观主|门主|掌门座)/u
+const PLACE_ANCHOR = /(灶间|灶沿|水缸|看台|台侧|台角|台上|台下|院子|廊下|屋檐|铺上|铺边|门口|屋里|墙根|石阶|铜炉边|木牌|架上|案上|台上|正厅|偏厅|后院|前院|试剑台|祠堂|书院)/u
+
+export function sceneProbe(input, { cast = [] } = {}) {
+  const body = str(input).replace(/^\s*\d+、\s*/gmu, '').trim()
+  const paras = body ? body.split(/\n{2,}/u).map((x) => x.replace(/\s+/gu, '').trim()).filter(Boolean) : []
+  const names = (Array.isArray(cast) ? cast : []).map((n) => str(n).trim()).filter((n) => n.length >= 2)
+  const flashbackNoReturn = []
+  const reactionGap = []
+  const bareJump = []
+  let flashbacks = 0
+  let returns = 0
+  for (let i = 0; i < paras.length; i += 1) {
+    const para = paras[i]
+    const paraOpen = para.slice(0, 10)
+    const isQuote = /^[「『“"']/u.test(para)
+    if (!isQuote && FLASHBACK_MARKERS.test(paraOpen)) {
+      flashbacks += 1
+      const after = paras.slice(i + 1, i + 3).map((x) => x.slice(0, 10)).join('\u0001')
+      if (!RETURN_MARKERS.test(after)) flashbackNoReturn.push({ index: i + 1, text: para.slice(0, 30) })
+    }
+    if (RETURN_MARKERS.test(para.slice(0, 10))) returns += 1
+    // 叠跳：相邻两段都往回跳、且都没有地点锚——读者分不清此刻人在何处
+    const open = para.slice(0, 24)
+    if (FLASHBACK_MARKERS.test(open) && !PLACE_ANCHOR.test(para)) {
+      const prevOpen = i > 0 ? paras[i - 1].slice(0, 24) : ''
+      if (prevOpen && FLASHBACK_MARKERS.test(prevOpen) && !PLACE_ANCHOR.test(paras[i - 1])) bareJump.push({ index: i, text: paras[i - 1].slice(0, 24) + ' / ' + para.slice(0, 20) })
+    }
+    if (!IMPACT_MARKERS.test(para)) continue
+    // 冲击点之后 4 段内看反应链：群众／权力层／对手三层是否写开
+    const window = paras.slice(i + 1, i + 5).join('\u0001')
+    if (!window) continue
+    const crowd = CROWD_MARKERS.test(window)
+    const power = POWER_MARKERS.test(window)
+    const foe = names.filter((n) => window.includes(n)).length > 0
+    const layers = [crowd, power, foe].filter(Boolean).length
+    if (layers <= 1) reactionGap.push({ index: i + 1, text: para.slice(0, 26), layers, crowd, power, foe })
+  }
+  return {
+    paragraphs: paras.length,
+    flashbacks,
+    returns,
+    flashbackNoReturn: { count: flashbackNoReturn.length, samples: flashbackNoReturn.slice(0, 4) },
+    reactionGap: { count: reactionGap.length, samples: reactionGap.slice(0, 4) },
+    bareJump: { count: bareJump.length, samples: bareJump.slice(0, 4) }
+  }
+}

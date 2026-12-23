@@ -19,6 +19,21 @@ function beatLine(beat, planBeat) {
     ['上下文', beat?.context], ['场面', beat?.stage], ['心里', beat?.inner],
     ['背景锚', beat?.anchor], ['人物亮相', beat?.appearance], ['铺垫衔接', beat?.bridge]
   ]
+  const shot = beat?.shot && typeof beat.shot === 'object' ? beat.shot : null
+  if (shot) {
+    const parts = [t(shot.size) && '景别 ' + t(shot.size), t(shot.subject) && '镜头 ' + t(shot.subject), t(shot.focus) && '焦点 ' + t(shot.focus)].filter(Boolean)
+    if (parts.length) rows.push('- 镜头：' + parts.join('｜'))
+  }
+  const reveal = beat?.reveal && typeof beat.reveal === 'object' ? beat.reveal : null
+  if (reveal) {
+    const parts = [t(reveal.question) && '读者问题 ' + t(reveal.question), t(reveal.gives) && '本拍给 ' + t(reveal.gives)].filter(Boolean)
+    if (parts.length) rows.push('- 揭示：' + parts.join('｜'))
+  }
+  const cut = beat?.cut && typeof beat.cut === 'object' ? beat.cut : null
+  if (cut && t(cut.type) && t(cut.type) !== '顺序') {
+    const parts = [t(cut.type), t(cut.anchor) && '锚点 ' + t(cut.anchor), t(cut.back) && '回归 ' + t(cut.back)].filter(Boolean)
+    rows.push('- 时空切换：' + parts.join('｜'))
+  }
   for (const [label, value] of fields) if (t(value)) rows.push(`- ${label}：${t(value)}`)
   return rows.join('\n')
 }

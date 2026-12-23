@@ -53,15 +53,15 @@
 <!-- arch-stats:start -->
 | 分工 | 范围 | 文件数 | 行数 |
 |---|---|---:|---:|
-| 底座 | `src/host/`＋`src/kernel/` | 41 | 12,936 |
+| 底座 | `src/host/`＋`src/kernel/` | 41 | 12,974 |
 | 契约 | `src/api/` | 24 | 6,892 |
-| 协议 | `src/protocol/` | 47 | 10,127 |
-| 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,314 |
+| 协议 | `src/protocol/` | 47 | 10,186 |
+| 内核件（class: kernel，10） | `src/modules/agent-runtime/`＋`src/modules/craft/`＋`src/modules/deduce/`＋`src/modules/fact/`＋`src/modules/knowledge-runtime/`＋`src/modules/media/`＋`src/modules/persona/`＋`src/modules/prose/`＋`src/modules/storage/`＋`src/modules/text/` | 86 | 20,319 |
 | 工作台（class: workbench，13） | `src/modules/analysis/`＋`src/modules/artifacts/`＋`src/modules/chapters/`＋`src/modules/exchange/`＋`src/modules/habits/`＋`src/modules/imagegen/`＋`src/modules/knowledge/`＋`src/modules/knowledge-base/`＋`src/modules/plan/`＋`src/modules/roleplay/`＋`src/modules/storysource/`＋`src/modules/workflow/`＋`src/modules/worldbook/` | 46 | 7,374 |
 | 宿主组合面（恒启） | `src/modules/agentbar/`＋`src/modules/library/` | 6 | 1,273 |
 | 套件模块（class: suite） | `src/modules/` | 0 | 0 |
 | 服务 | `src/services/` | 7 | 2,109 |
-| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 63 | 3,937 |
+| 套件资源 | `suites/`＋`styles/`＋`runtimes/`＋`genres/`＋`skills/` | 64 | 3,998 |
 | 设计令牌 | `design-system/` | 3 | 145 |
 | 前端 | `public/` | 50 | 27,697 |
 | 磁盘库 | 库＝文件夹（无代码） | — | — |
@@ -71,7 +71,7 @@
 | `public/app.js` 行数 | 9,247 |
 | `public/views/*.mjs` 文件数 | 32 |
 | 契约端点数（`ENDPOINTS` 键数） | 171 |
-| 测试文件数（`test/*.test.mjs`） | 209 |
+| 测试文件数（`test/*.test.mjs`） | 210 |
 
 **模块清单（由 `src/modules/*/module.manifest.json` 自动生成）**
 
