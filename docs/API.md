@@ -5,7 +5,7 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-23T04:36:00.879Z
+- 生成时间：2026-12-23T07:34:31.371Z
 - 规模：25 个模块（13 工作台 / 10 内核件 / 2 宿主组合面）· 171 个契约端点（模块独占 68 ＋ 宿主 103）
 - 测试覆盖：156/171 个端点的路径在 `test/**` 里被真实调用（15 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
@@ -253,7 +253,7 @@ _本模块没有独占端点。_
 
 ## 工作台：世界书（`worldbook`）
 
-世界书工作面：独占 referenceGet / referenceGraphGet / referenceNoteGet / referenceNotePut / referenceAssetGet / referenceAbsorb / referenceImageGenerate（条目写入与设定图端点，OS-195a 从生图模块收回，走端点分派；referenceNotePut 是 OS-211 起的专用写端点，复用 prose.writeChapterWithBackup）。fact 读端点为共享通道，如实登记但不随本模块启停。显示名、页签名、磁盘目录与日志模块名统一为世界书。
+世界书工作面：独占 referenceGet / referenceGraphGet / referenceNoteGet / referenceNotePut / referenceAssetGet / referenceAbsorb / referenceImageGenerate（条目写入与设定图端点，OS-195a 从生图模块收回，走端点分派；referenceNotePut 是 OS-211 起的专用写端点，复用 prose.writeChapterWithBackup）。fact 读端点为共享通道，如实登记但不随本模块启停。显示名、页签名、磁盘目录与日志模块名统一为世界书。OS-346：词条模板（人物/场景/道具/事件/设定）——结构化 frontmatter（别名/身份/地点/首次出场拍）＋固定正文骨架，索引按 kind 可查；流水线与工具按同一模板写词条，不各写各的。
 
 - 角色：workbench
 - 页面：世界书（`worldbook`）

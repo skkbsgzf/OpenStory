@@ -310,6 +310,10 @@ const OBJECT_SUBJECTS = Object.freeze([
 ])
 // OS-341：处所顶主语位＋事件动词（「石阶上先笑出一声」「青石根上落了四滴血」）；存现句「台角坐着人」不算。
 const LOCATIVE_EVENT = /^((?:(?![他她它我你在从向往朝对把被了着的地得])[\u4e00-\u9fa5]){1,4}(?:上|里|中|边|口|前|旁|内|外|下))(?:先|又|也|还|就|便|已|正|跟着|一片)?((?:笑出|笑成|落满|落了|落|挂满|挂|堆|挤|涌|漫|铺|压|响|飘|冲|传来|传进|传|闪|滚|淌))/u
+// OS-346：身体部位当处所（「颈上挂一块木牌」「肩上搭着布」）是自然汉语，不算处所顶主语；
+// 存现/状态动词（「台面上那罐药摆着」）也不算事件句。
+const BODY_LOCATIVE = /^(?:颈|肩|腰|头|背|胸|脚|腕|手|臂|腿|腹|心口|肋|颈窝|发间)(?:上|里|口)$/u
+const STATE_ONLY_VERB = /^(?:摆着|放着|挂着|留着|堆着|压着|躺着|卧着|坐着|站着一?)/u
 const OBJECT_AGENT_VERBS = Object.freeze([
   '递到', '递过', '递给', '递来', '递', '收', '抽', '抽出', '翻开', '摊开', '捏', '攥', '擦', '抹', '掀', '扯', '撕', '塞', '捧', '端', '提', '拿', '踩', '踏'
 ])
@@ -462,7 +466,7 @@ export function sentenceProbe(input) {
       }
       // ②c 处所主语＋事件动词：处所只是状语，事件得由人/物发出
       const locMatch = head.match(LOCATIVE_EVENT)
-      if (locMatch) {
+      if (locMatch && !BODY_LOCATIVE.test(locMatch[1]) && !STATE_ONLY_VERB.test(locMatch[2])) {
         abstractAgent.push({ text: clipClause(unit.raw.replace(/\s+/gu, '')), subject: locMatch[1], verb: locMatch[2], locative: true })
         break
       }

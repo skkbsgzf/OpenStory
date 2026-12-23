@@ -321,6 +321,9 @@ export async function scanReferences(root, { currentChapter = null } = {}) {
     const tags = [...new Set([...fromMeta, ...inline])]
     const links = extractWikiLinks(body)
     const isTagNote = text(data.kind).trim().toLowerCase() === TAG_NOTE_KIND
+    // OS-346：词条类型（frontmatter `kind`；`tag` 是标签笔记保留值，不作类型）
+    const entryKind = text(data.kind).trim()
+    const kind = entryKind && entryKind.toLowerCase() !== TAG_NOTE_KIND ? entryKind : ''
     // OS-75：消费图片字段（cover 单图 / images 多图 / portrait 人物肖像）。
     // 值可以是站内相对路径（相对库根）或 http(s) URL；空值/非字符串一律丢。
     const images = imagesOf(data)
@@ -332,6 +335,7 @@ export async function scanReferences(root, { currentChapter = null } = {}) {
       links,
       // OS-96：首次出现章节（frontmatter.firstChapter，缺省 0＝原生共识——开篇就成立的知识）
       firstChapter: Number.isFinite(Number(data.firstChapter)) && Number(data.firstChapter) >= 0 ? Number(data.firstChapter) : 0,
+      ...(kind ? { kind } : {}),
       images,
       ...(images.length ? { cover: images[0] } : {}),
       excerpt: excerptOf(body),

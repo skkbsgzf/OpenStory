@@ -526,28 +526,37 @@ export async function runWorkflow({
   }
   const worldbookUpsert = async (note) => {
     if (!worldbookEnabled || !note || !note.path || !note.text) return false
+    let targetPath = note.path
     try {
       const existing = await worldbook.read(note.path)
-      if (existing && existing.ok !== false && existing.note && existing.note.text === note.text) return false
+      const existingText = existing && existing.ok !== false && existing.note ? String(existing.note.text || '') : ''
+      if (existingText && existingText === note.text) return false
+      // OS-346：同名词条若属于别的书（frontmatter bookId 不同），另存一份带书号的名字，不覆盖别人的词条。
+      const ownerMatch = existingText.match(/^bookId:\s*"?([^"\n]+)"?/mu)
+      const owner = ownerMatch ? text(ownerMatch[1]).trim() : ''
+      if (owner && owner !== text(bookId)) {
+        targetPath = note.path.replace(/\.md$/u, '\u00b7' + String(bookId).replace(/[\\/:*?"<>|]/gu, '') + '.md')
+      }
     } catch { /* 读不到＝按新写 */ }
-    const res = await worldbook.write({ path: note.path, text: note.text, actor: 'workflow:' + bookId, meta: { kind: 'workflow-archive', stageId: 'archive' } })
-    if (res && res.ok !== false) { worldbookWritten.add(note.path); return true }
-    pushEvent(record, 'warn', '世界书归档写入失败：' + note.path + '（' + String(res?.message || res?.code || '') + '）')
+    const res = await worldbook.write({ path: targetPath, text: note.text, actor: 'workflow:' + bookId, meta: { kind: 'workflow-archive', stageId: 'archive' } })
+    if (res && res.ok !== false) { worldbookWritten.add(targetPath); return true }
+    pushEvent(record, 'warn', '世界书归档写入失败：' + targetPath + '（' + String(res?.message || res?.code || '') + '）')
     return false
   }
   const archiveStageToWorldbook = async (stageId, outputs) => {
     if (!worldbookEnabled) return
-    const notes = buildWorldbookArchive({ bookId, runId: record.runId, stageId, outputs })
+    const notes = buildWorldbookArchive({ bookId, runId: record.runId, stageId, outputs, context: { S3: stageOutputOf('S3') } })
     for (const note of notes) await worldbookUpsert(note)
   }
   const worldbookToolFor = () => ({
     name: 'read_worldbook',
-    description: '读世界书（事实与设定档案，含作者手写词条与 方案归档 区）：不给 path 时按关键词或标签查索引（路径/标题/标签/摘要）；给 path 时读该篇原文。人物档（声口/动作习惯/状态）、设定、信息差账本都从这里查，不要凭空猜。',
+    description: '读世界书（事实与设定档案：作者手写词条＋流水线归档的词条，按类型分人物/场景/道具/事件/设定）：不给 path 时按关键词、标签或类型查索引（路径/标题/标签/摘要）；给 path 时读该篇原文。人物词条里有身份、外貌、声口、动作习惯、此刻状态与首次出场拍——写台词与动作前先查它，不要凭空猜。',
     parameters: {
       type: 'object',
       properties: {
         query: { type: 'string', description: '关键词（匹配标题/标签/路径/摘要），可空' },
-        tag: { type: 'string', description: '标签（如 人物、设定、方案归档），可空' },
+        tag: { type: 'string', description: '标签（如 人物、主角、关系），可空' },
+        kind: { type: 'string', description: '词条类型（人物/场景/道具/事件/设定），可空' },
         path: { type: 'string', description: '已知世界书路径，给定时直接读原文' },
         limit: { type: 'number', description: '返回条数上限（默认 8，最多 12）' }
       }
@@ -564,17 +573,19 @@ export async function runWorkflow({
       if (!index) return { notes: [], hint: '世界书暂时读不到' }
       const query = text(args?.query).trim().toLowerCase()
       const tag = text(args?.tag).trim().replace(/^#/u, '')
+      const kind = text(args?.kind).trim()
       const limit = Math.max(1, Math.min(12, Number(args?.limit) || 8))
       const notes = []
       for (const n of index.notes || []) {
         if (!n || n.isTagNote) continue
+        if (kind && String(n.kind || '') !== kind) continue
         const tags = Array.isArray(n.tags) ? n.tags : []
         if (tag && !tags.some((x) => String(x) === tag || String(x).startsWith(tag + '/'))) continue
         if (query) {
           const hay = (String(n.path || '') + ' ' + String(n.title || '') + ' ' + tags.join(' ') + ' ' + String(n.excerpt || '')).toLowerCase()
           if (!hay.includes(query)) continue
         }
-        notes.push({ path: n.path, title: n.title || '', tags, excerpt: String(n.excerpt || '').slice(0, 100), chars: n.chars || 0 })
+        notes.push({ path: n.path, title: n.title || '', kind: n.kind || '', tags, excerpt: String(n.excerpt || '').slice(0, 100), chars: n.chars || 0 })
         if (notes.length >= limit) break
       }
       return { notes, ...(notes.length ? { hint: '看全文请再调 read_worldbook({path})' } : { hint: '没有命中的世界书词条；可以换关键词或标签再查，或按拍表与常识写' }) }

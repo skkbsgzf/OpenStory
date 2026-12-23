@@ -94,10 +94,10 @@ export const DEFAULT_WORKFLOW = Object.freeze({
       score: 'craft',
       prompt: '定人物：主角有一件她深信不疑、却经不起对照的自我欺骗；对手有一套他真心觉得站得住、读者也能读懂的道理。先在草稿里摆两三种互不相同的人物配法（谁有自我欺骗、对手的道理站不站得住、两人怎么咬合）再收一条，只交收束后的结果。只输出 JSON：'
         + '主角/对手的 `name` 只写姓名本身，不把「册上无名」「桩十七」这类处境/别称塞进括号（别称另放 `alias`，可空）；「册上无名」是处境，不是正文不能叫她名字。只输出 JSON：'
-        + '每个人物（主角/对手，有余力给重要配角）补一组人物档四件（供世界书人物档与写手写台词动作用，按 character-craft）：'
-        + '`voice`＝声口（称谓／口癖至多两个／句长与省字／回避方式；别写回话公式）、`actionHabit`＝动作模式与习惯（习惯动作、小动作、随身物）、`standing`＝身份地位与说话权限、`state`＝此刻状态（伤／饿／怕／急／想要什么／藏着什么）。主角未另设时默认偏飒爽冷淡、城府深，但不写死。'
+        + '每个人物（主角/对手，有余力给重要配角）补一组人物档（供世界书人物词条与写手写台词动作用，按 character-craft；缺项留空，不要编）：'
+        + '`age`＝年龄与性别、`place`＝所属地点/场域、`appearance`＝外貌体貌（2–3 样，只属于这个人）、`belongings`＝衣着与随身物、`voice`＝声口（称谓／口癖至多两个／句长与省字／回避方式；别写回话公式）、`actionHabit`＝动作模式与习惯（习惯动作、小动作）、`standing`＝身份地位与说话权限、`state`＝此刻状态（伤／饿／怕／急／想要什么／藏着什么）、`evidence`＝关键物证/账目。主角未另设时默认偏飒爽冷淡、城府深，但不写死。'
         + '只输出 JSON：'
-        + '{"cast":[{"name":"姓名（只写姓名）","alias":"册上或别人叫的称呼（可空）","selfLie":"主角对自己的谎言","voice":"声口","actionHabit":"动作与习惯","standing":"身份地位","state":"此刻状态"}],"antagonist":{"name":"对手姓名（只写姓名）","hisLogic":"他为什么真心觉得自己没错","voice":"声口","actionHabit":"动作与习惯","standing":"身份地位","state":"此刻状态"},'
+        + '{"cast":[{"name":"姓名（只写姓名）","alias":"册上或别人叫的称呼（可空）","age":"年龄与性别","place":"所属地点","appearance":"外貌体貌 2–3 样","belongings":"衣着与随身物","selfLie":"主角对自己的谎言","voice":"声口","actionHabit":"动作与习惯","standing":"身份地位","state":"此刻状态","evidence":"关键物证"}],"antagonist":{"name":"对手姓名（只写姓名）","age":"年龄与性别","place":"所属地点","appearance":"外貌体貌 2–3 样","belongings":"衣着与随身物","hisLogic":"他为什么真心觉得自己没错","voice":"声口","actionHabit":"动作与习惯","standing":"身份地位","state":"此刻状态","evidence":"关键物证"},'
         + '"relations":[{"from":"谁","to":"谁","type":"关系"}]}'
     }),
     Object.freeze({

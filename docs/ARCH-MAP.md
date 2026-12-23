@@ -1,6 +1,6 @@
 # OpenStory 工程架构图与完备度（脚本生成，勿手改）
 
-- 规格：`openstory.arch-map/v1`　生成时间：2026-12-23T04:36:01.606Z
+- 规格：`openstory.arch-map/v1`　生成时间：2026-12-23T07:34:32.092Z
 - 真源：`src/modules/*/module.manifest.json`（声明面）＋ `src/api/contracts`（端点）＋ `tools/plugin-test`（验收面）＋ `test/**`（测试归属）＋ `docs/workorders`（待办）
 - 重算：`npm run arch:map`；比对：`npm run arch:map:check`（不一致退出 1）
 - 验收台账：`docs/acceptance-status.json`（`run.mjs --record` 写入；表中「最近验收」取这里，交互纵列据此判通过/拒收）
@@ -21,7 +21,7 @@
 | E 维度均值 | 85% |
 | U 维度均值 | 50% |
 | T 维度均值 | 88% |
-| 待办工单 | 1 |
+| 待办工单 | 0 |
 
 > 完备度是覆盖度，不是质量分。B4 停用隔离 ／ B5 端点存活（需 `--http`）与 U2 交互通过（需 `--ui`）要起真 daemon／浏览器，**不计入本图**；这三项看 `tools/plugin-test` 的验收报告。
 
@@ -136,7 +136,7 @@
 | 扮演（roleplay） | 页签 | 18 | roleplay | deduce.engine、fact.store、prose.write、text.analyze | 20 | 仅冒烟 | http＋静态 · pass | 92% | 前端仅冒烟，无交互 flow |
 | 故事源（storysource） | 页签 | 0 | storysource | fact.store、fact.enrich | 0 | 仅冒烟 | http＋静态 · pass | 70% | 前端仅冒烟，无交互 flow；无专属测试 |
 | 创作流水线（workflow） | 页签 | 0 | workflow | craft.workflow | 0 | 仅冒烟 | 未记录 | 70% | 前端仅冒烟，无交互 flow；无专属测试 |
-| 世界书（worldbook） | 页签 | 8 | worldbook | fact.store、media.generate、agent.runtime | 10 | flow 待验 | http＋静态 · pass | 92% | 交互 flow 未验证（跑 --ui --record） |
+| 世界书（worldbook） | 页签 | 8 | worldbook | fact.store、media.generate、agent.runtime | 11 | flow 待验 | http＋静态 · pass | 92% | 交互 flow 未验证（跑 --ui --record） |
 
 ## 宿主组合面
 
@@ -179,7 +179,7 @@
 
 ## 待办工单（从工单文件状态实时汇总）
 
-- [active/OS-346-worldbook-entry-templates](workorders/active/OS-346-worldbook-entry-templates.md)　：向世界书模块提需求——词条类型与模板（人物卡/关系/背景/设定/概念）　—　待派（需求单，提给世界书模块；未开工）
+无（工单全部归档，没有排队中的单）。
 
 ## 目标与约束（分层为什么长这样）
 

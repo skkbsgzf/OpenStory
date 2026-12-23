@@ -108,37 +108,60 @@ test('OS-333：lineDiff 与批次渲染是确定性的（同输入同输出，�
   assert.doesNotMatch(md, /toolCalls|transparency|persona/)
 })
 
-test('OS-335：流水线事实映射为世界书归档区笔记（只落到 世界书/方案/<bookId>/）', () => {
+test('OS-346：流水线按世界书模板写词条（类型目录＋基础信息＋首次出场按拍）', () => {
   const s3 = buildWorldbookArchive({
     bookId: 'b1', runId: 'run-1', stageId: 'S3',
     outputs: {
-      cast: [{ name: '沈砚', alias: '靶十七', selfLie: '我不弱', voice: '话少、落回具体事', actionHabit: '挽袖口', standing: '外门靶子', state: '带伤' }],
-      antagonist: { name: '裴虚谷', hisLogic: '宗门的剑不该有瑕疵', voice: '客气', actionHabit: '掸袖', standing: '首席', state: '轻蔑' },
+      cast: [{ name: '沈砚', alias: '靶十七', age: '十九', place: '外门通铺', appearance: '耳后一块旧疤', belongings: '一只豁口碗', selfLie: '我不弱', voice: '话少、落回具体事', actionHabit: '挽袖口', standing: '外门弟子', state: '带伤' }],
+      antagonist: { name: '裴虚谷', age: '四十余', place: '内门', hisLogic: '宗门的剑不该有瑕疵', voice: '客气', actionHabit: '掸袖', standing: '首席', state: '轻蔑' },
       relations: [{ from: '沈砚', to: '裴虚谷', type: '旧账' }]
     }
   })
   assert.equal(s3.length, 3)
   const shen = s3.find((n) => n.path.endsWith('/人物/沈砚.md'))
   assert.ok(shen)
-  assert.match(shen.path, /^世界书\/方案\/b1\/人物\//u)
-  assert.match(shen.text, /^---\ntitle: "沈砚"\ntags: \[人物, 方案归档, 主角\]/u)
-  assert.match(shen.text, /## 声口（只作用于台词与人物内心，不作用于叙述句）\n\n话少、落回具体事/u)
+  assert.match(shen.path, /^世界书\/人物\/沈砚\.md$/u, 'OS-346：按世界书类型目录落盘，不再自造「方案归档」子树')
+  assert.equal(shen.kind, '人物')
+  assert.match(shen.text, /^---\ntitle: "?沈砚"?\nkind: 人物\ntags: \[人物, 主角\]/u)
+  assert.match(shen.text, /alias: \[靶十七\]/u, 'OS-346：别称进 frontmatter（可查询）')
+  assert.match(shen.text, /identity: 外门弟子/u)
+  assert.match(shen.text, /age: 十九/u)
+  assert.match(shen.text, /place: 外门通铺/u)
+  assert.match(shen.text, /## 外貌体貌\n\n耳后一块旧疤/u)
+  assert.match(shen.text, /## 衣着与随身物\n\n一只豁口碗/u)
+  assert.match(shen.text, /## 声口\n\n话少、落回具体事/u, 'OS-346：小节名走模板骨架，不再自造')
   assert.match(shen.text, /## 动作与习惯\n\n挽袖口/u)
   assert.match(shen.text, /## 此刻状态\n\n带伤/u)
+  assert.match(shen.text, /## 关系\n\n- 沈砚 → 裴虚谷：旧账/u)
+  assert.match(shen.text, /\[\[裴虚谷\]\]/u, 'OS-346：关系用双链回指')
+  assert.doesNotMatch(shen.text, /方案归档/u, 'OS-346：不再打「方案归档」标签')
+  const relation = s3.find((n) => n.path.endsWith('/设定/人物关系.md'))
+  assert.ok(relation, '人物关系走「设定」类型')
   const setting = buildWorldbookArchive({ bookId: 'b1', stageId: 'S0.5', outputs: { topic: { title: '断剑', setting: { place: '落雁峰', year: '第七年', era: '以开脉定人' } } } })
-  assert.match(setting[0].path, /^世界书\/方案\/b1\/设定\/背景\.md$/u)
+  assert.match(setting[0].path, /^世界书\/设定\/背景\.md$/u)
   assert.match(setting[0].text, /落雁峰/u)
   // OS-336：真跑 S0.5 产物是 { topic: 整包 }（title/setting 在内层 topic 里），背景也要能归档。
   const nested = buildWorldbookArchive({ bookId: 'b1', stageId: 'S0.5', outputs: { topic: { seed: '种子', explore: [], pick: {}, topic: { title: '断剑', angle: '切口', setting: { place: '清崖剑宗试剑台', year: '承剑第七年', era: '以开脉定人' } } } } })
   assert.equal(nested.length, 1)
-  assert.match(nested[0].path, /^世界书\/方案\/b1\/设定\/背景\.md$/u)
+  assert.match(nested[0].path, /^世界书\/设定\/背景\.md$/u)
   assert.match(nested[0].text, /清崖剑宗试剑台/u)
   assert.match(nested[0].text, /断剑/u)
-  const concepts = buildWorldbookArchive({ bookId: 'b1', stageId: 'S4.8', outputs: { rhythm: { concepts: [{ term: '靶', beat: 1, impression: '替人试剑的活靶', method: '配角提问' }] } } })
-  assert.match(concepts[0].path, /^世界书\/方案\/b1\/设定\/新概念\.md$/u)
-  // 摘要只列归档区与命中人物；不吐全文
-  const brief = worldbookBriefFromIndex({ notes: [{ path: '世界书/方案/b1/人物/沈砚.md', title: '沈砚', tags: ['人物'], excerpt: '定妆' }, { path: '世界书/杂记.md', title: '杂记', tags: [], excerpt: '无关' }] }, { bookId: 'b1', characters: [] })
-  assert.match(brief, /世界书\/方案\/b1\/人物\/沈砚\.md/u)
+  const concepts = buildWorldbookArchive({ bookId: 'b1', stageId: 'S4.8', outputs: { rhythm: { concepts: [{ term: '剑桩', beat: 1, impression: '宗门养来给新剑试锋的活人桩', method: '配角提问' }] } } })
+  assert.match(concepts[0].path, /^世界书\/设定\/新概念\.md$/u)
+  // OS-346：首次出场按拍——S4.8 归档时把人物词条再写一次，带 firstBeat 与主编给的亮相
+  const s48 = buildWorldbookArchive({
+    bookId: 'b1', runId: 'run-1', stageId: 'S4.8',
+    outputs: { rhythm: { concepts: [], beats: [{ i: 1, note: '发签筒' }, { i: 3, note: '沈砚上台', appearance: '沈砚第一次被点名：身量小，肩窄' }] } },
+    context: { S3: { cast: [{ name: '沈砚', standing: '外门弟子' }], relations: [] } }
+  })
+  const person48 = s48.find((n) => n.path.endsWith('/人物/沈砚.md'))
+  assert.ok(person48, 'OS-346：S4.8 也写人物词条（补首次出场与亮相）')
+  assert.match(person48.text, /firstBeat: 3/u, 'OS-346：首次出场按拍记')
+  assert.match(person48.text, /## 外貌体貌[\s\S]*沈砚第一次被点名：身量小，肩窄/u, 'OS-346：主编的亮相进人物词条')
+  // 摘要只列类型目录与命中人物；不吐全文
+  const brief = worldbookBriefFromIndex({ notes: [{ path: '世界书/人物/沈砚.md', title: '沈砚', kind: '人物', tags: ['人物'], excerpt: '定妆' }, { path: '世界书/杂记.md', title: '杂记', tags: [], excerpt: '无关' }] }, { bookId: 'b1', characters: [] })
+  assert.match(brief, /世界书\/人物\/沈砚\.md/u)
+  assert.match(brief, /［人物］/u, 'OS-346：摘要带类型')
   assert.doesNotMatch(brief, /杂记/u)
 })
 
@@ -154,7 +177,7 @@ test('OS-333：方案内容构造由 rhythm 生成总方案＋逐节方案（不
   const sections = buildPlanSections({ bookId: 'b1', title: '断剑', rhythm, writerSections: [{ part: 1, from: 1, to: 6 }], input: { topic: { title: '断剑', setting: { place: '落雁峰', year: '第七年', era: '以开脉定人' } } }, explore: { seed: '剑碎', candidates: [{ id: 'A', move: '活剑靶', take: '走法', spark: '闪一下' }], pick: { chosen: 'A', why: '最亮' } } })
   assert.equal(sections[0].no, 0)
   assert.match(sections[0].markdown, /^# 总方案 · 断剑/u)
-  assert.match(sections[0].markdown, /## 背景设定[\s\S]*世界书\/方案\/b1\/设定\/背景\.md/u, 'OS-345：背景只留世界书引用，方案不复述')
+  assert.match(sections[0].markdown, /## 背景设定[\s\S]*世界书\/设定\/背景\.md/u, 'OS-345：背景只留世界书引用，方案不复述')
   assert.doesNotMatch(sections[0].markdown, /落雁峰/u, 'OS-345：地点等事实只在世界书存一份')
   assert.match(sections[0].markdown, /## 选题前的分岔[\s\S]*活剑靶/u, 'OS-339：总方案补回选题分岔')
   assert.match(sections[0].markdown, /## 人格怎样改了这张单[\s\S]*把话咽回去/u, 'OS-339：总方案补回人格影响')
@@ -282,9 +305,9 @@ test('OS-335：runWorkflow 在 S3 后把人物档归档进世界书（不覆盖�
     assert.equal(out.ok, true)
     assert.equal(out.record.status, 'done')
     assert.deepEqual(writes.map((n) => n.path), [
-      '世界书/方案/b1/人物/沈砚.md', '世界书/方案/b1/人物/裴虚谷.md', '世界书/方案/b1/人物/关系.md'
+      '世界书/人物/沈砚.md', '世界书/人物/裴虚谷.md', '世界书/设定/人物关系.md'
     ])
-    assert.match(writes[0].text, /## 声口（只作用于台词与人物内心，不作用于叙述句）\n\n话少、落回具体事/u)
+    assert.match(writes[0].text, /## 声口\n\n话少、落回具体事/u, 'OS-346：人物词条按世界书模板骨架写')
     assert.equal(writes[0].actor, 'workflow:b1')
   } finally {
     await rm(base, { recursive: true, force: true })

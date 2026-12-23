@@ -40,7 +40,7 @@ function renderOverview({ title, bookId, topic, intent, rhythm, explore }) {
   const setting = topic?.setting && typeof topic.setting === 'object' ? topic.setting : null
   if (setting && (t(setting.place) || t(setting.year) || t(setting.era))) {
     // OS-345：事实只保留世界书一处——方案只给引用，不复述地点/年头/世道。
-    lines.push('', '## 背景设定', '', `- 事实只存世界书：\`世界书/方案/${bookId}/设定/背景.md\`（地点／年头／世道由流水线归档；方案不复述，只引用）。`)
+    lines.push('', '## 背景设定', '', `- 事实只存世界书：\`世界书/设定/背景.md\`（地点／年头／世道由流水线归档；方案不复述，只引用）。`)
   }
   const ex = explore && typeof explore === 'object' ? explore : null
   const exCandidates = Array.isArray(ex?.explore) ? ex.explore : (Array.isArray(ex?.candidates) ? ex.candidates : [])

@@ -1,6 +1,6 @@
 {
   "spec": "openstory.arch-map/v1",
-  "at": "2026-12-23T04:36:01.606Z",
+  "at": "2026-12-23T07:34:32.092Z",
   "workorders": {
     "present": true,
     "branch": "develop"
@@ -3639,6 +3639,7 @@
         "test/planDeliverable.test.mjs",
         "test/reference.test.mjs",
         "test/workbenchViews.test.mjs",
+        "test/worldbookTemplates.test.mjs",
         "test/writeEndpoints.test.mjs"
       ],
       "ui": "flow 待验",
@@ -3679,7 +3680,7 @@
           "id": "D3",
           "ok": true,
           "title": "摘要与内容一致",
-          "detail": "sha256 be8d6faef983…"
+          "detail": "sha256 804e2dfb5b50…"
         },
         {
           "id": "D4",
@@ -3745,16 +3746,10 @@
           "id": "T1",
           "ok": true,
           "title": "专属测试存在",
-          "detail": "10 个专属测试：agentRuntimeMedia.test.mjs、analysisHubState.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs"
+          "detail": "11 个专属测试：agentRuntimeMedia.test.mjs、analysisHubState.test.mjs、knowledgeAndWorldbookEndpoints.test.mjs"
         }
       ]
     }
   ],
-  "pending": [
-    {
-      "file": "active/OS-346-worldbook-entry-templates.md",
-      "title": "：向世界书模块提需求——词条类型与模板（人物卡/关系/背景/设定/概念）",
-      "status": "待派（需求单，提给世界书模块；未开工）"
-    }
-  ]
+  "pending": []
 }

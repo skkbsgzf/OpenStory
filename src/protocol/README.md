@@ -77,6 +77,7 @@
 | `factNoteProjection.mjs` | 事实链条目 → 世界书笔记的投影纯函数（D6b）：层→目录、frontmatter、`[[双链]]`、分节规则；零 I/O。 |
 | `analysisAnnotation.mjs` | 分析 annotation 归一化（OS-269）：唯一形状、四模块适配器、稳定指纹、quote 二次定位、旧档迁移；零 I/O、零状态，宿主 handler 与前端共用同一份。 |
 | `formRouting.mjs` | 形态路由（OS-248）：载体→形态/目录/页的映射、库形态三源判定、体裁裁页判定；零 I/O，页签可见性由 `/api/plugins` 随投影下发。 |
+| `worldbookEntryTemplate.mjs` | 世界书词条模板（`openstory.worldbook-entry@1`）：人物/场景/道具/事件/设定五类的结构化 frontmatter 字段与正文骨架、渲染与缺字段提示；零 I/O，世界书模块、流水线与测试共用。 |
 | `planDeliverable.mjs` | 方案交付件（`openstory.plan-deliverable@1`）的路径与 Markdown 纯函数：节文本规范化、确定性行级 diff、批次文档渲染；零 I/O，plan 模块与测试共用。 |
 | `workflowSpec.mjs` | 工作流定义（`openstory.workflow-def@1`）的形状校验与步骤能力白名单 `STEP_USES`；编排器只认定义不认写死阶段，白名单须与 `src/host/workflowSteps.mjs` 的适配器逐条同源。零 I/O。 |
 | `workflowRequirement.mjs` | 创作需求模板（占位符替换，缺键即报错）与主编单本节切片（OS-320a）的纯函数；写手逐节委派与 `read_editor_order` 共用同一投影，零 I/O。 |
