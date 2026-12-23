@@ -1,8 +1,8 @@
 /**
- * OS-339：运行附卷（替代旧「透明交付件」的附录 A/B；方案交付件只留纯方案）。
- * 把 record.transparency 里已有、但无处可读的「宝藏」渲染成人能读的 markdown：
- * 选题分岔／作家人格本次怎么改／查书出处要点／工具归属／主编阶段轨迹／写手每节执行轨迹
- * （任务、工具调用、自检与改稿读数、主编回批）／流程遵循度审计。纯函数、零 I/O、不含正文全文。
+ * OS-339／OS-344：运行附卷（只记过程与审计；结果与依据在《方案》总方案里，不重复）。
+ * 把 record.transparency 里已有、但无处可读的过程渲染成人能读的 markdown：
+ * 人格召回／查书过程／工具归属／主编阶段轨迹／写手每节执行轨迹（任务、工具、自检与改稿读数、主编回批）／流程遵循度审计。
+ * 纯函数、零 I/O、不含正文全文；选题分岔等结果性内容只给指向《方案》的一行，不再复述。
  */
 const t = (v) => String(v ?? '').trim()
 const clip = (v, n = 160) => { const s = t(v).replace(/\s+/gu, ' '); return s.length > n ? s.slice(0, n) + '…' : s }
@@ -10,43 +10,24 @@ const oneLine = (v) => t(v).replace(/\n+/gu, ' ')
 const fence = (body, lang = 'text') => '```' + lang + '\n' + String(body ?? '').trim() + '\n```'
 
 function exploreSection(explore) {
+  // OS-344：分岔的结果（种子/走向/为什么选它）只在《方案》总方案出现一次，附卷只留一行指向。
   if (!explore || typeof explore !== 'object') return []
-  const out = []
   const user = explore.user && typeof explore.user === 'object' ? explore.user : null
   const candidates = Array.isArray(explore.candidates) ? explore.candidates : []
   const pick = explore.pick && typeof explore.pick === 'object' ? explore.pick : null
   if (!t(explore.seed) && !user && !candidates.length && !pick) return []
-  out.push('### 选题前的分岔')
-  if (t(explore.seed)) out.push('- **种子**：' + oneLine(explore.seed))
-  if (user && (t(user.label) || t(user.direction))) {
-    out.push('- **作者参与分岔**：' + [t(user.label) && '「' + t(user.label) + '」', t(user.direction) && clip(user.direction, 220)].filter(Boolean).join(' '))
-    if (t(user.notes)) out.push('  - 补充细节：' + clip(user.notes, 220))
-  }
-  if (candidates.length) {
-    out.push('- **先摆开，再选**：')
-    for (const c of candidates.slice(0, 8)) {
-      if (!c || typeof c !== 'object') continue
-      const chosen = pick && t(pick.chosen) && t(pick.chosen) === t(c.id) ? '（选中）' : ''
-      out.push(`  - ${t(c.id) || '·'}${chosen}｜换法：${clip(c.move, 110)}｜最亮一下：${clip(c.spark, 110)}`)
-      if (t(c.take)) out.push(`    - 走法：${clip(c.take, 140)}`)
-    }
-  }
-  if (pick) {
-    if (t(pick.why)) out.push('- **为什么选它**：' + clip(pick.why, 260))
-    const merged = Array.isArray(pick.merged) ? pick.merged.map((m) => (typeof m === 'string' ? m : (m?.id || m?.what || ''))).filter(Boolean) : []
-    const near = Array.isArray(pick.nearMiss) ? pick.nearMiss.map((m) => (typeof m === 'string' ? m : `${m?.id || ''}${m?.why ? '：' + m.why : ''}`)).filter(Boolean) : []
-    if (merged.length) out.push('- 吸进来的亮点：' + merged.join('；'))
-    if (near.length) out.push('- 最接近的落选：' + near.join('；'))
-  }
-  out.push('')
-  return out
+  const picked = t(pick?.chosen) || '—'
+  return [
+    '### 选题分岔（结果见《方案》总方案「选题前的分岔」）',
+    `- 先摆开 ${candidates.length} 条走向、选中 ${picked}${user && t(user.label) ? `；作者选定「${t(user.label)}」` : ''}——种子、走向、为什么选它不复述。`,
+    ''
+  ]
 }
 
 function personaSection(persona) {
   if (!persona || typeof persona !== 'object' || persona.available === false) return []
-  const out = ['### 作家人格（本次怎么改的写法）']
+  const out = ['### 作家人格（召回过程；她改了什么写法见《方案》总方案「人格怎样改了这张单」）']
   out.push('- **作家**：' + [t(persona.name), t(persona.id)].filter(Boolean).join('（') + (t(persona.id) ? '）' : ''))
-  if (t(persona.note)) out.push('- **她怎么看这篇**：' + clip(persona.note, 500))
   const calls = Array.isArray(persona.calls) ? persona.calls : []
   if (calls.length) {
     const rows = calls.map((c) => {
@@ -66,23 +47,14 @@ function personaSection(persona) {
 
 function knowledgeSection(knowledge) {
   if (!knowledge || typeof knowledge !== 'object') return []
-  const notes = Array.isArray(knowledge.notes) ? knowledge.notes : []
   const calls = Array.isArray(knowledge.calls) ? knowledge.calls : []
-  if (!notes.length && !calls.length) return []
-  const out = ['### 她翻过什么书（交给写手照此写）']
-  if (calls.length) {
-    out.push('- **查的过程**：' + calls.map((c) => {
-      if (c.tool === 'recall_knowledge') return `翻书架(「${clip(c.query, 30)}」→ ${(c.ids || []).length ? (c.ids || []).join('、') : '没翻到'})`
-      if (c.tool === 'read_knowledge') return `读《${t(c.title || c.documentRef)}》`
-      return t(c.tool)
-    }).join(' ｜ '))
-  }
-  if (notes.length) {
-    for (const n of notes) {
-      out.push(`- **${t(n.title || n.documentRef || '资料')}**（${t(n.libraryId)}›${t(n.documentRef)}）`)
-      for (const p of Array.isArray(n.points) ? n.points : []) out.push('  > ' + clip(p, 200))
-    }
-  }
+  if (!calls.length) return []
+  const out = ['### 查书过程（要点见《方案》总方案「查书依据」）']
+  out.push('- **查的过程**：' + calls.map((c) => {
+    if (c.tool === 'recall_knowledge') return `翻书架(「${clip(c.query, 30)}」→ ${(c.ids || []).length ? (c.ids || []).join('、') : '没翻到'})`
+    if (c.tool === 'read_knowledge') return `读《${t(c.title || c.documentRef)}》`
+    return t(c.tool)
+  }).join(' ｜ '))
   out.push('')
   return out
 }
@@ -174,7 +146,7 @@ export function buildRunAppendixMarkdown({
   const know = knowledgeSection(tr.knowledge)
   const tb = toolBelongingSection(tr.toolBelonging)
   if (exp.length || per.length || know.length || tb.length) {
-    lines.push('## 一、灵感、人格与依据（旧透明件「剧情灵感大纲」的核心）', '')
+    lines.push('## 一、过程记录（结果与依据见《方案》总方案）', '')
     lines.push(...exp, ...per, ...know, ...tb)
   }
   lines.push(...editorTraceSection(tr.editor))

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, readFile, readdir, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { lineDiff, PLAN_SPEC, renderBatchMarkdown } from '../src/protocol/planDeliverable.mjs'
+import { lineDiff, PLAN_SPEC, renderBatchMarkdown, renderPlanDeliverableMarkdown } from '../src/protocol/planDeliverable.mjs'
 import { writePlanBatch, listPlans, readPlanIndex } from '../src/modules/plan/planStore.mjs'
 import { writeChapterWithBackup } from '../src/modules/prose/chapterWrite.mjs'
 import { buildWorldbookArchive, worldbookBriefFromIndex } from '../src/host/workflowWorldbook.mjs'
@@ -32,10 +32,12 @@ test('OS-333：方案交付件按节写批次，未改不立新批，改动只�
     assert.deepEqual(first.added, [0, 1])
     assert.deepEqual(first.revised, [])
     assert.equal(first.file, '方案/b1/batches/b001.md')
+    assert.equal(first.deliverable, '方案/b1/方案.md', 'OS-344：唯一归档全文 方案.md')
     const idx1 = (await readPlanIndex(root, 'b1')).index
     assert.equal(idx1.spec, PLAN_SPEC)
     assert.equal(idx1.batches.length, 1)
     assert.equal(idx1.sections.length, 2)
+    assert.equal(idx1.deliverable, '方案/b1/方案.md')
     assert.equal(first.runFile, '方案/b1/runs/run-1.md', 'OS-339：运行附卷单独成篇，不混进方案节')
     assert.equal(idx1.runs.length, 1)
     assert.match(await readFile(join(root, '方案/b1/runs/run-1.md'), 'utf8'), /运行附卷/u)
@@ -44,9 +46,16 @@ test('OS-333：方案交付件按节写批次，未改不立新批，改动只�
     const batch1 = await readFile(join(root, '方案/b1/batches/b001.md'), 'utf8')
     assert.match(batch1, /新增/)
     assert.match(batch1, /本批变更：新增 00、01/, 'OS-338：批次首屏列清改了哪几节')
-    assert.match(batch1, /要点：/, 'OS-338：新增节给要点摘要，不再只有一句「本节方案为本批新增」')
-    assert.match(batch1, /新增方案全文：[\s\S]*写什么/u, 'OS-338：首建批次附方案全文')
+    assert.match(batch1, /要点：/, 'OS-338：新增节给要点摘要')
+    assert.match(batch1, /全文见 `方案\/b1\/方案\.md`/u, 'OS-344：批次指向唯一归档全文')
+    assert.doesNotMatch(batch1, /写什么/u, 'OS-344：批次不再重印新增节全文（避免与方案.md 重复）')
     assert.match(batch1, /运行附卷：`方案\/b1\/runs\/run-1\.md`/u, 'OS-339：批次指向本次运行附卷')
+    const deliver1 = await readFile(join(root, '方案/b1/方案.md'), 'utf8')
+    assert.match(deliver1, /^# 方案 · 断剑/u)
+    assert.match(deliver1, /## 变更历史[\s\S]*\| b001 \|/u)
+    assert.match(deliver1, /## 总方案/u)
+    assert.match(deliver1, /## 第 1 节/u)
+    assert.equal((deliver1.match(/写什么/gu) || []).length, 1, 'OS-344：归档全文里每节只出现一次')
 
     const same = await writePlanBatch(root, {
       bookId: 'b1', title: '断剑', runId: 'run-2', params: { person: 'first', segment: 50 },
@@ -77,6 +86,10 @@ test('OS-333：方案交付件按节写批次，未改不立新批，改动只�
     assert.match(batch2, /第 1 节（改写）/)
     assert.match(batch2, /差异（-1 行／\+1 行/u, 'OS-338：改写给行级差异计数')
     assert.match(batch2, /改了什么/)
+    const deliver2 = await readFile(join(root, '方案/b1/方案.md'), 'utf8')
+    assert.match(deliver2, /改了什么/u, 'OS-344：改写后方案.md 跟着重算')
+    assert.doesNotMatch(deliver2, /写什么/u, 'OS-344：旧文只留在 sections 的 .history，归档全文是当前版')
+    assert.match(deliver2, /\| b002 \|/u)
     const listed = await listPlans(root)
     assert.equal(listed.plans.length, 1)
     assert.equal(listed.plans[0].bookId, 'b1')
@@ -165,16 +178,43 @@ test('OS-333：方案内容构造由 rhythm 生成总方案＋逐节方案（不
       agents: { blueprint: { editorStageCalls: 14, writerSubagentSections: 1, writerSelfChecks: 2 } }, art: { judgment: 'diagnostic', feelCoverage: 1, rubric: ['a'], motifs: ['b'] }
     }
   })
-  assert.match(appendix, /## 一、灵感、人格与依据/u)
+  assert.match(appendix, /## 一、过程记录（结果与依据见《方案》总方案）/u)
   assert.match(appendix, /## 二、主编阶段轨迹/u)
   assert.match(appendix, /## 三、写手每节执行轨迹/u)
   assert.match(appendix, /## 四、流程遵循度审计/u)
-  assert.match(appendix, /作者参与分岔/u)
-  assert.match(appendix, /她让我把话咽回去/u)
-  assert.match(appendix, /先压后放/u)
+  // OS-344：附卷只记过程（召回/查书/轨迹）；分岔结果、人格注记、查书要点只在总方案出现一次
+  assert.match(appendix, /作者选定「C」/u)
+  assert.match(appendix, /本次召回/u)
+  assert.match(appendix, /翻书架/u)
+  assert.doesNotMatch(appendix, /先压后放|她让我把话咽回去/u, 'OS-344：附卷不复述总方案已有的结果')
   assert.match(appendix, /无主语短句 2 处/u)
   assert.match(appendix, /改法：删一次/u)
   assert.match(appendix, /read_context/u)
+})
+
+test('OS-344：唯一归档全文单文件渲染；批次不重印全文', () => {
+  const md = renderPlanDeliverableMarkdown({
+    bookId: 'b1', title: '断剑', updatedAt: '2026-12-23T00:00:00.000Z',
+    sections: [
+      { no: 0, title: '总方案', markdown: '# 总方案 · 断剑\n\n- 题名：桩十七\n' },
+      { no: 1, title: '第 1 节', markdown: '# 第 1 节｜拍 1–6\n\n#### 拍 1\n\n- 写法：写喊号\n' }
+    ],
+    batches: [{ id: 'b001', at: '2026-12-23T00:00:00.000Z', added: [0, 1], revised: [] }]
+  })
+  assert.match(md, /^# 方案 · 断剑/u)
+  assert.match(md, /当前 2 节 · 历史 1 批/u)
+  assert.match(md, /## 变更历史[\s\S]*\| b001 \|[\s\S]*\| 00、01 \| — \|/u)
+  assert.match(md, /## 总方案 · 断剑/u)
+  assert.match(md, /## 第 1 节｜拍 1–6/u)
+  assert.match(md, /##### 拍 1/u)
+  assert.equal((md.match(/写喊号/gu) || []).length, 1)
+  const batch = renderBatchMarkdown({
+    bookId: 'b1', title: '断剑', batchId: 'b001', at: '2026-12-23T00:00:00.000Z',
+    sections: [{ no: 1, title: '第 1 节', markdown: '# 第 1 节\n\n- 写喊号\n' }],
+    changes: [{ no: 1, kind: 'added', summary: '涵盖 6 拍' }]
+  })
+  assert.match(batch, /全文见 `方案\/b1\/方案\.md`/u)
+  assert.doesNotMatch(batch, /写喊号/u)
 })
 
 test('OS-334：分段尺度可归一、不参与温度；分段探针读台词独立段与句数', () => {

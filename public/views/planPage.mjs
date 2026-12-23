@@ -14,18 +14,21 @@ export function planHtml() {
   return '<div class="doc plan-page" id="plan-page">' + state.plans.map((plan) => {
     const batches = Array.isArray(plan.batches) ? plan.batches.slice().reverse() : []
     const sections = Array.isArray(plan.sections) ? plan.sections : []
+    const runs = Array.isArray(plan.runs) ? plan.runs.slice().reverse() : []
+    const deliverable = plan.deliverable || ('方案/' + plan.bookId + '/方案.md')
     return '<section class="plan-book" data-book="' + esc(plan.bookId) + '">'
       + '<div class="doc-head"><h1>' + esc(plan.title || plan.bookId) + '</h1><span class="hint">方案交付件 · ' + sections.length + ' 节 · ' + batches.length + ' 批</span></div>'
-      + '<h3>当前逐节方案</h3><div class="plan-list">' + sections.map((s) =>
+      + '<h3>归档交付件</h3><div class="plan-list"><button class="btn-primary plan-open" data-file="' + esc(deliverable) + '">打开《方案》全文（总方案＋逐节方案＋变更历史）</button></div>'
+      + '<h3>逐节原件（内部件）</h3><div class="plan-list">' + sections.map((s) =>
         '<button class="btn-ghost plan-open" data-file="' + esc(s.file) + '">' + String(s.no).padStart(2, '0') + '｜' + esc(s.title) + ' <span class="hint">' + esc(s.chars) + ' 字</span></button>').join('') + '</div>'
-      + '<h3>运行动态附卷（人格/查书/轨迹/回批/审计）</h3><div class="plan-list">' + (runs.length ? runs.map((r) =>
+      + '<h3>运行附卷（过程记录：人格/查书/轨迹/回批/审计）</h3><div class="plan-list">' + (runs.length ? runs.map((r) =>
         '<button class="btn-ghost plan-open" data-file="' + esc(r.file) + '">' + esc(r.runId) + '｜' + esc(String(r.at || '').replace('T', ' ').slice(0, 19)) + ' <span class="hint">' + esc(r.chars) + ' 字</span></button>').join('') : '<span class="hint">还没有运行附卷（下一次流水线写出时会生成）</span>') + '</div>'
-      + '<h3>批次历史</h3><div class="plan-list">' + (batches.length ? batches.map((b) =>
+      + '<h3>批次变更记录（内部件）</h3><div class="plan-list">' + (batches.length ? batches.map((b) =>
         '<button class="btn-ghost plan-open" data-file="' + esc(b.file) + '">' + esc(b.id) + '｜' + esc(String(b.at || '').replace('T', ' ').slice(0, 19))
         + '｜新增 ' + ((b.added || []).length) + '／改写 ' + ((b.revised || []).length) + '</button>').join('') : '<span class="hint">还没有批次（下一次流水线写出时会生成批次记录）</span>') + '</div>'
       + '</section>'
   }).join('') + '</div>'
-    + '<div class="doc plan-preview" id="plan-preview">' + (state.loadingText ? '<div class="loading">读取中…</div>' : (state.openFile ? '<div class="hint">' + esc(state.openFile) + '</div><pre>' + esc(state.text) + '</pre>' : '<div class="hint">点任意一节或一个批次看方案全文。</div>')) + '</div>'
+    + '<div class="doc plan-preview" id="plan-preview">' + (state.loadingText ? '<div class="loading">读取中…</div>' : (state.openFile ? '<div class="hint">' + esc(state.openFile) + '</div><pre>' + esc(state.text) + '</pre>' : '<div class="hint">点上方《方案》全文看归档交付件；逐节原件、批次记录与运行附卷是内部件。</div>')) + '</div>'
 }
 
 function rerender() {

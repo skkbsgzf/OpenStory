@@ -1,6 +1,6 @@
 {
   "spec": "openstory.api-doc/v1",
-  "at": "2026-12-22T17:52:18.321Z",
+  "at": "2026-12-23T03:36:42.804Z",
   "stats": {
     "modules": 25,
     "workbench": 13,
@@ -5089,7 +5089,8 @@
         "revised": "array",
         "unchanged": "array",
         "noChange": "boolean",
-        "runFile": "string?"
+        "runFile": "string?",
+        "deliverable": "string?"
       },
       "errors": [
         "NO_LIBRARY",

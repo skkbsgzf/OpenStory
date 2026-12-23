@@ -5,7 +5,7 @@
 
 > 配套：[`ARCH-MAP.md`](ARCH-MAP.md)（分层全景与各模块完备度）、[`KNOWN-GAPS.md`](KNOWN-GAPS.md)（未做/未验的缺口）、[`ARCHITECTURE.md`](../ARCHITECTURE.md)（分层职责）。
 
-- 生成时间：2026-12-22T17:52:18.321Z
+- 生成时间：2026-12-23T03:36:42.804Z
 - 规模：25 个模块（13 工作台 / 10 内核件 / 2 宿主组合面）· 171 个契约端点（模块独占 68 ＋ 宿主 103）
 - 测试覆盖：156/171 个端点的路径在 `test/**` 里被真实调用（15 个未见调用，见文末「未覆盖端点」）
 - 运行时实测：152/152 个端点接通且错误信封合规（最近探测 2026-12-10T08:42:02.899Z，见文末「运行时实测」）
@@ -2607,6 +2607,7 @@ _本模块没有独占端点。_
 | `response.added` | 数组 |
 | `response.batchId` | 字符串 |
 | `response.changed` | 数组 |
+| `response.deliverable` | 字符串（可选） |
 | `response.file` | 字符串 |
 | `response.noChange` | 布尔 |
 | `response.ok` | 任意值 |

@@ -9,7 +9,9 @@ export const PLAN_DELIVERABLE = Object.freeze({
   indexPath: (bookId) => `方案/${safeSegment(bookId)}/index.json`,
   sectionPath: (bookId, no) => `方案/${safeSegment(bookId)}/sections/${String(no).padStart(2, '0')}.md`,
   batchPath: (bookId, batchId) => `方案/${safeSegment(bookId)}/batches/${safeSegment(batchId)}.md`,
-  runPath: (bookId, runId) => `方案/${safeSegment(bookId)}/runs/${safeSegment(runId)}.md`
+  runPath: (bookId, runId) => `方案/${safeSegment(bookId)}/runs/${safeSegment(runId)}.md`,
+  // OS-344：唯一归档交付件（总方案＋逐节方案＋变更历史）；sections/batches/runs 是内部件。
+  deliverablePath: (bookId) => `方案/${safeSegment(bookId)}/方案.md`
 })
 
 export function safeSegment(value) {
@@ -65,12 +67,50 @@ export function summarizeSectionMarkdown(markdown = '') {
   return parts.join('｜') || '（无摘要）'
 }
 
-function demoteHeadings(markdown = '') {
+function demoteHeadings(markdown = '', by = 2) {
   return String(markdown ?? '').split(/\r?\n/u).map((line) => {
     const m = line.match(/^(#{1,4})\s+(.+)$/u)
     if (!m) return line
-    return '#'.repeat(Math.min(6, m[1].length + 2)) + ' ' + m[2]
+    return '#'.repeat(Math.min(6, m[1].length + by)) + ' ' + m[2]
   }).join('\n')
+}
+
+/**
+ * OS-344：方案交付件唯一归档全文（openstory.plan-deliverable@1）。
+ * 一份文件里是：总方案＋逐节方案＋变更历史表（哪批动了哪几节）。
+ * 不再把整节全文复制进批次；过程与工具轨迹不在方案里，见 runs/ 附卷。
+ */
+export function renderPlanDeliverableMarkdown({ bookId = '', title = '', updatedAt = '', sections = [], batches = [] } = {}) {
+  const lines = []
+  lines.push('# 方案 · ' + (title || bookId || '未命名'))
+  lines.push('')
+  lines.push('> 作品 `' + bookId + '` · 更新：' + (updatedAt || '—') + ' · 当前 ' + sections.length + ' 节 · 历史 ' + batches.length + ' 批')
+  lines.push('> 本文件是方案交付件的唯一归档全文（总方案＋逐节方案＋变更历史）。`sections/`、`batches/`、`runs/` 是内部件，不另算第二份交付。')
+  lines.push('')
+  lines.push('## 变更历史')
+  lines.push('')
+  if (!batches.length) {
+    lines.push('（尚未立批）')
+  } else {
+    lines.push('| 批次 | 时间 | 新增 | 改写 |')
+    lines.push('|---|---|---|---|')
+    for (const batch of batches.slice().reverse()) {
+      const add = (Array.isArray(batch.added) ? batch.added : []).map((n) => String(n).padStart(2, '0')).join('、') || '—'
+      const rev = (Array.isArray(batch.revised) ? batch.revised : []).map((n) => String(n).padStart(2, '0')).join('、') || '—'
+      lines.push('| ' + (batch.id || '—') + ' | ' + String(batch.at || '').replace('T', ' ').slice(0, 19) + ' | ' + add + ' | ' + rev + ' |')
+    }
+  }
+  lines.push('')
+  const ordered = sections.slice().sort((a, b) => Number(a.no) - Number(b.no))
+  for (const sec of ordered) {
+    const md = String(sec.markdown ?? '').trim()
+    if (!md) continue
+    lines.push('---')
+    lines.push('')
+    lines.push(demoteHeadings(md, 1))
+    lines.push('')
+  }
+  return lines.join('\n').replace(/\s+$/u, '') + '\n'
 }
 
 /** 批次文档（可读历史）：变更节＋未变节＋参数快照；新增节给要点摘要与方案全文，改写节给行级 diff；不含工具轨迹。 */
@@ -86,6 +126,7 @@ export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at 
   if (runId) lines.push('- 运行：`' + runId + '`')
   if (params && typeof params === 'object' && Object.keys(params).length) lines.push('- 作者参数：' + JSON.stringify(params))
   if (t(runAppendix)) lines.push('- 运行附卷：`' + t(runAppendix) + '`（人格/查书/主编轨迹/写手每节执行与回批/审计）')
+  lines.push('- 方案全文（唯一归档）：`' + PLAN_DELIVERABLE.deliverablePath(bookId || 'book') + '`')
   lines.push('- 本节方案：' + sections.length + ' 节（新增 ' + added.length + '／改写 ' + revised.length + '）')
   const changeParts = []
   if (added.length) changeParts.push('新增 ' + added.map((c) => String(c.no).padStart(2, '0')).join('、'))
@@ -115,13 +156,11 @@ export function renderBatchMarkdown({ bookId = '', title = '', batchId = '', at 
       for (const { op: kind, row } of rows) lines.push((kind === 'add' ? '+ ' : '- ') + row)
       lines.push('```')
       lines.push('')
-    } else if (markdown) {
-      lines.push('首次建立；新增方案全文：')
-      lines.push('')
-      lines.push(demoteHeadings(markdown))
+    } else if (change.kind === 'added') {
+      lines.push('本批首次建立；方案全文见 `' + PLAN_DELIVERABLE.deliverablePath(bookId || 'book') + '`（本节原件 `' + PLAN_DELIVERABLE.sectionPath(bookId || 'book', change.no) + '`）。')
       lines.push('')
     } else {
-      lines.push('本节方案为本批新增。')
+      lines.push('本节方案未变。')
       lines.push('')
     }
   }

@@ -15,7 +15,7 @@
  * 编排器 workflowRunner 只提供工具实现与阶段调度，不拼「假 agent 的大提示词」。
  */
 
-import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, sentenceProbe } from '../protocol/textProbes.mjs'
+import { paragraphStats, textureProbes, compactTexture, textureSummary, rubricCheck, repetitionProbe, sentenceProbe, namingProbe } from '../protocol/textProbes.mjs'
 // OS-326：透明件「作者参数」一节复用面板同一份标签与区间文案，不另抄一套。
 import { describeParamIndex, INDEX_KEYS, PERSON_LABELS, PERSON_NOTES, WORKFLOW_PARAM_DEFAULTS } from '../protocol/workflowSpec.mjs'
 
@@ -397,7 +397,27 @@ export function readabilityLint(input, { cast = [], priorText = '' } = {}) {
       message: `短句拼接 ${sentence.counts.chopChain} 处（一串碎句连着往下砸）：${sentence.chopChain.slice(0, 3).map((row) => '「' + str(row.text).replace(/\s+/gu, '').slice(0, 30) + '」' + (row.clauses ? `（${row.clauses} 个碎句）` : `（${row.sentences} 个短句）`)).join('')}——并成一句完整的话，给动作一个主语和落点。`
     })
   }
-  return { ok: warnings.length === 0, warnings, sentence }
+  // OS-344：叙述视角与主语（只观察）——代词起段、状态句顶在句首、多人段代词歧义。
+  const naming = namingProbe(body, { cast: anchors })
+  if (naming.pronounOpen.count >= 2) {
+    warnings.push({
+      code: 'pronounOpen',
+      message: `以「他/她」起段 ${naming.pronounOpen.count} 处（${naming.pronounOpen.samples.slice(0, 3).map((x) => '「' + x.text.slice(0, 16) + '」').join('')}）——三人称里换人、转场或另起一段时，第一句用「姓名＋动作」重锚（「谢肃解下剑鞘」不写「他把剑鞘解下」）；同一人连续动作再用人称代词。`
+    })
+  }
+  if (naming.frontedState.count >= 1) {
+    warnings.push({
+      code: 'frontedState',
+      message: `状态句顶在句首 ${naming.frontedState.count} 处（${naming.frontedState.samples.slice(0, 3).map((x) => '「' + x.text.slice(0, 22) + '」').join('')}）——静态帧顶了主语位；把人物提到主语位、先写他做了什么（「剑在手里，他抬右手」→「谢肃右手微抬，握紧剑柄」），再落物象。`
+    })
+  }
+  if (naming.ambiguous.count >= 1) {
+    warnings.push({
+      code: 'pronounAmbiguous',
+      message: `一段里出现两个以上人物名后又有代词 ${naming.ambiguous.count} 处（${naming.ambiguous.samples.slice(0, 2).map((x) => '「' + x.text.slice(0, 22) + '」').join('')}）——读者会停一下辨「他/她」指谁；改用姓名或把两人分到不同段。`
+    })
+  }
+  return { ok: warnings.length === 0, warnings, sentence, naming }
 }
 
 /** 文风包里的「声音样例」段落（## 声音样例 ... 直到下一个二级标题）。没有就返回空串。 */

@@ -13,7 +13,7 @@ import {
   truncateToolResult, foldOldToolResults
 } from '../src/host/workflowAgents.mjs'
 import { renderRequirementTemplate, WRITER_SECTION_TEMPLATE } from '../src/protocol/workflowRequirement.mjs'
-import { sentenceProbe, noteCopyProbe } from '../src/protocol/textProbes.mjs'
+import { sentenceProbe, noteCopyProbe, namingProbe } from '../src/protocol/textProbes.mjs'
 import { DEFAULT_WORKFLOW } from '../src/modules/craft/defaultWorkflow.mjs'
 import { craftCapability } from '../src/modules/craft/index.mjs'
 import { proseCapability } from '../src/modules/prose/index.mjs'
@@ -3494,4 +3494,27 @@ test('OS-332：开篇立人/一句话交代/每拍一件事/跳转带锚；主�
   assert.match(grammar, /空无强调/u)
   assert.match(grammar, /指令优先级/u)
   assert.match(grammar, /没有就不写，只写发生了什么/u)
+})
+
+test('OS-344 叙述视角读数：代词起段／状态句顶首／多人段代词要被点名；姓名+动作与连续代词不误报', () => {
+  const sample = [
+    '台上换了人。谢肃走上来，报了自己的名字。台下喊起谢师兄，有人拍掌，有人起哄。',
+    '他把剑鞘解下，抽出剑。',
+    '剑在手里，他抬右手，指尖在剑背上弹了一下。'
+  ].join('\n\n')
+  const res = namingProbe(sample, { cast: ['谢肃'] })
+  assert.ok(res.pronounOpen.samples.some((x) => /他把剑鞘解下/u.test(x.text)), 'OS-344：换人段以「他」开头要点名')
+  assert.ok(res.frontedState.samples.some((x) => /剑在手里，他抬右手/u.test(x.text) && x.state === '剑在手里'), 'OS-344：状态句顶首（剑在手里，他抬右手）要点名')
+  const good = '谢肃解下剑鞘，抽出剑。他右手微抬，握紧剑柄，指尖在剑背上弹了一下。'
+  const clean = namingProbe(good, { cast: ['谢肃'] })
+  assert.equal(clean.pronounOpen.count, 0, '姓名起段不算')
+  assert.equal(clean.frontedState.count, 0, '姓名+动作/连续代词不算静态帧')
+  assert.equal(clean.ambiguous.count, 0)
+  const amb = namingProbe('卢禾把药罐放下，程九翻开册子，他又合上。', { cast: ['卢禾', '程九'] })
+  assert.ok(amb.ambiguous.count >= 1, '一段出现两个人名后又有代词要点名')
+  const lint = readabilityLint(['谢肃走上台。', '他把剑鞘解下。', '他抬手，剑落下来。'].join('\n\n'), { cast: ['谢肃'] })
+  assert.ok(lint.warnings.some((w) => w.code === 'pronounOpen'), 'lint 要报 pronounOpen')
+  const lint2 = readabilityLint('剑在手里，他抬右手。', { cast: ['谢肃'] })
+  assert.ok(lint2.warnings.some((w) => w.code === 'frontedState'), 'lint 要报 frontedState')
+  assert.ok(lint2.naming && lint2.naming.frontedState.count === 1)
 })

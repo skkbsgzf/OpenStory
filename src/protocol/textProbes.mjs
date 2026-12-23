@@ -560,3 +560,49 @@ export function noteCopyProbe(input, notes = []) {
   }
   return { count: hits.length, hits: hits.slice(0, 6) }
 }
+
+/**
+ * OS-344：叙述视角与主语读数（只作观察）——三人称叙述里的三类表达毛刺：
+ *   1) pronounOpen：段落直接以「他/她/它」开头（换人/转场/另起一段后没重锚，读者要找先行词）；
+ *   2) frontedState：状态/静物短语顶在句首、后面才是人物动作（「剑在手里，他抬右手」是静态帧）；
+ *   3) ambiguous：一段里出现两个以上人物名、之后又出现代词（「他/她」指谁容易混）。
+ * 读数只供写手与主编参考：同一人连续动作可以用代词，不是禁代词。
+ */
+export function namingProbe(input, { cast = [] } = {}) {
+  const body = str(input).replace(/^\s*\d+、\s*/gmu, '').trim()
+  const paras = body ? body.split(/\n+/u).map((x) => x.replace(/\s+/gu, '')).filter(Boolean) : []
+  const names = [...new Set((Array.isArray(cast) ? cast : []).map((n) => str(n).trim()).filter((n) => n.length >= 2 && !/^[他她它你我]/u.test(n)))]
+  const pronounOpen = []
+  const frontedState = []
+  const ambiguous = []
+  const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+  const subjectAlt = ['他', '她', '它', ...names.map(escapeRe)].join('|')
+  const frontedRe = new RegExp('^([^，。！？]{1,10}?(?:在|搁|放|挂|摆|贴|压|盖|握|攥|拿|端|提|夹)[^，。！？]{0,6})[，,]\\s*(?:' + subjectAlt + ')([\\u4e00-\\u9fa5]{1,4})', 'u')
+  paras.forEach((para, idx) => {
+    if (/^[」』”]/u.test(para)) return
+    if (/^[他她它]/u.test(para)) pronounOpen.push({ index: idx + 1, text: para.slice(0, 26) })
+    const found = []
+    for (const name of names) { const at = para.indexOf(name); if (at >= 0) found.push({ name, at }) }
+    found.sort((a, b) => a.at - b.at)
+    const firsts = []
+    for (const hit of found) if (!firsts.some((x) => x.name === hit.name)) { firsts.push(hit); if (firsts.length >= 2) break }
+    if (firsts.length >= 2) {
+      const rest = para.slice(firsts[1].at + firsts[1].name.length)
+      const m = rest.match(/(他|她|它)/u)
+      if (m) ambiguous.push({ index: idx + 1, text: para.slice(0, 30), pronoun: m[1] })
+    }
+    for (const sent of para.split(/[。！？!?]/u).map((x) => x.trim()).filter(Boolean)) {
+      const m = sent.match(frontedRe)
+      if (!m) continue
+      if (/^[他她它]/u.test(m[1])) continue
+      if (names.some((n) => m[1].startsWith(n))) continue
+      frontedState.push({ index: idx + 1, text: sent.slice(0, 34), state: m[1], subject: m[0].slice(m[1].length).replace(/^[，,\s]+/u, '') })
+    }
+  })
+  return {
+    paragraphs: paras.length,
+    pronounOpen: { count: pronounOpen.length, samples: pronounOpen.slice(0, 5) },
+    frontedState: { count: frontedState.length, samples: frontedState.slice(0, 5) },
+    ambiguous: { count: ambiguous.length, samples: ambiguous.slice(0, 4) }
+  }
+}
